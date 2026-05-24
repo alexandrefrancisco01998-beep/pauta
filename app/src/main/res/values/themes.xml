@@ -1,0 +1,59 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+
+        <!-- Tema sem ActionBar para Activities edge-to-edge -->
+        <style name="Theme.App.NoActionBar" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+            <item name="android:windowTranslucentStatus">true</item>
+            <item name="android:windowTranslucentNavigation">false</item>
+            <item name="android:statusBarColor">@android:color/transparent</item>
+            <item name="android:windowLightStatusBar">false</item>
+        </style>
+
+    <style name="ThemeOverlay_App_BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+    </style>
+    <style name="TabTextStyle">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+        Widget.MaterialComponents.TextInputLayout.OutlinedBox
+    </style>
+    <!-- Base application theme -->
+    <style name="Base.Theme.Pauta" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <!-- Primary brand color -->
+        <item name="colorPrimary">@color/color_primary_light</item>
+        <item name="colorPrimaryVariant">@color/color_primary_light</item>
+        <item name="colorOnPrimary">@color/color_text</item>
+
+        <!-- Secondary brand color -->
+        <item name="colorSecondary">@color/color_accent</item>
+        <item name="colorSecondaryVariant">@color/color_accent</item>
+        <item name="colorOnSecondary">@color/color_text</item>
+
+        <!-- Status bar color -->
+        <item name="android:statusBarColor">@color/color_text</item>
+
+        <!-- Cor do texto padrão -->
+        <item name="android:textColor">@color/color_text</item>
+        <item name="android:fontFamily">@font/din_next_for_duolingo_bold</item>
+        <!-- Aplica estilo padrão aos EditTexts -->
+        <item name="android:editTextStyle">@style/AppEditTextStyle</item>
+
+        <!-- Configuração do PopupMenu -->
+        <item name="popupMenuBackground">@color/color_background</item>
+        <item name="android:textColorPrimary">@color/color_text</item>
+    </style>
+
+    <style name="Theme.Pauta" parent="Base.Theme.Pauta" />
+
+    <!-- Estilo personalizado para EditText -->
+    <style name="AppEditTextStyle" parent="Widget.MaterialComponents.TextInputEditText.FilledBox">
+        <item name="android:textColor">@color/color_text</item>
+    </style>
+
+
+
+
+
+</resources>

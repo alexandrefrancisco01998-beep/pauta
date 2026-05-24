@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- bg_btn_conectar.xml -->
+<!-- Botão "CONECTAR" — verde escuro igual à imagem (#0D1717 / teal escuro) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#0D1717" />
+    <corners android:radius="10dp" />
+</shape>

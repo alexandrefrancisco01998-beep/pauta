@@ -1,0 +1,85 @@
+{
+  "project_info": {
+    "project_number": "1037826423700",
+    "firebase_url": "https://mapasepauta-default-rtdb.firebaseio.com",
+    "project_id": "mapasepauta",
+    "storage_bucket": "mapasepauta.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1037826423700:android:d964be34220faf41dfed81",
+        "android_client_info": {
+          "package_name": "com.ap.pauta"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1037826423700-oi0dpbkgtpssukslb3aal5upa71916vn.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ap.pauta",
+            "certificate_hash": "13e92c530bc90d8becbac9aae8a88a1eac73ee8f"
+          }
+        },
+        {
+          "client_id": "1037826423700-6dci7unsbv9o6684g0dn09auel8fug4l.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDJVF8NdjR9LaKPx3YF4ETl0N16g_Tby1w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1037826423700-6dci7unsbv9o6684g0dn09auel8fug4l.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1037826423700:android:b0416730745af11edfed81",
+        "android_client_info": {
+          "package_name": "com.ap.pautaa"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1037826423700-9sugvl0qed1a9ivdev0rthlm1gfvq280.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ap.pautaa",
+            "certificate_hash": "13e92c530bc90d8becbac9aae8a88a1eac73ee8f"
+          }
+        },
+        {
+          "client_id": "1037826423700-6dci7unsbv9o6684g0dn09auel8fug4l.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDJVF8NdjR9LaKPx3YF4ETl0N16g_Tby1w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1037826423700-6dci7unsbv9o6684g0dn09auel8fug4l.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

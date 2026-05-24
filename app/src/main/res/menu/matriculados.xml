@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <!-- Item para Matches/Interessados -->
+    <item
+        android:id="@+id/action_matches"
+        android:icon="@drawable/ic_male"
+        android:title="@string/interessados"
+        app:showAsAction="always" />
+
+    <!-- Item para Notificações -->
+    <item
+        android:id="@+id/action_notifications"
+        android:icon="@drawable/ic_female"
+        android:title="@string/action_notifications"
+        app:showAsAction="always" />
+
+</menu>

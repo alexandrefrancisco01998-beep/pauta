@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tabela de Necessidades Especiais</title>
+    <!-- Material Icons Lite -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons ">
+    <!-- Bibliotecas jsPDF e AutoTable -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js "></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js "></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            background-color: #f4f4f4;
+            text-align: center;
+            padding: 20px;
+        }
+        table {
+            width: 80%;
+            max-width: 700px;
+            margin: auto;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        th, td {
+            width: 20%;
+            border: 1px solid #ddd;
+            padding: 6px;
+            text-align: center;
+            font-size: 12px;
+        }
+        th {
+            background-color: #007BFF;
+            color: white;
+        }
+        input {
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            border: none;
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+            background: transparent;
+        }
+        .btn {
+            background-color: #007BFF;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin-top: 20px;
+            font-size: 14px;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: background 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn:hover {
+            background-color: #0056b3;
+        }
+        .material-icons {
+            margin-left: 5px;
+        }
+    </style>
+</head>
+<body>
+<b>QUADRO 15: NÚMERO DE ALUNOS COM NECESSIDADES EDUCATIVAS ESPECIAIS</b>
+<table id="tabela">
+    <thead>
+    <tr>
+        <th rowspan="2">Tipo de Deficiência</th>
+        <th colspan="2">1ª Classe</th>
+        <th colspan="2">Total</th>
+    </tr>
+    <tr>
+        <th>M</th><th>HM</th>
+        <th>M</th><th>HM</th>
+    </tr>
+    </thead>
+    <tbody id="corpo-tabela">
+    </tbody>
+</table>
+<button class="btn" onclick="imprimirPDF()">
+    Imprimir PDF <i class="material-icons">picture_as_pdf</i>
+</button>
+
+<script>
+    const tipos = [
+      "Defic. Visual (Cegueira)", "Defic. Auditiva (Surdez)", "Defic. Físico-Motora",
+      "Deficiências Intelectuais", "Transtornos de Fala", "Hiperatividade", "Autismo",
+      "Mais do que uma Deficiência"
+    ];
+
+    function criarTabela() {
+      let corpoTabela = document.getElementById("corpo-tabela");
+      corpoTabela.innerHTML = "";
+      let dadosSalvos = JSON.parse(localStorage.getItem("dadosTabela")) || {};
+      tipos.forEach((tipo, index) => {
+        let linha = `<tr><td>${tipo}</td>`;
+        for (let i = 0; i < 2; i++) {
+          let valor = dadosSalvos[index] ? dadosSalvos[index][i] : "0";
+          linha += `<td><input type='number' id='c${index}_${i}' value='${valor}' oninput='calcularTotais(); salvarDados();'></td>`;
+        }
+        let totalM = dadosSalvos[index] ? dadosSalvos[index][2] : "0";
+        let totalHM = dadosSalvos[index] ? dadosSalvos[index][3] : "0";
+        linha += `<td><input type='number' id='totalLinhaM_${index}' value='${totalM}' readonly></td>`;
+        linha += `<td><input type='number' id='totalLinhaHM_${index}' value='${totalHM}' readonly></td></tr>`;
+        corpoTabela.innerHTML += linha;
+      });
+
+      let linhaTotal = `<tr><td><strong>Total</strong></td>`;
+      for (let i = 0; i < 2; i++) {
+        let valorTotal = dadosSalvos["total"] ? dadosSalvos["total"][i] : "0";
+        linhaTotal += `<td><input type='number' id='total_${i}' value='${valorTotal}' readonly></td>`;
+      }
+      let totalGeralM = dadosSalvos["total"] ? dadosSalvos["total"][2] : "0";
+      let totalGeralHM = dadosSalvos["total"] ? dadosSalvos["total"][3] : "0";
+      linhaTotal += `<td><input type='number' id='totalGeralM' value='${totalGeralM}' readonly></td>`;
+      linhaTotal += `<td><input type='number' id='totalGeralHM' value='${totalGeralHM}' readonly></td></tr>`;
+      corpoTabela.innerHTML += linhaTotal;
+
+      calcularTotais();
+    }
+
+    function calcularTotais() {
+      let totalGeralM = 0;
+      let totalGeralHM = 0;
+
+      for (let j = 0; j < tipos.length; j++) {
+        let linhaTotalM = Number(document.getElementById(`c${j}_0`).value) || 0;
+        let linhaTotalHM = Number(document.getElementById(`c${j}_1`).value) || 0;
+        document.getElementById(`totalLinhaM_${j}`).value = linhaTotalM;
+        document.getElementById(`totalLinhaHM_${j}`).value = linhaTotalHM;
+        totalGeralM += linhaTotalM;
+        totalGeralHM += linhaTotalHM;
+      }
+
+      document.getElementById('totalGeralM').value = totalGeralM;
+      document.getElementById('totalGeralHM').value = totalGeralHM;
+      salvarDados();
+    }
+
+    function salvarDados() {
+      let dados = {};
+      tipos.forEach((tipo, index) => {
+        dados[index] = [];
+        for (let i = 0; i < 2; i++) {
+          dados[index].push(document.getElementById(`c${index}_${i}`).value || "0");
+        }
+        dados[index].push(document.getElementById(`totalLinhaM_${index}`).value || "0");
+        dados[index].push(document.getElementById(`totalLinhaHM_${index}`).value || "0");
+      });
+
+      let totais = [];
+      for (let i = 0; i < 2; i++) {
+        totais.push(document.getElementById(`total_${i}`).value || "0");
+      }
+      totais.push(document.getElementById('totalGeralM').value || "0");
+      totais.push(document.getElementById('totalGeralHM').value || "0");
+
+      dados["total"] = totais;
+      localStorage.setItem("dadosTabela", JSON.stringify(dados));
+    }
+
+    function imprimirPDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'landscape', format: 'a4' });
+      let head1 = [
+        [
+          { content: "Tipo de Deficiência", rowSpan: 2 },
+          { content: "1ª Classe", colSpan: 2 },
+          { content: "Total", colSpan: 2 }
+        ]
+      ];
+      let head2 = [
+        ["M", "HM", "M", "HM"]
+      ];
+      let linhas = [];
+      tipos.forEach((tipo, index) => {
+        let linha = [tipo];
+        for (let i = 0; i < 2; i++) {
+          linha.push(document.getElementById(`c${index}_${i}`).value || "0");
+        }
+        linha.push(document.getElementById(`totalLinhaM_${index}`).value || "0");
+        linha.push(document.getElementById(`totalLinhaHM_${index}`).value || "0");
+        linhas.push(linha);
+      });
+
+      let linhaTotal = ["Total"];
+      for (let i = 0; i < 2; i++) {
+        linhaTotal.push(document.getElementById(`total_${i}`).value || "0");
+      }
+      linhaTotal.push(document.getElementById('totalGeralM').value || "0");
+      linhaTotal.push(document.getElementById('totalGeralHM').value || "0");
+      linhas.push(linhaTotal);
+
+      doc.text("QUADRO 15: NÚMERO DE ALUNOS COM NECESSIDADES EDUCATIVAS ESPECIAIS", 140, 15, { align: "center" });
+      doc.autoTable({
+        head: [...head1, ...head2],
+        body: linhas,
+        startY: 20,
+        theme: 'grid',
+        headStyles: {
+          fillColor: [0, 122, 255],
+          textColor: [255, 255, 255],
+          fontSize: 10,
+          halign: 'center',
+          lineWidth: 0.5,
+          lineColor: [0, 0, 0]
+        },
+        styles: {
+          fontSize: 10,
+          cellPadding: 3,
+          halign: 'center',
+          lineWidth: 0.5,
+          lineColor: [0, 0, 0]
+        },
+        columnStyles: {
+          0: { halign: 'left', fontStyle: 'bold' }
+        }
+      });
+
+      const pdfBase64 = doc.output('datauristring');
+
+      // Enviar para o Android
+      if (window.Android) {
+          window.Android.savePDF(pdfBase64);
+      } else {
+          alert("Android interface não disponível!");
+      }
+    }
+
+    window.onload = criarTabela;
+</script>
+</body>
+</html>

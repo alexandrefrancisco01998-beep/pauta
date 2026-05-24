@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Atributos para customização do diálogo -->
+    <declare-styleable name="PermutaDialog">
+        <attr name="dialogBackgroundColor" format="color" />
+        <attr name="sectionTitleColor" format="color" />
+        <attr name="inputCornerRadius" format="dimension" />
+        <attr name="buttonCornerRadius" format="dimension" />
+    </declare-styleable>
+
+</resources>

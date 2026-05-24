@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp"
+    android:orientation="horizontal"
+   android:background="@drawable/rounded_white_bg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <!-- Container Principal -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="16dp"
+            android:gravity="center_vertical">
+
+            <!-- Foto do Membro com Container -->
+            <RelativeLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content">
+
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/imgMembroFoto"
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/ic_person"
+                    app:shapeAppearanceOverlay="@style/CircleImageView"
+                    android:background="@drawable/profile_border"
+                    android:padding="3dp"
+                    app:strokeWidth="4dp"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent" />
+
+
+                <!-- Badge Criador -->
+                <ImageView
+                    android:id="@+id/badgeCriador"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    app:tint="#A855F7"
+                   android:src="@drawable/coroa"
+                    android:textSize="18sp"
+                    android:visibility="gone"
+                  />
+
+            </RelativeLayout>
+
+            <!-- Informações do Membro -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="16dp"
+                android:orientation="vertical">
+
+                <!-- Nome -->
+                <TextView
+                    android:id="@+id/txtMembroNome"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/nome_do_membro"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/color_text"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+
+                <!-- Email -->
+                <TextView
+                    android:id="@+id/txtMembroEmail"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/email_exemplo_com"
+                    android:textSize="13sp"
+                    android:textColor="#6B7280"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:visibility="visible" />
+
+                <!-- Data de Entrada -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <ImageView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text=""
+                        android:src="@drawable/ic_calendar"
+                        android:textSize="12sp"
+                        app:tint="@color/color_text"
+                        android:layout_marginEnd="4dp" />
+
+                    <TextView
+                        android:id="@+id/txtMembroDataEntrada"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/entrou_em_01_01_2024"
+                        android:textSize="12sp"
+                        android:textColor="#9CA3AF" />
+
+                </LinearLayout>
+                <TextView
+                    android:id="@+id/limi"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/limite_5_disciplinas"
+                    android:textSize="13sp"
+                    android:textColor="#6B7280"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Container Badge e Indicador -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center">
+
+                <!-- Badge de Cargo -->
+                <TextView
+                    android:id="@+id/txtMembroCargo"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/membro"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="#A855F7"
+                    android:background="@drawable/rounded_white_bg"
+                    android:paddingStart="12dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="6dp"
+                    android:elevation="2dp" />
+
+                <!-- Indicador de Gerenciamento -->
+                <TextView
+                    android:id="@+id/indicadorGerenciar"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text=""
+                    android:textSize="16sp"
+                    android:visibility="gone" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</LinearLayout>

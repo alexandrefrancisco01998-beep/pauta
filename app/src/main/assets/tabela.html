@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nível de Cumprimento de Programas - Ensino Primário</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        * {
+          margin: 0;
+          padding: 0;
+          box-sizing: border-box;
+        }
+
+        body {
+          font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+          background-color: #f5f7fa;
+          padding: 20px;
+          color: #333;
+        }
+
+        .container {
+          max-width: 1400px;
+          margin: 0 auto;
+          background: white;
+          border-radius: 10px;
+          box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+          padding: 30px;
+        }
+
+        h1 {
+          text-align: center;
+          color: #2c3e50;
+          margin-bottom: 30px;
+          font-size: 24px;
+          font-weight: 600;
+        }
+
+        .controls {
+          display: flex;
+          gap: 15px;
+          margin-bottom: 25px;
+          flex-wrap: wrap;
+          justify-content: center;
+        }
+
+        button {
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          color: white;
+          border: none;
+          padding: 12px 20px;
+          border-radius: 6px;
+          cursor: pointer;
+          font-size: 14px;
+          font-weight: 500;
+          transition: all 0.3s ease;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+
+        button:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+          transform: translateY(0);
+        }
+
+        .btn-secondary {
+          background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .btn-secondary:hover {
+          box-shadow: 0 5px 15px rgba(245, 87, 108, 0.4);
+        }
+
+        .btn-success {
+          background: linear-gradient(135deg, #56ab2f 0%, #a8e6cf 100%);
+        }
+
+        .btn-success:hover {
+          box-shadow: 0 5px 15px rgba(86, 171, 47, 0.4);
+        }
+
+        .table-container {
+          overflow-x: auto;
+          border-radius: 8px;
+          box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+          display: none;
+        }
+
+        .table-container.show {
+          display: block;
+        }
+
+        table {
+          width: 100%;
+          border-collapse: collapse;
+          background: white;
+          min-width: 600px;
+        }
+
+        th {
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          color: white;
+          padding: 15px 12px;
+          text-align: center;
+          font-weight: 600;
+          font-size: 14px;
+          border: 1px solid #5a67d8;
+          position: sticky;
+          top: 0;
+          z-index: 10;
+        }
+
+        td {
+          padding: 12px;
+          text-align: center;
+          border: 1px solid #e2e8f0;
+          transition: background-color 0.2s ease;
+          min-width: 80px;
+        }
+
+        td:first-child {
+          background-color: #f8fafc;
+          font-weight: 500;
+          text-align: left;
+          padding-left: 15px;
+          min-width: 150px;
+        }
+
+        .editable-header {
+          background: transparent;
+          color: white;
+          border: none;
+          text-align: center;
+          font-weight: 600;
+          font-size: 14px;
+          width: 100%;
+          padding: 5px;
+        }
+
+        .editable-header:focus {
+          outline: 2px solid white;
+          background-color: rgba(255,255,255,0.1);
+          border-radius: 4px;
+        }
+
+        .editable-disciplina {
+          background: transparent;
+          border: none;
+          font-weight: 500;
+          font-size: 14px;
+          width: 80%;
+          padding: 5px;
+          font-family: inherit;
+        }
+
+        .editable-disciplina:focus {
+          outline: 2px solid #667eea;
+          background-color: #f0f4ff;
+          border-radius: 4px;
+        }
+
+        .editable-cell {
+          background: transparent;
+          border: none;
+          width: 100%;
+          text-align: center;
+          padding: 8px;
+          font-family: inherit;
+          font-size: 14px;
+        }
+
+        .editable-cell:focus {
+          outline: 2px solid #667eea;
+          background-color: #f0f4ff;
+          border-radius: 4px;
+        }
+
+        .percentage-cell {
+          background-color: #e6fffa !important;
+          font-weight: 600;
+          color: #2d3748;
+        }
+
+        .total-column {
+          background: linear-gradient(135deg, #48bb78 0%, #38a169 100%) !important;
+          color: white !important;
+        }
+
+        .total-cell {
+          background-color: #f0fff4 !important;
+          font-weight: 600;
+          color: #2d3748;
+        }
+
+        .total-row {
+          background: linear-gradient(135deg, #48bb78 0%, #38a169 100%) !important;
+        }
+
+        .total-row td {
+          background: #f0fff4 !important;
+          font-weight: 600;
+          color: #2d3748;
+          border-color: #38a169;
+        }
+
+        .total-row td:first-child {
+          background: linear-gradient(135deg, #48bb78 0%, #38a169 100%) !important;
+          color: white !important;
+          font-weight: 600;
+        }
+
+        .subheader {
+          background: linear-gradient(135deg, #4299e1 0%, #667eea 100%) !important;
+          font-size: 12px;
+          font-weight: 500;
+        }
+
+        .remove-btn {
+          background: linear-gradient(135deg, #fc8181 0%, #f56565 100%);
+          padding: 4px 8px;
+          font-size: 10px;
+          margin-left: 10px;
+          border-radius: 4px;
+          color: white;
+          border: none;
+          cursor: pointer;
+        }
+
+        .remove-btn:hover {
+          box-shadow: 0 3px 10px rgba(245, 101, 101, 0.4);
+        }
+
+        .remove-header-btn {
+          background: rgba(255,255,255,0.2);
+          padding: 2px 6px;
+          font-size: 10px;
+          margin-left: 5px;
+          border-radius: 3px;
+          color: white;
+          border: none;
+          cursor: pointer;
+        }
+
+        .remove-header-btn:hover {
+          background: rgba(255,255,255,0.3);
+        }
+
+        .empty-state {
+          text-align: center;
+          padding: 60px 20px;
+          color: #718096;
+          font-size: 18px;
+        }
+
+        .empty-state-icon {
+          font-size: 48px;
+          margin-bottom: 20px;
+          display: block;
+        }
+
+        @media (max-width: 768px) {
+          .container {
+            padding: 20px;
+          }
+
+          button {
+            padding: 10px 16px;
+            font-size: 13px;
+          }
+
+          h1 {
+            font-size: 20px;
+          }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Nível de Cumprimento de Programas - Ensino Primário</h1>
+
+    <div class="controls">
+        <button onclick="addDisciplina()">
+            <span>➕</span> Adicionar Disciplina
+        </button>
+        <button onclick="addClasse()" class="btn-secondary">
+            <span>📚</span> Adicionar Classe
+        </button>
+        <button onclick="exportToPDF()" class="btn-success">
+            <span>📄</span> Baixar PDF
+        </button>
+    </div>
+
+    <div class="empty-state" id="emptyState">
+        <span class="empty-state-icon">📊</span>
+        <p>Clique em "Adicionar Disciplina" e "Adicionar Classe" para começar a criar sua tabela</p>
+    </div>
+
+    <div class="table-container" id="tableContainer">
+        <table id="tabela">
+            <thead id="tableHead">
+            </thead>
+            <tbody id="tableBody">
+            </tbody>
+            <tfoot id="tableFoot">
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+<script>
+    let numClasses = 0;
+    let numDisciplinas = 0;
+    let disciplinaCounter = 1;
+    let classeCounter = 1;
+
+    function updateTableVisibility() {
+      const tableContainer = document.getElementById('tableContainer');
+      const emptyState = document.getElementById('emptyState');
+
+      if (numClasses > 0 && numDisciplinas > 0) {
+        tableContainer.classList.add('show');
+        emptyState.style.display = 'none';
+        calculateAllTotals();
+      } else {
+        tableContainer.classList.remove('show');
+        emptyState.style.display = 'block';
+      }
+    }
+
+    function createTableHeaders() {
+      const tableHead = document.getElementById('tableHead');
+      tableHead.innerHTML = '';
+
+      if (numClasses === 0) return;
+
+      // Primeira linha de cabeçalhos
+      const headerRow1 = document.createElement('tr');
+
+      // Célula de disciplinas
+      const disciplinasHeader = document.createElement('th');
+      disciplinasHeader.textContent = 'Classes';
+      headerRow1.appendChild(disciplinasHeader);
+
+      // Cabeçalhos das classes (editáveis)
+      for (let i = 1; i <= numClasses; i++) {
+        const classeHeader = document.createElement('th');
+        classeHeader.colSpan = 3;
+        classeHeader.innerHTML = <input type="text" class="editable-header" value="Classe ${i}" placeholder="Nome da Classe"> <button class="remove-header-btn" onclick="removeClasse(${i})">✕</button>;
+        headerRow1.appendChild(classeHeader);
+      }
+
+      // Cabeçalho de totais
+      const totalHeader = document.createElement('th');
+      totalHeader.colSpan = 3;
+      totalHeader.textContent = 'TOTAIS';
+      totalHeader.className = 'total-column';
+      headerRow1.appendChild(totalHeader);
+
+      // Segunda linha de cabeçalhos
+      const headerRow2 = document.createElement('tr');
+
+      const emptyHeader = document.createElement('th');
+      emptyHeader.textContent = '';
+      headerRow2.appendChild(emptyHeader);
+
+      // Subcabeçalhos para cada classe
+      for (let i = 1; i <= numClasses; i++) {
+        ['AP', 'AD', '%'].forEach(text => {
+          const subHeader = document.createElement('th');
+          subHeader.className = 'subheader';
+          subHeader.textContent = text;
+          headerRow2.appendChild(subHeader);
+        });
+      }
+
+      // Subcabeçalhos dos totais
+      ['AP', 'AD', '%'].forEach(text => {
+        const totalSubHeader = document.createElement('th');
+        totalSubHeader.className = 'total-column';
+        totalSubHeader.textContent = text;
+        totalSubHeader.style.fontSize = '12px';
+        headerRow2.appendChild(totalSubHeader);
+      });
+
+      tableHead.appendChild(headerRow1);
+      tableHead.appendChild(headerRow2);
+    }
+
+    function createTotalFooter() {
+      const tableFoot = document.getElementById('tableFoot');
+      tableFoot.innerHTML = '';
+
+      if (numClasses === 0) return;
+
+      const totalRow = document.createElement('tr');
+      totalRow.className = 'total-row';
+
+      // Célula de totais
+      const totalLabel = document.createElement('td');
+      totalLabel.innerHTML = '<strong>TOTAIS</strong>';
+      totalRow.appendChild(totalLabel);
+
+      // Totais para cada classe
+      for (let i = 1; i <= numClasses; i++) {
+        // Total AP
+        const totalAP = document.createElement('td');
+        totalAP.innerHTML = '0';
+        totalAP.id = footer-total-ap-${i};
+        totalRow.appendChild(totalAP);
+
+        // Total AD
+        const totalAD = document.createElement('td');
+        totalAD.innerHTML = '0';
+        totalAD.id = footer-total-ad-${i};
+        totalRow.appendChild(totalAD);
+
+        // Total %
+        const totalPercent = document.createElement('td');
+        totalPercent.innerHTML = '0%';
+        totalPercent.id = footer-total-percent-${i};
+        totalRow.appendChild(totalPercent);
+      }
+
+      // Totais gerais
+      const grandTotalAP = document.createElement('td');
+      grandTotalAP.innerHTML = '0';
+      grandTotalAP.id = 'grand-total-ap';
+      totalRow.appendChild(grandTotalAP);
+
+      const grandTotalAD = document.createElement('td');
+      grandTotalAD.innerHTML = '0';
+      grandTotalAD.id = 'grand-total-ad';
+      totalRow.appendChild(grandTotalAD);
+
+      const grandTotalPercent = document.createElement('td');
+      grandTotalPercent.innerHTML = '0%';
+      grandTotalPercent.id = 'grand-total-percent';
+      totalRow.appendChild(grandTotalPercent);
+
+      tableFoot.appendChild(totalRow);
+    }
+
+    function addDisciplina() {
+      numDisciplinas++;
+      const tbody = document.getElementById('tableBody');
+      const novaLinha = tbody.insertRow();
+
+      // Célula da disciplina (editável)
+      const cellDisciplina = novaLinha.insertCell(0);
+      cellDisciplina.innerHTML = <input type="text" class="editable-disciplina" value="Disciplina ${disciplinaCounter}" placeholder="Nome da Disciplina"> <button class="remove-btn" onclick="removeDisciplina(this)">✕</button>;
+      disciplinaCounter++;
+
+      // Células para cada classe
+      for (let classe = 1; classe <= numClasses; classe++) {
+        // AP
+        const cellAP = novaLinha.insertCell(-1);
+        cellAP.innerHTML = '<input type="number" class="editable-cell" placeholder="0" oninput="calculateAllTotals()" min="0">';
+
+        // AD
+        const cellAD = novaLinha.insertCell(-1);
+        cellAD.innerHTML = '<input type="number" class="editable-cell" placeholder="0" oninput="calculateAllTotals()" min="0">';
+
+        // Percentagem
+        const cellPercent = novaLinha.insertCell(-1);
+        cellPercent.className = 'percentage-cell';
+        cellPercent.innerHTML = '0%';
+      }
+
+      // Células de totais da linha
+      const totalAP = novaLinha.insertCell(-1);
+      totalAP.className = 'total-cell';
+      totalAP.innerHTML = '0';
+
+      const totalAD = novaLinha.insertCell(-1);
+      totalAD.className = 'total-cell';
+      totalAD.innerHTML = '0';
+
+      const totalPercent = novaLinha.insertCell(-1);
+      totalPercent.className = 'total-cell';
+      totalPercent.innerHTML = '0%';
+
+      updateTableVisibility();
+    }
+
+    function addClasse() {
+      numClasses++;
+      createTableHeaders();
+      createTotalFooter();
+
+      // Atualiza todas as linhas existentes
+      const tbody = document.getElementById('tableBody');
+      for (let i = 0; i < tbody.rows.length; i++) {
+        const row = tbody.rows[i];
+
+        // Remove as células de totais existentes
+        while (row.cells.length > 1 + (numClasses - 1) * 3) {
+          row.deleteCell(-1);
+        }
+
+        // Adiciona células para a nova classe
+        const cellAP = row.insertCell(-1);
+        cellAP.innerHTML = '<input type="number" class="editable-cell" placeholder="0" oninput="calculateAllTotals()" min="0">';
+
+        const cellAD = row.insertCell(-1);
+        cellAD.innerHTML = '<input type="number" class="editable-cell" placeholder="0" oninput="calculateAllTotals()" min="0">';
+
+        const cellPercent = row.insertCell(-1);
+        cellPercent.className = 'percentage-cell';
+        cellPercent.innerHTML = '0%';
+
+        // Adiciona células de totais da linha
+        const totalAP = row.insertCell(-1);
+        totalAP.className = 'total-cell';
+        totalAP.innerHTML = '0';
+
+        const totalAD = row.insertCell(-1);
+        totalAD.className = 'total-cell';
+        totalAD.innerHTML = '0';
+
+        const totalPercent = row.insertCell(-1);
+        totalPercent.className = 'total-cell';
+        totalPercent.innerHTML = '0%';
+      }
+
+      classeCounter++;
+      updateTableVisibility();
+    }
+
+    function removeDisciplina(btn) {
+      if (confirm('Tem certeza que deseja remover esta disciplina?')) {
+        const row = btn.closest('tr');
+        row.remove();
+        numDisciplinas--;
+        updateTableVisibility();
+      }
+    }
+
+    function removeClasse(classeIndex) {
+      if (confirm('Tem certeza que deseja remover esta classe?')) {
+        numClasses--;
+
+        // Remove colunas de todas as linhas
+        const tbody = document.getElementById('tableBody');
+        for (let i = 0; i < tbody.rows.length; i++) {
+          const row = tbody.rows[i];
+          // Remove 3 células (AP, AD, %) da classe especificada
+          const startIndex = 1 + (classeIndex - 1) * 3;
+          for (let j = 0; j < 3; j++) {
+            if (row.cells[startIndex]) {
+              row.deleteCell(startIndex);
+            }
+          }
+        }
+
+        createTableHeaders();
+        createTotalFooter();
+        calculateAllTotals();
+
+        if (numClasses === 0) {
+          updateTableVisibility();
+        }
+      }
+    }
+
+    function calculateAllTotals() {
+      const tbody = document.getElementById('tableBody');
+      const rows = tbody.rows;
+
+      // Arrays para armazenar totais por coluna
+      const columnTotalsAP = new Array(numClasses).fill(0);
+      const columnTotalsAD = new Array(numClasses).fill(0);
+
+      // Calcula totais para cada linha e acumula totais por coluna
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        const inputs = row.querySelectorAll('.editable-cell');
+
+        let rowTotalAP = 0;
+        let rowTotalAD = 0;
+
+        // Para cada classe na linha
+        for (let classe = 0; classe < numClasses; classe++) {
+          const apIndex = classe * 2;
+          const adIndex = classe * 2 + 1;
+
+          const ap = parseFloat(inputs[apIndex]?.value) || 0;
+          const ad = parseFloat(inputs[adIndex]?.value) || 0;
+          const percentage = ap > 0 ? Math.ceil((ad / ap) * 100) : 0;
+
+          // Atualiza percentagem da classe
+          const percentCells = row.querySelectorAll('.percentage-cell');
+          if (percentCells[classe]) {
+            percentCells[classe].textContent = percentage + '%';
+          }
+
+          // Acumula totais
+          rowTotalAP += ap;
+          rowTotalAD += ad;
+          columnTotalsAP[classe] += ap;
+          columnTotalsAD[classe] += ad;
+        }
+
+        // Atualiza totais da linha
+        const totalCells = row.querySelectorAll('.total-cell');
+        if (totalCells[0]) totalCells[0].textContent = rowTotalAP;
+        if (totalCells[1]) totalCells[1].textContent = rowTotalAD;
+
+        const rowGrandPercentage = rowTotalAP > 0 ? Math.ceil((rowTotalAD / rowTotalAP) * 100) : 0;
+        if (totalCells[2]) totalCells[2].textContent = rowGrandPercentage + '%';
+      }
+
+      // Atualiza totais do rodapé
+      let grandTotalAP = 0;
+      let grandTotalAD = 0;
+
+      for (let classe = 0; classe < numClasses; classe++) {
+        const apElement = document.getElementById(footer-total-ap-${classe + 1});
+        const adElement = document.getElementById(footer-total-ad-${classe + 1});
+        const percentElement = document.getElementById(footer-total-percent-${classe + 1});
+
+        if (apElement) apElement.textContent = columnTotalsAP[classe];
+        if (adElement) adElement.textContent = columnTotalsAD[classe];
+
+        const columnPercentage = columnTotalsAP[classe] > 0 ? Math.ceil((columnTotalsAD[classe] / columnTotalsAP[classe]) * 100) : 0;
+        if (percentElement) percentElement.textContent = columnPercentage + '%';
+
+        grandTotalAP += columnTotalsAP[classe];
+        grandTotalAD += columnTotalsAD[classe];
+      }
+
+      // Atualiza totais gerais
+      const grandTotalAPElement = document.getElementById('grand-total-ap');
+      const grandTotalADElement = document.getElementById('grand-total-ad');
+      const grandTotalPercentElement = document.getElementById('grand-total-percent');
+
+      if (grandTotalAPElement) grandTotalAPElement.textContent = grandTotalAP;
+      if (grandTotalADElement) grandTotalADElement.textContent = grandTotalAD;
+
+      const finalGrandPercentage = grandTotalAP > 0 ? Math.ceil((grandTotalAD / grandTotalAP) * 100) : 0;
+      if (grandTotalPercentElement) grandTotalPercentElement.textContent = finalGrandPercentage + '%';
+    }
+
+    function exportToPDF() {
+      if (numClasses === 0 || numDisciplinas === 0) {
+        alert('Adicione pelo menos uma classe e uma disciplina antes de exportar.');
+        return;
+      }
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({
+        orientation: 'landscape',
+        unit: 'mm',
+        format: 'a4'
+      });
+
+      // Configurações de página
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+
+      // Título principal
+      doc.setFontSize(18);
+      doc.setFont('helvetica', 'bold');
+      doc.text('NÍVEL DE CUMPRIMENTO DE PROGRAMAS', pageWidth / 2, 20, { align: 'center' });
+
+      doc.setFontSize(14);
+      doc.setFont('helvetica', 'normal');
+      doc.text('Ensino Primário', pageWidth / 2, 28, { align: 'center' });
+
+      // Preparar cabeçalhos da tabela
+      const tableHeaders = [];
+      const firstHeaderRow = ['Disciplinas'];
+      const secondHeaderRow = [''];
+
+      // Obter nomes das classes dos inputs
+      for (let i = 1; i <= numClasses; i++) {
+        const classeInputs = document.querySelectorAll('.editable-header');
+        const classeInput = classeInputs[i - 1];
+        const className = classeInput ? classeInput.value.trim() : Classe ${i};
+
+        // Primeira linha de cabeçalho (nome da classe)
+        firstHeaderRow.push({ content: className, colSpan: 3, styles: { halign: 'center', fillColor: [102, 126, 234] } });
+
+        // Segunda linha de cabeçalho (AP, AD, %)
+        secondHeaderRow.push('AP', 'AD', '%');
+      }
+
+      // Adicionar cabeçalho de totais
+      firstHeaderRow.push({ content: 'TOTAIS', colSpan: 3, styles: { halign: 'center', fillColor: [72, 187, 120] } });
+      secondHeaderRow.push('AP', 'AD', '%');
+
+      // Preparar dados do corpo da tabela
+      const tableBody = [];
+      const tbody = document.getElementById('tableBody');
+
+      for (let i = 0; i < tbody.rows.length; i++) {
+        const row = tbody.rows[i];
+        const rowData = [];
+
+        // Nome da disciplina
+        const disciplineInput = row.querySelector('.editable-disciplina');
+        const disciplineName = disciplineInput ? disciplineInput.value.trim() : Disciplina ${i + 1};
+        rowData.push({ content: disciplineName, styles: { fontStyle: 'bold', fillColor: [248, 250, 252] } });
+
+        // Dados para cada classe
+        const inputs = row.querySelectorAll('.editable-cell');
+        const percentCells = row.querySelectorAll('.percentage-cell');
+
+        let inputIndex = 0;
+        for (let classe = 0; classe < numClasses; classe++) {
+          // AP
+          const apValue = inputs[inputIndex] ? (inputs[inputIndex].value || '0') : '0';
+          rowData.push({ content: apValue, styles: { halign: 'center' } });
+          inputIndex++;
+
+          // AD
+          const adValue = inputs[inputIndex] ? (inputs[inputIndex].value || '0') : '0';
+          rowData.push({ content: adValue, styles: { halign: 'center' } });
+          inputIndex++;
+
+          // %
+          const percentValue = percentCells[classe] ? percentCells[classe].textContent : '0%';
+          rowData.push({
+            content: percentValue,
+            styles: {
+              halign: 'center',
+              fillColor: [230, 255, 250],
+              fontStyle: 'bold',
+              textColor: [45, 55, 72]
+            }
+          });
+        }
+
+        // Totais da linha
+        const totalCells = row.querySelectorAll('.total-cell');
+        totalCells.forEach((cell, index) => {
+          const styles = {
+            halign: 'center',
+            fillColor: [240, 255, 244],
+            fontStyle: 'bold',
+            textColor: [45, 55, 72]
+          };
+          rowData.push({ content: cell.textContent, styles });
+        });
+
+        tableBody.push(rowData);
+      }
+
+      // Linha de totais do rodapé
+      const totalFooterRow = [{ content: 'TOTAIS', styles: { fontStyle: 'bold', fillColor: [72, 187, 120], textColor: 255 } }];
+
+      // Totais por classe
+      for (let i = 1; i <= numClasses; i++) {
+        const apTotal = document.getElementById(footer-total-ap-${i});
+        const adTotal = document.getElementById(footer-total-ad-${i});
+        const percentTotal = document.getElementById(footer-total-percent-${i});
+
+        totalFooterRow.push({
+          content: apTotal ? apTotal.textContent : '0',
+          styles: { halign: 'center', fillColor: [240, 255, 244], fontStyle: 'bold' }
+        });
+        totalFooterRow.push({
+          content: adTotal ? adTotal.textContent : '0',
+          styles: { halign: 'center', fillColor: [240, 255, 244], fontStyle: 'bold' }
+        });
+        totalFooterRow.push({
+          content: percentTotal ? percentTotal.textContent : '0%',
+          styles: { halign: 'center', fillColor: [230, 255, 250], fontStyle: 'bold' }
+        });
+      }
+
+      // Totais gerais
+      const grandTotalAP = document.getElementById('grand-total-ap');
+      const grandTotalAD = document.getElementById('grand-total-ad');
+      const grandTotalPercent = document.getElementById('grand-total-percent');
+
+      totalFooterRow.push({
+        content: grandTotalAP ? grandTotalAP.textContent : '0',
+        styles: { halign: 'center', fillColor: [240, 255, 244], fontStyle: 'bold' }
+      });
+      totalFooterRow.push({
+        content: grandTotalAD ? grandTotalAD.textContent : '0',
+        styles: { halign: 'center', fillColor: [240, 255, 244], fontStyle: 'bold' }
+      });
+      totalFooterRow.push({
+        content: grandTotalPercent ? grandTotalPercent.textContent : '0%',
+        styles: { halign: 'center', fillColor: [230, 255, 250], fontStyle: 'bold' }
+      });
+
+      tableBody.push(totalFooterRow);
+
+      // Gerar a tabela usando autoTable
+      doc.autoTable({
+        head: [firstHeaderRow, secondHeaderRow],
+        body: tableBody,
+        startY: 40,
+        theme: 'grid',
+        styles: {
+          fontSize: 9,
+          cellPadding: 3,
+          lineColor: [200, 200, 200],
+          lineWidth: 0.5
+        },
+        headStyles: {
+          fillColor: [102, 126, 234],
+          textColor: 255,
+          fontSize: 10,
+          fontStyle: 'bold',
+          halign: 'center',
+          valign: 'middle'
+        },
+        columnStyles: {
+          0: { cellWidth: 40, halign: 'left' }
+        },
+        tableLineColor: [200, 200, 200],
+        tableLineWidth: 0.5,
+        margin: { top: 40, right: 14, bottom: 25, left: 14 },
+        pageBreak: 'auto',
+        showHead: 'everyPage'
+      });
+
+      // Rodapé com informações
+      const finalY = doc.lastAutoTable.finalY || 150;
+
+      // Data e hora de geração
+      const now = new Date();
+      const dateString = now.toLocaleDateString('pt-BR', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      });
+      const timeString = now.toLocaleTimeString('pt-BR', {
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'normal');
+      doc.text(Documento gerado em: ${dateString} às ${timeString}, 14, pageHeight - 15);
+
+      // Legenda
+      doc.text('AP = Aulas Previstas | AD = Aulas Dadas | % = Percentual de Cumprimento', 14, pageHeight - 10);
+
+      // Número da página (se houver múltiplas páginas)
+      const totalPages = doc.internal.getNumberOfPages();
+      for (let i = 1; i <= totalPages; i++) {
+        doc.setPage(i);
+        doc.setFontSize(8);
+        doc.text(Página ${i} de ${totalPages}, pageWidth - 30, pageHeight - 10);
+      }
+
+      // Salvar o PDF com nome mais organizado
+      const fileName = Cumprimento_Programas_${dateString.replace(/\//g, '-')}_${timeString.replace(/:/g, 'h')}.pdf;
+      doc.save(fileName);
+
+      // Feedback visual
+      const button = event.target;
+      const originalText = button.innerHTML;
+      button.innerHTML = '<span>✅</span> PDF Gerado!';
+      button.style.background = 'linear-gradient(135deg, #48bb78 0%, #38a169 100%)';
+
+      setTimeout(() => {
+        button.innerHTML = originalText;
+        button.style.background = 'linear-gradient(135deg, #56ab2f 0%, #a8e6cf 100%)';
+      }, 2000);
+    }
+
+    // Inicializar
+    updateTableVisibility();
+</script>
+
+</body>
+</html>

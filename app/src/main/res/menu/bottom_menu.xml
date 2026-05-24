@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:id="@+id/home"
+        android:title="@string/home"
+        android:icon="@drawable/home"/>
+
+    <item
+        android:id="@+id/shorts"
+        android:title="@string/escola"
+        android:icon="@drawable/obj"/>
+
+    <item
+        android:id="@+id/subscriptions"
+        android:title="@string/permuta"
+        android:icon="@drawable/ic_swap_horiz"/>
+
+    <item
+        android:id="@+id/library"
+        android:title="@string/eu"
+        android:icon="@drawable/ic_person"/>
+
+</menu>
+
+

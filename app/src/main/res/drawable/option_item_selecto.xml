@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/drawable/option_item_selector.xml -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Estado selecionado -->
+    <item android:state_checked="true">
+        <shape android:shape="rectangle">
+            <solid android:color="#803498DB"/>
+            <corners android:radius="12dp"/>
+            <stroke
+                android:width="2dp"
+                android:color="@color/color_primary"/>
+            <padding
+                android:left="16dp"
+                android:top="12dp"
+                android:right="16dp"
+                android:bottom="12dp"/>
+        </shape>
+    </item>
+
+    <!-- Estado pressionado -->
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="#E8F5E9"/>
+            <corners android:radius="12dp"/>
+            <stroke
+                android:width="2dp"
+                android:color="#803498DB"/>
+            <padding
+                android:left="16dp"
+                android:top="12dp"
+                android:right="16dp"
+                android:bottom="12dp"/>
+        </shape>
+    </item>
+    <item android:drawable="@drawable/option_item_bg" />
+
+</selector>

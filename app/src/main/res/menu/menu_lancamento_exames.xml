@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_toggle_filters"
+        android:icon="@android:drawable/ic_menu_close_clear_cancel"
+        android:title="@string/filtros"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/action_input_type"
+        android:icon="@android:drawable/ic_menu_edit"
+        android:title="@string/tipo_de_entrada"
+        app:showAsAction="ifRoom">
+        <menu>
+            <item
+                android:id="@+id/input_numeric_only"
+                android:title="@string/apenas_numeros_0_20"
+                android:checkable="true"
+                android:checked="true" />
+            <item
+                android:id="@+id/input_allow_text"
+                android:title="@string/aceitar_texto_livre"
+                android:checkable="true" />
+        </menu>
+    </item>
+
+    <item
+        android:id="@+id/action_statistics"
+        android:icon="@android:drawable/ic_menu_info_details"
+        android:title="@string/estatisticas"
+        app:showAsAction="never" />
+
+</menu>

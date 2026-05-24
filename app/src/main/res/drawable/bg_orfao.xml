@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Borda externa -->
+    <item>
+        <shape>
+            <solid android:color="@color/color_transparent"/>
+            <stroke
+                android:width="2dp"
+                android:color="@color/color_primary"/>
+            <corners android:radius="24dp"/>
+        </shape>
+    </item>
+
+    <!-- Borda interna -->
+    <item
+        android:left="5dp"
+        android:top="5dp"
+        android:right="5dp"
+        android:bottom="5dp">
+        <shape>
+            <solid android:color="@color/color_primary"/>
+            <stroke
+                android:width="1dp"
+                android:color="@color/color_primary"/>
+            <corners android:radius="24dp"/>
+        </shape>
+    </item>
+
+</layer-list>

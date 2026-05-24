@@ -1,0 +1,25 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- Corpo do sino -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12,2C11.17,2 10.5,2.67 10.5,3.5C10.5,3.62 10.52,3.74 10.55,3.85
+            C8.02,4.61 6,6.97 6,9.5L6,15L4,17L4,18L20,18L20,17L18,15L18,9.5
+            C18,6.97 15.98,4.61 13.45,3.85C13.48,3.74 13.5,3.62 13.5,3.5
+            C13.5,2.67 12.83,2 12,2Z" />
+
+    <!-- Base do sino (badalo) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M12,22C13.1,22 14,21.1 14,20L10,20C10,21.1 10.9,22 12,22Z" />
+
+    <!-- Linha diagonal (riscado) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M3,3L21,21L19.5,22.5L1.5,4.5Z" />
+
+</vector>

@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_margin="4dp"
+    app:cardCornerRadius="16dp"
+    app:cardElevation="4dp"
+    app:strokeWidth="0dp">
+
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="16dp">
+
+        <!-- Ícone da turma -->
+        <ImageView
+            android:id="@+id/calendarIcon"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_alignParentTop="true"
+            android:layout_centerHorizontal="true"
+            android:layout_marginBottom="8dp"
+            android:contentDescription="@string/icone_da_turma"
+            android:src="@drawable/dae"
+            app:tint="@color/color_accent" />
+
+        <!-- Nome da turma -->
+        <TextView
+            android:id="@+id/tvNomeTurma"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/calendarIcon"
+            android:layout_marginTop="8dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/din_next_for_duolingo_bold"
+            android:gravity="center"
+            android:maxLines="2"
+            android:text="@string/NTurma"
+            android:textColor="@color/color_text"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <!-- Classe -->
+        <TextView
+            android:id="@+id/total_alunos"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/tvNomeTurma"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/din_next_for_duolingo"
+            android:gravity="center"
+            android:maxLines="1"
+            android:text="@string/a10_classe"
+            android:textColor="@color/color_text_secondary"
+            android:textSize="13sp" />
+
+        <!-- Diretor -->
+        <TextView
+            android:id="@+id/diretor"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/total_alunos"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/din_next_for_duolingo"
+            android:gravity="center"
+            android:maxLines="1"
+            android:text="@string/Diretor"
+            android:textColor="@color/color_text_secondary"
+            android:textSize="11sp"
+            android:alpha="0.7" />
+
+        <!-- Descrição (oculta no modo grid para economizar espaço) -->
+        <TextView
+            android:id="@+id/tvDescricaoTurma"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/diretor"
+            android:visibility="gone"
+            android:text="@string/Descrição" />
+
+        <!-- Divider -->
+        <View
+            android:id="@+id/divider"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_below="@id/diretor"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="8dp"
+            android:alpha="0.2"
+            android:background="@color/color_text_secondary" />
+
+        <!-- Botões de ação compactos -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/divider"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <!-- Botão Alunos -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/btnAdicionarAluno"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1"
+                android:layout_margin="2dp"
+                app:cardCornerRadius="10dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/color_accent"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:src="@drawable/addd"
+                        app:tint="@color/color_accent" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/alunos"
+                        android:textColor="@color/color_accent"
+                        android:textSize="9sp"
+                        android:fontFamily="@font/din_next_for_duolingo" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Menu de opções (3 pontos) -->
+            <ImageView
+                android:id="@+id/btnMenu"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_margin="2dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/menu"
+                android:padding="10dp"
+                android:src="@drawable/more"
+                app:tint="@color/color_text_secondary" />
+
+        </LinearLayout>
+
+        <!-- Ícones ocultos (usados pelo adapter, mas não visíveis no grid compacto) -->
+        <ImageView
+            android:id="@+id/h"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone" />
+
+        <ImageView
+            android:id="@+id/disciplinass"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone" />
+
+        <ImageView
+            android:id="@+id/presente"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone" />
+
+        <ImageView
+            android:id="@+id/btnGerarPdf"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone" />
+
+        <ImageView
+            android:id="@+id/btnLancarExames"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:visibility="gone" />
+
+    </RelativeLayout>
+
+</com.google.android.material.card.MaterialCardView>

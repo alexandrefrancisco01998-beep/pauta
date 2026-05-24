@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    package="com.ap.pautaa">
+    <!-- Permissões essenciais -->
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.GET_ACCOUNTS" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application
+        android:name=".MyApp"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme"
+        tools:targetApi="33">
+        <activity
+            android:name=".mapas.MapaTrimestreActivity"
+            android:exported="false" />
+
+        <meta-data
+            android:name="google_analytics_automatic_screen_reporting_enabled"
+            android:value="false" />
+
+        <activity
+            android:name=".horario.HorarioActivity"
+            android:exported="false" />
+        <activity
+            android:name=".admin.GerenciarPagamentosActivity"
+            android:exported="false" />
+        <activity
+            android:name=".paga.ValidarPagamentoActivity"
+            android:exported="false" />
+        <activity
+            android:name=".paga.PagasimpledActivity"
+            android:exported="false" />
+        <activity
+            android:name=".pagamentos.PaymentCallbackActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" /> <!-- ========== SPLASH SCREEN (LAUNCHER) ========== -->
+        <activity
+            android:name=".main.MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity> <!-- ========== MAIN ACTIVITY COM DEEP LINKS ========== -->
+        <activity
+            android:name=".SplashScreen"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait">
+
+            <!-- Deep Link personalizado: pautaa://profile/USER_ID -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="profile"
+                    android:scheme="pautaa" />
+            </intent-filter>
+
+            <!-- App Link para Firebase Hosting: https://caderneta-perfil.web.app -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="caderneta-perfil.web.app"
+                    android:scheme="https" />
+            </intent-filter>
+        </activity> <!-- ========== PAGAMENTOS: PAYMENT WEBVIEW COM DEEP LINK ========== -->
+        <activity
+            android:name=".pagamentos.SubscriptionActivity"
+            android:exported="false" />
+        <activity
+            android:name=".pagamentos.SuccessActivity"
+            android:exported="true"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="payment-return"
+                    android:scheme="myapp" />
+            </intent-filter>
+        </activity> <!-- ========== ESCOLA ========== -->
+        <service
+            android:name=".seguir.PautaaFirebaseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <activity
+            android:name=".tutoriais.NavigationActivity"
+            android:exported="false" /> <!-- ========== SALA DE AULA ========== -->
+        <activity
+            android:name=".sala.MembrosActivity"
+            android:exported="false" />
+        <activity
+            android:name=".sala.Pautas"
+            android:exported="false" />
+        <activity
+            android:name=".sala.ProfessorActivity"
+            android:configChanges="orientation|screenSize"
+            android:exported="false"
+            android:theme="@style/Theme.App.NoActionBar" />
+        <activity
+            android:name=".sala.AlunoActivity"
+            android:exported="false" />
+        <activity
+            android:name=".sala.DisciplinaActivity"
+            android:exported="false" />
+        <activity
+            android:name=".sala.NotaActivity"
+            android:exported="false" />
+        <activity
+            android:name=".sala.DisciplinaProf"
+            android:exported="false" />
+        <activity
+            android:name=".sala.NotaProf"
+            android:exported="false" /> <!-- ========== COORDENAÇÃO ========== -->
+        <activity
+            android:name=".seguir.VerSeguidoresActivity"
+            android:exported="false" />
+        <activity
+            android:name=".repositorio.PerfilActivity"
+            android:exported="false" />
+        <activity
+            android:name=".repositorio.TodosProfessoresActivity"
+            android:exported="false" />
+        <activity
+            android:name=".repositorio.AmigoActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.App.FullScreen" /> <!-- ========== NOTAS E BOLETIM ========== -->
+        <activity
+            android:name=".Boletin"
+            android:exported="false" />
+        <activity
+            android:name=".ConsultaNotasEncarregadoActivity"
+            android:exported="false" />
+        <activity
+            android:name=".DetalhesNotaEncarregadoActivity"
+            android:exported="false" />
+        <activity
+            android:name=".LancamentoExamesActivity"
+            android:exported="false" />
+        <activity
+            android:name=".NotaActivity"
+            android:exported="false" />
+        <activity
+            android:name=".Resultadosdeavaliacao"
+            android:exported="false" /> <!-- ========== PRESENÇA ========== -->
+        <activity
+            android:name=".presenca.B"
+            android:exported="false" /> <!-- ========== CERTIFICADOS E DOCUMENTOS ========== -->
+        <activity
+            android:name=".CertificateActivity"
+            android:exported="false" />
+        <activity
+            android:name=".PdfExportActivity"
+            android:exported="false" /> <!-- ========== PERFIL E EDIÇÃO ========== -->
+        <activity
+            android:name=".EditTeacherProfileActivity"
+            android:exported="false" />
+        <activity
+            android:name=".Perfil"
+            android:exported="false" />
+        <activity
+            android:name=".Pergunta"
+            android:exported="false" />
+        <activity
+            android:name=".CreatePublicacaoActivity"
+            android:exported="false" />
+        <activity
+            android:name=".Feed"
+            android:exported="false" /> <!-- ========== RECURSOS DIVERSOS ========== -->
+        <activity
+            android:name=".F"
+            android:exported="false" />
+        <activity
+            android:name=".UpdateActivity"
+            android:exported="false" />
+        <activity
+            android:name=".Livros"
+            android:exported="false" />
+        <activity
+            android:name=".pauta.Pautas"
+            android:exported="false" />
+        <activity
+            android:name=".Objetivos"
+            android:exported="false" />
+        <activity
+            android:name=".Contactos"
+            android:exported="false" />
+        <activity
+            android:name=".Provas"
+            android:exported="false" />
+        <activity
+            android:name=".Conquistas"
+            android:exported="false" /> <!-- ========== CADASTRO E AUTENTICAÇÃO ========== -->
+        <activity
+            android:name=".RegisterActivity"
+            android:exported="false" />
+        <activity
+            android:name=".Main"
+            android:exported="false" /> <!-- ========== DISCIPLINAS E ALUNOS ========== -->
+        <activity
+            android:name=".DisciplinaActivity"
+            android:exported="false" />
+        <activity
+            android:name=".AlunoActivity"
+            android:exported="false" /> <!-- ========== HORÁRIOS E REGRAS ========== -->
+        <activity
+            android:name=".RegrasActivity"
+            android:exported="false" /> <!-- ========== NOTIFICAÇÕES E COMUNICAÇÃO ========== -->
+        <activity
+            android:name=".Notificacoes"
+            android:exported="false" />
+        <activity
+            android:name=".SurveyActivity"
+            android:exported="false" />
+        <activity
+            android:name=".Cumprimento"
+            android:exported="false" />
+        <activity
+            android:name=".Nivel"
+            android:exported="false" /> <!-- ========== PERMUTA ========== -->
+        <activity
+            android:name=".RedesActivity"
+            android:exported="false" /> <!-- ========== DEFICIÊNCIA ========== -->
+        <activity
+            android:name=".DeficienciaActivity"
+            android:exported="false" /> <!-- ========== ÓRFÃOS ========== -->
+        <activity
+            android:name=".OrfaosActivity"
+            android:exported="false" /> <!-- ========== TOTAIS ========== -->
+        <activity
+            android:name=".TotalsActivity"
+            android:exported="false"
+            android:parentActivityName=".AlunoActivity">
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value=".AlunoActivity" />
+        </activity> <!-- ========== FILE PROVIDER ========== -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+    </application>
+
+</manifest>

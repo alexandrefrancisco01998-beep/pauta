@@ -1,0 +1,151 @@
+
+{
+  "Janeiro": [
+    {
+      "data": "1 de Janeiro",
+      "evento": "Dia da Fraternidade Universal (Ano Novo)"
+    },
+    {
+      "data": "Janeiro (todo o mês)",
+      "evento": "Mês de Conscientização sobre a Saúde no Trabalho"
+    }
+  ],
+  "Fevereiro": [
+    {
+      "data": "3 de Fevereiro",
+      "evento": "Dia dos Heróis Moçambicanos"
+    },
+    {
+      "data": "4 de Fevereiro",
+      "evento": "Dia Mundial do Câncer"
+    },
+    {
+      "data": "Fevereiro (todo o mês)",
+      "evento": "Mês de Conscientização sobre Doenças Raras"
+    }
+  ],
+  "Março": [
+    {
+      "data": "8 de Março",
+      "evento": "Dia Internacional da Mulher"
+    },
+    {
+      "data": "24 de Março",
+      "evento": "Dia Mundial de Luta contra a Tuberculose"
+    },
+    {
+      "data": "Março (todo o mês)",
+      "evento": "Mês de Conscientização sobre a Endometriose"
+    }
+  ],
+  "Abril": [
+    {
+      "data": "7 de Abril",
+      "evento": "Dia da Mulher Moçambicana"
+    },
+    {
+      "data": "7 de Abril",
+      "evento": "Dia Mundial da Saúde"
+    },
+    {
+      "data": "25 de Abril",
+      "evento": "Dia Mundial da Malária"
+    }
+  ],
+  "Maio": [
+    {
+      "data": "1 de Maio",
+      "evento": "Dia Internacional do Trabalhador"
+    },
+    {
+      "data": "5 de Maio",
+      "evento": "Dia da Língua Portuguesa"
+    },
+    {
+      "data": "Maio (todo o mês)",
+      "evento": "Mês de Conscientização sobre a Saúde Mental"
+    }
+  ],
+  "Junho": [
+    {
+      "data": "1 de Junho",
+      "evento": "Dia da Criança Moçambicana"
+    },
+    {
+      "data": "25 de Junho",
+      "evento": "Dia da Independência Nacional de Moçambique"
+    },
+    {
+      "data": "Junho (todo o mês)",
+      "evento": "Mês de Conscientização sobre a Infertilidade"
+    }
+  ],
+  "Julho": [
+    {
+      "data": "28 de Julho",
+      "evento": "Dia Mundial de Luta contra as Hepatites Virais"
+    }
+  ],
+  "Agosto": [
+    {
+      "data": "Agosto (todo o mês)",
+      "evento": "Festival do Camarão (Quelimane)"
+    }
+  ],
+  "Setembro": [
+    {
+      "data": "7 de Setembro",
+      "evento": "Dia da Vitória"
+    },
+    {
+      "data": "25 de Setembro",
+      "evento": "Dia das Forças Armadas de Libertação Nacional"
+    },
+    {
+      "data": "Setembro (todo o mês)",
+      "evento": "Mês de Conscientização sobre o Alzheimer"
+    }
+  ],
+  "Outubro": [
+    {
+      "data": "4 de Outubro",
+      "evento": "Dia da Paz e Reconciliação"
+    },
+    {
+      "data": "10 de Outubro",
+      "evento": "Dia Mundial da Saúde Mental"
+    },
+    {
+      "data": "19 de Outubro",
+      "evento": "Dia de Samora Machel"
+    },
+    {
+      "data": "Outubro (todo o mês)",
+      "evento": "Mês de Conscientização sobre o Câncer de Mama"
+    }
+  ],
+  "Novembro": [
+    {
+      "data": "10 de Novembro",
+      "evento": "Dia da Cidade de Maputo"
+    },
+    {
+      "data": "14 de Novembro",
+      "evento": "Dia Mundial do Diabetes"
+    },
+    {
+      "data": "Novembro (todo o mês)",
+      "evento": "Mês de Conscientização sobre o Câncer de Próstata"
+    }
+  ],
+  "Dezembro": [
+    {
+      "data": "1 de Dezembro",
+      "evento": "Dia Mundial de Luta contra a AIDS"
+    },
+    {
+      "data": "25 de Dezembro",
+      "evento": "Natal"
+    }
+  ]
+}

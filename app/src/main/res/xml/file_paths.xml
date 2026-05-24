@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Diretórios internos do aplicativo -->
+    <files-path name="internal_files" path="." />
+    <cache-path name="internal_cache" path="." />
+
+    <!-- Diretórios externos do aplicativo -->
+    <external-files-path name="external_files" path="." />
+    <external-cache-path name="external_cache" path="." />
+
+    <!-- Diretório de documentos específico -->
+    <external-files-path name="documents" path="Documents/" />
+
+    <!-- Para armazenamento externo raiz (uso limitado) -->
+    <external-path name="external" path="." />
+    <external-path name="external_documents" path="Documents/" />
+    <external-path name="external_storage_root" path="." />
+    <cache-path name="camera_images" path="."/>
+</paths>

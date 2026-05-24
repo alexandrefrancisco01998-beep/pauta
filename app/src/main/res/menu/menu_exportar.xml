@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/action_pdf"
+        android:title="@string/btn_download"
+        android:icon="@drawable/picture_as_pdf" />
+    <item
+        android:id="@+id/action_word"
+        android:title="@string/baixar_word_docx"
+        android:icon="@drawable/ic_description" />
+    <item
+        android:id="@+id/action_excel"
+        android:title="@string/baixar_excel_xlsx"
+        android:icon="@drawable/table_chart" />
+</menu>

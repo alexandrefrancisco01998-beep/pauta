@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<resources>
+    <!-- Espaçamento -->
+    <dimen name="margin_small">4dp</dimen>
+    <dimen name="margin_medium">8dp</dimen>
+    <dimen name="margin_large">16dp</dimen>
+    <dimen name="badge_min_size">18dp</dimen>
+    <dimen name="badge_padding">4dp</dimen>
+    <dimen name="badge_text_size">10sp</dimen>
+    <dimen name="badge_margin">8dp</dimen>
+
+    <dimen name="animation_size">80dp</dimen>
+    <dimen name="card_corner_radius">12dp</dimen>
+    <!-- Padding -->
+    <dimen name="padding_small">4dp</dimen>
+    <dimen name="padding_medium">8dp</dimen>
+    <dimen name="padding_large">16dp</dimen>
+    <dimen name="activity_horizontal_margin">16dp</dimen>
+    <dimen name="activity_vertical_margin">16dp</dimen>
+    <dimen name="nav_header_vertical_spacing">8dp</dimen>
+    <dimen name="nav_header_height">206dp</dimen>
+    <dimen name="fab_margin">16dp</dimen>
+
+    <!-- Tamanhos de texto -->
+    <dimen name="text_small">12sp</dimen>
+    <dimen name="text_medium">16sp</dimen>
+    <dimen name="text_large">20sp</dimen>
+
+    <!-- Altura de botões -->
+    <dimen name="button_height">48dp</dimen>
+
+    <!-- Largura de botões -->
+    <dimen name="button_width">120dp</dimen>
+
+    <dimen name="cell_height">40dp</dimen>
+    <dimen name="row_header_width">55dp</dimen>
+    <dimen name="text_size">12sp</dimen>
+
+    <!-- Overriding the default values of the tableView -->
+    <dimen name="default_row_header_width">55dp</dimen>
+    <dimen name="default_column_header_height">40dp</dimen>
+    <dimen name="headerTextSize">22sp</dimen>
+    <dimen name="newsMoreTextSize">16sp</dimen>
+    <dimen name="signup_text_margin_top">5dp</dimen>
+
+
+
+
+
+    <dimen name="margin_extra_large">24dp</dimen>
+    <dimen name="margin_huge">32dp</dimen>
+
+    <!-- Paddings -->
+
+    <dimen name="padding_extra_large">24dp</dimen>
+
+    <!-- Text Sizes -->
+    <dimen name="text_size_small">12sp</dimen>
+    <dimen name="text_size_medium">14sp</dimen>
+    <dimen name="text_size_large">16sp</dimen>
+    <dimen name="text_size_title">18sp</dimen>
+    <dimen name="text_size_headline">24sp</dimen>
+
+    <!-- Icon Sizes -->
+    <dimen name="icon_size_small">16dp</dimen>
+    <dimen name="icon_size_medium">24dp</dimen>
+    <dimen name="icon_size_large">32dp</dimen>
+    <dimen name="icon_size_extra_large">48dp</dimen>
+    <dimen name="icon_size_huge">64dp</dimen>
+
+    <!-- Button Heights -->
+    <dimen name="button_height_small">36dp</dimen>
+    <dimen name="button_height_medium">48dp</dimen>
+    <dimen name="button_height_large">56dp</dimen>
+
+    <dimen name="card_corner_radius_large">16dp</dimen>
+    <dimen name="card_elevation">2dp</dimen>
+    <dimen name="card_elevation_small">1dp</dimen>
+
+    <!-- Dividers -->
+    <dimen name="divider_height">1dp</dimen>
+    <dimen name="stroke_width">1dp</dimen>
+    <dimen name="stroke_width_thick">2dp</dimen>
+
+        <!-- Espaçamento para o grid (2 colunas) -->
+        <dimen name="grid_spacing">12dp</dimen>
+
+        <!-- Espaçamento para lista vertical -->
+        <dimen name="list_spacing">8dp</dimen>
+
+        <!-- Padding interno dos cards -->
+        <dimen name="card_padding">16dp</dimen>
+        <dimen name="card_padding_grid">12dp</dimen>
+
+
+        <!-- Tamanhos de texto para grid -->
+        <dimen name="text_grid_title">16sp</dimen>
+        <dimen name="text_grid_subtitle">13sp</dimen>
+        <dimen name="text_grid_small">11sp</dimen>
+
+        <dimen name="card_corner_radius_small">10dp</dimen>
+</resources>
+

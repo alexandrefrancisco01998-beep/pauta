@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="16dp"
+    android:background="@drawable/dialog_background">
+    <TextView
+        android:id="@+id/tvEntrada"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/Hora_de_Entrada"
+        android:textSize="26sp"
+        android:layout_gravity="center_horizontal"
+        android:fontFamily="@font/din_next_for_duolingo_bold"
+        android:layout_marginBottom="8dp"/>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center"
+        >
+
+
+        <!-- Picker para hora -->
+        <NumberPicker
+            android:id="@+id/npHoraEntrada"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:fontFamily="@font/din_next_for_duolingo_bold"
+            android:layout_marginBottom="8dp"
+            />
+
+        <!-- Picker para minutos -->
+        <NumberPicker
+            android:id="@+id/npMinutoEntrada"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/din_next_for_duolingo"
+            android:layout_gravity="center_horizontal"
+            />
+    </LinearLayout>
+    <!-- Botões -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center"
+        >
+
+        <Button
+            android:id="@+id/btnCancelar"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/din_next_for_duolingo"
+            android:text="@string/Cancelar"/>
+
+        <Button
+            android:id="@+id/btnOk"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:fontFamily="@font/din_next_for_duolingo"
+            android:text="@string/ok_2"/>
+    </LinearLayout>
+</LinearLayout>
+

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle" >
+    <corners
+        android:radius="26dp"
+        />
+    <stroke
+        android:color="@color/color_text_secondary"
+        android:width="3dp"/>
+    <gradient
+        android:angle="0"
+        android:centerX="0%"
+        android:centerColor="@color/color_surface"
+        android:startColor="@color/color_surface"
+        android:endColor="@color/color_surface"
+        android:type="linear"
+        />
+    <padding
+        android:left="0dp"
+        android:top="0dp"
+        android:right="0dp"
+        android:bottom="0dp"
+        />
+    <size
+        android:width="56dp"
+        android:height="16dp"
+        />
+</shape>

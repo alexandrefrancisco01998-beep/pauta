@@ -1,0 +1,253 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 3,
+    "identityHash": "db976ccbc9d0f706f5856eb3110c16ed",
+    "entities": [
+      {
+        "tableName": "turmas",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `nome` TEXT NOT NULL, `descricao` TEXT NOT NULL, `classe` TEXT NOT NULL, `diretor` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nome",
+            "columnName": "nome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "descricao",
+            "columnName": "descricao",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "classe",
+            "columnName": "classe",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "diretor",
+            "columnName": "diretor",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "disciplinas",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `nome` TEXT NOT NULL, `prof` TEXT NOT NULL, `nomecarga` TEXT NOT NULL, `descricao` TEXT NOT NULL, `turmaId` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nome",
+            "columnName": "nome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "prof",
+            "columnName": "prof",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nomecarga",
+            "columnName": "nomecarga",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "descricao",
+            "columnName": "descricao",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "turmaId",
+            "columnName": "turmaId",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "notas",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `alunoId` INTEGER NOT NULL, `campoIndice` INTEGER NOT NULL, `valor` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "alunoId",
+            "columnName": "alunoId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "campoIndice",
+            "columnName": "campoIndice",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "valor",
+            "columnName": "valor",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "classe_table",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `nome` TEXT NOT NULL, `matM` INTEGER, `matF` INTEGER, `entM` INTEGER, `entF` INTEGER, `desM` INTEGER, `desF` INTEGER, `transM` INTEGER, `transF` INTEGER, `outrosM` INTEGER, `outrosF` INTEGER, `avalM` INTEGER, `avalF` INTEGER, `posM` INTEGER, `posF` INTEGER, `percRelM` REAL, `percRelF` REAL, `percFimM` REAL, `percFimF` REAL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nome",
+            "columnName": "nome",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "matM",
+            "columnName": "matM",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "matF",
+            "columnName": "matF",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "entM",
+            "columnName": "entM",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "entF",
+            "columnName": "entF",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "desM",
+            "columnName": "desM",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "desF",
+            "columnName": "desF",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "transM",
+            "columnName": "transM",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "transF",
+            "columnName": "transF",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "outrosM",
+            "columnName": "outrosM",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "outrosF",
+            "columnName": "outrosF",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "avalM",
+            "columnName": "avalM",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "avalF",
+            "columnName": "avalF",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "posM",
+            "columnName": "posM",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "posF",
+            "columnName": "posF",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "percRelM",
+            "columnName": "percRelM",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "percRelF",
+            "columnName": "percRelF",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "percFimM",
+            "columnName": "percFimM",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "percFimF",
+            "columnName": "percFimF",
+            "affinity": "REAL"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'db976ccbc9d0f706f5856eb3110c16ed')"
+    ]
+  }
+}

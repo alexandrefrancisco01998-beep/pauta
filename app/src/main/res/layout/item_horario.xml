@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:padding="20dp"
+    android:background="@drawable/rounded_white_bgbg"
+    android:gravity="center_vertical">
+
+    <!-- Indicador visual lateral -->
+    <View
+        android:layout_width="4dp"
+        android:layout_height="match_parent"
+        android:background="#2196F3"
+        android:layout_marginEnd="16dp"/>
+
+    <!-- Conteúdo principal -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <!-- Nome da turma -->
+        <TextView
+            android:id="@+id/tvTurmaNome"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/turma_a"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:textColor="@android:color/black"
+            android:letterSpacing="0.01"
+            android:lineSpacingExtra="2dp"/>
+
+        <!-- Informações adicionais -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="6dp">
+
+            <!-- Ano -->
+            <TextView
+                android:id="@+id/tvTurmaAno"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/a10_ano"
+                android:textSize="14sp"
+                android:textColor="#757575"
+                android:drawablePadding="4dp"
+                android:drawableStart="@android:drawable/ic_menu_my_calendar"
+                android:drawableTint="#757575"/>
+
+            <!-- Separador -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="  •  "
+                android:textColor="#BDBDBD"
+                android:textSize="14sp"/>
+
+            <!-- Sala -->
+            <TextView
+                android:id="@+id/tvTurmaSala"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/sala_101"
+                android:textSize="14sp"
+                android:textColor="#757575"
+                android:drawablePadding="4dp"
+                android:drawableStart="@android:drawable/ic_dialog_map"
+                android:drawableTint="#757575"/>
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- Ícone de navegação -->
+    <ImageView
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:src="@android:drawable/ic_menu_edit"
+        android:tint="#BDBDBD"
+        android:contentDescription="@string/ver_detalhes_2"/>
+
+</LinearLayout>

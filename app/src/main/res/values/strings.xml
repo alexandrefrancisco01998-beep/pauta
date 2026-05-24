@@ -1,0 +1,1836 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Caderneta</string>
+    <string name="english">Inglês</string>
+    <string name="french">Francês</string>
+    <string name="portuguese">Português</string>
+    <!-- Escola Fragment -->
+    <string name="criar_escola">Criar Escola</string>
+    <string name="adicionar_professor">Adicionar Professor</string>
+    <string name="titulo_turmas">TURMAS</string>
+    <string name="nova_escola">Nova Escola</string>
+
+    <!-- Descrições de Acessibilidade -->
+    <string name="desc_home">Ir para página inicial</string>
+    <string name="desc_avatar_usuario">Perfil do usuário</string>
+    <string name="desc_credenciais">Ver credenciais da escola</string>
+    <!-- PermutaFragment — fragment_permuta.xml -->
+    <string name="permuta_assistente">Assistente de Permuta</string>
+    <string name="permuta_online">Online</string>
+    <string name="permuta_ver_candidatos">Ver candidatos</string>
+    <string name="permuta_hint_mensagem">Escreva uma mensagem…</string>
+    <string name="permuta_enviar">Enviar</string>
+    <string name="permuta_contactar">Contactar</string>
+    <!-- Card pedido activo -->
+    <!-- tvPedidoRota e tvPedidoStatus são preenchidos por código -->
+
+    <!-- Drawer de candidatos -->
+    <string name="permuta_parceiros_titulo">Parceiros</string>
+    <string name="permuta_parceiros_sub">Possíveis permutas encontradas</string>
+    <string name="permuta_possiveis">Possíveis</string>
+    <string name="permuta_sem_candidatos">Nenhum candidato encontrado.</string>
+    <string name="permuta_sem_pedido">Sem pedido activo.\nInicie uma conversa para encontrar parceiros.</string>
+    <!-- Estado Vazio -->
+    <string name="sem_escola_titulo">Nenhuma escola associada</string>
+    <string name="sem_escola_subtitulo">Siga os passos abaixo para começar a usar o Pautaa na sua escola</string>
+    <string name="passos_pedagogico">Se é Pedagógico ou Director</string>
+    <string name="passo1_pedagogico">Subscreva o plano Apoiante</string>
+    <string name="passo2_pedagogico">Defina o seu papel como Pedagógico ou Director</string>
+    <string name="passo3_pedagogico">Crie a sua escola em Escola</string>
+    <string name="passo4_pedagogico">Adicione os professores da sua escola</string>
+    <string name="passos_professor">Se é Professor</string>
+    <string name="passo1_professor">Aguarde ser adicionado pelo Pedagógico ou Director</string>
+    <string name="passo2_professor">A escola aparece automaticamente após ser adicionado</string>
+
+    <string name="Ola_Senhor_professor">Ola Senhor professor!</string>
+    <string name="Turmas">Turmas</string>
+    <string name="Conquistas">Conquistas</string>
+    <string name="Provas">Criar Prova/teste</string>
+    <string name="Contactos">Contactos!</string>
+    <string name="Outros">Outros!</string>
+    <string name="Compartilhar_com_colegas">Compartilhar com colegas!</string>
+    <string name="Politicas_de_Privacidade">Politicas de Privacidade</string>
+    <string name="Apagar_Conta">Apagar Conta</string>
+    <string name="Sair">Sair</string>
+    <string name="default_professor_label">Professor</string>
+    <string name="Cancelar">Cancelar</string>
+    <string name="age_format">%d anos</string>
+    <string name="total_homens_format">Homens: %d</string>
+    <string name="total_mulheres_format">Mulheres: %d</string>
+    <string name="total_alunos_format">Alunos Matriculados: %d</string>
+    <!-- New strings for empty state -->
+    <string name="add_permuta_request">Adicionar pedido de permuta</string>
+    <string name="empty_state_title">Nenhum pedido de permuta</string>
+    <string name="empty_state_message">Você ainda não criou nenhum pedido.\nToque no botão + para começar!</string>
+    <string name="certificate_title">Certificado Professor Moderno</string>
+    <string name="certificate_preview">Prévia do Certificado</string>
+    <string name="btn_download">Baixar PDF</string>
+    <string name="btn_share">Compartilhar</string>
+    <string name="certificate_downloaded">Certificado baixado com sucesso</string>
+    <string name="error_loading_certificate">Erro ao carregar certificado</string>
+    <string name="error_download">Erro ao baixar certificado</string>
+    <string name="error_share">Erro ao compartilhar certificado</string>
+
+    <!-- Menu items -->
+    <string name="action_matches">Matches</string>
+    <string name="action_notifications">Notificações</string>
+
+    <string name="disciplin">Disciplina</string>
+    <string name="mulher">Mulher</string>
+    <string name="homen">Homens</string>
+    <string name="excluir">Confirmar Exclusão</string>
+    <string name="confirm">Deseja excluir o aluno?</string>
+    <string name="addper">Adiciona Nova permuta</string>
+    <string name="Não">Não</string>
+    <string name="localdesejada">Localização Desejada</string>
+    <string name="sim">Sim</string>
+    <string name="disatual">Distrito Atual</string>
+    <string name="local">Localização Atual</string>
+    <string name="disopcionais">Distritos Alternativos (Opcional)</string>
+    <string name="disatuobr">Distrito Desejado (Obrigatório)</string>
+    <string name="Carregando...">Carregando...</string>
+    <string name="enviar">Enviar</string>
+    <string name="Hora_de_Entrada">Hora de Entrada</string>
+    <string name="Nome_completo">Nome completo</string>
+    <string name="Gênero">Gênero</string>
+    <string name="Idade">Idade</string>
+    <string name="SITUAÇÃO_FAMILIAR">SITUAÇÃO FAMILIAR</string>
+    <string name="orfao">É órfão</string>
+    <string name="CADASTRAR_ALUNO">CADASTRAR ALUNO</string>
+    <string name="orfaode">Órfão de:</string>
+    <string name="Mãe">Mãe</string>
+    <string name="pai">Pai</string>
+    <string name="disciplinaname">Nome da Disciplina *</string>
+    <string name="Ambos">Ambos</string>
+    <string name="ch">Carga Horária (horas)</string>
+    <string name="profess">Professor</string>
+    <string name="cobrigatorio">* Campo obrigatório</string>
+    <string name="Descrição">Descrição</string>
+    <string name="addt">Adicionar Nova Turma</string>
+    <string name="Classe">Classe</string>
+    <string name="NTurma">Nome da Turma</string>
+    <string name="Adicionar">Adicionar</string>
+    <string name="Diretor">Diretor</string>
+    <string name="nome_da_escola">Qual é o nome da sua escola?</string>
+    <string name="Contatos_de_Suporte">Contatos de Suporte</string>
+    <string name="Ignorar">Ignorar</string>
+    <string name="Digite_aqui">Digite aqui</string>
+    <string name="Salvar">Salvar</string>
+    <string name="seunome">Seu nome aparecerá na imagem como recomendação profissional. Você pode pular esta etapa se preferir.</string>
+    <string name="Personalize_sua_recomendação">Personalize sua recomendação</string>
+    <string name="Pular">Pular</string>
+    <string name="seunomeopcional">Seu nome (opcional)</string>
+    <string name="Continuar">Continuar</string>
+    <string name="Pre">Pré-visualização</string>
+    <string name="partilhar">partilhar</string>
+    <string name="Aluno_já_existe">Aluno já existe</string>
+    <string name="jaexiste">Já existe um aluno com o nome</string>
+    <string name="Deseja_duplicar">Deseja duplicar?</string>
+    <string name="SALVAR_PERFIL">SALVAR PERFIL</string>
+    <string name="new_exchange_request_title">Novo Pedido de Permuta</string>
+
+    <!-- Localização Atual -->
+    <string name="current_location_title">Localização Atual</string>
+    <string name="current_province_hint">Província Atual</string>
+    <string name="current_district_hint">Distrito Atual</string>
+
+    <!-- Localização Desejada -->
+    <string name="desired_location_title">Localização Desejada</string>
+    <string name="desired_province_hint">Província Desejada</string>
+    <string name="desired_districts_label">Distritos Desejados (até 5)</string>
+    <string name="desired_district_1_hint">1º Distrito (Obrigatório)</string>
+    <string name="desired_district_2_hint">2º Distrito (Opcional)</string>
+    <string name="desired_district_3_hint">3º Distrito (Opcional)</string>
+    <string name="desired_district_4_hint">4º Distrito (Opcional)</string>
+    <string name="desired_district_5_hint">5º Distrito (Opcional)</string>
+
+    <!-- Informações Adicionais -->
+    <string name="additional_info_title"> Informações Adicionais</string>
+    <string name="observations_hint">Observações (Opcional)</string>
+    <string name="contact_hint">Contacto (Obrigatório)</string>
+
+    <!-- Botões -->
+    <string name="cancel_button">Cancelar</string>
+    <string name="create_request_button">Criar Pedido</string>
+
+    <string name="nominal_list_title">Lista Nominal</string>
+
+    <!-- Indicador de letra atual -->
+    <string name="current_letter_default">A</string>
+
+
+    <!-- Estatísticas -->
+    <string name="statistics_title">ESTATÍSTICA</string>
+    <string name="close_button">Fechar</string>
+    <string name="total_students">Total de Alunos: 0</string>
+    <string name="male_students">Homens: 0</string>
+    <string name="female_students">Mulheres: 0</string>
+    <string name="age_distribution_title">Distribuição por Idade</string>
+
+    <!-- Botões de ação -->
+    <string name="age_button">Idade</string>
+    <string name="disability_button">Def.</string>
+    <string name="orphans_button">Órfãos</string>
+
+    <!-- Descrições de conteúdo -->
+    <string name="add_student_description">Adicionar aluno</string>
+    <string name="export_pdf_description">Exportar PDF</string>
+
+
+    <!-- Toolbar -->
+    <string name="toolbar_title">Conquistas</string>
+    <string name="toolbar_subtitle">Entre em contato</string>
+    <string name="btn_close_description">Fechar</string>
+
+    <!-- Contato Rápido -->
+    <string name="quick_contact_title">Contato Rápido</string>
+    <string name="btn_phone_description">Ligar</string>
+    <string name="btn_email_description">Email</string>
+    <string name="btn_whatsapp_description">WhatsApp</string>
+    <string name="btn_linkedin_description">LinkedIn</string>
+    <string name="btn_website_description">Website</string>
+
+    <!-- Departamentos -->
+    <string name="departments_title">Departamentos</string>
+
+    <!-- Emergência -->
+    <string name="emergency_title">Emergência</string>
+    <string name="emergency_description">Suporte urgente 24/7</string>
+
+    <!-- Vendas -->
+    <string name="sales_title">Departamento de Vendas</string>
+    <string name="sales_description">Informações sobre serviços</string>
+
+    <!-- Horário de Atendimento -->
+    <string name="business_hours_title">Horário de Atendimento</string>
+    <string name="business_hours_schedule">Segunda - Sexta: 08:00 - 18:00\nSábado: 08:00 - 12:00\nDomingo: Emergências apenas</string>
+
+    <!-- Dias da semana (caso queira separar) -->
+    <string name="monday_friday">Segunda - Sexta</string>
+    <string name="saturday">Sábado</string>
+    <string name="sunday">Domingo</string>
+    <string name="weekday_hours">08:00 - 18:00</string>
+    <string name="saturday_hours">08:00 - 12:00</string>
+    <string name="sunday_hours">Emergências apenas</string>
+
+
+    <string name="qo">Criador de Objetivos</string>
+    <string name="tax">Taxonomia de Bloom | Educação em Moçambique</string>
+    <string name="tema"> Tema/Assunto da Aula</string>
+    <string name="nive"> Nível de Ensino:</string>
+    <string name="disciplina"> Disciplina</string>
+    <string name="cobj"> Griar Objetivos</string>
+    <string name="cobtt">Criando objetivos personalizados...</string>
+    <string name="ho">Órfãos (Homens)</string>
+    <string name="hm">Órfãos (Mulheres)</string>
+    <string name="ht">Total: 0</string>
+    <string name="pauta">Pauta</string>
+    <string name="mu">Mais usados</string>
+    <string name="dt">Dessa Turma</string>
+    <string name="eb">Em Branco</string>
+    <string name="Personalizar">Pauta de Exames</string>
+    <string name="Caneta">A Caneta</string>
+    <string name="Mais">Mais</string>
+    <string name="permute">Permute me</string>
+    <string name="Caderneta">Caderneta</string>
+    <string name="caderdes">O jeito gratis , divertido e eficaz de Criar Mapas, Pautas e armazenar notas do aluno.</string>
+    <string name="ola">Ola Senhor professor!</string>
+    <string name="CLASSES">CLASSES</string>
+    <string name="resultado">Resultado de Avaliacao</string>
+    <string name="footer">SISTEMA INTEGRADO DE GESTÃO</string>
+    <string name="horadeentrada">Hora de Entrada</string>
+    <string name="Classe_1">Classe 1</string>
+    <string name="Informações_Básicas">Informações Básicas</string>
+    <string name="Cadastr_ode_Aluno">Cadastro de Aluno</string>
+    <string name="Preencha">Preencha os dados do estudante</string>
+    <string name="DADOS_PESSOAIS">DADOS PESSOAIS</string>
+    <string name="Masculino">Masculino</string>
+    <string name="Feminino">Feminino</string>
+    <string name="NECESSIDADES_ESPECIAIS">NECESSIDADES ESPECIAIS</string>
+    <string name="Possui_alguma_deficiência">Possui alguma deficiência</string>
+    <string name="Tipo_de_deficiência">Tipo de deficiência:</string>
+    <string name="securo">Formato PDF • Seguro e Prático</string>
+    <string name="voltar">Voltar</string>
+    <string name="expoH">Masculino</string>
+    <string name="expoM">Masculino</string>
+    <string name="Bilhetinhos">Bilhetinhos</string>
+    <string name="exalunos">Exportar Lista de Alunos</string>
+    <string name="Editavel">Editavel</string>
+    <string name="alunosmatriculados">Alunos Matriculados: 35</string>
+
+
+    <!-- Para o FAB na FirstActivity -->
+    <string name="turma">Clique para Criar Turmas!</string>
+    <string name="turmad">Este botão serve para Criar turma.</string>
+
+    <!-- Para o FAB na SecondActivity -->
+    <string name="aluno">Clique para Adicionar Aluno!</string>
+    <string name="alunod">Este botão serve para Adicionar seus alunos a turma, podes Adicionar Genero e sua idade.</string>
+
+    <!-- Para o FAB de Adicionar na ThirdActivity -->
+    <string name="d2">Adicionar Disciplina novo!</string>
+    <string name="dd2">Este botão permite adicionar uma nova Disciplina à lista.</string>
+
+    <!-- Para o FAB de Editar na ThirdActivity -->
+    <string name="d1">Adicionar Tipo de Avaliacao novo!</string>
+    <string name="dd">Este botão serve para Adicionar tipo de Avaliacao ,EX: ACS ou AP .</string>
+    <string name="default_web_client_id">1092456778920-s76m5kt0ioafmvefbglok0p3b1ds7oon.apps.googleusercontent.com</string>
+
+    <string name="no_students_found">Nenhum aluno encontrado</string>
+    <string name="add_student_instruction">Clique no botão + para adicionar um novo aluno</string>
+    <!-- Strings para tela de Termos de Uso -->
+    <string name="terms_of_use_title">Termos de Uso</string>
+    <string name="terms_description">Por favor, leia e aceite os seguintes termos antes de continuar:</string>
+
+    <string name="term_value_app">Aplicativo que agrega valor, eficiência e resultados na gestão escolar.</string>
+    <string name="term_user_responsibility">Usuário mantém controle, responsabilidade e qualidade em todas as informações.</string>
+    <string name="term_premium_features">Esses termos podem ser alterados sem devido aviso.</string>
+    <string name="term_accept_all">Li e aceito todos os termos acima.</string>
+
+    <string name="button_continue">Continuar</string>
+
+    <string name="hint_post">No que você está pensando?</string>
+    <string name="button_post">Publicar</string>
+    <string name="button_like">Curtir</string>
+    <string name="button_comment">Comentar</string>
+    <string name="button_share">Compartilhar</string>
+    <string name="error_post_failed">Erro ao publicar post</string>
+    <string name="success_post_created">Post publicado com sucesso!</string>
+    <string name="error_user_not_logged_in">Você precisa estar logado para realizar esta ação</string>
+    <string name="error_empty_post">Escreva algo para postar</string>
+    <string name="default_username">Usuário Anônimo</string>
+    <string name="timeline_title">Timeline</string>
+    <string name="screen1">Sistema de Gestao Escolar</string>
+    <string name="screen2">Coordenacao Das Turmas</string>
+    <string name="screen3">A Ferramenta completa Para Professores</string>
+    <string name="screen4">Tudo Em Min</string>
+    <string name="screen1desc">Ferramenta Ideal Para Gerir Escolas, O Pedagogico Tem Maior Poder Na gestao de Turmas</string>
+    <string name="screen4desc">Faz Mapas, Organizacao Completa Das Actividades Docente, e Mais</string>
+    <string name="screen2desc">O Coordenador da classe Tem poder de acompanhar as turmas. </string>
+    <string name="screen3desc"> A Verdadeira Maquina Para um Professor Moderno.</string>
+    <string name="startDesc">Create a long video or shorts and upload on youtube. Interact with your subscribers on youtube live.</string>
+    <string name="classes_title">Turmas</string>
+    <string name="add_class_description">Adicionar Turma</string>
+
+    <string name="navigation_drawer_open">Abrir menu de navegação</string>
+    <string name="navigation_drawer_close">Fechar menu de navegação</string>
+    <string name="nav_header_title">Professor</string>
+    <string name="nav_header_subtitle">Sistema de Gerenciamento</string>
+    <string name="action_settings">Configurações</string>
+
+    <!-- Textos da tela de atualização -->
+    <string name="update_available_title">Nova Versão Disponível!</string>
+    <string name="update_description">Para continuar utilizando o aplicativo com todas as funcionalidades e melhorias de segurança, é necessário atualizar para a versão mais recente.</string>
+    <string name="current_version">Versão atual: %1$s | Nova versão: %2$s</string>
+    <string name="update_now">Atualizar Agora</string>
+    <string name="update_later">Atualizar Mais Tarde</string>
+
+    <!-- Seção de suporte -->
+    <string name="support_title">Precisa de Ajuda?</string>
+    <string name="support_description">Se você está enfrentando problemas com a atualização, entre em contato conosco:</string>
+    <string name="whatsapp_support">Falar no WhatsApp</string>
+    <string name="whatsapp_number">+258 84 943 1020</string>
+
+    <!-- Informações da empresa -->
+    <string name="company_info">© 2026</string>
+
+    <!-- Descrições de acessibilidade -->
+    <string name="update_icon_description">Ícone de atualização do sistema</string>
+
+    <!-- Mensagens de erro -->
+    <string name="update_failed">Falha na atualização. Tente novamente ou entre em contato conosco.</string>
+    <string name="network_error">Verifique sua conexão com a internet e tente novamente.</string>
+
+    <!-- Export Activity -->
+    <string name="export_students_title">Exportar Lista de Alunos</string>
+    <string name="export_subtitle">Selecione uma opção para exportar os dados dos alunos</string>
+    <string name="export_options_title">Opções de Exportação</string>
+
+    <!-- Buttons -->
+    <string name="export_all_students">Exportar Todos os Alunos</string>
+    <string name="export_male_students">Alunos\nMasculino</string>
+    <string name="export_female_students">Alunas\nFeminino</string>
+    <string name="back_button">Voltar</string>
+
+    <!-- Info Section -->
+    <string name="export_info_title">Formato PDF</string>
+    <string name="export_info_description">Os arquivos serão gerados em formato PDF, organizados de forma segura e prática para impressão ou compartilhamento.</string>
+
+    <!-- Footer -->
+    <string name="export_footer_text">Formato PDF • Seguro e Prático • Sistema Escolar v2.1</string>
+
+    <!-- Content Descriptions for Accessibility -->
+    <string name="export_icon_description">Ícone de exportação PDF</string>
+    <string name="info_icon_description">Ícone de informações</string>
+    <string name="male_icon_description">Ícone masculino</string>
+    <string name="female_icon_description">Ícone feminino</string>
+    <string name="back_icon_description">Ícone voltar</string>
+
+    <!-- Toast Messages -->
+    <string name="export_success">Exportação realizada com sucesso!</string>
+    <string name="export_error">Erro ao exportar arquivo. Tente novamente.</string>
+
+
+    <!-- Loading Messages -->
+    <string name="loading_export">Criando arquivo PDF…</string>
+    <string name="please_wait">Por favor, aguarde</string>
+
+    <!-- Dialog Messages -->
+    <string name="confirm_export_title">Confirmar Exportação</string>
+    <string name="confirm_export_message">Deseja exportar a lista de alunos selecionada?</string>
+    <string name="yes">Sim</string>
+    <string name="no">Não</string>
+    <string name="cancel">Cancelar</string>
+
+    <string name="pauta_da_turma">Pauta</string>
+    <string name="mais_usados">Mais usadas</string>
+    <string name="personalizar">Personalizar</string>
+    <string name="mais">Mais</string>
+    <string name="titulo_conquistas">Conquistas</string>
+
+    <!-- Títulos das conquistas -->
+    <string name="primeiro_dia">Primeiro Dia</string>
+    <string name="mestre_conhecimento">Mestre do Conhecimento</string>
+    <string name="inspirador">Inspirador</string>
+    <string name="inovador_digital">Inovador Digital</string>
+    <string name="mentor_dedicado">Mentor Dedicado</string>
+    <string name="planejador_expert">Planejador Expert</string>
+    <string name="comunicador">Comunicador</string>
+    <string name="avaliador_justo">Avaliador Justo</string>
+    <string name="professor_mes">Professor do Mês</string>
+    <string name="especialista">Especialista</string>
+
+    <!-- Header Section -->
+    <string name="new_transfer_request">Nova Solicitação de Permuta</string>
+    <string name="fill_transfer_data">Preencha os dados para solicitar sua transferência</string>
+
+    <!-- Current Location Section -->
+    <string name="current_location">Localização Atual</string>
+    <string name="current_province">Província Atual</string>
+    <string name="current_district">Distrito Atual</string>
+
+    <!-- Desired Location Section -->
+    <string name="desired_location">Localização Desejada</string>
+    <string name="desired_province">Província Desejada</string>
+    <string name="desired_district_required">Distrito Desejado (Obrigatório)</string>
+
+    <!-- Alternative Districts Section -->
+    <string name="alternative_districts_optional">Distritos Alternativos (Opcional)</string>
+    <string name="second_district_option">2ª Opção de Distrito</string>
+    <string name="third_district_option">3ª Opção de Distrito</string>
+    <string name="fourth_district_option">4ª Opção de Distrito</string>
+    <string name="fifth_district_option">5ª Opção de Distrito</string>
+
+    <!-- Additional Information Section -->
+    <string name="additional_information">Informações Adicionais</string>
+    <string name="observations_category_title">Observações (Categoria e Título)</string>
+    <string name="contact">Contacto</string>
+    <!-- TODO: Remove or change this placeholder text -->
+    <string name="hello_blank_fragment">Hello blank fragment</string>
+
+    <!-- Mensagem de agradecimento -->
+    <string name="survey_thank_you_message">Obrigado por participar da pesquisa!</string>
+    <string name="deficiente">Alunos com Deficiência</string>
+    <string name="tdeficiente">Total de Alunos com Deficiência: 0</string>
+    <string name="ndeficiente">Nenhum aluno com deficiência encontrado</string>
+    <string name="Horario">Horario</string>
+    <string name="dire">"O Director de Turma</string>
+    <string name="mach">Nenhum interessado encontrado</string>
+    <string name="seter">Quando alguém estiver interessado em fazer permuta com você, aparecerá aqui.</string>
+    <string name="niwclass">Nova Classe</string>
+    <string name="svpdf">Salvar PDF</string>
+    <string name="nl">Não lidas: </string>
+    <string name="nn">Nenhuma notificação</string>
+    <string name="qn">Quando alguém demonstrar interesse nas suas permutas, você será notificado aqui.</string>
+    <string name="quers">Queres participar na nossa pesquisa?</string>
+
+
+    <string name="now">Agora</string>
+
+    <!-- Descrições de acessibilidade -->
+    <string name="thank_you_icon">Ícone de agradecimento</string>
+
+    <!-- Título do diálogo -->
+    <string name="survey_dialog_title">Pesquisa Concluída</string>
+
+    <!-- Títulos -->
+    <string name="survey_title">Pesquisa de Satisfação - Caderneta</string>
+
+    <!-- Botões de navegação -->
+    <string name="back">Voltar</string>
+    <string name="close">Fechar</string>
+    <string name="continue_text">Continuar</string>
+    <string name="submit">Enviar</string>
+
+    <!-- Perguntas do Survey -->
+    <string name="question_satisfaction">Por favor, mostre o seu nível de satisfação com o aplicativo Caderneta.\nInsira a nota de avaliação: 1-2 (Insatisfeito), 3 (Normal), 4-5 (Muito Satisfeito)</string>
+
+    <string name="question_features">Quais funcionalidades do Caderneta considera mais úteis no seu dia a dia como professor?</string>
+
+    <string name="question_improvement">Na sua opinião, o que o aplicativo Caderneta precisa melhorar para servir melhor os professores e estudantes?</string>
+
+    <string name="question_nps">Está disposto a recomendar o aplicativo Caderneta a outros colegas professores?\nPor favor, insira a nota: 0-6 (Não recomendo), 7-8 (Posso recomendar), 9-10 (Recomendo totalmente)</string>
+
+    <string name="question_exchange_system">Já conseguiu encontrar outro professor interessado em fazer permuta através do sistema de permuta do Caderneta?</string>
+
+    <string name="question_ease_of_use">Como avalia a facilidade de uso do aplicativo Caderneta?</string>
+
+    <!-- Instruções -->
+    <string name="please_choose_scale">Por favor, escolha uma opção da escala</string>
+    <string name="please_enter_reason">Por favor, insira os detalhes da sua resposta</string>
+    <string name="select_all_that_apply">Selecione todas as opções que se aplicam</string>
+
+    <!-- Campos de entrada -->
+    <string name="enter_comments">Insira seus comentários</string>
+    <string name="optional_comments">Comentários adicionais (opcional)</string>
+
+    <!-- Feedback Labels para Satisfação -->
+    <string name="unsatisfied">Insatisfeito</string>
+    <string name="normal">Normal</string>
+    <string name="very_satisfied">Muito Satisfeito</string>
+
+    <!-- Feedback Labels para NPS -->
+    <string name="will_not_recommend">Não recomendo</string>
+    <string name="can_recommend">Posso recomendar</string>
+    <string name="totally_recommend">Recomendo totalmente</string>
+
+    <!-- Opções de Funcionalidades -->
+    <string name="feature_student_management">Gestão de alunos</string>
+    <string name="feature_grades_notes">Sistema de notas e avaliações</string>
+    <string name="feature_class_management">Gestão de turmas</string>
+    <string name="feature_subjects">Gestão de disciplinas</string>
+    <string name="feature_reports">Relatórios e estatísticas</string>
+    <string name="feature_teacher_exchange">Sistema de permuta de professores</string>
+    <string name="feature_schedule">Horários e cronogramas</string>
+    <string name="feature_communication">Comunicação com estudantes</string>
+
+    <!-- Respostas para Sistema de Permuta -->
+    <string name="exchange_yes_found">Sim, já encontrei outro professor para permuta</string>
+    <string name="exchange_no_not_found">Não, ainda não encontrei interessados</string>
+    <string name="exchange_not_using">Não utilizo esta funcionalidade</string>
+    <string name="exchange_just_started">Acabei de começar a usar o sistema</string>
+
+    <!-- Facilidade de Uso -->
+    <string name="very_easy">Muito fácil de usar</string>
+    <string name="easy">Fácil de usar</string>
+    <string name="moderate">Moderadamente fácil</string>
+    <string name="difficult">Difícil de usar</string>
+    <string name="very_difficult">Muito difícil de usar</string>
+
+    <!-- Mensagens -->
+    <string name="survey_completed">Pesquisa concluída com sucesso!</string>
+    <string name="thank_you_participation">Obrigado pela sua participação!</string>
+    <string name="help_improve">Sua opinião nos ajuda a melhorar o Caderneta para todos os professores!</string>
+    <string name="data_anonymous">Suas respostas são anônimas e confidenciais</string>
+
+    <!-- Mensagens de Erro -->
+    <string name="please_select_option">Por favor, selecione uma opção</string>
+    <string name="please_rate">Por favor, forneça uma avaliação</string>
+    <string name="submission_error">Erro ao enviar pesquisa. Tente novamente.</string>
+    <string name="submission_success">Pesquisa enviada com sucesso!</string>
+
+    <!-- Auto-extracted hardcoded strings -->
+    <string name="configuracao_da_pauta_de_exames">Configuração da Pauta de Exames</string>
+    <string name="colunas_a_exibir">Colunas a Exibir</string>
+    <string name="mostrar_frequencia">Mostrar Frequência</string>
+    <string name="mostrar_1_chamada_de_exame">Mostrar 1ª Chamada de Exame</string>
+    <string name="mostrar_2_chamada_de_exame">Mostrar 2ª Chamada de Exame</string>
+    <string name="mostrar_media_final">Mostrar Média Final</string>
+    <string name="mostrar_comportamento">Mostrar Comportamento</string>
+    <string name="mostrar_media_geral">Mostrar Média Geral</string>
+    <string name="mostrar_resultado">Mostrar Resultado</string>
+    <string name="tipo_de_notas">Tipo de Notas</string>
+    <string name="usar_notas_qualitativas_suf_bom_m_bom_exc">Usar Notas Qualitativas (SUF, BOM, M.BOM, EXC)</string>
+    <string name="nota_o_sistema_detecta_automaticamente_se_existem">Nota: O sistema detecta automaticamente se existem letras no banco de dados de exames</string>
+    <string name="restaurar_padrao">Restaurar Padrão</string>
+    <string name="salvar_configuracao">Salvar Configuração</string>
+    <string name="membros_da_escola">Membros da Escola</string>
+    <string name="a0_membros">0 membros</string>
+    <string name="nenhum_membro_vinculado">Nenhum membro vinculado</string>
+    <string name="nova_turma">Nova Turma</string>
+    <string name="codigo_da_turma">Código da Turma</string>
+    <string name="criar_turma">Criar Turma</string>
+    <string name="semestre_ex_2024_2">Semestre (ex: 2024.2)</string>
+    <string name="criar_turma_2">Criar turma</string>
+    <string name="codigo">Código</string>
+    <string name="copiar_codigo">Copiar código</string>
+    <string name="ativo">Ativo</string>
+    <string name="de">De:</string>
+    <string name="maputo_maputo">Maputo - Maputo</string>
+    <string name="para">Para:</string>
+    <string name="inhambane">Inhambane</string>
+    <string name="distritos">Distritos:</string>
+    <string name="inhambane_maxixe_homoine">Inhambane, Maxixe, Homoine</string>
+    <string name="observacoes_do_pedido">Observações do pedido...</string>
+    <string name="contato">Contato:</string>
+    <string name="toque_para_ver_opcoes">Toque para ver opções</string>
+    <string name="chamada">Chamada</string>
+    <string name="total">Total</string>
+    <string name="feitos">Feitos</string>
+    <string name="faltam">Faltam</string>
+    <string name="tudo_salvo">Tudo salvo</string>
+    <string name="para_criar_este_mapa_siga_os_passos">Para criar este Mapa, siga os passos</string>
+    <string name="toque_em_no_cabecalho_para_adicionar_uma_nova_disc">Toque em ↓ no cabeçalho para adicionar uma Nova Disciplina</string>
+    <string name="toque_em_na_ultima_classe_para_adicionar_uma_nova">Toque em → na última classe para adicionar uma Nova Classe</string>
+    <string name="toque_em_baixar_o_mapa_para_gerar_e_guardar_o_pdf">Toque em  Baixar o Mapa para gerar e guardar o PDF</string>
+    <string name="baixar_o_mapa">Baixar o Mapa</string>
+    <string name="actualizacao_disponivel">Actualização Disponível</string>
+    <string name="uma_nova_versao_esta_pronta_para_instalar">Uma nova versão está pronta para instalar.</string>
+    <string name="novo_sistema_de_desempenho">Novo sistema de desempenho</string>
+    <string name="correccao_de_erros_anteriores">Correcção de erros anteriores</string>
+    <string name="melhor_desempenho_geral">Melhor desempenho geral</string>
+    <string name="interface_mais_moderna">Interface mais moderna</string>
+    <string name="atualizar">Atualizar</string>
+    <string name="pagamento_aprovado">Pagamento Aprovado!</string>
+    <string name="seu_pagamento_foi_processado_com_sucesso">Seu pagamento foi processado com sucesso</string>
+    <string name="sucesso">Sucesso</string>
+    <string name="hora_de_saida">Hora de Saida</string>
+    <string name="ok">OK</string>
+    <string name="escolher_formato_do_pdf">Escolher Formato do PDF</string>
+    <string name="selecione_o_tamanho_da_pagina_para_a_pauta">Selecione o tamanho da página para a pauta</string>
+    <string name="a3_e_o_formato_recomendado_para_melhor_visualizaca">A3 é o formato recomendado para melhor visualização das disciplinas</string>
+    <string name="email_do_professor">Email do professor</string>
+    <string name="exemplo_gmail_com">exemplo@gmail.com</string>
+    <string name="ma">MA</string>
+    <string name="matematica">Matemática</string>
+    <string name="a80h">80h</string>
+    <string name="empty_state_image">Empty state image</string>
+    <string name="baixar_relatorio_em_pdf">Baixar relatório em PDF</string>
+    <string name="escolha_seu_plano">Escolha seu Plano</string>
+    <string name="acesso_ilimitado_a_todos_os_recursos">Acesso ilimitado a todos os recursos</string>
+    <string name="plano_mensal">Plano Mensal</string>
+    <string name="a50_mt">50 MT</string>
+    <string name="por_mes">por mês</string>
+    <string name="acesso_completo">Acesso completo</string>
+    <string name="renovacao_mensal">Renovação mensal</string>
+    <string name="cancele_quando_quiser">Cancele quando quiser</string>
+    <string name="plano_anual">Plano Anual</string>
+    <string name="economize_75">ECONOMIZE 75%</string>
+    <string name="a150_mt">150 MT</string>
+    <string name="por_ano_apenas_12_5_mt_mes">por ano (apenas 12.5 MT/mês)</string>
+    <string name="a12_meses_garantidos">12 meses garantidos</string>
+    <string name="melhor_custo_beneficio">Melhor custo-benefício</string>
+    <string name="metodo_de_pagamento">Método de Pagamento</string>
+    <string name="m_pesa">M-Pesa</string>
+    <string name="emola">Emola</string>
+    <string name="assinar_agora">Assinar Agora</string>
+    <string name="numero_de_telefone">Número de Telefone</string>
+    <string name="logo">Logo</string>
+    <string name="escolha_a_direcao">Escolha a Direção</string>
+    <string name="coordenador">Coordenador</string>
+    <string name="reimprimir_pdf">Reimprimir PDF</string>
+    <string name="eliminar">Eliminar</string>
+    <string name="interesse">Interesse</string>
+    <string name="nome_do_usuario">Nome do Usuário</string>
+    <string name="mensagem_da_notificacao">Mensagem da notificação</string>
+    <string name="contato_disponivel">Contato disponível:</string>
+    <string name="email_exemplo_com">email@exemplo.com</string>
+    <string name="copiar">Copiar</string>
+    <string name="recusar">Recusar</string>
+    <string name="aceitar">Aceitar</string>
+    <string name="aceito">Aceito</string>
+    <string name="entrar_em_contacto">Entrar em contacto</string>
+    <string name="telefone">Telefone</string>
+    <string name="nenhum_professor_encontrado">Nenhum professor encontrado</string>
+    <string name="encontre_seu_colega">Encontre seu colega</string>
+    <string name="partilhar_2">Partilhar</string>
+    <string name="confirmar">Confirmar</string>
+    <string name="baixar">Baixar</string>
+    <string name="configurar_pauta_em_branco">Configurar Pauta em Branco</string>
+    <string name="formato_do_documento">Formato do Documento:</string>
+    <string name="formato_a4_nmax_50_alunos_max_10_disciplinas">Formato A4:\nMáx. 50 alunos | Máx. 10 disciplinas</string>
+    <string name="classe">Classe:</string>
+    <string name="nome_da_turma">Nome da Turma:</string>
+    <string name="numero_de_alunos">Número de Alunos:</string>
+    <string name="numero_de_disciplinas">Número de Disciplinas:</string>
+    <string name="respeite_os_limites_de_alunos_e_disciplinas_para_c">Respeite os limites de alunos e disciplinas para cada formato para garantir legibilidade.</string>
+    <string name="ex_1_classe_2_classe_3_classe">Ex: 1ª CLASSE, 2ª CLASSE, 3ª CLASSE...</string>
+    <string name="ex_turma_a_turma_b_turma_1">Ex: TURMA A, TURMA B, TURMA 1...</string>
+    <string name="digite_o_numero_de_alunos">Digite o número de alunos</string>
+    <string name="digite_o_numero_de_disciplinas">Digite o número de disciplinas</string>
+    <string name="usuario_email_com">usuario@email.com</string>
+    <string name="a25_00_mt">25.00 MT</string>
+    <string name="plano_mensal_30_dias">Plano: Mensal (30 dias)</string>
+    <string name="cod_daf4iqttcb4">Cód: DAF4IQTTCB4</string>
+    <string name="enviado_15_01_2026_12_37">Enviado: 15/01/2026 12:37</string>
+    <string name="rejeitar">Rejeitar</string>
+    <string name="aprovar">Aprovar</string>
+    <string name="ver_detalhes">Ver Detalhes</string>
+    <string name="a4_compacto">A4 - Compacto</string>
+    <string name="formato_menor_ideal_para_impressao_domestica_4_dis">Formato menor, ideal para impressão doméstica (4 disciplinas)</string>
+    <string name="gerador_de_provas">Gerador de Provas</string>
+    <string name="informacoes_da_prova">Informações da Prova</string>
+    <string name="tipo_de_exame">Tipo de Exame</string>
+    <string name="adicionar_questao">Adicionar Questão</string>
+    <string name="tipo_de_questao">Tipo de Questão</string>
+    <string name="alternativas">Alternativas</string>
+    <string name="a">A)</string>
+    <string name="b">B)</string>
+    <string name="c">C)</string>
+    <string name="d">D)</string>
+    <string name="resposta_correta">Resposta Correta:</string>
+    <string name="questoes_adicionadas">Questões Adicionadas</string>
+    <string name="nenhuma_questao_adicionada_ainda_ncomece_adicionan">Nenhuma questão adicionada ainda.\nComece adicionando a primeira questão acima.</string>
+    <string name="limpar_tudo">Limpar Tudo</string>
+    <string name="criar_pdf">Criar PDF</string>
+    <string name="nome_da_escola_2">Nome da Escola</string>
+    <string name="classe_curso">Classe/Curso</string>
+    <string name="titulo_do_exame">Título do Exame</string>
+    <string name="duracao">Duração</string>
+    <string name="pontos">Pontos</string>
+    <string name="digite_a_questao_aqui">Digite a questão aqui...</string>
+    <string name="primeira_alternativa">Primeira alternativa</string>
+    <string name="segunda_alternativa">Segunda alternativa</string>
+    <string name="terceira_alternativa">Terceira alternativa</string>
+    <string name="quarta_alternativa">Quarta alternativa</string>
+    <string name="alunos_sem_exame">Alunos sem Exame</string>
+    <string name="como_deseja_tratar_alunos_que_nao_realizaram_nenhu">Como deseja tratar alunos que não realizaram nenhum exame?</string>
+    <string name="trancar_e_calcular_reprovado">Trancar (---) e Calcular → REPROVADO</string>
+    <string name="marcar_com_a_faltou">Marcar com \'a)\' → FALTOU</string>
+    <string name="cancelar">CANCELAR</string>
+    <string name="gerar_pauta">GERAR PAUTA</string>
+    <string name="nenhuma_disciplina_credenciada">Nenhuma disciplina credenciada</string>
+    <string name="toque_no_botao_para_adicionar_uma_nova_disciplina">Toque no botão + para adicionar uma nova disciplina</string>
+    <string name="adicionar_disciplina">Adicionar disciplina</string>
+    <string name="ligar_849431020">Ligar: 849431020</string>
+    <string name="alexandrefrancisco01998_gmail_com">alexandrefrancisco01998@gmail.com</string>
+    <string name="chat_no_whatsapp">Chat no WhatsApp</string>
+    <string name="nome_da_pessoa">Nome da Pessoa</string>
+    <string name="permuta_direta">Permuta Direta</string>
+    <string name="provincia_distrito">Província, Distrito</string>
+    <string name="quer_ir_para_provincia_destino">Quer ir para: Província Destino</string>
+    <string name="seu_pedido_provincia_a_provincia_b">Seu pedido: Província A → Província B</string>
+    <string name="tenho_interesse">Tenho interesse</string>
+    <string name="nenhuma_disciplina_cadastrada_nclique_no_botao_par">Nenhuma disciplina cadastrada.\nClique no botão + para adicionar.</string>
+    <string name="ola_professor">Olá, Professor</string>
+    <string name="doar">Doar</string>
+    <string name="tudo">Tudo</string>
+    <string name="dosificacao">Dosificação</string>
+    <string name="documentos">Documentos</string>
+    <string name="professores">Professores</string>
+    <string name="pesquisar_materiais_dosificacoes">Pesquisar materiais, dosificações...</string>
+    <string name="admin">Admin</string>
+    <string name="pesquisar">Pesquisar</string>
+    <string name="criar_conta">Criar conta</string>
+    <string name="cadastrar_com_google">Cadastrar com Google</string>
+    <string name="ou_cadastre_com_formulario">Ou cadastre com formulário</string>
+    <string name="cadastrar">Cadastrar</string>
+    <string name="ja_tem_uma_conta">Já tem uma conta?</string>
+    <string name="entrar">Entrar</string>
+    <string name="senha">Senha</string>
+    <string name="confirmar_senha">Confirmar senha</string>
+    <string name="prof_alexandre">Prof. Alexandre</string>
+    <string name="a2_min">2 min</string>
+    <string name="partilhou_documentacao_de_matematica">partilhou documentação de Matemática</string>
+    <string name="escola_primaria_central">Escola Primária Central</string>
+    <string name="ver_material">Ver Material</string>
+    <string name="pagamento_por_transferencia">Pagamento Por Transferência</string>
+    <string name="quero_apoiar_como">QUERO APOIAR COMO</string>
+    <string name="escola">Escola</string>
+    <string name="escolha_o_seu_plano">ESCOLHA O SEU PLANO</string>
+    <string name="plano_mensal_n25_mt">Plano Mensal\n25 MT</string>
+    <string name="plano_anual_n250_mt">Plano Anual\n250 MT</string>
+    <string name="poupe_17">POUPE 17%</string>
+    <string name="transfere_os">Transfere os</string>
+    <string name="a25_mt">25 MT</string>
+    <string name="para_2">Para</string>
+    <string name="e_mola">e-Mola</string>
+    <string name="ja_paguei">Já paguei</string>
+    <string name="doar_um_pdf">Doar um PDF</string>
+    <string name="publicar">PUBLICAR</string>
+    <string name="alexandre_francisco">Alexandre Francisco</string>
+    <string name="publico">Público</string>
+    <string name="documento_pdf">Documento PDF</string>
+    <string name="selecionar_pdf">Selecionar PDF</string>
+    <string name="gerando_preview">Gerando preview...</string>
+    <string name="capa">Capa</string>
+    <string name="a_capa_sera_gerada_nautomaticamente_do_pdf">A capa será gerada\nautomaticamente do PDF</string>
+    <string name="materia">Matéria</string>
+    <string name="tipo">Tipo</string>
+    <string name="titulo_da_publicacao">Título da publicação</string>
+    <string name="o_que_voce_gostaria_de_compartilhar">O que você gostaria de compartilhar?</string>
+    <string name="foto_de_perfil">Foto de perfil</string>
+    <string name="preview_da_primeira_pagina_do_pdf">Preview da primeira página do PDF</string>
+    <string name="icone_de_imagem">Ícone de imagem</string>
+    <string name="perfil">Perfil</string>
+    <string name="todos">Todos</string>
+    <string name="use_foto">use foto</string>
+    <string name="buscar_aluno">Buscar aluno...</string>
+    <string name="selecione_o_sexo">Selecione o sexo</string>
+    <string name="formulario_de_pagamento">Formulário de Pagamento</string>
+    <string name="metodo_de_pagamento_2">Método de Pagamento:</string>
+    <string name="numero_do_pagamento">Número do Pagamento:</string>
+    <string name="enviar_dados">Enviar Dados</string>
+    <string name="insira_o_numero_do_pagamento">Insira o número do pagamento</string>
+    <string name="crie_mapas_do_trimestre">Crie Mapas do Trimestre</string>
+    <string name="aproveitamento_pedagogico">Aproveitamento Pedagógico</string>
+    <string name="crie_seu_mapa_em_minutos">Crie seu mapa em minutos</string>
+    <string name="nivel_de_cumprimento_de_programas">Nível de Cumprimento de Programas</string>
+    <string name="resultados_de_avaliacao">Resultados de Avaliação</string>
+    <string name="crie_plano_de_aula">Crie Plano de Aula</string>
+    <string name="crie_seu_plano_de_aula_em_minutos">Crie seu plano de aula em Minutos</string>
+    <string name="video_educativo">Vídeo Educativo</string>
+    <string name="video_12_min">Vídeo • 12 min</string>
+    <string name="caderneta_na_sua_mao">Caderneta na sua mão</string>
+    <string name="entre_com_a_sua_conta_google_para_continuar">Entre com a sua conta Google para continuar</string>
+    <string name="entrar_com_google">Entrar com Google</string>
+    <string name="como_posso_te_tratar">Como Posso te Tratar?</string>
+    <string name="selecione_sua_funcao_na_escola">Selecione sua função na escola</string>
+    <string name="todos_os_perfis">Todos os perfis</string>
+    <string name="pedagogico">Pedagógico</string>
+    <string name="professor_e_coordenador">Professor e Coordenador</string>
+    <string name="professor_e_pedagogico">Professor e Pedagógico</string>
+    <string name="coordenador_e_pedagogico">Coordenador e Pedagógico</string>
+    <string name="verificacao_de_pagamento">Verificação de Pagamento</string>
+    <string name="verificando_seu_pagamento_naguarde_alguns_instante">Verificando seu pagamento...\nAguarde alguns instantes</string>
+    <string name="tentar_novamente">Tentar Novamente</string>
+    <string name="verificacao_de_pagamento_2">Verificação de pagamento</string>
+    <string name="nome_da_disciplina">Nome da Disciplina</string>
+    <string name="descricao_da_disciplina">Descrição da disciplina</string>
+    <string name="codigo_abc123">Código: ABC123</string>
+    <string name="turma_3a">Turma: 3A</string>
+    <string name="carga_horaria_60_horas">Carga Horária: 60 horas</string>
+    <string name="a25_alunos_matriculados">25 alunos matriculados</string>
+    <string name="professor_joao_silva">Professor: João Silva</string>
+    <string name="criado_em_15_08_2024">Criado em: 15/08/2024</string>
+    <string name="alunos_matriculados">Alunos Matriculados</string>
+    <string name="nome_do_aluno">Nome do Aluno</string>
+    <string name="abc_def">ABC-DEF</string>
+    <string name="titulo">Título</string>
+    <string name="n_nvoce_ainda_nao_criou_nenhuma_sala_n_ntoque_no_b">\n\nVocê ainda não criou nenhuma sala\n\nToque no botão + para criar sua primeira sala</string>
+    <string name="verificando_pagamento">Verificando Pagamento...</string>
+    <string name="aguarde_enquanto_confirmamos_seu_pagamento">Aguarde enquanto confirmamos seu pagamento</string>
+    <string name="etapa_1_de_3_validando_referencia">Etapa 1 de 3: Validando referência...</string>
+    <string name="assinatura_ativada">Assinatura Ativada!</string>
+    <string name="sua_assinatura_foi_ativada_com_sucesso_naproveite">Sua assinatura foi ativada com sucesso!\nAproveite todos os recursos premium.</string>
+    <string name="detalhes_da_assinatura">Detalhes da Assinatura</string>
+    <string name="plano">Plano:</string>
+    <string name="mensal">Mensal</string>
+    <string name="valor">Valor:</string>
+    <string name="valida_ate">Válida até:</string>
+    <string name="comecar_agora">Começar Agora</string>
+    <string name="erro_ao_verificar">Erro ao Verificar</string>
+    <string name="nao_foi_possivel_verificar_seu_pagamento">Não foi possível verificar seu pagamento</string>
+    <string name="erro">Erro</string>
+    <string name="nenhum_resultado">Nenhum resultado</string>
+    <string name="quando_houver_dados_n_aparecerao_aqui">Quando houver dados,\n aparecerão aqui</string>
+    <string name="vazio">Vazio</string>
+    <string name="nome_do_membro">Nome do Membro</string>
+    <string name="vinculado_em_01_01_2024">Vinculado em: 01/01/2024</string>
+    <string name="remover">Remover</string>
+    <string name="informacoes_da_classe">Informações da Classe</string>
+    <string name="digite_o_nome_ou_identificacao_desta_classe_para_f">Digite o nome ou identificação desta classe para facilitar a organização dos dados.</string>
+    <string name="nome_da_classe">Nome da Classe</string>
+    <string name="a20_anos">20 anos</string>
+    <string name="menu_de_opcoes">Menu de opções</string>
+    <string name="contato_do_interessado">Contato do interessado:</string>
+    <string name="seus_dados_compartilhados">Seus dados compartilhados:</string>
+    <string name="voces_agora_podem_entrar_em_contato_para_combinar">Vocês agora podem entrar em contato para combinar os detalhes da permuta!</string>
+    <string name="joao_silva">João Silva</string>
+    <string name="a1_mes_e_15_dias">1 mês e 15 dias</string>
+    <string name="voce_esta_pegando_fogo_continue_assim">Você está pegando fogo! Continue assim!</string>
+    <string name="geracao_por_juri">Geração por Júri</string>
+    <string name="deseja_gerar_a_pauta_dividida_por_juris">Deseja gerar a pauta dividida por júris?</string>
+    <string name="nao_gerar_pauta_unica">Não, gerar pauta única</string>
+    <string name="sim_dividir_por_juris">Sim, dividir por júris</string>
+    <string name="quantos_alunos_por_juri">Quantos alunos por júri?</string>
+    <string name="continuar">CONTINUAR</string>
+    <string name="ex_15">Ex: 15</string>
+    <string name="turma_a">Turma A</string>
+    <string name="status_do_professor">Status do Professor</string>
+    <string name="conquista">Conquista</string>
+    <string name="buscar">Buscar</string>
+    <string name="codigo_da_disciplina">Código da Disciplina</string>
+    <string name="profile">Profile</string>
+    <string name="plano_mensal_2">Plano: Mensal</string>
+    <string name="expira_2025_12_31_23_59_59">Expira: 2025-12-31 23:59:59</string>
+    <string name="turma_ja_existe">Turma ja existe</string>
+    <string name="substituir">Substituir</string>
+    <string name="complete_o_pagamento_no_navegador_nverificando_aut">Complete o pagamento no navegador\nVerificando automaticamente...</string>
+    <string name="combinacao_perfeita">Combinação perfeita!</string>
+    <string name="prof_ana_silva">Prof. Ana Silva</string>
+    <string name="nampula_montepuez">Nampula → Montepuez</string>
+    <string name="prof_carlos_alberto_silva">Prof. Carlos Alberto Silva</string>
+    <string name="a1_trim">1º TRIM</string>
+    <string name="a2_trim">2º TRIM</string>
+    <string name="a3_trim">3º TRIM</string>
+    <string name="media">MÉDIA</string>
+    <string name="aprovado">Aprovado</string>
+    <string name="ver_detalhes_2">Ver detalhes</string>
+    <string name="lingua_portuguesa">Língua Portuguesa</string>
+    <string name="prof_maria_fernanda_costa">Prof. Maria Fernanda Costa</string>
+    <string name="alexandre">Alexandre</string>
+    <string name="a3_saidas_depois_de_03_03">3. SAÍDAS depois de 03/03</string>
+    <string name="desistencias">Desistências</string>
+    <string name="transferencias">Transferências</string>
+    <string name="outros">Outros</string>
+    <string name="hm_2">HM</string>
+    <string name="hora_de_inicio">Hora de Início *</string>
+    <string name="hora_de_fim">Hora de Fim *</string>
+    <string name="mapas_trimestrais">Mapas Trimestrais</string>
+    <string name="crie_mapas_trimestrais">Crie Mapas Trimestrais</string>
+    <string name="mapas_e_gestao">Mapas e Gestao.</string>
+    <string name="crie_mapa">Crie mapa</string>
+    <string name="editar_aluno">Editar Aluno</string>
+    <string name="deficiencia_visual">Deficiência Visual</string>
+    <string name="deficiencia_auditiva">Deficiência Auditiva</string>
+    <string name="deficiencia_fisica_motora">Deficiência Física-Motora</string>
+    <string name="deficiencia_intelectual">Deficiência Intelectual</string>
+    <string name="transtornos_de_fala">Transtornos de Fala</string>
+    <string name="tdah_hiperatividade">TDAH/Hiperatividade</string>
+    <string name="transtorno_do_espectro_autista">Transtorno do Espectro Autista</string>
+    <string name="deficiencia_multipla">Deficiência Múltipla</string>
+    <string name="prof_joao_santos">Prof. João Santos</string>
+    <string name="a120_seguidores">120 seguidores</string>
+    <string name="seguir_professor">Seguir professor</string>
+    <string name="ver_perfil">Ver perfil</string>
+    <string name="defina_quantas_disciplinas_este_membro_pode_adicio">Defina quantas disciplinas este membro pode adicionar à sala</string>
+    <string name="dicas">Dicas:</string>
+    <string name="digite_0_para_bloquear_adicao_de_disciplinas_n_dei">• Digite 0 para bloquear adição de disciplinas\n• Deixe vazio para remover o limite\n• Use valores razoáveis (sugestão: 3-10)</string>
+    <string name="numero_de_disciplinas_2">Número de disciplinas</string>
+    <string name="sexo">Sexo</string>
+    <string name="mais_opcoes">Mais opções</string>
+    <string name="ativos">Ativos</string>
+    <string name="concluidos">Concluídos</string>
+    <string name="objetivos_gerados">Objetivos Gerados</string>
+    <string name="informacoes_da_aula">Informações da Aula</string>
+    <string name="objetivos_educacionais">Objetivos Educacionais</string>
+    <string name="verificando_pagamento_2">Verificando Pagamento</string>
+    <string name="ainda_estamos_verificando_seu_pagamento_n_nisso_po">Ainda estamos verificando seu pagamento.\n\nIsso pode levar alguns minutos. Por favor, aguarde.</string>
+    <string name="verificar_novamente">Verificar Novamente</string>
+    <string name="gerenciar_pagamentos">Gerenciar Pagamentos</string>
+    <string name="criar_nova_escola">Criar Nova Escola</string>
+    <string name="nome_do_aluno_n_5_7_classe_a">Nome do Aluno (Nº 5) - 7ª Classe A</string>
+    <string name="matematica_prof_carlos">Matemática - Prof. Carlos</string>
+    <string name="notas_por_trimestre">Notas por Trimestre</string>
+    <string name="legenda">Legenda:</string>
+    <string name="acs_avaliacao_continua_sumativa">• ACS = Avaliação Contínua Sumativa</string>
+    <string name="macs_media_das_avaliacoes_continuas_sumativas">• MACS = Média das Avaliações Contínuas Sumativas</string>
+    <string name="at_avaliacao_trimestral">• AT = Avaliação Trimestral</string>
+    <string name="mt_media_trimestral">• MT = Média Trimestral</string>
+    <string name="mf_media_final_aprovacao_10_0">• MF = Média Final (aprovação ≥ 10,0)</string>
+    <string name="aluno_2">Aluno</string>
+    <string name="matricula_123456789">Matrícula: 123456789</string>
+    <string name="consulta_de_notas">Consulta de Notas</string>
+    <string name="digite_o_codigo_de_acesso_fornecido_pela_instituic">Digite o código de acesso fornecido pela instituição de ensino para visualizar o desempenho acadêmico.</string>
+    <string name="codigo_do_aluno">CÓDIGO DO ALUNO</string>
+    <string name="formato_6_caracteres_alfanumericos_separados_por_h">Formato: 6 caracteres alfanuméricos separados por hífen</string>
+    <string name="consultar_notas">Consultar Notas</string>
+    <string name="nao_possui_o_codigo_de_acesso">Não possui o código de acesso?</string>
+    <string name="estudante">ESTUDANTE</string>
+    <string name="nome_completo_do_aluno">Nome Completo do Aluno</string>
+    <string name="numero">Número</string>
+    <string name="turma_2">Turma</string>
+    <string name="a9_a">9º A</string>
+    <string name="ano_letivo">Ano Letivo</string>
+    <string name="disciplinas">DISCIPLINAS</string>
+    <string name="nova_consulta">Nova Consulta</string>
+    <string name="xxx_xxx">XXX-XXX</string>
+    <string name="info">Info</string>
+    <string name="titulo_do_material">Título do Material</string>
+    <string name="ha_2_dias">Há 2 dias</string>
+    <string name="download">Download</string>
+    <string name="parabens">Parabéns!</string>
+    <string name="voce_ja_cadastrou_x_alunos_esta_gostando_do_app">Você já cadastrou X alunos! Está gostando do app?</string>
+    <string name="avaliar_na_play_store">Avaliar na Play Store</string>
+    <string name="talvez_mais_tarde">Talvez mais tarde</string>
+    <string name="nao_mostrar_novamente">Não mostrar novamente</string>
+    <string name="digite_o_codigo_de_6_caracteres_fornecido_pela_coo">Digite o código de 6 caracteres fornecido pela coordenação</string>
+    <string name="a4_avaliados">4. AVALIADOS</string>
+    <string name="a5_positivos">5. POSITIVOS</string>
+    <string name="inicio">Inicio</string>
+    <string name="pagamento_nao_aprovado">Pagamento Não Aprovado</string>
+    <string name="saldo_insuficiente_ou_erro_no_pagamento">Saldo insuficiente ou erro no pagamento</string>
+    <string name="verifique_seu_saldo_e_tente_novamente">Verifique seu saldo e tente novamente</string>
+    <string name="mulheres">Mulheres</string>
+    <string name="no_age_data">no_age_data</string>
+    <string name="educacao_fisica">Educação Física</string>
+    <string name="como_deseja_exibir_a_avaliacao_de_educacao_fisica">Como deseja exibir a avaliação de Educação Física na pauta?</string>
+    <string name="mostrar_notas_numericas">Mostrar Notas Numéricas</string>
+    <string name="mostrar_qualidades_suf_bom_m_b_excl">Mostrar Qualidades (SUF, BOM, M.B, EXCL)</string>
+    <string name="bem_vindo_de_volta">Bem-vindo de volta</string>
+    <string name="entrar_com_formulario">Entrar com formulário</string>
+    <string name="e_mail">E-mail</string>
+    <string name="esqueceu_a_senha">Esqueceu a senha?</string>
+    <string name="nao_tem_uma_conta">Não tem uma conta?</string>
+    <string name="cadastre_se">Cadastre-se</string>
+    <string name="digite_seu_e_mail">Digite seu e-mail</string>
+    <string name="digite_sua_senha">Digite sua senha</string>
+    <string name="backup_concluido">Backup Concluído!</string>
+    <string name="a1_de_10">1 de 10</string>
+    <string name="status">Status</string>
+    <string name="buscar_disciplina">Buscar Disciplina</string>
+    <string name="use_foto_2">Use foto</string>
+    <string name="sino_off">Sino: OFF</string>
+    <string name="nenhuma_sala_encontrada">Nenhuma sala encontrada</string>
+    <string name="clique_no_botao_abaixo_para_nentrar_com_um_codigo">Clique no botão abaixo para\nentrar com um código</string>
+    <string name="entrar_com_codigo">Entrar com Código</string>
+    <string name="sem_backup">Sem backup</string>
+    <string name="entendido">Entendido</string>
+    <string name="restauracao_completa">Restauracao Completa</string>
+    <string name="restauradas">Restauradas</string>
+    <string name="falhas">Falhas</string>
+    <string name="concluir">Concluir</string>
+    <string name="nome_completo">Nome Completo</string>
+    <string name="selecione_como_deseja_entrar">Selecione como deseja entrar</string>
+    <string name="pro">PRO</string>
+    <string name="membre_depuis_le_04_11_2025">Carregando...</string>
+    <string name="seguidores">Seguidores</string>
+    <string name="encontrar_colegas">Encontrar Colegas</string>
+    <string name="interacao">Interação</string>
+    <string name="a0_conta">0 Conta</string>
+    <string name="tem_conta">Tem conta</string>
+    <string name="a0_ouro">0 ouro</string>
+    <string name="ouro">Ouro</string>
+    <string name="a3_pb">3 Pb</string>
+    <string name="doador">Doador</string>
+    <string name="meses">meses</string>
+    <string name="sequencia">Sequencia</string>
+    <string name="a0_md">0 Md</string>
+    <string name="moderno">Moderno</string>
+    <string name="a0_part">0 Part</string>
+    <string name="partilhador">Partilhador</string>
+    <string name="destaques">Destaques</string>
+    <string name="crie_seus_docs">Crie Seus DOCs</string>
+    <string name="minhas_doacoes">Minhas Doacoes</string>
+    <string name="outros_professores">Outros Professores</string>
+    <string name="ver_todos">Ver todos</string>
+    <string name="escola_primaria_de_ramiqu">Escola Primária de Ramiqu</string>
+    <string name="ainda_nao_pertence_a_nenhuma_escola">Ainda não pertence a nenhuma escola</string>
+    <string name="menu">Menu</string>
+    <string name="editar">Editar</string>
+    <string name="partager">Partager</string>
+    <string name="tendances">Tendances</string>
+    <string name="xp_semanal">XP Semanal</string>
+    <string name="xp_total">XP Total</string>
+    <string name="sequencia_2">Sequência</string>
+    <string name="liga">Liga</string>
+    <string name="apagar">Apagar</string>
+    <string name="button">Button</string>
+    <string name="multipla_escolha">Múltipla Escolha</string>
+    <string name="a5_valores">5 valores</string>
+    <string name="a1_qual_e_a_capital_de_mocambique">1. Qual é a capital de Moçambique?</string>
+    <string name="alunos_de_disciplina">Alunos de [Disciplina]</string>
+    <string name="toque_em_classe_no_cabecalho_da_tabela_para_adicio">Toque em  Classe no cabeçalho da tabela para adicionar uma Nova Classe</string>
+    <string name="toque_no_botao_disciplina_acima_de_totais_para_adi">Toque no botão  Disciplina (acima de Totais) para adicionar uma Nova Disciplina</string>
+    <string name="classes">Classes</string>
+    <string name="disciplina_2">+ Disciplina</string>
+    <string name="totais">TOTAIS</string>
+    <string name="playlist_title">Playlist Title</string>
+    <string name="playlist_cover">Playlist cover</string>
+    <string name="a0_utilizador_es_pro_activo_s">0 utilizador(es) PRO activo(s)</string>
+    <string name="nenhum_utilizador_pro_activo">Nenhum utilizador PRO activo</string>
+    <string name="super_caderneta">SUPER</string>
+    <string name="avance_mais_rapido_na_sua_vida_profissonal">Avance mais rápido na sua vida profissonal!</string>
+    <string name="gratis">GRÁTIS</string>
+    <string name="conteudo_completo">Conteúdo completo</string>
+    <string name="permuta_completa">Permuta Completa</string>
+    <string name="comunicacao_eficaz">Comunicacao eficaz</string>
+    <string name="mudanca_de_formados">Mudanca de formados</string>
+    <string name="total_controle">Total controle</string>
+    <string name="sem_anuncios">Sem anúncios</string>
+    <string name="obter_super_caderneta">OBTER SUPER CADERNETA</string>
+    <string name="ver_mapa">Ver Mapa</string>
+    <string name="historia">História</string>
+    <string name="top_contribuidor_de_fisica">Top Contribuidor de Física</string>
+    <string name="escola_2">ESCOLA</string>
+    <string name="como_usar">Como Usar</string>
+    <string name="primeiro_cria_turma">Primeiro cria Turma</string>
+    <string name="depois_adiciona_alunos">Depois adiciona Alunos</string>
+    <string name="depois_pode_adicionar_diciplinas_pautas">Depois pode adicionar Diciplinas, Pautas...</string>
+    <string name="opcoes_da_turma">Opções da Turma</string>
+    <string name="mudar_cor">Mudar Cor</string>
+    <string name="copiar_codigo_da_turma">Copiar Código da Turma</string>
+    <string name="excluir_2">Excluir</string>
+    <string name="quero_permutar_de_montepuez_para_nampula">Quero permutar de Montepuez para Nampula.</string>
+    <string name="distritos_desejados_por_ordem_de_preferencia">Distritos Desejados (por ordem de preferência)</string>
+    <string name="enviar_pedido">Enviar Pedido</string>
+    <string name="provincia_atual">Província Atual *</string>
+    <string name="distrito_atual">Distrito Atual *</string>
+    <string name="provincia_desejada">Província Desejada *</string>
+    <string name="a1_preferencia">1ª Preferência *</string>
+    <string name="a2_preferencia_opcional">2ª Preferência (opcional)</string>
+    <string name="a3_preferencia_opcional">3ª Preferência (opcional)</string>
+    <string name="a4_preferencia_opcional">4ª Preferência (opcional)</string>
+    <string name="a5_preferencia_opcional">5ª Preferência (opcional)</string>
+    <string name="observacoes_opcional">Observações (opcional)</string>
+    <string name="contacto_telefone">Contacto (telefone) *</string>
+    <string name="fechar_dialogo">Fechar diálogo</string>
+    <string name="maputo_cidade">Maputo Cidade</string>
+    <string name="kampfumo">KaMpfumo</string>
+    <string name="gaza">Gaza</string>
+    <string name="exemplo_de_observacao_sobre_o_pedido">Exemplo de observação sobre o pedido</string>
+    <string name="objetivo_geral">Objetivo Geral</string>
+    <string name="aplicar">Aplicar</string>
+    <string name="objetivo_exemplo_aqui">Objetivo exemplo aqui...</string>
+    <string name="editar_perfil">Editar Perfil</string>
+    <string name="toque_na_foto_para_alterar">Toque na foto para alterar</string>
+    <string name="nome">Nome</string>
+    <string name="especialidade">Especialidade</string>
+    <string name="sobre_voce">Sobre Voce</string>
+    <string name="alterar_foto">Alterar foto</string>
+    <string name="crie_objetivos_da_sua_aula_baseados_na_taxonomia_d">Crie objetivos Da sua aula baseados na Taxonomia de Bloom</string>
+    <string name="nivel_de_ensino">Nível de Ensino</string>
+    <string name="escrever_objetivos">Escrever Objetivos</string>
+    <string name="como_funciona">Como funciona:</string>
+    <string name="a1_objetivo_geral_baseado_na_taxonomia_de_bloom_n_3">• 1 objetivo geral baseado na Taxonomia de Bloom\n• 3 objetivos específicos (cognitivo, psicomotor, afetivo)</string>
+    <string name="gerando_objetivos">Gerando objetivos...</string>
+    <string name="aguarde_alguns_instantes">Aguarde alguns instantes</string>
+    <string name="tema_da_aula">Tema da Aula</string>
+    <string name="bem_vindo_a">Bem-vindo(a)!</string>
+    <string name="nome_do_coordenador">Nome do Coordenador</string>
+    <string name="a0_turmas_criadas">0 turmas criadas</string>
+    <string name="turmas_ativas">Turmas Ativas</string>
+    <string name="total_alunos">Total Alunos</string>
+    <string name="minhas_turmas">Minhas Turmas</string>
+    <string name="nenhuma_turma_criada_ainda">Nenhuma turma criada ainda</string>
+    <string name="toque_no_para_criar_sua_primeira_turma">Toque no + para criar sua primeira turma</string>
+    <string name="icone_coordenador">Ícone Coordenador</string>
+    <string name="atualizar_lista">Atualizar lista</string>
+    <string name="nenhuma_turma">Nenhuma turma</string>
+    <string name="criar_nova_turma">Criar nova turma</string>
+    <string name="pedido">Pedido</string>
+    <string name="distrito">Distrito</string>
+    <string name="destino">Destino</string>
+    <string name="score">Score</string>
+    <string name="material_recente">Material recente</string>
+    <string name="curtir_caderneta">Curtir Caderneta</string>
+    <string name="esperamos_que_voce_goste_do_nosso_aplicativo_que_t">Esperamos que você goste do nosso aplicativo. Que tal nos dar uma avaliação de cinco estrelas?</string>
+    <string name="de_cinco_estrelas">DÊ CINCO ESTRELAS</string>
+    <string name="descricao_da_turma">Descrição da Turma</string>
+    <string name="alunos">Alunos</string>
+    <string name="disc">Disc.</string>
+    <string name="pauta_menu">Pauta</string>
+    <string name="a20_alunos">20 alunos</string>
+    <string name="o_diretor">O diretor</string>
+    <string name="numero_e_mola">Número e-Mola</string>
+    <string name="beneficiario">Beneficiário</string>
+    <string name="envie_o_valor_exato_para_o_numero_indicado">Envie o valor exato para o número indicado.</string>
+    <string name="adicionar_alunos">Adicionar Alunos</string>
+    <string name="opcao_1_adicionar_manualmente">Opção 1: Adicionar Manualmente</string>
+    <string name="adicionar_aluno">Adicionar Aluno</string>
+    <string name="opcao_2_carregar_arquivo_csv">Opção 2: Carregar arquivo CSV</string>
+    <string name="o_arquivo_deve_conter_um_nome_por_linha">O arquivo deve conter um nome por linha</string>
+    <string name="selecionar_arquivo_csv">Selecionar Arquivo CSV</string>
+    <string name="digite_o_nome_completo_do_aluno">Digite o nome completo do aluno</string>
+    <string name="codigo_copiado">Codigo copiado</string>
+    <string name="codigo_copiado_para_a_area_de_transferencia">Codigo copiado para a area de transferencia.</string>
+    <string name="nenhum_pagamento_encontrado">Nenhum pagamento encontrado</string>
+    <string name="avisos">Avisos</string>
+    <string name="ok_2">Ok</string>
+    <string name="ola_como_posso_ajudar_com_a_sua_permuta">Olá! Como posso ajudar com a sua permuta?</string>
+    <string name="restauracao_concluida">Restauracao Concluida</string>
+    <string name="disciplinas_2">Disciplinas</string>
+    <string name="notas">Notas</string>
+    <string name="nome_da_turma_2">Nome da turma</string>
+    <string name="descricao_opcional">Descrição (opcional)</string>
+    <string name="al">al.</string>
+    <string name="a10_anos">10 anos</string>
+    <string name="a6_percentagens_rel_03_03_aval_mat">6. PERCENTAGENS Rel. 03/03 (Aval/Mat)</string>
+    <string name="a0_0">0.0%</string>
+    <string name="a7_percentagens_finais_pos_aval">7. PERCENTAGENS Finais (Pos/Aval)</string>
+    <string name="a1_trimestre">1º Trimestre</string>
+    <string name="a2_trimestre">2º Trimestre</string>
+    <string name="a3_trimestre">3º Trimestre</string>
+    <string name="n">Nº</string>
+    <string name="nome_do_aluno_2">Nome Do Aluno</string>
+    <string name="a1_acs">1ºACS</string>
+    <string name="a2_acs">2ºACS</string>
+    <string name="a3_acs">3ºACS</string>
+    <string name="macs">MACS</string>
+    <string name="at">AT</string>
+    <string name="mt">MT</string>
+    <string name="mf">MF</string>
+    <string name="data">Data</string>
+    <string name="iniciar_chamada">Iniciar Chamada</string>
+    <string name="gerar_pdf">Gerar PDF</string>
+    <string name="junde_se_a_professores">Junde se a Professores</string>
+    <string name="criar_conta_2">Criar Conta</string>
+    <string name="coluna_de_comportamento">Coluna de Comportamento</string>
+    <string name="deseja_incluir_a_coluna_comp_comportamento_na_paut">Deseja incluir a coluna COMP. (Comportamento) na pauta?\n\nO comportamento será calculado baseado na média geral: SUF, BOM, M.BOM, EXCL</string>
+    <string name="nao_incluir_coluna_de_comportamento">Não incluir coluna de Comportamento</string>
+    <string name="incluir_coluna_de_comportamento">Incluir coluna de Comportamento</string>
+    <string name="a1_classe_a">1ª Classe A</string>
+    <string name="prof_joao_silva">Prof. João Silva</string>
+    <string name="a25_alunos">25 alunos</string>
+    <string name="sala">Sala</string>
+    <string name="ex_5_a">Ex: 5º A</string>
+    <string name="ex_2025">Ex: 2025</string>
+    <string name="ex_sala_101">Ex: Sala 101</string>
+    <string name="a10_ano">10º Ano</string>
+    <string name="sala_101">Sala 101</string>
+    <string name="periodo">Período:</string>
+    <string name="gerar_pdf_desta_turma">Gerar PDF desta Turma</string>
+    <string name="ola_professor_2">Ola Professor</string>
+    <string name="obtenha_pauta">Obtenha Pauta</string>
+    <string name="pronto_em_2min">Pronto em 2min</string>
+    <string name="comecar_do_zero">Começar do zero</string>
+    <string name="popular">Popular</string>
+    <string name="usado_245_vezes">Usado 245 vezes</string>
+    <string name="pauta_de_frequencia">Pauta de Frequência</string>
+    <string name="bilhetinho">Bilhetinhos</string>
+    <string name="para_divulgacao_de_resultados">Para divulgacao de resultados</string>
+    <string name="boletin_de_exames">Boletin De Exames</string>
+    <string name="crie_boletin_de_exames">Crie Boletin de Exames.</string>
+    <string name="reiniciar">Reiniciar</string>
+    <string name="matriculas_e_entradas">Matrículas e Entradas</string>
+    <string name="a1_matriculas_ate_03_03">1. MATRÍCULAS até 03/03</string>
+    <string name="a2_entradas_depois_de_03_03">2. ENTRADAS depois de 03/03</string>
+    <string name="registre_o_numero_de_alunos_matriculados_ate_03_03">Registre o número de alunos matriculados até 03/03 e as entradas posteriores.</string>
+    <string name="documento_pdf_2">documento.pdf</string>
+    <string name="documento">Documento</string>
+    <string name="remover_documento">Remover documento</string>
+    <string name="codigos_dos_alunos">Códigos dos Alunos</string>
+    <string name="voce_ainda_nao_fez_backup_desta_turma">Você ainda não fez backup desta turma</string>
+    <string name="voltar_e_fazer_backup">Voltar e Fazer Backup</string>
+    <string name="codigo_xxxx_xxxx">Código: XXXX-XXXX</string>
+    <string name="a0_aluno_s">0 aluno(s)</string>
+    <string name="imprimir_pdf">Imprimir PDF</string>
+    <string name="p_0_f_0">P: 0 | F: 0</string>
+    <string name="presente">Presente</string>
+    <string name="funcionalidade_premium">Funcionalidade Premium</string>
+    <string name="voce_nao_e_um_apoiante_do_projeto">Você não é um apoiante do projeto!.</string>
+    <string name="criar_escolas_ilimitadas">Criar escolas ilimitadas</string>
+    <string name="turmas_ilimitadas">Turmas ilimitadas</string>
+    <string name="relatorios_avancados">Relatórios avançados</string>
+    <string name="backup_automatico">Backup automático</string>
+    <string name="suporte_o_desenvolvimento">Suporte o desenvolvimento</string>
+    <string name="agora_nao">Agora Não</string>
+    <string name="apoiar_agora">Apoiar Agora</string>
+    <string name="nenhum_aluno_adicionado">Nenhum aluno adicionado</string>
+    <string name="toque_no_botao_para_adicionar_o_primeiro_aluno">Toque no botão + para adicionar o primeiro aluno</string>
+    <string name="pendente">Pendente</string>
+    <string name="nao_tem_turma_senhor_coordenador">Não tem turma senhor Coordenador</string>
+    <string name="toque_no_botao_para_adicionar_uma_turma">Toque no botão + para adicionar uma turma</string>
+    <string name="entrou_em_01_01_2024">Entrou em 01/01/2024</string>
+    <string name="limite_5_disciplinas">Limite: 5 disciplinas</string>
+    <string name="membro">Membro</string>
+    <string name="ver_mais">ver mais</string>
+    <string name="crie_bilhetinho_na_divulgacao_de_resultados">Crie Bilhetinho na divulgacao de resultados</string>
+    <string name="excluir_turma">Excluir Turma</string>
+    <string name="voce_tem_certeza_que_deseja_excluir_a_turma">Você tem certeza que deseja excluir a turma?</string>
+    <string name="adm">ADM</string>
+    <string name="nome_da_sala">Nome da Sala</string>
+    <string name="a7_classe">7ª Classe</string>
+    <string name="criado_por_professor">Criado por: Professor</string>
+    <string name="geral">Geral</string>
+    <string name="descricao_da_sala_de_estudos_e_discussoes">Descrição da sala de estudos e discussões</string>
+    <string name="membros">Membros</string>
+    <string name="a2h">2h</string>
+    <string name="restauracao_concluida_2">Restauração Concluída</string>
+    <string name="secao_anterior">Seção anterior</string>
+    <string name="proxima_secao">Próxima seção</string>
+    <string name="a10_classe">10ª Classe</string>
+    <string name="icone_da_turma">Ícone da turma</string>
+    <string name="validar_pagamento">Validar Pagamento</string>
+    <string name="cole_aqui_o_texto_da_mensagem_de_confirmacao_sms_q">Cole aqui o texto da mensagem de confirmação (SMS) que recebeu.</string>
+    <string name="copie_a_mensagem_completa_recebida_apos_a_transfer">Copie a mensagem completa recebida após a transferência e cole no campo abaixo.</string>
+    <string name="exemplo_de_sms">EXEMPLO DE SMS</string>
+    <string name="confirmado_daf4iqttcb4_transferiste_1_00mt_e_a_tax">Confirmado DAF4IQTTCB4. Transferiste 1.00MT e a taxa foi de 0.00MT para 849431020 - ALEXANDRE aos 15/1/26 as 12:37 PM. O teu novo saldo M-Pesa e de 0.00MT.</string>
+    <string name="texto_da_confirmacao">Texto da Confirmação</string>
+    <string name="certifique_se_de_colar_o_texto_exatamente_como_rec">Certifique-se de colar o texto exatamente como recebeu.</string>
+    <string name="enviar_comprovativo">Enviar Comprovativo</string>
+    <string name="pagamento_seguro">PAGAMENTO SEGURO</string>
+    <string name="seu_acesso_sera_liberado_apos_confirmacao_manual_d">Seu acesso será liberado após confirmação manual do pagamento.</string>
+    <string name="confirmado_daf4iqttcb4_transferiste_1_00mt_e_a_tax_2">Confirmado DAF4IQTTCB4. Transferiste 1.00MT e a taxa foi de 0.00MT para 849431020 - ALEXANDRE aos 15/1/26 as 12:37 PM...</string>
+    <string name="gestao_online">Gestão Online</string>
+    <string name="colegas_que_estao_a_trabalhar_agora">Colegas que estão a trabalhar agora</string>
+    <string name="menu_item">Menu Item</string>
+    <string name="geometria_espacial_9_ano">Geometria Espacial - 9º Ano</string>
+    <string name="plano_completo_com_atividades_praticas">Plano completo com atividades práticas</string>
+    <string name="a2_aulas">2 aulas</string>
+    <string name="descarregar_pdf">Descarregar PDF</string>
+    <string name="capa_do_plano_de_aula">Capa do plano de aula</string>
+    <string name="lp">LP</string>
+    <string name="carga_horaria_60h">Carga Horária: 60h</string>
+    <string name="notas_guardadas_localmente">Notas guardadas localmente</string>
+    <string name="aguardo_internet_para_atulizar_os_alunos">aguardo internet, para atulizar os alunos .</string>
+    <string name="sem_internet">Sem internet</string>
+    <string name="seja_apoiante_deste_projeto">Seja Apoiante deste projeto</string>
+    <string name="para_ter_acesso_a_esta_funcionalidade_precisa_doar">Para ter acesso a esta funcionalidade, precisa doar qualquer valor para o número abaixo.</string>
+    <string name="m_pesa_e_mola_849431020">M-Pesa / e-Mola: 849431020</string>
+    <string name="enviar_e_activar">Enviar e Activar</string>
+    <string name="cole_aqui_a_mensagem_do_m_pesa_ou_e_mola">Cole aqui a mensagem do M-Pesa ou e-Mola...</string>
+    <string name="escola_primaria_xyz">Escola Primária XYZ</string>
+    <string name="backup_concluido_2">Backup Concluido</string>
+    <string name="codigo_da_turma_2">Codigo da Turma</string>
+    <string name="codigos_dos_alunos_2">Codigos dos Alunos</string>
+    <string name="copiar_codigo_2">Copiar codigo</string>
+    <string name="matematica_2h_atras">Matemática • 2h atrás</string>
+    <string name="montepuez_nampula">Montepuez → Nampula</string>
+    <string name="a_procurar_parceiro">A procurar parceiro...</string>
+    <string name="esta_acao_nao_pode_ser_desfeita">Esta ação não pode ser desfeita.</string>
+    <string name="use_os_icones_abaixo_npara_construir_a_pauta">Use os ícones abaixo\npara construir a pauta</string>
+    <string name="turma_3">TURMA</string>
+    <string name="disc_2">DISC.</string>
+    <string name="exames">EXAMES</string>
+    <string name="papel">PAPEL</string>
+    <string name="camera">Câmera</string>
+    <string name="galeria">Galeria</string>
+    <string name="impresso">Impresso</string>
+    <string name="manuscrito">Manuscrito</string>
+    <string name="nome_detectado">Nome detectado</string>
+    <string name="importar">Importar</string>
+    <string name="adicionar_a_turma">Adicionar a Turma</string>
+    <string name="gerenciador_de_horarios">Gerenciador de Horários</string>
+    <string name="organize_suas_turmas_e_horarios">Organize suas turmas e horários</string>
+    <string name="gerar_pdf_de_todas_as_turmas">Gerar PDF de Todas as Turmas</string>
+    <string name="nenhuma_turma_cadastrada">Nenhuma turma cadastrada</string>
+    <string name="clique_no_botao_para_adicionar_sua_primeira_turma">Clique no botão + para adicionar sua primeira turma</string>
+    <string name="adicionar_turma">Adicionar turma</string>
+    <string name="a1_nome_do_aluno">1. Nome do Aluno</string>
+    <string name="horario">Horário</string>
+    <string name="presenca">Presença</string>
+    <string name="exames_2">Exames</string>
+    <string name="criar_nova_turma_2">Criar Nova turma</string>
+    <string name="entrar_na_sala">Entrar na Sala</string>
+    <string name="digite_o_codigo_de_10_digitos_da_sala">Digite o código de 10 dígitos da sala:</string>
+    <string name="xxxx_xxxx_xx">XXXX-XXXX-XX</string>
+    <string name="hor">Hor.</string>
+    <string name="presenc">presenç</string>
+    <string name="pagamento_cancelado">Pagamento Cancelado</string>
+    <string name="voce_cancelou_o_pagamento_deseja_tentar_novamente">Você cancelou o pagamento. Deseja tentar novamente?</string>
+    <string name="sim_tentar_novamente">Sim, Tentar Novamente</string>
+    <string name="nao_voltar">Não, Voltar</string>
+    <string name="cancelado">Cancelado</string>
+    <string name="diminuir">Diminuir</string>
+    <string name="aumentar">Aumentar</string>
+    <string name="titulo_da_conquista">Título da Conquista</string>
+    <string name="descricao_detalhada_da_conquista">Descrição detalhada da conquista</string>
+    <string name="status_da_conquista">Status da Conquista</string>
+    <string name="codigo_de_acesso">Código de Acesso</string>
+    <string name="seu_codigo_e">SEU CÓDIGO É:</string>
+    <string name="codigo_ativo_e_disponivel">Código ativo e disponível</string>
+    <string name="encarregados_podem_usar_este_codigo_no_app_pautaa">Encarregados podem usar este código no app PAUTAA para consultar as notas.</string>
+    <string name="icone_de_codigo">Ícone de código</string>
+    <string name="ola_senhor_pedagogico">Ola senhor Pedagogico</string>
+    <string name="senhor_pedagogico">Senhor Pedagogico</string>
+    <string name="icone_de_turmas">Ícone de turmas</string>
+    <string name="alternar_visualizacao">Alternar visualização</string>
+    <string name="nova_mensagem">Nova mensagem</string>
+    <string name="criar_mapas_do_fim_do_trimestre">Criar Mapas do fim do trimestre</string>
+    <string name="nenhuma_turma_ainda">Nenhuma turma ainda</string>
+    <string name="welcome_to_our_app">Welcome to our app!</string>
+    <string name="prof_maria_silva">Prof. Maria Silva</string>
+    <string name="shannice_wangui_gichia">Carregando...</string>
+    <string name="amigos">amigos</string>
+    <string name="interacoes">Interaçoes</string>
+    <string name="tem">Tem</string>
+    <string name="mapas">Mapas</string>
+    <string name="doacoes_do_professor">Doacoes Do professor</string>
+    <string name="doacoes">Doacoes</string>
+    <string name="dominados">Dominados</string>
+    <string name="selecione_uma_opcao_para_exportar">Selecione uma opção para exportar:</string>
+    <string name="baixar_todos">Baixar Todos</string>
+    <string name="aguarde_enquanto_confirmamos_seu_pagamento_isso_po">Aguarde enquanto confirmamos seu pagamento. Isso pode levar alguns segundos...</string>
+    <string name="verificacao">Verificação</string>
+    <string name="adicionar_disciplina_2">Adicionar Disciplina</string>
+    <string name="editar_disciplina">Editar disciplina</string>
+    <string name="excluir_disciplina">Excluir disciplina</string>
+    <string name="curtidas">Curtidas:</string>
+    <string name="comentarios">Comentários:</string>
+    <string name="explore_youtube">Explore YouTube</string>
+    <string name="get_started">Get Started</string>
+    <string name="lista_de_membros">Lista de Membros</string>
+    <string name="membros_ativos_na_sala">Membros ativos na sala</string>
+    <string name="carregando_membros">Carregando membros...</string>
+    <string name="nenhum_membro_encontrado">Nenhum membro encontrado</string>
+    <string name="esta_sala_ainda_nao_possui_membros_cadastrados">Esta sala ainda não possui membros cadastrados</string>
+    <string name="nova_atualizacao_disponivel">Nova Atualização Disponível</string>
+    <string name="o_que_ha_de_novo">O que há de novo:</string>
+    <string name="melhorias_de_desempenho_e_estabilidade">Melhorias de desempenho e estabilidade</string>
+    <string name="novos_recursos_e_funcionalidades">Novos recursos e funcionalidades</string>
+    <string name="correcoes_de_bugs_importantes">Correções de bugs importantes</string>
+    <string name="atualizar_na_play_store">Atualizar na Play Store</string>
+    <string name="versao_minima_requerida_2_0_0">Versão mínima requerida: 2.0.0</string>
+    <string name="escolha_uma_cor_para_a_turma">Escolha uma Cor para a Turma</string>
+    <string name="dourado">Dourado</string>
+    <string name="branco">Branco</string>
+    <string name="preto">Preto</string>
+    <string name="leve">Leve</string>
+    <string name="vermelinha">vermelinha</string>
+    <string name="mudavel">mudavel</string>
+    <string name="com_image">com image</string>
+    <string name="excluir_post">Excluir post</string>
+    <string name="denunciar_post">Denunciar post</string>
+    <string name="codigo_do_aluno_2">Código do Aluno</string>
+    <string name="excluir_aluno">Excluir Aluno</string>
+    <string name="ficha_do_aluno_pdf">Ficha do aluno, PDF</string>
+    <string name="marcar_todas_como_lidas">Marcar todas como lidas</string>
+    <string name="ver_codigo">Ver Código</string>
+    <string name="imprimir_ficha">Imprimir Ficha</string>
+    <string name="alterar_perfil">Alterar Perfil</string>
+    <string name="interessados">Interessados</string>
+    <string name="baixar_word_docx">Baixar Word (.docx)</string>
+    <string name="baixar_excel_xlsx">Baixar Excel (.xlsx)</string>
+    <string name="filtros">Filtros</string>
+    <string name="tipo_de_entrada">Tipo de Entrada</string>
+    <string name="apenas_numeros_0_20">Apenas Números (0-20)</string>
+    <string name="aceitar_texto_livre">Aceitar Texto Livre</string>
+    <string name="estatisticas">Estatísticas</string>
+    <string name="restaurar_de_caderneta">Restaurar de Caderneta</string>
+    <string name="restaurar_de_drive">Entrar numa turma</string>
+    <string name="doar_livros">Doar Livros</string>
+    <string name="criar_plano_de_aulas">Criar Plano de Aulas</string>
+    <string name="apoio_tecnico">Apoio Tecnico</string>
+    <string name="resincronizar_alarmes">Resincronizar alarmes</string>
+    <string name="home">Home</string>
+    <string name="permuta">Permuta</string>
+    <string name="eu">EU</string>
+    <string name="language">Idioma</string>
+    <string name="feed">Feed</string>
+    <string name="mensagens">Mensagens</string>
+    <string name="lancamento_rapido">Lançamento Rápido</string>
+    <string name="formula">Fórmula</string>
+    <string name="settings">Configurações</string>
+    <string name="theme_dark">Modo Escuro</string>
+    <string name="theme_light">Modo Claro</string>
+    <!-- Language Toggle -->
+    <!-- Botões guardar -->
+    <string name="guardar_arrow">Guardar →</string>
+    <string name="sair_arrow">Sair →</string>
+
+    <!-- Mensagens -->
+    <string name="guardado_com_sucesso">Guardado com sucesso</string>
+    <string name="campo_obrigatorio">Campo obrigatório</string>
+    <string name="info_publico">Estas informações podem ser partilhadas publicamente.</string>
+    <string name="sessao_terminada">Sessão terminada</string>
+    <string name="email_redefinicao_enviado">Email de redefinição enviado. Verifica a tua caixa de entrada.</string>
+
+    <!-- Campos -->
+    <string name="full_name">Nome completo</string>
+    <string name="username">Nome de utilizador</string>
+    <string name="email">Email</string>
+    <string name="whatsapp">WhatsApp</string>
+    <string name="specialty">Especialidade / Disciplina</string>
+    <string name="about">Bio / Sobre mim</string>
+    <string name="school_name">Nome da escola</string>
+    <string name="provincia">Província</string>
+    <string name="alterar_senha">Alterar palavra-passe</string>
+    <string name="alterar_senha_sub">Enviar email de redefinição</string>
+    <string name="terminar_sessao">Terminar sessão</string>
+
+
+    <!-- Dark Mode Toggle -->
+    <string name="dark_mode">Modo</string>
+    <string name="light">Claro</string>
+    <string name="dark">Escuro</string>
+
+    <!-- Perfil Público -->
+    <string name="public_profile">Perfil Público</string>
+    <string name="public_profile_subtitle">País, nome de exibição, usuário</string>
+
+    <!-- Preferências de Aprendizado -->
+    <string name="learning_preferences">Preferências de Aprendizado</string>
+    <string name="learning_preferences_subtitle">Metas, motivação, interesses</string>
+
+    <!-- Notificações -->
+    <string name="notifications">Notificações</string>
+    <string name="notifications_subtitle">Lembretes e alertas</string>
+
+    <!-- Informações de Contato -->
+    <string name="contact_information">Informações de Contato</string>
+    <string name="contact_information_subtitle">Nome, e-mail, telefone</string>
+
+    <!-- Dados Pessoais -->
+    <string name="personal_data">Dados Pessoais</string>
+    <string name="personal_data_subtitle">Gênero, data de nascimento, equipamento</string>
+
+    <!-- Escola e Trabalho -->
+    <string name="school_work">Escola e Trabalho</string>
+    <string name="school_work_subtitle">Escola, status</string>
+
+    <!-- Conta -->
+    <string name="account">Conta</string>
+    <string name="account_subtitle">Login, privacidade, exclusão</string>
+
+    <!-- Avatar card -->
+    <string name="avatar">Avatar</string>
+    <string name="personaliza_avatar">Personaliza o teu avatar</string>
+    <string name="modificar_arrow">Modificar →</string>
+    <string name="foto_atualizada">Foto atualizada com sucesso</string>
+
+    <!-- País -->
+    <string name="pais">País*</string>
+    <string name="mozambique">Moçambique</string>
+    <string name="politicas_privacidade">Políticas de privacidade</string>
+    <string name="ver_arrow">Ver →</string>
+    <string name="eliminar_conta">Eliminar conta</string>
+    <string name="eliminar_conta_sub">Esta acção é permanente e irreversível</string>
+    <string name="eliminar_conta_confirmacao">Tens a certeza? A tua conta e todos os dados serão eliminados permanentemente.</string>
+    <string name="eliminar_arrow">Eliminar →</string>
+    <string name="conta_eliminada">Conta eliminada com sucesso</string>
+
+
+    <!-- ==================== BOTÕES E AÇÕES ==================== -->
+    <string name="seguir">Seguir</string>
+    <string name="seguindo">Seguindo</string>
+    <string name="conectar">Conectar</string>
+    <string name="limpar">Limpar</string>
+    <string name="theme_system">Sistema</string>
+    <!-- ==================== STATUS ==================== -->
+    <string name="online">Online</string>
+    <string name="offline">Offline</string>
+    <string name="ativo_recentemente">Ativo recentemente</string>
+
+    <!-- ==================== MENSAGENS DE ERRO ==================== -->
+    <string name="erro_usuario_nao_autenticado">Erro: usuário não autenticado</string>
+    <string name="erro_carregar_professores">Erro ao carregar professores</string>
+    <string name="erro_follow_prefix">Erro: </string>
+
+    <!-- ==================== MENSAGENS DE INFORMAÇÃO ==================== -->
+    <string name="modo_offline">Modo offline</string>
+    <string name="deixou_de_seguir">Deixou de seguir</string>
+
+    <!-- ==================== VALORES PADRÃO ==================== -->
+    <string name="usuario_padrao">Usuário</string>
+    <string name="professor_padrao">Professor</string>
+    <string name="especialidade_padrao"></string>
+    <string name="email_padrao"></string>
+    <string name="photo_url_padrao"></string>
+
+    <!-- ==================== TÍTULOS ==================== -->
+    <string name="todos_professores">Todos os Professores</string>
+    <string name="ativos_recentemente">Ativos recentemente</string>
+    <string name="a_reconhecer_horario">A reconhecer horário…</string>
+    <string name="a_sala_nao_possui_alunos">A sala não possui alunos</string>
+    <string name="a_sala_nao_possui_disciplinas">A sala não possui disciplinas</string>
+    <string name="a_senha_deve_ter_pelo_menos_6_caracteres">A senha deve ter pelo menos 6 caracteres</string>
+    <string name="a_sua_opiniao_e_importante_para_continuarmos_melho">A sua opiniao e importante para continuarmos melhorando. Avalie o aplicativo na Play Store.</string>
+    <string name="abrir_drive">Abrir Drive</string>
+    <string name="aceitar_interesse">Aceitar Interesse</string>
+    <string name="adicao_bloqueada">Adição Bloqueada</string>
+    <string name="adicione_pelo_menos_uma_classe_antes_de_gerar_o_pd">Adicione pelo menos uma classe antes de gerar o PDF</string>
+    <string name="adicione_pelo_menos_uma_classe_e_uma_disciplina">Adicione pelo menos uma classe e uma disciplina.</string>
+    <string name="adicione_pelo_menos_uma_disciplina_antes_de_gerar">Adicione pelo menos uma disciplina antes de gerar o PDF</string>
+    <string name="adicione_pelo_menos_uma_disciplina_primeiro">Adicione pelo menos uma disciplina primeiro!</string>
+    <string name="adicione_pelo_menos_uma_questao">Adicione pelo menos uma questão</string>
+    <string name="adicione_um_documento_pdf">Adicione um documento (PDF)</string>
+    <string name="aguarde_a_geracao_do_preview_da_imagem">Aguarde a geração do preview da imagem</string>
+    <string name="aguarde_carregando_informacoes_da_turma">Aguarde, carregando informações da turma...</string>
+    <string name="aguarde_consultando_backup">Aguarde, consultando backup...</string>
+    <string name="alarmes_mais_fiaveis">Alarmes mais fiáveis</string>
+    <string name="aluno_adicionado_com_sucesso">Aluno adicionado com sucesso!</string>
+    <string name="aluno_atualizado_com_sucesso">Aluno atualizado com sucesso</string>
+    <string name="aluno_atualizado_com_sucesso_2">Aluno atualizado com sucesso</string>
+    <string name="aluno_deletado">Aluno deletado</string>
+    <string name="aluno_ja_existe">Aluno já existe</string>
+    <string name="apagando_dados_e_conta">Apagando dados e conta...</string>
+    <string name="apenas_arquivos_pdf_sao_suportados_para_gerar_prev">Apenas arquivos PDF são suportados para gerar preview</string>
+    <string name="apenas_o_pedagogico_pode_remover_membros">Apenas o pedagógico pode remover membros</string>
+    <string name="aprovar_pagamento">Aprovar Pagamento</string>
+    <string name="as_senhas_nao_coincidem">As senhas não coincidem</string>
+    <string name="assinatura_expirando">Assinatura Expirando</string>
+    <string name="avaliar_aplicativo">Avaliar Aplicativo</string>
+    <string name="aviso_apenas_as_primeiras_12_disciplinas_serao_inc">Aviso: Apenas as primeiras 12 disciplinas serão incluídas na pauta</string>
+    <string name="aviso_apenas_as_primeiras_15_disciplinas_serao_inc">Aviso: Apenas as primeiras 15 disciplinas serão incluídas na pauta</string>
+    <string name="backup_concluido_3">Backup concluído!</string>
+    <string name="backup_da_sala">Backup da Sala</string>
+    <string name="backup_realizado">Backup Realizado</string>
+    <string name="backup_restaurado_com_sucesso">Backup restaurado com sucesso</string>
+    <string name="backup_salvo_no_google_drive">Backup Salvo no Google Drive</string>
+    <string name="baixar_lista_csv">Baixar Lista CSV</string>
+    <string name="bloquear_usuario">Bloquear usuário</string>
+    <string name="buscando_codigo">Buscando Código</string>
+    <string name="buscando_informacoes_da_sala">Buscando informações da sala...</string>
+    <string name="carregando_contatos">Carregando contatos...</string>
+    <string name="carregando_notas">Carregando notas...</string>
+    <string name="classe_e_obrigatoria">Classe é obrigatória</string>
+    <string name="classe_e_obrigatoria_2">Classe e obrigatoria</string>
+    <string name="codigo_copiado_2">Código Copiado</string>
+    <string name="codigo_copiado_3">Código copiado!</string>
+    <string name="codigo_copiado_4">Codigo copiado</string>
+    <string name="codigo_copiado_5">Código copiado!</string>
+    <string name="codigo_copiado_para_a_area_de_transferencia_2">Código copiado para a área de transferência</string>
+    <string name="codigo_da_sala">Código da Sala</string>
+    <string name="codigo_indisponivel">Código Indisponível</string>
+    <string name="codigo_nao_encontrado">Código Nao Encontrado</string>
+    <string name="cole_a_mensagem_do_m_pesa_ou_e_mola">Cole a mensagem do M-Pesa ou e-Mola</string>
+    <string name="como_gostaria_de_entrar_em_contato">Como gostaria de entrar em contato?</string>
+    <string name="compartilhar_perfil">Compartilhar perfil</string>
+    <string name="configuracao_de_exames">Configuração de Exames</string>
+    <string name="confirmar_assinatura">Confirmar Assinatura</string>
+    <string name="confirmar_remocao">Confirmar Remoção</string>
+    <string name="conta_e_dados_apagados_com_sucesso">Conta e dados apagados com sucesso.</string>
+    <string name="contato_de_emergencia">Contato de Emergência</string>
+    <string name="contatos_ajuda">Contatos &amp; Ajuda</string>
+    <string name="cor_alterada_com_sucesso">Cor alterada com sucesso</string>
+    <string name="credencial_nao_suportada">Credencial não suportada</string>
+    <string name="criando_conta">Criando conta...</string>
+    <string name="criando_conta_com_google">Criando conta com Google...</string>
+    <string name="dados_do_usuario_nao_encontrados">Dados do usuário não encontrados</string>
+    <string name="dados_nao_disponiveis">Dados não disponíveis</string>
+    <string name="dados_nao_disponiveis_offline">Dados não disponíveis offline</string>
+    <string name="data_final_nao_pode_ser_anterior_a_inicial">Data final não pode ser anterior à inicial</string>
+    <string name="deletar_sala">Deletar Sala</string>
+    <string name="departamento_de_vendas">Departamento de Vendas</string>
+    <string name="desactivar_lembretes">Desactivar lembretes</string>
+    <string name="deseja_exportar_a_lista_para_pdf">Deseja exportar a lista para PDF?</string>
+    <string name="deseja_fazer_backup_dos_dados_antes_de_acessar_os">Deseja fazer backup dos dados antes de acessar os alunos?\n\nIsso gerará códigos individuais para cada aluno.</string>
+    <string name="deseja_realmente_apagar_a_sua_conta_essa_acao_nao">Deseja realmente apagar a sua conta? essa ação não pode reverter</string>
+    <string name="deseja_realmente_apagar_a_sua_conta_esta_acao_nao">Deseja realmente apagar a sua conta? Esta ação não pode ser revertida.</string>
+    <string name="deseja_realmente_sair_da_sua_conta">Deseja realmente sair da sua conta?</string>
+    <string name="detalhes_da_notificacao">Detalhes da Notificação</string>
+    <string name="detalhes_do_pagamento">Detalhes do Pagamento</string>
+    <string name="digite_a_classe">Digite a classe</string>
+    <string name="digite_a_classe_ex_7_classe">Digite a classe (ex: 7ª classe)</string>
+    <string name="digite_a_pontuacao_da_questao">Digite a pontuação da questão</string>
+    <string name="digite_a_questao">Digite a questão</string>
+    <string name="digite_o_codigo_de_8_caracteres">Digite o código de 8 caracteres:</string>
+    <string name="digite_o_codigo_do_aluno">Digite o código do aluno</string>
+    <string name="digite_seu_numero_de_telefone">Digite seu número de telefone</string>
+    <string name="digite_um_codigo_valido">Digite um código válido</string>
+    <string name="digite_um_email">Digite um email</string>
+    <string name="digite_um_nome_para_a_sala">Digite um nome para a sala</string>
+    <string name="digite_um_numero_valido">Digite um número válido</string>
+    <string name="digite_um_titulo">Digite um título</string>
+    <string name="digite_uma_descricao">Digite uma descrição</string>
+    <string name="disciplina_adicionada">Disciplina adicionada</string>
+    <string name="disciplina_adicionada_2">Disciplina adicionada</string>
+    <string name="disciplina_atualizada">Disciplina atualizada</string>
+    <string name="disciplina_atualizada_2">Disciplina atualizada</string>
+    <string name="disciplina_atualizada_com_sucesso">Disciplina atualizada com sucesso!</string>
+    <string name="disciplina_atualizada_offline">Disciplina atualizada (offline)</string>
+    <string name="disciplina_criada_no_firestore">Disciplina criada no Firestore</string>
+    <string name="disciplina_criada_online">Disciplina criada (online)</string>
+    <string name="disciplina_excluida">Disciplina excluída</string>
+    <string name="disciplina_excluida_2">Disciplina excluída</string>
+    <string name="disciplina_excluida_com_sucesso">Disciplina excluída com sucesso!</string>
+    <string name="disciplina_excluida_offline">Disciplina excluída (offline)</string>
+    <string name="disciplina_salva_offline">Disciplina salva offline</string>
+    <string name="documento_removido">Documento removido</string>
+    <string name="download_iniciado">Download iniciado</string>
+    <string name="e_necessario_estar_conectado">É necessário estar conectado</string>
+    <string name="editar_turma">Editar Turma</string>
+    <string name="email_invalido">Email inválido</string>
+    <string name="entrar_na_turma">Entrar na Turma</string>
+    <string name="enviado_com_sucesso_aguarde_a_validacao">Enviado com sucesso! Aguarde a validacao.</string>
+    <string name="enviando_para_google_drive">Enviando para Google Drive...</string>
+    <string name="erro_aluno_sem_id_do_firestore">Erro: Aluno sem ID do Firestore</string>
+    <string name="erro_ao_abrir_drive">Erro ao abrir Drive</string>
+    <string name="erro_ao_abrir_local_de_salvamento">Erro ao abrir local de salvamento</string>
+    <string name="erro_ao_abrir_o_ficheiro_para_escrita">Erro ao abrir o ficheiro para escrita</string>
+    <string name="erro_ao_adicionar">Erro ao adicionar</string>
+    <string name="erro_ao_adicionar_2">Erro ao adicionar</string>
+    <string name="erro_ao_adicionar_aluno">Erro ao adicionar aluno</string>
+    <string name="erro_ao_adicionar_aluno_2">Erro ao adicionar aluno</string>
+    <string name="erro_ao_adicionar_aluno_localmente">Erro ao adicionar aluno localmente</string>
+    <string name="erro_ao_alterar_cor">Erro ao alterar cor</string>
+    <string name="erro_ao_apagar_conta">Erro ao apagar conta</string>
+    <string name="erro_ao_atualizar">Erro ao atualizar</string>
+    <string name="erro_ao_atualizar_2">Erro ao atualizar</string>
+    <string name="erro_ao_atualizar_aluno">Erro ao atualizar aluno</string>
+    <string name="erro_ao_atualizar_aluno_2">Erro ao atualizar aluno</string>
+    <string name="erro_ao_baixar">Erro ao baixar</string>
+    <string name="erro_ao_cancelar_pedido">Erro ao cancelar pedido.</string>
+    <string name="erro_ao_carregar_a_turma_ou_disciplina">Erro ao carregar a turma ou disciplina</string>
+    <string name="erro_ao_carregar_perfil">Erro ao carregar perfil</string>
+    <string name="erro_ao_carregar_perfil_do_amigo">Erro ao carregar perfil do amigo</string>
+    <string name="erro_ao_carregar_professores">Erro ao carregar professores</string>
+    <string name="erro_ao_carregar_publicacoes">Erro ao carregar publicações</string>
+    <string name="erro_ao_carregar_seu_perfil">Erro ao carregar seu perfil</string>
+    <string name="erro_ao_carregar_visualizacao">Erro ao carregar visualização</string>
+    <string name="erro_ao_compartilhar_pdf">Erro ao compartilhar PDF</string>
+    <string name="erro_ao_compartilhar_tente_novamente">Erro ao compartilhar. Tente novamente.</string>
+    <string name="erro_ao_criar_arquivo">Erro ao criar arquivo</string>
+    <string name="erro_ao_excluir">Erro ao excluir</string>
+    <string name="erro_ao_excluir_2">Erro ao excluir</string>
+    <string name="erro_ao_excluir_turma">Erro ao excluir turma</string>
+    <string name="erro_ao_exibir_visualizacao">Erro ao exibir visualização</string>
+    <string name="erro_ao_gerar_id_do_aluno">Erro ao gerar ID do aluno</string>
+    <string name="erro_ao_gerar_objetivos">Erro ao gerar objetivos</string>
+    <string name="erro_ao_gerar_pdf">Erro ao gerar PDF</string>
+    <string name="erro_ao_obter_id_do_usuario">Erro ao obter ID do usuário</string>
+    <string name="erro_ao_registar_pedido">Erro ao registar pedido.</string>
+    <string name="erro_ao_salvar_avaliacao">Erro ao salvar avaliação</string>
+    <string name="erro_ao_salvar_nota">Erro ao salvar nota</string>
+    <string name="erro_ao_verificar_nome">Erro ao verificar nome</string>
+    <string name="erro_dados_da_turma_incompletos">Erro: Dados da turma incompletos</string>
+    <string name="erro_dados_invalidos">Erro: dados inválidos</string>
+    <string name="erro_de_inicializacao">Erro de Inicialização</string>
+    <string name="erro_escola_nao_identificada">Erro: Escola não identificada</string>
+    <string name="erro_id_da_sala_invalido">Erro: ID da sala inválido</string>
+    <string name="erro_id_da_turma_nao_encontrado">Erro: ID da turma não encontrado</string>
+    <string name="erro_id_do_usuario_nao_encontrado">Erro: ID do usuário não encontrado</string>
+    <string name="erro_launcher_nao_configurado">Erro: Launcher não configurado</string>
+    <string name="erro_nao_foi_possivel_abrir_o_local_para_escrita">Erro: Não foi possível abrir o local para escrita</string>
+    <string name="erro_no_backup">Erro no Backup</string>
+    <string name="erro_sala_nao_encontrada">Erro: Sala não encontrada</string>
+    <string name="erro_sala_nao_identificada">Erro: Sala não identificada</string>
+    <string name="erro_turma_nao_identificada">Erro: Turma não identificada</string>
+    <string name="esta_classe_nao_possui_exames_configurados">Esta classe não possui exames configurados</string>
+    <string name="esta_turma_nao_possui_codigo_unico">Esta turma nao possui codigo unico</string>
+    <string name="esta_turma_possui_disciplinas_com_exames">Esta turma possui disciplinas com exames?</string>
+    <string name="este_codigo_ja_foi_utilizado">Este codigo ja foi utilizado.</string>
+    <string name="este_e_o_perfil_atual">Este é o perfil atual</string>
+    <string name="este_e_o_seu_perfil">Este é o seu perfil</string>
+    <string name="faca_login_para_compartilhar">Faça login para compartilhar</string>
+    <string name="faca_login_para_usar_este_recurso">Faça login para usar este recurso</string>
+    <string name="foto_cancelada">Foto cancelada.</string>
+    <string name="funcao_ainda_nao_disponivel">Função ainda não disponível</string>
+    <string name="galeria_cancelada">Galeria cancelada.</string>
+    <string name="guardar_a_turma">Guardar a turma</string>
+    <string name="horario_importado_com_sucesso">Horário importado com sucesso!</string>
+    <string name="horario_reconhecido">Horário reconhecido</string>
+    <string name="idade_invalida">Idade inválida</string>
+    <string name="idade_invalida_5_100">Idade inválida (5–100)</string>
+    <string name="informe_a_classe">Informe a classe</string>
+    <string name="informe_o_motivo">Informe o motivo</string>
+    <string name="informe_o_motivo_da_rejeicao">Informe o motivo da rejeição:</string>
+    <string name="informe_o_nome">Informe o nome</string>
+    <string name="insira_o_email_para_redefinir_a_senha">Insira o email para redefinir a senha</string>
+    <string name="interesse_aceito">Interesse Aceito!</string>
+    <string name="ja_existe_um_aluno_com_esse_nome_deseja_salvar_com">Já existe um aluno com esse nome. Deseja salvar como duplicado?</string>
+    <string name="ja_existem_na_turma">Ja existem na turma</string>
+    <string name="lembretes_activados">Lembretes activados!</string>
+    <string name="lembretes_desactivados">Lembretes desactivados.</string>
+    <string name="ligar_para_o_numero_de_emergencia">Ligar para o número de emergência?</string>
+    <string name="limite_atingido">Limite Atingido</string>
+    <string name="limite_de_disciplinas">Limite de Disciplinas</string>
+    <string name="login_realizado_com_sucesso">Login realizado com sucesso!</string>
+    <string name="login_realizado_com_sucesso_2">Login realizado com sucesso</string>
+    <string name="mais_tarde">Mais tarde</string>
+    <string name="mensagem_invalida_use_m_pesa_ou_e_mola">Mensagem invalida. Use M-Pesa ou e-Mola</string>
+    <string name="modo_aceita_texto_livre">Modo: Aceita texto livre</string>
+    <string name="modo_apenas_numeros_0_20">Modo: Apenas números (0-20)</string>
+    <string name="modo_offline_usando_dados_salvos">Modo offline - usando dados salvos</string>
+    <string name="modo_offline_usando_dados_salvos_2">Modo offline: usando dados salvos</string>
+    <string name="na_caderneta">Na Caderneta</string>
+    <string name="nao_apenas_abrir">Não, Apenas Abrir</string>
+    <string name="nao_foi_possivel_abrir_o_whatsapp">Não foi possível abrir o WhatsApp</string>
+    <string name="nao_foi_possivel_extrair_o_codigo_verifique_a_mens">Nao foi possivel extrair o codigo. Verifique a mensagem.</string>
+    <string name="nao_foi_possivel_extrair_o_valor_verifique_a_mensa">Nao foi possivel extrair o valor. Verifique a mensagem.</string>
+    <string name="nao_ha_alunos_com_deficiencia_para_gerar_relatorio">Não há alunos com deficiência para gerar relatório</string>
+    <string name="nao_sem_exames">Não, sem exames</string>
+    <string name="nenhum_aluno_encontrado">Nenhum aluno encontrado</string>
+    <string name="nenhum_aluno_encontrado_com_esse_filtro">Nenhum aluno encontrado com esse filtro.</string>
+    <string name="nenhum_aluno_encontrado_nesta_turma">Nenhum aluno encontrado nesta turma</string>
+    <string name="nenhum_aluno_encontrado_para_esta_turma">Nenhum aluno encontrado para esta turma</string>
+    <string name="nenhum_aluno_encontrado_para_exportar">Nenhum aluno encontrado para exportar.</string>
+    <string name="nenhum_dado_de_pauta_disponivel">Nenhum dado de pauta disponível</string>
+    <string name="nenhum_deeplink_recebido">Nenhum DeepLink recebido</string>
+    <string name="nenhuma_disciplina_encontrada_para_esta_turma">Nenhuma disciplina encontrada para esta turma</string>
+    <string name="nome_da_turma_deve_ter_pelo_menos_2_caracteres">Nome da turma deve ter pelo menos 2 caracteres</string>
+    <string name="nome_da_turma_e_obrigatorio">Nome da turma é obrigatório</string>
+    <string name="nome_da_turma_e_obrigatorio_2">Nome da turma e obrigatorio</string>
+    <string name="nome_da_turma_nao_pode_estar_vazio">Nome da turma não pode estar vazio</string>
+    <string name="nome_deve_ter_pelo_menos_2_caracteres">Nome deve ter pelo menos 2 caracteres</string>
+    <string name="nome_deve_ter_pelo_menos_3_caracteres">Nome deve ter pelo menos 3 caracteres</string>
+    <string name="nome_e_obrigatorio">Nome é obrigatório</string>
+    <string name="nome_nao_pode_estar_vazio">Nome nao pode estar vazio</string>
+    <string name="nomes_repetidos_no_lote">Nomes repetidos no lote</string>
+    <string name="nota_deve_estar_entre_0_e_20">Nota deve estar entre 0 e 20</string>
+    <string name="nota_salva">Nota salva!</string>
+    <string name="numero_copiado_com_sucesso">Número copiado com sucesso</string>
+    <string name="numero_invalido">Número inválido</string>
+    <string name="numero_ja_copiado">Número já copiado</string>
+    <string name="o_administrador_da_sala_bloqueou_sua_capacidade_de">O administrador da sala bloqueou sua capacidade de adicionar disciplinas.\n\nEntre em contato com o criador da sala para mais informações.</string>
+    <string name="o_backup_falhou_deseja_abrir_os_alunos_mesmo_assim">O backup falhou. Deseja abrir os alunos mesmo assim?</string>
+    <string name="o_codigo_deve_ter_6_caracteres_formato_xxx_xxx">O código deve ter 6 caracteres (formato: XXX-XXX)</string>
+    <string name="o_criador_da_escola_nao_pode_ser_removido">O criador da escola não pode ser removido</string>
+    <string name="o_nome_da_disciplina_e_obrigatorio">O nome da disciplina é obrigatório</string>
+    <string name="o_nome_nao_pode_estar_vazio">O nome não pode estar vazio</string>
+    <string name="ocorreu_um_erro_ao_inicializar_o_aplicativo_deseja">Ocorreu um erro ao inicializar o aplicativo. Deseja tentar novamente?</string>
+    <string name="operacao_cancelada">Operação cancelada</string>
+    <string name="operacao_cancelada_2">Operacao cancelada</string>
+    <string name="operacao_cancelada_pelo_usuario">Operação cancelada pelo usuário</string>
+    <string name="pagamento_rejeitado">Pagamento rejeitado</string>
+    <string name="pdf_criado_com_sucesso">PDF criado com sucesso!</string>
+    <string name="pdf_exportado_com_sucesso">PDF exportado com sucesso!</string>
+    <string name="pdf_gerado_com_sucesso">PDF gerado com sucesso!</string>
+    <string name="pdf_gerado_com_sucesso_2">PDF gerado com sucesso</string>
+    <string name="pdf_salvo_com_sucesso">PDF salvo com sucesso!</string>
+    <string name="pdf_salvo_com_sucesso_no_local_escolhido">PDF salvo com sucesso no local escolhido!</string>
+    <string name="pdf_salvo_com_sucesso_use_um_leitor_de_pdf_para_ab">PDF salvo com sucesso! Use um leitor de PDF para abrir.</string>
+    <string name="perfil_atualizado">Perfil atualizado!</string>
+    <string name="perfil_criado_complete_suas_informacoes">Perfil criado! Complete suas informações.</string>
+    <string name="perfil_do_amigo_nao_encontrado">Perfil do amigo não encontrado</string>
+    <string name="perfil_nao_encontrado">Perfil não encontrado</string>
+    <string name="perfil_reportado">Perfil reportado</string>
+    <string name="periodo_de_graca">Período de Graça</string>
+    <string name="permissao_concedida">Permissão concedida</string>
+    <string name="permissao_negada_nao_sera_possivel_baixar_arquivos">Permissão negada. Não será possível baixar arquivos.</string>
+    <string name="por_favor_cole_o_texto_do_sms">Por favor, cole o texto do SMS</string>
+    <string name="por_favor_confirme_sua_senha">Por favor, confirme sua senha</string>
+    <string name="por_favor_crie_uma_senha">Por favor, crie uma senha</string>
+    <string name="por_favor_informe_um_numero_valido_de_alunos_por_j">Por favor, informe um número válido de alunos por júri</string>
+    <string name="por_favor_insira_a_idade">Por favor, insira a idade</string>
+    <string name="por_favor_insira_numeros_validos">Por favor, insira números válidos</string>
+    <string name="por_favor_insira_seu_email">Por favor, insira seu email</string>
+    <string name="por_favor_insira_seu_nome">Por favor, insira seu nome</string>
+    <string name="por_favor_insira_sua_senha">Por favor, insira sua senha</string>
+    <string name="por_favor_insira_um_nome">Por favor, insira um nome</string>
+    <string name="por_favor_preencha_todos_os_campos">Por favor, preencha todos os campos!</string>
+    <string name="por_favor_selecione_o_genero">Por favor, selecione o gênero</string>
+    <string name="por_favor_selecione_o_tipo_de_deficiencia">Por favor, selecione o tipo de deficiência</string>
+    <string name="por_favor_selecione_o_tipo_de_orfandade">Por favor, selecione o tipo de orfandade</string>
+    <string name="precisa_estar_autenticado">Precisa estar autenticado</string>
+    <string name="preencha_alunos_e_disciplinas">Preencha alunos e disciplinas</string>
+    <string name="preencha_pelo_menos_2_alternativas">Preencha pelo menos 2 alternativas</string>
+    <string name="pretende_desactivar_os_lembretes_automaticos_para">Pretende desactivar os lembretes automáticos para esta turma?</string>
+    <string name="processando_agora">Processando agora...</string>
+    <string name="questao_adicionada_com_sucesso">Questão adicionada com sucesso!</string>
+    <string name="reconhecer_horario">Reconhecer horário</string>
+    <string name="recusar_interesse">Recusar Interesse</string>
+    <string name="regras_aceitas_prosseguindo">Regras aceitas! Prosseguindo...</string>
+    <string name="rejeitar_pagamento">Rejeitar Pagamento</string>
+    <string name="remover_membro">Remover Membro</string>
+    <string name="reportar_perfil">Reportar perfil</string>
+    <string name="restaurando_turma">Restaurando turma...</string>
+    <string name="sair_da_conta">Sair da conta</string>
+    <string name="sair_da_sala">Sair da Sala</string>
+    <string name="sala_atualizada">Sala atualizada</string>
+    <string name="sala_criada">Sala Criada!</string>
+    <string name="sala_deletada">Sala deletada</string>
+    <string name="sala_nao_encontrada">Sala não encontrada</string>
+    <string name="salvando_backup_no_firebase">Salvando backup no Firebase...</string>
+    <string name="salvo">Salvo!</string>
+    <string name="salvo_no_firebase">Salvo no Firebase!</string>
+    <string name="seleciona_pelo_menos_uma_identidade">Seleciona pelo menos uma identidade</string>
+    <string name="selecionar_periodo">Selecionar Período</string>
+    <string name="selecione_o_aluno_para_criar_boletim">Selecione o Aluno para Criar Boletim</string>
+    <string name="selecione_o_tipo_de_deficiencia">Selecione o tipo de deficiência</string>
+    <string name="selecione_o_tipo_de_orfandade">Selecione o tipo de orfandade</string>
+    <string name="selecione_onde_deseja_salvar_a_sua_turma">Selecione onde deseja salvar a sua turma:</string>
+    <string name="selecione_um_tipo">Selecione um tipo</string>
+    <string name="selecione_uma_disciplina">Selecione uma disciplina</string>
+    <string name="selecione_uma_materia">Selecione uma matéria</string>
+    <string name="sem_conexao_dados_salvos">Sem conexão — dados salvos</string>
+    <string name="sem_conexao_esta_acao_requer_internet">Sem conexão. Esta ação requer internet.</string>
+    <string name="sem_ligacao_a_internet">Sem ligação à internet.</string>
+    <string name="seu_perfil_nao_encontrado">Seu perfil não encontrado</string>
+    <string name="sim_fazer_backup">Sim, Fazer Backup</string>
+    <string name="sim_tem_exames">Sim, tem exames</string>
+    <string name="sincronizado_com_servidor">Sincronizado com servidor</string>
+    <string name="sua_assinatura_expirou_mas_voce_ainda_tem_acesso_p">Sua assinatura expirou, mas você ainda tem acesso por mais alguns dias. Renove agora!</string>
+    <string name="sua_assinatura_vai_expirar_em_breve_renove_agora_p">Sua assinatura vai expirar em breve. Renove agora para não perder o acesso!</string>
+    <string name="suporte_tecnico">Suporte Técnico</string>
+    <string name="tem_certeza_que_deseja_excluir">Tem certeza que deseja excluir a disciplina "%s"?</string>
+    <string name="tem_certeza_que_deseja_excluir_a_disciplina">Tem certeza que deseja excluir a disciplina \</string>
+    <string name="tem_certeza_que_deseja_remover_esta_classe">Tem certeza que deseja remover esta classe?</string>
+    <string name="tem_certeza_que_deseja_remover_esta_disciplina">Tem certeza que deseja remover esta disciplina?</string>
+    <string name="tem_certeza_que_deseja_reportar_este_perfil">Tem certeza que deseja reportar este perfil?</string>
+    <string name="todos_os_campos_foram_limpos">Todos os campos foram limpos</string>
+    <string name="token_invalido">Token inválido</string>
+    <string name="turma_atualizada">Turma atualizada</string>
+    <string name="turma_atualizada_com_sucesso">Turma atualizada com sucesso</string>
+    <string name="turma_excluida">Turma excluída</string>
+    <string name="turma_invalida">Turma inválida.</string>
+    <string name="usa_o_botao_ao_lado">Usa o botão ao lado</string>
+    <string name="usuario_nao_autenticado">Usuário não autenticado</string>
+    <string name="usuario_nao_esta_logado">Usuário não está logado</string>
+    <string name="valor_invalido_use_25mt_200mt_250mt_ou_2000mt">Valor invalido. Use 25MT, 200MT, 250MT ou 2000MT</string>
+    <string name="ver_minhas_disciplinas">Ver Minhas Disciplinas</string>
+    <string name="voce_ja_esta_visualizando_este_perfil">Você já está visualizando este perfil</string>
+    <string name="voce_nao_e_membro_desta_sala">Você não é membro desta sala</string>
+    <string name="nao">Não</string>
+    <string name="bilhetinho_resultados">Rosa</string>
+    <string name="bilhetinho_aprovados">Profissional</string>
+    <string name="bilhetinho_reprovados">Classico</string>
+    <string name="bilhetinho_exame">Moderno</string>
+    <string name="bilhetinho_notas_parciais">Institucional</string>
+    <string name="bilhetinho_frequencia">Leve</string>
+    <string name="bilhetinho_final_ano">Bonito</string>
+    <string name="bilhetinho_media">Laranja</string>
+    <string name="bilhetinho_personalizado">Ideal</string>
+</resources>

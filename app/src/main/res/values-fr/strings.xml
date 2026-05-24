@@ -1,0 +1,1829 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Caderneta</string>
+    <string name="english">Anglais</string>
+    <string name="french">Français</string>
+    <string name="portuguese">Portugais</string>
+    <!-- Fragment École -->
+    <string name="criar_escola">Créer une école</string>
+    <string name="adicionar_professor">Ajouter un professeur</string>
+    <string name="titulo_turmas">CLASSES</string>
+    <string name="nova_escola">Nouvelle école</string>
+
+    <!-- Descriptions d'accessibilité -->
+    <string name="desc_home">Aller à la page d\'accueil</string>
+    <string name="desc_avatar_usuario">Profil utilisateur</string>
+    <string name="desc_credenciais">Voir les informations de l\'école</string>
+    <!-- PermutaFragment — fragment_permuta.xml -->
+    <string name="permuta_assistente">Assistant de permutation</string>
+    <string name="permuta_online">En ligne</string>
+    <string name="permuta_ver_candidatos">Voir les candidats</string>
+    <string name="permuta_hint_mensagem">Écrivez un message…</string>
+    <string name="permuta_enviar">Envoyer</string>
+    <string name="permuta_contactar">Contacter</string>
+    <!-- Carte demande active -->
+    <!-- tvPedidoRota et tvPedidoStatus sont remplis par code -->
+
+    <!-- Tiroir des candidats -->
+    <string name="permuta_parceiros_titulo">Partenaires</string>
+    <string name="permuta_parceiros_sub">Permutations possibles trouvées</string>
+    <string name="permuta_possiveis">Possibles</string>
+    <string name="permuta_sem_candidatos">Aucun candidat trouvé.</string>
+    <string name="permuta_sem_pedido">Aucune demande active.\nCommencez une conversation pour trouver des partenaires.</string>
+    <!-- État vide -->
+    <string name="sem_escola_titulo">Aucune école associée</string>
+    <string name="sem_escola_subtitulo">Suivez les étapes ci-dessous pour commencer à utiliser Pautaa dans votre école</string>
+    <string name="passos_pedagogico">Si vous êtes Directeur Pédagogique ou Proviseur</string>
+    <string name="passo1_pedagogico">Abonnez-vous au plan Supporteur</string>
+    <string name="passo2_pedagogico">Définissez votre rôle comme Pédagogique ou Proviseur</string>
+    <string name="passo3_pedagogico">Créez votre école dans École</string>
+    <string name="passo4_pedagogico">Ajoutez les professeurs de votre école</string>
+    <string name="passos_professor">Si vous êtes Professeur</string>
+    <string name="passo1_professor">Attendez d\'être ajouté par le Directeur Pédagogique ou le Proviseur</string>
+    <string name="passo2_professor">L\'école apparaît automatiquement après avoir été ajouté</string>
+
+    <string name="Ola_Senhor_professor">Bonjour Monsieur le professeur !</string>
+    <string name="Turmas">Classes</string>
+    <string name="Conquistas">Réalisations</string>
+    <string name="Provas">Créer un examen/test</string>
+    <string name="Contactos">Contacts !</string>
+    <string name="Outros">Autres !</string>
+    <string name="Compartilhar_com_colegas">Partager avec des collègues !</string>
+    <string name="Politicas_de_Privacidade">Politiques de confidentialité</string>
+    <string name="Apagar_Conta">Supprimer le compte</string>
+    <string name="Sair">Déconnexion</string>
+    <string name="default_professor_label">Professeur</string>
+    <string name="Cancelar">Annuler</string>
+    <string name="age_format">%d ans</string>
+    <string name="total_homens_format">Hommes : %d</string>
+    <string name="total_mulheres_format">Femmes : %d</string>
+    <string name="total_alunos_format">Élèves inscrits : %d</string>
+    <!-- Nouvelles chaînes pour l'état vide -->
+    <string name="add_permuta_request">Ajouter une demande de permutation</string>
+    <string name="empty_state_title">Aucune demande de permutation</string>
+    <string name="empty_state_message">Vous n\'avez pas encore créé de demande.\nAppuyez sur le bouton + pour commencer !</string>
+    <string name="certificate_title">Certificat de Professeur Moderne</string>
+    <string name="certificate_preview">Aperçu du certificat</string>
+    <string name="btn_download">Télécharger le PDF</string>
+    <string name="btn_share">Partager</string>
+    <string name="certificate_downloaded">Certificat téléchargé avec succès</string>
+    <string name="error_loading_certificate">Erreur lors du chargement du certificat</string>
+    <string name="error_download">Erreur lors du téléchargement du certificat</string>
+    <string name="error_share">Erreur lors du partage du certificat</string>
+
+    <!-- Éléments du menu -->
+    <string name="action_matches">Correspondances</string>
+    <string name="action_notifications">Notifications</string>
+
+    <string name="disciplin">Matière</string>
+    <string name="mulher">Femme</string>
+    <string name="homen">Hommes</string>
+    <string name="excluir">Confirmer la suppression</string>
+    <string name="confirm">Voulez-vous supprimer l\'élève ?</string>
+    <string name="addper">Ajouter une nouvelle permutation</string>
+    <string name="Não">Non</string>
+    <string name="localdesejada">Localisation souhaitée</string>
+    <string name="sim">Oui</string>
+    <string name="disatual">District actuel</string>
+    <string name="local">Localisation actuelle</string>
+    <string name="disopcionais">Districts alternatifs (Optionnel)</string>
+    <string name="disatuobr">District souhaité (Obligatoire)</string>
+    <string name="Carregando...">Chargement...</string>
+    <string name="enviar">Envoyer</string>
+    <string name="Hora_de_Entrada">Heure d\'entrée</string>
+    <string name="Nome_completo">Nom complet</string>
+    <string name="Gênero">Genre</string>
+    <string name="Idade">Âge</string>
+    <string name="SITUAÇÃO_FAMILIAR">SITUATION FAMILIALE</string>
+    <string name="orfao">Est orphelin</string>
+    <string name="CADASTRAR_ALUNO">ENREGISTRER UN ÉLÈVE</string>
+    <string name="orfaode">Orphelin de :</string>
+    <string name="Mãe">Mère</string>
+    <string name="pai">Père</string>
+    <string name="disciplinaname">Nom de la matière *</string>
+    <string name="Ambos">Les deux</string>
+    <string name="ch">Charge horaire (heures)</string>
+    <string name="profess">Professeur</string>
+    <string name="cobrigatorio">* Champ obligatoire</string>
+    <string name="Descrição">Description</string>
+    <string name="addt">Ajouter une nouvelle classe</string>
+    <string name="Classe">Niveau</string>
+    <string name="NTurma">Nom de la classe</string>
+    <string name="Adicionar">Ajouter</string>
+    <string name="Diretor">Proviseur</string>
+    <string name="nome_da_escola">Quel est le nom de votre école ?</string>
+    <string name="Contatos_de_Suporte">Contacts de support</string>
+    <string name="Ignorar">Ignorer</string>
+    <string name="Digite_aqui">Écrivez ici</string>
+    <string name="Salvar">Enregistrer</string>
+    <string name="seunome">Votre nom apparaîtra sur l\'image comme recommandation professionnelle. Vous pouvez sauter cette étape si vous préférez.</string>
+    <string name="Personalize_sua_recomendação">Personnalisez votre recommandation</string>
+    <string name="Pular">Sauter</string>
+    <string name="seunomeopcional">Votre nom (optionnel)</string>
+    <string name="Continuar">Continuer</string>
+    <string name="Pre">Aperçu</string>
+    <string name="partilhar">Partager</string>
+    <string name="Aluno_já_existe">L\'élève existe déjà</string>
+    <string name="jaexiste">Un élève avec ce nom existe déjà</string>
+    <string name="Deseja_duplicar">Voulez-vous dupliquer ?</string>
+    <string name="SALVAR_PERFIL">ENREGISTRER LE PROFIL</string>
+    <string name="new_exchange_request_title">Nouvelle demande de permutation</string>
+
+    <!-- Localisation actuelle -->
+    <string name="current_location_title">Localisation actuelle</string>
+    <string name="current_province_hint">Province actuelle</string>
+    <string name="current_district_hint">District actuel</string>
+
+    <!-- Localisation souhaitée -->
+    <string name="desired_location_title">Localisation souhaitée</string>
+    <string name="desired_province_hint">Province souhaitée</string>
+    <string name="desired_districts_label">Districts souhaités (jusqu\'à 5)</string>
+    <string name="desired_district_1_hint">1er District (Obligatoire)</string>
+    <string name="desired_district_2_hint">2ème District (Optionnel)</string>
+    <string name="desired_district_3_hint">3ème District (Optionnel)</string>
+    <string name="desired_district_4_hint">4ème District (Optionnel)</string>
+    <string name="desired_district_5_hint">5ème District (Optionnel)</string>
+
+    <!-- Informations supplémentaires -->
+    <string name="additional_info_title">Informations supplémentaires</string>
+    <string name="observations_hint">Observations (Optionnel)</string>
+    <string name="contact_hint">Contact (Obligatoire)</string>
+
+    <!-- Boutons -->
+    <string name="cancel_button">Annuler</string>
+    <string name="create_request_button">Créer la demande</string>
+
+    <string name="nominal_list_title">Liste nominale</string>
+
+    <!-- Indicateur de lettre actuelle -->
+    <string name="current_letter_default">A</string>
+
+    <!-- Statistiques -->
+    <string name="statistics_title">STATISTIQUES</string>
+    <string name="close_button">Fermer</string>
+    <string name="total_students">Total des élèves : 0</string>
+    <string name="male_students">Hommes : 0</string>
+    <string name="female_students">Femmes : 0</string>
+    <string name="age_distribution_title">Distribution par âge</string>
+
+    <!-- Boutons d'action -->
+    <string name="age_button">Âge</string>
+    <string name="disability_button">Hand.</string>
+    <string name="orphans_button">Orphelins</string>
+
+    <!-- Descriptions de contenu -->
+    <string name="add_student_description">Ajouter un élève</string>
+    <string name="export_pdf_description">Exporter en PDF</string>
+
+    <!-- Barre d'outils -->
+    <string name="toolbar_title">Réalisations</string>
+    <string name="toolbar_subtitle">Prendre contact</string>
+    <string name="btn_close_description">Fermer</string>
+
+    <!-- Contact rapide -->
+    <string name="quick_contact_title">Contact rapide</string>
+    <string name="btn_phone_description">Appeler</string>
+    <string name="btn_email_description">Email</string>
+    <string name="btn_whatsapp_description">WhatsApp</string>
+    <string name="btn_linkedin_description">LinkedIn</string>
+    <string name="btn_website_description">Site Web</string>
+
+    <!-- Départements -->
+    <string name="departments_title">Départements</string>
+
+    <!-- Urgence -->
+    <string name="emergency_title">Urgence</string>
+    <string name="emergency_description">Support urgent 24h/24 et 7j/7</string>
+
+    <!-- Ventes -->
+    <string name="sales_title">Département des ventes</string>
+    <string name="sales_description">Informations sur les services</string>
+
+    <!-- Heures d'ouverture -->
+    <string name="business_hours_title">Heures d\'ouverture</string>
+    <string name="business_hours_schedule">Lundi - Vendredi : 08h00 - 18h00\nSamedi : 08h00 - 12h00\nDimanche : Urgences uniquement</string>
+
+    <!-- Jours de la semaine (si vous voulez séparer) -->
+    <string name="monday_friday">Lundi - Vendredi</string>
+    <string name="saturday">Samedi</string>
+    <string name="sunday">Dimanche</string>
+    <string name="weekday_hours">08h00 - 18h00</string>
+    <string name="saturday_hours">08h00 - 12h00</string>
+    <string name="sunday_hours">Urgences uniquement</string>
+
+    <string name="qo">Créateur d\'objectifs</string>
+    <string name="tax">Taxonomie de Bloom | Éducation au Mozambique</string>
+    <string name="tema">Thème/Sujet de la leçon</string>
+    <string name="nive">Niveau d\'éducation :</string>
+    <string name="disciplina">Matière</string>
+    <string name="cobj">Créer des objectifs</string>
+    <string name="cobtt">Création d\'objectifs personnalisés...</string>
+    <string name="ho">Orphelins (Garçons)</string>
+    <string name="hm">Orphelines (Filles)</string>
+    <string name="ht">Total : 0</string>
+    <string name="pauta">Bulletin</string>
+    <string name="mu">Les plus utilisés</string>
+    <string name="dt">De cette classe</string>
+    <string name="eb">Vide</string>
+    <string name="Personalizar">Bulletin d\'examens</string>
+    <string name="Caneta">Le stylo</string>
+    <string name="Mais">Plus</string>
+    <string name="permute">Permute-moi</string>
+    <string name="Caderneta">Caderneta</string>
+    <string name="caderdes">La façon gratuite, amusante et efficace de créer des cartes, des bulletins et de stocker les notes des élèves.</string>
+    <string name="ola">Bonjour Monsieur le professeur !</string>
+    <string name="CLASSES">NIVEAUX</string>
+    <string name="resultado">Résultat de l\'évaluation</string>
+    <string name="footer">SYSTÈME DE GESTION INTÉGRÉ</string>
+    <string name="horadeentrada">Heure d\'entrée</string>
+    <string name="Classe_1">Niveau 1</string>
+    <string name="Informações_Básicas">Informations de base</string>
+    <string name="Cadastr_ode_Aluno">Enregistrement de l\'élève</string>
+    <string name="Preencha">Remplissez les données de l\'élève</string>
+    <string name="DADOS_PESSOAIS">DONNÉES PERSONNELLES</string>
+    <string name="Masculino">Masculin</string>
+    <string name="Feminino">Féminin</string>
+    <string name="NECESSIDADES_ESPECIAIS">BESOINS SPÉCIAUX</string>
+    <string name="Possui_alguma_deficiência">A un handicap</string>
+    <string name="Tipo_de_deficiência">Type de handicap :</string>
+    <string name="securo">Format PDF • Sécurisé et pratique</string>
+    <string name="voltar">Retour</string>
+    <string name="expoH">Masculin</string>
+    <string name="expoM">Masculin</string>
+    <string name="Bilhetinhos">Bulletins</string>
+    <string name="exalunos">Exporter la liste des élèves</string>
+    <string name="Editavel">Modifiable</string>
+    <string name="alunosmatriculados">Élèves inscrits : 35</string>
+
+    <!-- Pour le FAB dans FirstActivity -->
+    <string name="turma">Cliquez pour créer des classes !</string>
+    <string name="turmad">Ce bouton sert à créer une classe.</string>
+
+    <!-- Pour le FAB dans SecondActivity -->
+    <string name="aluno">Cliquez pour ajouter un élève !</string>
+    <string name="alunod">Ce bouton sert à ajouter vos élèves à la classe, vous pouvez ajouter le genre et l\'âge.</string>
+
+    <!-- Pour le FAB Ajouter dans ThirdActivity -->
+    <string name="d2">Ajouter une nouvelle matière !</string>
+    <string name="dd2">Ce bouton permet d\'ajouter une nouvelle matière à la liste.</string>
+
+    <!-- Pour le FAB Modifier dans ThirdActivity -->
+    <string name="d1">Ajouter un nouveau type d\'évaluation !</string>
+    <string name="dd">Ce bouton sert à ajouter un type d\'évaluation, ex : ACS ou AP.</string>
+    <string name="default_web_client_id">1092456778920-s76m5kt0ioafmvefbglok0p3b1ds7oon.apps.googleusercontent.com</string>
+
+    <string name="no_students_found">Aucun élève trouvé</string>
+    <string name="add_student_instruction">Appuyez sur le bouton + pour ajouter un nouvel élève</string>
+    <!-- Chaînes pour l'écran Conditions d'utilisation -->
+    <string name="terms_of_use_title">Conditions d\'utilisation</string>
+    <string name="terms_description">Veuillez lire et accepter les conditions suivantes avant de continuer :</string>
+
+    <string name="term_value_app">Application qui ajoute de la valeur, de l\'efficacité et des résultats à la gestion scolaire.</string>
+    <string name="term_user_responsibility">L\'utilisateur garde le contrôle, la responsabilité et la qualité de toutes les informations.</string>
+    <string name="term_premium_features">Ces conditions peuvent être modifiées sans préavis.</string>
+    <string name="term_accept_all">J\'ai lu et j\'accepte toutes les conditions ci-dessus.</string>
+
+    <string name="button_continue">Continuer</string>
+
+    <string name="hint_post">À quoi pensez-vous ?</string>
+    <string name="button_post">Publier</string>
+    <string name="button_like">J\'aime</string>
+    <string name="button_comment">Commenter</string>
+    <string name="button_share">Partager</string>
+    <string name="error_post_failed">Erreur lors de la publication du post</string>
+    <string name="success_post_created">Post publié avec succès !</string>
+    <string name="error_user_not_logged_in">Vous devez être connecté pour effectuer cette action</string>
+    <string name="error_empty_post">Écrivez quelque chose pour poster</string>
+    <string name="default_username">Utilisateur anonyme</string>
+    <string name="timeline_title">Chronologie</string>
+    <string name="screen1">Système de Gestion Scolaire</string>
+    <string name="screen2">Coordination des Classes</string>
+    <string name="screen3">L\'Outil Complet Pour les Enseignants</string>
+    <string name="screen4">Tout En Un</string>
+    <string name="screen1desc">Outil Idéal Pour Gérer les Écoles, Le Pédagogique a un Plus Grand Pouvoir dans la Gestion des Classes</string>
+    <string name="screen4desc">Crée des Cartes, Organisation Complète des Activités Enseignantes, et Plus</string>
+    <string name="screen2desc">Le Coordinateur de classe a le pouvoir de suivre les classes.</string>
+    <string name="screen3desc">La Véritable Machine Pour un Enseignant Moderne.</string>
+    <string name="startDesc">Create a long video or shorts and upload on youtube. Interact with your subscribers on youtube live.</string>
+    <string name="classes_title">Classes</string>
+    <string name="add_class_description">Ajouter une classe</string>
+
+    <string name="navigation_drawer_open">Ouvrir le menu de navigation</string>
+    <string name="navigation_drawer_close">Fermer le menu de navigation</string>
+    <string name="nav_header_title">Professeur</string>
+    <string name="nav_header_subtitle">Système de Gestion</string>
+    <string name="action_settings">Paramètres</string>
+
+    <!-- Textes de l'écran de mise à jour -->
+    <string name="update_available_title">Nouvelle Version Disponible !</string>
+    <string name="update_description">Pour continuer à utiliser l\'application avec toutes les fonctionnalités et améliorations de sécurité, il est nécessaire de mettre à jour vers la version la plus récente.</string>
+    <string name="current_version">Version actuelle : %1$s | Nouvelle version : %2$s</string>
+    <string name="update_now">Mettre à jour maintenant</string>
+    <string name="update_later">Mettre à jour plus tard</string>
+
+    <!-- Section support -->
+    <string name="support_title">Besoin d\'aide ?</string>
+    <string name="support_description">Si vous rencontrez des problèmes avec la mise à jour, contactez-nous :</string>
+    <string name="whatsapp_support">Parler sur WhatsApp</string>
+    <string name="whatsapp_number">+258 84 943 1020</string>
+
+    <!-- Informations sur l'entreprise -->
+    <string name="company_info">© 2026</string>
+
+    <!-- Descriptions d'accessibilité -->
+    <string name="update_icon_description">Icône de mise à jour du système</string>
+
+    <!-- Messages d'erreur -->
+    <string name="update_failed">Échec de la mise à jour. Réessayez ou contactez-nous.</string>
+    <string name="network_error">Vérifiez votre connexion Internet et réessayez.</string>
+
+    <!-- Export Activity -->
+    <string name="export_students_title">Exporter la liste des élèves</string>
+    <string name="export_subtitle">Sélectionnez une option pour exporter les données des élèves</string>
+    <string name="export_options_title">Options d\'exportation</string>
+
+    <!-- Boutons -->
+    <string name="export_all_students">Exporter tous les élèves</string>
+    <string name="export_male_students">Élèves\nMasculins</string>
+    <string name="export_female_students">Élèves\nFéminines</string>
+    <string name="back_button">Retour</string>
+
+    <!-- Section Info -->
+    <string name="export_info_title">Format PDF</string>
+    <string name="export_info_description">Les fichiers seront générés en format PDF, organisés de manière sécurisée et pratique pour l\'impression ou le partage.</string>
+
+    <!-- Pied de page -->
+    <string name="export_footer_text">Format PDF • Sécurisé et Pratique • Système Scolaire v2.1</string>
+
+    <!-- Descriptions de contenu pour l'accessibilité -->
+    <string name="export_icon_description">Icône d\'exportation PDF</string>
+    <string name="info_icon_description">Icône d\'informations</string>
+    <string name="male_icon_description">Icône masculin</string>
+    <string name="female_icon_description">Icône féminin</string>
+    <string name="back_icon_description">Icône retour</string>
+
+    <!-- Messages Toast -->
+    <string name="export_success">Exportation réalisée avec succès !</string>
+    <string name="export_error">Erreur lors de l\'exportation du fichier. Réessayez.</string>
+
+    <!-- Messages de chargement -->
+    <string name="loading_export">Création du fichier PDF…</string>
+    <string name="please_wait">Veuillez patienter</string>
+
+    <!-- Messages de dialogue -->
+    <string name="confirm_export_title">Confirmer l\'exportation</string>
+    <string name="confirm_export_message">Voulez-vous exporter la liste d\'élèves sélectionnée ?</string>
+    <string name="yes">Oui</string>
+    <string name="no">Non</string>
+    <string name="cancel">Annuler</string>
+
+    <string name="pauta_da_turma">Bulletin</string>
+    <string name="mais_usados">Les plus utilisés</string>
+    <string name="personalizar">Personnaliser</string>
+    <string name="mais">Plus</string>
+    <string name="titulo_conquistas">Réalisations</string>
+
+    <!-- Titres des réalisations -->
+    <string name="primeiro_dia">Premier Jour</string>
+    <string name="mestre_conhecimento">Maître du Savoir</string>
+    <string name="inspirador">Inspirateur</string>
+    <string name="inovador_digital">Innovateur Numérique</string>
+    <string name="mentor_dedicado">Mentor Dévoué</string>
+    <string name="planejador_expert">Planificateur Expert</string>
+    <string name="comunicador">Communicateur</string>
+    <string name="avaliador_justo">Évaluateur Juste</string>
+    <string name="professor_mes">Professeur du Mois</string>
+    <string name="especialista">Spécialiste</string>
+
+    <!-- Section En-tête -->
+    <string name="new_transfer_request">Nouvelle Demande de Permutation</string>
+    <string name="fill_transfer_data">Remplissez les données pour demander votre transfert</string>
+
+    <!-- Section Localisation Actuelle -->
+    <string name="current_location">Localisation Actuelle</string>
+    <string name="current_province">Province Actuelle</string>
+    <string name="current_district">District Actuel</string>
+
+    <!-- Section Localisation Souhaitée -->
+    <string name="desired_location">Localisation Souhaitée</string>
+    <string name="desired_province">Province Souhaitée</string>
+    <string name="desired_district_required">District Souhaité (Obligatoire)</string>
+
+    <!-- Section Districts Alternatifs -->
+    <string name="alternative_districts_optional">Districts Alternatifs (Optionnel)</string>
+    <string name="second_district_option">2ème Option de District</string>
+    <string name="third_district_option">3ème Option de District</string>
+    <string name="fourth_district_option">4ème Option de District</string>
+    <string name="fifth_district_option">5ème Option de District</string>
+
+    <!-- Section Informations Supplémentaires -->
+    <string name="additional_information">Informations Supplémentaires</string>
+    <string name="observations_category_title">Observations (Catégorie et Titre)</string>
+    <string name="contact">Contact</string>
+    <!-- TODO: Remove or change this placeholder text -->
+    <string name="hello_blank_fragment">Hello blank fragment</string>
+
+    <!-- Message de remerciement -->
+    <string name="survey_thank_you_message">Merci d\'avoir participé à l\'enquête !</string>
+    <string name="deficiente">Élèves handicapés</string>
+    <string name="tdeficiente">Total des élèves handicapés : 0</string>
+    <string name="ndeficiente">Aucun élève handicapé trouvé</string>
+    <string name="Horario">Temps</string>
+    <string name="dire">Le Professeur Principal</string>
+    <string name="mach">Aucun intéressé trouvé</string>
+    <string name="seter">Quand quelqu\'un sera intéressé à permuter avec vous, il apparaîtra ici.</string>
+    <string name="niwclass">Nouveau Niveau</string>
+    <string name="svpdf">Enregistrer le PDF</string>
+    <string name="nl">Non lues : </string>
+    <string name="nn">Aucune notification</string>
+    <string name="qn">Quand quelqu\'un manifestera de l\'intérêt pour vos permutations, vous serez notifié ici.</string>
+    <string name="quers">Voulez-vous participer à notre enquête ?</string>
+
+    <string name="now">Maintenant</string>
+
+    <!-- Descriptions d'accessibilité -->
+    <string name="thank_you_icon">Icône de remerciement</string>
+
+    <!-- Titre du dialogue -->
+    <string name="survey_dialog_title">Enquête Terminée</string>
+
+    <!-- Titres -->
+    <string name="survey_title">Enquête de Satisfaction - Caderneta</string>
+
+    <!-- Boutons de navigation -->
+    <string name="back">Retour</string>
+    <string name="close">Fermer</string>
+    <string name="continue_text">Continuer</string>
+    <string name="submit">Envoyer</string>
+
+    <!-- Questions de l'enquête -->
+    <string name="question_satisfaction">Veuillez indiquer votre niveau de satisfaction avec l\'application Caderneta.\nInsérez la note d\'évaluation : 1-2 (Insatisfait), 3 (Normal), 4-5 (Très Satisfait)</string>
+
+    <string name="question_features">Quelles fonctionnalités de Caderneta considérez-vous les plus utiles dans votre quotidien d\'enseignant ?</string>
+
+    <string name="question_improvement">À votre avis, que doit améliorer l\'application Caderneta pour mieux servir les enseignants et les élèves ?</string>
+
+    <string name="question_nps">Êtes-vous disposé à recommander l\'application Caderneta à d\'autres collègues enseignants ?\nVeuillez insérer la note : 0-6 (Je ne recommande pas), 7-8 (Je peux recommander), 9-10 (Je recommande totalement)</string>
+
+    <string name="question_exchange_system">Avez-vous déjà réussi à trouver un autre enseignant intéressé par une permutation via le système de permutation de Caderneta ?</string>
+
+    <string name="question_ease_of_use">Comment évaluez-vous la facilité d\'utilisation de l\'application Caderneta ?</string>
+
+    <!-- Instructions -->
+    <string name="please_choose_scale">Veuillez choisir une option sur l\'échelle</string>
+    <string name="please_enter_reason">Veuillez entrer les détails de votre réponse</string>
+    <string name="select_all_that_apply">Sélectionnez toutes les options qui s\'appliquent</string>
+
+    <!-- Champs de saisie -->
+    <string name="enter_comments">Entrez vos commentaires</string>
+    <string name="optional_comments">Commentaires supplémentaires (optionnel)</string>
+
+    <!-- Labels de feedback pour la Satisfaction -->
+    <string name="unsatisfied">Insatisfait</string>
+    <string name="normal">Normal</string>
+    <string name="very_satisfied">Très satisfait</string>
+
+    <!-- Labels de feedback pour le NPS -->
+    <string name="will_not_recommend">Je ne recommande pas</string>
+    <string name="can_recommend">Je peux recommander</string>
+    <string name="totally_recommend">Je recommande totalement</string>
+
+    <!-- Options de Fonctionnalités -->
+    <string name="feature_student_management">Gestion des élèves</string>
+    <string name="feature_grades_notes">Système de notes et évaluations</string>
+    <string name="feature_class_management">Gestion des classes</string>
+    <string name="feature_subjects">Gestion des matières</string>
+    <string name="feature_reports">Rapports et statistiques</string>
+    <string name="feature_teacher_exchange">Système de permutation des enseignants</string>
+    <string name="feature_schedule">Emplois du temps et calendriers</string>
+    <string name="feature_communication">Communication avec les élèves</string>
+
+    <!-- Réponses pour le Système de Permutation -->
+    <string name="exchange_yes_found">Oui, j\'ai déjà trouvé un autre enseignant pour une permutation</string>
+    <string name="exchange_no_not_found">Non, je n\'ai pas encore trouvé d\'intéressés</string>
+    <string name="exchange_not_using">Je n\'utilise pas cette fonctionnalité</string>
+    <string name="exchange_just_started">Je viens de commencer à utiliser le système</string>
+
+    <!-- Facilité d'Utilisation -->
+    <string name="very_easy">Très facile à utiliser</string>
+    <string name="easy">Facile à utiliser</string>
+    <string name="moderate">Modérément facile</string>
+    <string name="difficult">Difficile à utiliser</string>
+    <string name="very_difficult">Très difficile à utiliser</string>
+
+    <!-- Messages -->
+    <string name="survey_completed">Enquête terminée avec succès !</string>
+    <string name="thank_you_participation">Merci pour votre participation !</string>
+    <string name="help_improve">Votre avis nous aide à améliorer Caderneta pour tous les enseignants !</string>
+    <string name="data_anonymous">Vos réponses sont anonymes et confidentielles</string>
+
+    <!-- Messages d'erreur -->
+    <string name="please_select_option">Veuillez sélectionner une option</string>
+    <string name="please_rate">Veuillez fournir une évaluation</string>
+    <string name="submission_error">Erreur lors de l\'envoi de l\'enquête. Réessayez.</string>
+    <string name="submission_success">Enquête envoyée avec succès !</string>
+
+    <!-- Auto-extracted hardcoded strings -->
+    <string name="configuracao_da_pauta_de_exames">Configuration du Bulletin d\'Examens</string>
+    <string name="colunas_a_exibir">Colonnes à Afficher</string>
+    <string name="mostrar_frequencia">Afficher la Fréquence</string>
+    <string name="mostrar_1_chamada_de_exame">Afficher 1ère Session d\'Examen</string>
+    <string name="mostrar_2_chamada_de_exame">Afficher 2ème Session d\'Examen</string>
+    <string name="mostrar_media_final">Afficher la Moyenne Finale</string>
+    <string name="mostrar_comportamento">Afficher le Comportement</string>
+    <string name="mostrar_media_geral">Afficher la Moyenne Générale</string>
+    <string name="mostrar_resultado">Afficher le Résultat</string>
+    <string name="tipo_de_notas">Type de Notes</string>
+    <string name="usar_notas_qualitativas_suf_bom_m_bom_exc">Utiliser des Notes Qualitatives (INS, BIEN, T.BIEN, EXC)</string>
+    <string name="nota_o_sistema_detecta_automaticamente_se_existem">Note : Le système détecte automatiquement s\'il existe des lettres dans la base de données d\'examens</string>
+    <string name="restaurar_padrao">Restaurer les valeurs par défaut</string>
+    <string name="salvar_configuracao">Enregistrer la configuration</string>
+    <string name="membros_da_escola">Membres de l\'école</string>
+    <string name="a0_membros">0 membres</string>
+    <string name="nenhum_membro_vinculado">Aucun membre lié</string>
+    <string name="nova_turma">Nouvelle Classe</string>
+    <string name="codigo_da_turma">Code de la classe</string>
+    <string name="criar_turma">Créer une classe</string>
+    <string name="semestre_ex_2024_2">Semestre (ex : 2024.2)</string>
+    <string name="criar_turma_2">Créer une classe</string>
+    <string name="codigo">Code</string>
+    <string name="copiar_codigo">Copier le code</string>
+    <string name="ativo">Actif</string>
+    <string name="de">De :</string>
+    <string name="maputo_maputo">Maputo - Maputo</string>
+    <string name="para">Vers :</string>
+    <string name="inhambane">Inhambane</string>
+    <string name="distritos">Districts :</string>
+    <string name="inhambane_maxixe_homoine">Inhambane, Maxixe, Homoine</string>
+    <string name="observacoes_do_pedido">Observations de la demande...</string>
+    <string name="contato">Contact :</string>
+    <string name="toque_para_ver_opcoes">Appuyez pour voir les options</string>
+    <string name="chamada">Appel</string>
+    <string name="total">Total</string>
+    <string name="feitos">Faits</string>
+    <string name="faltam">Manquent</string>
+    <string name="tudo_salvo">Tout enregistré</string>
+    <string name="para_criar_este_mapa_siga_os_passos">Pour créer cette Carte, suivez les étapes</string>
+    <string name="toque_em_no_cabecalho_para_adicionar_uma_nova_disc">Appuyez sur ↓ dans l\'en-tête pour ajouter une Nouvelle Matière</string>
+    <string name="toque_em_na_ultima_classe_para_adicionar_uma_nova">Appuyez sur → dans la dernière classe pour ajouter un Nouveau Niveau</string>
+    <string name="toque_em_baixar_o_mapa_para_gerar_e_guardar_o_pdf">Appuyez sur Télécharger la Carte pour générer et enregistrer le PDF</string>
+    <string name="baixar_o_mapa">Télécharger la Carte</string>
+    <string name="actualizacao_disponivel">Mise à jour disponible</string>
+    <string name="uma_nova_versao_esta_pronta_para_instalar">Une nouvelle version est prête à être installée.</string>
+    <string name="novo_sistema_de_desempenho">Nouveau système de performance</string>
+    <string name="correccao_de_erros_anteriores">Correction d\'erreurs antérieures</string>
+    <string name="melhor_desempenho_geral">Meilleure performance générale</string>
+    <string name="interface_mais_moderna">Interface plus moderne</string>
+    <string name="atualizar">Mettre à jour</string>
+    <string name="pagamento_aprovado">Paiement Approuvé !</string>
+    <string name="seu_pagamento_foi_processado_com_sucesso">Votre paiement a été traité avec succès</string>
+    <string name="sucesso">Succès</string>
+    <string name="hora_de_saida">Heure de sortie</string>
+    <string name="ok">OK</string>
+    <string name="escolher_formato_do_pdf">Choisir le format du PDF</string>
+    <string name="selecione_o_tamanho_da_pagina_para_a_pauta">Sélectionnez la taille de la page pour le bulletin</string>
+    <string name="a3_e_o_formato_recomendado_para_melhor_visualizaca">A3 est le format recommandé pour une meilleure visualisation des matières</string>
+    <string name="email_do_professor">Email du professeur</string>
+    <string name="exemplo_gmail_com">exemple@gmail.com</string>
+    <string name="ma">MA</string>
+    <string name="matematica">Mathématiques</string>
+    <string name="a80h">80h</string>
+    <string name="empty_state_image">Image d\'état vide</string>
+    <string name="baixar_relatorio_em_pdf">Télécharger le rapport en PDF</string>
+    <string name="escolha_seu_plano">Choisissez votre plan</string>
+    <string name="acesso_ilimitado_a_todos_os_recursos">Accès illimité à toutes les ressources</string>
+    <string name="plano_mensal">Plan Mensuel</string>
+    <string name="a50_mt">50 MT</string>
+    <string name="por_mes">par mois</string>
+    <string name="acesso_completo">Accès complet</string>
+    <string name="renovacao_mensal">Renouvellement mensuel</string>
+    <string name="cancele_quando_quiser">Annulez quand vous voulez</string>
+    <string name="plano_anual">Plan Annuel</string>
+    <string name="economize_75">ÉCONOMISEZ 75%</string>
+    <string name="a150_mt">150 MT</string>
+    <string name="por_ano_apenas_12_5_mt_mes">par an (seulement 12.5 MT/mois)</string>
+    <string name="a12_meses_garantidos">12 mois garantis</string>
+    <string name="melhor_custo_beneficio">Meilleur rapport qualité-prix</string>
+    <string name="metodo_de_pagamento">Méthode de Paiement</string>
+    <string name="m_pesa">M-Pesa</string>
+    <string name="emola">Emola</string>
+    <string name="assinar_agora">S\'abonner maintenant</string>
+    <string name="numero_de_telefone">Numéro de Téléphone</string>
+    <string name="logo">Logo</string>
+    <string name="escolha_a_direcao">Choisissez la Direction</string>
+    <string name="coordenador">Coordinateur</string>
+    <string name="reimprimir_pdf">Réimprimer le PDF</string>
+    <string name="eliminar">Éliminer</string>
+    <string name="interesse">Intérêt</string>
+    <string name="nome_do_usuario">Nom de l\'utilisateur</string>
+    <string name="mensagem_da_notificacao">Message de la notification</string>
+    <string name="contato_disponivel">Contact disponible :</string>
+    <string name="email_exemplo_com">email@exemple.com</string>
+    <string name="copiar">Copier</string>
+    <string name="recusar">Refuser</string>
+    <string name="aceitar">Accepter</string>
+    <string name="aceito">Accepté</string>
+    <string name="entrar_em_contacto">Prendre contact</string>
+    <string name="telefone">Téléphone</string>
+    <string name="nenhum_professor_encontrado">Aucun professeur trouvé</string>
+    <string name="encontre_seu_colega">Trouvez votre collègue</string>
+    <string name="partilhar_2">Partager</string>
+    <string name="confirmar">Confirmer</string>
+    <string name="baixar">Télécharger</string>
+    <string name="configurar_pauta_em_branco">Configurer le Bulletin Vierge</string>
+    <string name="formato_do_documento">Format du Document :</string>
+    <string name="formato_a4_nmax_50_alunos_max_10_disciplinas">Format A4 :\nMax. 50 élèves | Max. 10 matières</string>
+    <string name="classe">Niveau :</string>
+    <string name="nome_da_turma">Nom de la Classe :</string>
+    <string name="numero_de_alunos">Nombre d\'élèves :</string>
+    <string name="numero_de_disciplinas">Nombre de matières :</string>
+    <string name="respeite_os_limites_de_alunos_e_disciplinas_para_c">Respectez les limites d\'élèves et de matières pour chaque format afin de garantir la lisibilité.</string>
+    <string name="ex_1_classe_2_classe_3_classe">Ex : 1ère CLASSE, 2ème CLASSE, 3ème CLASSE...</string>
+    <string name="ex_turma_a_turma_b_turma_1">Ex : CLASSE A, CLASSE B, CLASSE 1...</string>
+    <string name="digite_o_numero_de_alunos">Entrez le nombre d\'élèves</string>
+    <string name="digite_o_numero_de_disciplinas">Entrez le nombre de matières</string>
+    <string name="usuario_email_com">utilisateur@email.com</string>
+    <string name="a25_00_mt">25.00 MT</string>
+    <string name="plano_mensal_30_dias">Plan : Mensuel (30 jours)</string>
+    <string name="cod_daf4iqttcb4">Code : DAF4IQTTCB4</string>
+    <string name="enviado_15_01_2026_12_37">Envoyé : 15/01/2026 12:37</string>
+    <string name="rejeitar">Rejeter</string>
+    <string name="aprovar">Approuver</string>
+    <string name="ver_detalhes">Voir les détails</string>
+    <string name="a4_compacto">A4 - Compact</string>
+    <string name="formato_menor_ideal_para_impressao_domestica_4_dis">Format plus petit, idéal pour l\'impression domestique (4 matières)</string>
+    <string name="gerador_de_provas">Générateur d\'Examens</string>
+    <string name="informacoes_da_prova">Informations sur l\'Examen</string>
+    <string name="tipo_de_exame">Type d\'Examen</string>
+    <string name="adicionar_questao">Ajouter une Question</string>
+    <string name="tipo_de_questao">Type de Question</string>
+    <string name="alternativas">Alternatives</string>
+    <string name="a">A)</string>
+    <string name="b">B)</string>
+    <string name="c">C)</string>
+    <string name="d">D)</string>
+    <string name="resposta_correta">Réponse Correcte :</string>
+    <string name="questoes_adicionadas">Questions Ajoutées</string>
+    <string name="nenhuma_questao_adicionada_ainda_ncomece_adicionan">Aucune question ajoutée pour l\'instant.\nCommencez par ajouter la première question ci-dessus.</string>
+    <string name="limpar_tudo">Tout Effacer</string>
+    <string name="criar_pdf">Créer PDF</string>
+    <string name="nome_da_escola_2">Nom de l\'École</string>
+    <string name="classe_curso">Niveau/Cours</string>
+    <string name="titulo_do_exame">Titre de l\'Examen</string>
+    <string name="duracao">Durée</string>
+    <string name="pontos">Points</string>
+    <string name="digite_a_questao_aqui">Entrez la question ici...</string>
+    <string name="primeira_alternativa">Première alternative</string>
+    <string name="segunda_alternativa">Deuxième alternative</string>
+    <string name="terceira_alternativa">Troisième alternative</string>
+    <string name="quarta_alternativa">Quatrième alternative</string>
+    <string name="alunos_sem_exame">Élèves sans Examen</string>
+    <string name="como_deseja_tratar_alunos_que_nao_realizaram_nenhu">Comment souhaitez-vous traiter les élèves qui n\'ont passé aucun examen ?</string>
+    <string name="trancar_e_calcular_reprovado">Verrouiller (---) et Calculer → ÉCHEC</string>
+    <string name="marcar_com_a_faltou">Marquer avec \'a)\' → ABSENT</string>
+    <string name="cancelar">ANNULER</string>
+    <string name="gerar_pauta">GÉNÉRER LE BULLETIN</string>
+    <string name="nenhuma_disciplina_credenciada">Aucune matière accréditée</string>
+    <string name="toque_no_botao_para_adicionar_uma_nova_disciplina">Appuyez sur le bouton + pour ajouter une nouvelle matière</string>
+    <string name="adicionar_disciplina">Ajouter une matière</string>
+    <string name="ligar_849431020">Appeler : 849431020</string>
+    <string name="alexandrefrancisco01998_gmail_com">alexandrefrancisco01998@gmail.com</string>
+    <string name="chat_no_whatsapp">Chat sur WhatsApp</string>
+    <string name="nome_da_pessoa">Nom de la Personne</string>
+    <string name="permuta_direta">Permutation Directe</string>
+    <string name="provincia_distrito">Province, District</string>
+    <string name="quer_ir_para_provincia_destino">Veut aller à : Province de Destination</string>
+    <string name="seu_pedido_provincia_a_provincia_b">Votre demande : Province A → Province B</string>
+    <string name="tenho_interesse">Je suis intéressé</string>
+    <string name="nenhuma_disciplina_cadastrada_nclique_no_botao_par">Aucune matière enregistrée.\nCliquez sur le bouton + pour ajouter.</string>
+    <string name="ola_professor">Bonjour, Professeur</string>
+    <string name="doar">Faire un don</string>
+    <string name="tudo">Tout</string>
+    <string name="dosificacao">Dosification</string>
+    <string name="documentos">Documents</string>
+    <string name="professores">Professeurs</string>
+    <string name="pesquisar_materiais_dosificacoes">Rechercher des matériels, des dosifications...</string>
+    <string name="admin">Admin</string>
+    <string name="pesquisar">Rechercher</string>
+    <string name="criar_conta">Créer un compte</string>
+    <string name="cadastrar_com_google">S\'inscrire avec Google</string>
+    <string name="ou_cadastre_com_formulario">Ou inscrivez-vous avec le formulaire</string>
+    <string name="cadastrar">S\'inscrire</string>
+    <string name="ja_tem_uma_conta">Vous avez déjà un compte ?</string>
+    <string name="entrar">Se connecter</string>
+    <string name="senha">Mot de passe</string>
+    <string name="confirmar_senha">Confirmer le mot de passe</string>
+    <string name="prof_alexandre">Prof. Alexandre</string>
+    <string name="a2_min">2 min</string>
+    <string name="partilhou_documentacao_de_matematica">a partagé de la documentation de Mathématiques</string>
+    <string name="escola_primaria_central">École Primaire Centrale</string>
+    <string name="ver_material">Voir le Matériel</string>
+    <string name="pagamento_por_transferencia">Paiement par Virement</string>
+    <string name="quero_apoiar_como">JE VEUX SOUTENIR EN TANT QUE</string>
+    <string name="escola">École</string>
+    <string name="escolha_o_seu_plano">CHOISISSEZ VOTRE PLAN</string>
+    <string name="plano_mensal_n25_mt">Plan Mensuel\n25 MT</string>
+    <string name="plano_anual_n250_mt">Plan Annuel\n250 MT</string>
+    <string name="poupe_17">ÉCONOMISEZ 17%</string>
+    <string name="transfere_os">Transférez les</string>
+    <string name="a25_mt">25 MT</string>
+    <string name="para_2">Vers</string>
+    <string name="e_mola">e-Mola</string>
+    <string name="ja_paguei">J\'ai payé</string>
+    <string name="doar_um_pdf">Faire don d\'un PDF</string>
+    <string name="publicar">PUBLIER</string>
+    <string name="alexandre_francisco">Alexandre Francisco</string>
+    <string name="publico">Public</string>
+    <string name="documento_pdf">Document PDF</string>
+    <string name="selecionar_pdf">Sélectionner un PDF</string>
+    <string name="gerando_preview">Génération de l\'aperçu...</string>
+    <string name="capa">Couverture</string>
+    <string name="a_capa_sera_gerada_nautomaticamente_do_pdf">La couverture sera générée\nautomatiquement à partir du PDF</string>
+    <string name="materia">Matière</string>
+    <string name="tipo">Type</string>
+    <string name="titulo_da_publicacao">Titre de la publication</string>
+    <string name="o_que_voce_gostaria_de_compartilhar">Qu\'aimeriez-vous partager ?</string>
+    <string name="foto_de_perfil">Photo de profil</string>
+    <string name="preview_da_primeira_pagina_do_pdf">Aperçu de la première page du PDF</string>
+    <string name="icone_de_imagem">Icône d\'image</string>
+    <string name="perfil">Profil</string>
+    <string name="todos">Tous</string>
+    <string name="use_foto">utiliser la photo</string>
+    <string name="buscar_aluno">Rechercher un élève...</string>
+    <string name="selecione_o_sexo">Sélectionnez le sexe</string>
+    <string name="formulario_de_pagamento">Formulaire de Paiement</string>
+    <string name="metodo_de_pagamento_2">Méthode de Paiement :</string>
+    <string name="numero_do_pagamento">Numéro de Paiement :</string>
+    <string name="enviar_dados">Envoyer les Données</string>
+    <string name="insira_o_numero_do_pagamento">Insérez le numéro de paiement</string>
+    <string name="crie_mapas_do_trimestre">Créez des Cartes du Trimestre</string>
+    <string name="aproveitamento_pedagogico">Rendement Pédagogique</string>
+    <string name="crie_seu_mapa_em_minutos">Créez votre carte en quelques minutes</string>
+    <string name="nivel_de_cumprimento_de_programas">Niveau de Réalisation des Programmes</string>
+    <string name="resultados_de_avaliacao">Résultats d\'Évaluation</string>
+    <string name="crie_plano_de_aula">Créez un Plan de Cours</string>
+    <string name="crie_seu_plano_de_aula_em_minutos">Créez votre plan de cours en quelques minutes</string>
+    <string name="video_educativo">Vidéo Éducative</string>
+    <string name="video_12_min">Vidéo • 12 min</string>
+    <string name="caderneta_na_sua_mao">Caderneta dans votre main</string>
+    <string name="entre_com_a_sua_conta_google_para_continuar">Connectez-vous avec votre compte Google pour continuer</string>
+    <string name="entrar_com_google">Se connecter avec Google</string>
+    <string name="como_posso_te_tratar">Comment puis-je vous appeler ?</string>
+    <string name="selecione_sua_funcao_na_escola">Sélectionnez votre fonction à l\'école</string>
+    <string name="todos_os_perfis">Tous les profils</string>
+    <string name="pedagogico">Pédagogique</string>
+    <string name="professor_e_coordenador">Professeur et Coordinateur</string>
+    <string name="professor_e_pedagogico">Professeur et Pédagogique</string>
+    <string name="coordenador_e_pedagogico">Coordinateur et Pédagogique</string>
+    <string name="verificacao_de_pagamento">Vérification du Paiement</string>
+    <string name="verificando_seu_pagamento_naguarde_alguns_instante">Vérification de votre paiement...\nVeuillez patienter quelques instants</string>
+    <string name="tentar_novamente">Réessayer</string>
+    <string name="verificacao_de_pagamento_2">Vérification du paiement</string>
+    <string name="nome_da_disciplina">Nom de la Matière</string>
+    <string name="descricao_da_disciplina">Description de la matière</string>
+    <string name="codigo_abc123">Code : ABC123</string>
+    <string name="turma_3a">Classe : 3A</string>
+    <string name="carga_horaria_60_horas">Charge Horaire : 60 heures</string>
+    <string name="a25_alunos_matriculados">25 élèves inscrits</string>
+    <string name="professor_joao_silva">Professeur : João Silva</string>
+    <string name="criado_em_15_08_2024">Créé le : 15/08/2024</string>
+    <string name="alunos_matriculados">Élèves Inscrits</string>
+    <string name="nome_do_aluno">Nom de l\'Élève</string>
+    <string name="abc_def">ABC-DEF</string>
+    <string name="titulo">Titre</string>
+    <string name="n_nvoce_ainda_nao_criou_nenhuma_sala_n_ntoque_no_b">\n\nVous n\'avez pas encore créé de salle\n\nAppuyez sur le bouton + pour créer votre première salle</string>
+    <string name="verificando_pagamento">Vérification du Paiement...</string>
+    <string name="aguarde_enquanto_confirmamos_seu_pagamento">Veuillez patienter pendant que nous confirmons votre paiement</string>
+    <string name="etapa_1_de_3_validando_referencia">Étape 1 sur 3 : Validation de la référence...</string>
+    <string name="assinatura_ativada">Abonnement Activé !</string>
+    <string name="sua_assinatura_foi_ativada_com_sucesso_naproveite">Votre abonnement a été activé avec succès !\nProfitez de toutes les fonctionnalités premium.</string>
+    <string name="detalhes_da_assinatura">Détails de l\'Abonnement</string>
+    <string name="plano">Plan :</string>
+    <string name="mensal">Mensuel</string>
+    <string name="valor">Valeur :</string>
+    <string name="valida_ate">Valide jusqu\'au :</string>
+    <string name="comecar_agora">Commencer Maintenant</string>
+    <string name="erro_ao_verificar">Erreur lors de la Vérification</string>
+    <string name="nao_foi_possivel_verificar_seu_pagamento">Il n\'a pas été possible de vérifier votre paiement</string>
+    <string name="erro">Erreur</string>
+    <string name="nenhum_resultado">Aucun résultat</string>
+    <string name="quando_houver_dados_n_aparecerao_aqui">Quand il y aura des données,\n elles apparaîtront ici</string>
+    <string name="vazio">Vide</string>
+    <string name="nome_do_membro">Nom du Membre</string>
+    <string name="vinculado_em_01_01_2024">Lié le : 01/01/2024</string>
+    <string name="remover">Retirer</string>
+    <string name="informacoes_da_classe">Informations sur le Niveau</string>
+    <string name="digite_o_nome_ou_identificacao_desta_classe_para_f">Entrez le nom ou l\'identification de ce niveau pour faciliter l\'organisation des données.</string>
+    <string name="nome_da_classe">Nom du Niveau</string>
+    <string name="a20_anos">20 ans</string>
+    <string name="menu_de_opcoes">Menu d\'options</string>
+    <string name="contato_do_interessado">Contact de l\'intéressé :</string>
+    <string name="seus_dados_compartilhados">Vos données partagées :</string>
+    <string name="voces_agora_podem_entrar_em_contato_para_combinar">Vous pouvez maintenant prendre contact pour convenir des détails de la permutation !</string>
+    <string name="joao_silva">João Silva</string>
+    <string name="a1_mes_e_15_dias">1 mois et 15 jours</string>
+    <string name="voce_esta_pegando_fogo_continue_assim">Vous êtes en feu ! Continuez comme ça !</string>
+    <string name="geracao_por_juri">Génération par Jury</string>
+    <string name="deseja_gerar_a_pauta_dividida_por_juris">Voulez-vous générer le bulletin divisé par jurys ?</string>
+    <string name="nao_gerar_pauta_unica">Non, générer un bulletin unique</string>
+    <string name="sim_dividir_por_juris">Oui, diviser par jurys</string>
+    <string name="quantos_alunos_por_juri">Combien d\'élèves par jury ?</string>
+    <string name="continuar">CONTINUER</string>
+    <string name="ex_15">Ex : 15</string>
+    <string name="turma_a">Classe A</string>
+    <string name="status_do_professor">Statut du Professeur</string>
+    <string name="conquista">Réalisation</string>
+    <string name="buscar">Rechercher</string>
+    <string name="codigo_da_disciplina">Code de la Matière</string>
+    <string name="profile">Profil</string>
+    <string name="plano_mensal_2">Plan : Mensuel</string>
+    <string name="expira_2025_12_31_23_59_59">Expire : 2025-12-31 23:59:59</string>
+    <string name="turma_ja_existe">La classe existe déjà</string>
+    <string name="substituir">Remplacer</string>
+    <string name="complete_o_pagamento_no_navegador_nverificando_aut">Effectuez le paiement dans le navigateur\nVérification automatique...</string>
+    <string name="combinacao_perfeita">Combinaison parfaite !</string>
+    <string name="prof_ana_silva">Prof. Ana Silva</string>
+    <string name="nampula_montepuez">Nampula → Montepuez</string>
+    <string name="prof_carlos_alberto_silva">Prof. Carlos Alberto Silva</string>
+    <string name="a1_trim">1er TRIM</string>
+    <string name="a2_trim">2ème TRIM</string>
+    <string name="a3_trim">3ème TRIM</string>
+    <string name="media">MOYENNE</string>
+    <string name="aprovado">Approuvé</string>
+    <string name="ver_detalhes_2">Voir les détails</string>
+    <string name="lingua_portuguesa">Langue Portugaise</string>
+    <string name="prof_maria_fernanda_costa">Prof. Maria Fernanda Costa</string>
+    <string name="alexandre">Alexandre</string>
+    <string name="a3_saidas_depois_de_03_03">3. DÉPARTS après le 03/03</string>
+    <string name="desistencias">Abandons</string>
+    <string name="transferencias">Transferts</string>
+    <string name="outros">Autres</string>
+    <string name="hm_2">HM</string>
+    <string name="hora_de_inicio">Heure de Début *</string>
+    <string name="hora_de_fim">Heure de Fin *</string>
+    <string name="mapas_trimestrais">Cartes Trimestrielles</string>
+    <string name="crie_mapas_trimestrais">Créez des Cartes Trimestrielles</string>
+    <string name="mapas_e_gestao">Cartes et Gestion.</string>
+    <string name="crie_mapa">Créez une carte</string>
+    <string name="editar_aluno">Modifier l\'Élève</string>
+    <string name="deficiencia_visual">Handicap Visuel</string>
+    <string name="deficiencia_auditiva">Handicap Auditif</string>
+    <string name="deficiencia_fisica_motora">Handicap Physique-Moteur</string>
+    <string name="deficiencia_intelectual">Handicap Intellectuel</string>
+    <string name="transtornos_de_fala">Troubles de la Parole</string>
+    <string name="tdah_hiperatividade">TDAH/Hyperactivité</string>
+    <string name="transtorno_do_espectro_autista">Trouble du Spectre Autistique</string>
+    <string name="deficiencia_multipla">Handicap Multiple</string>
+    <string name="prof_joao_santos">Prof. João Santos</string>
+    <string name="a120_seguidores">120 abonnés</string>
+    <string name="seguir_professor">Suivre le professeur</string>
+    <string name="ver_perfil">Voir le profil</string>
+    <string name="defina_quantas_disciplinas_este_membro_pode_adicio">Définissez combien de matières ce membre peut ajouter à la salle</string>
+    <string name="dicas">Conseils :</string>
+    <string name="digite_0_para_bloquear_adicao_de_disciplinas_n_dei">• Entrez 0 pour bloquer l\'ajout de matières\n• Laissez vide pour supprimer la limite\n• Utilisez des valeurs raisonnables (suggestion : 3-10)</string>
+    <string name="numero_de_disciplinas_2">Nombre de matières</string>
+    <string name="sexo">Sexe</string>
+    <string name="mais_opcoes">Plus d\'options</string>
+    <string name="ativos">Actifs</string>
+    <string name="concluidos">Terminés</string>
+    <string name="objetivos_gerados">Objectifs Générés</string>
+    <string name="informacoes_da_aula">Informations sur le Cours</string>
+    <string name="objetivos_educacionais">Objectifs Éducationnels</string>
+    <string name="verificando_pagamento_2">Vérification du Paiement</string>
+    <string name="ainda_estamos_verificando_seu_pagamento_n_nisso_po">Nous vérifions toujours votre paiement.\n\nCela peut prendre quelques minutes. Veuillez patienter.</string>
+    <string name="verificar_novamente">Vérifier à Nouveau</string>
+    <string name="gerenciar_pagamentos">Gérer les Paiements</string>
+    <string name="criar_nova_escola">Créer une Nouvelle École</string>
+    <string name="nome_do_aluno_n_5_7_classe_a">Nom de l\'Élève (Nº 5) - 7ème Classe A</string>
+    <string name="matematica_prof_carlos">Mathématiques - Prof. Carlos</string>
+    <string name="notas_por_trimestre">Notes par Trimestre</string>
+    <string name="legenda">Légende :</string>
+    <string name="acs_avaliacao_continua_sumativa">• ACS = Évaluation Continue Sommative</string>
+    <string name="macs_media_das_avaliacoes_continuas_sumativas">• MACS = Moyenne des Évaluations Continues Sommatives</string>
+    <string name="at_avaliacao_trimestral">• AT = Évaluation Trimestrielle</string>
+    <string name="mt_media_trimestral">• MT = Moyenne Trimestrielle</string>
+    <string name="mf_media_final_aprovacao_10_0">• MF = Moyenne Finale (approbation ≥ 10,0)</string>
+    <string name="aluno_2">Élève</string>
+    <string name="matricula_123456789">Inscription : 123456789</string>
+    <string name="consulta_de_notas">Consultation des Notes</string>
+    <string name="digite_o_codigo_de_acesso_fornecido_pela_instituic">Entrez le code d\'accès fourni par l\'établissement d\'enseignement pour visualiser les performances académiques.</string>
+    <string name="codigo_do_aluno">CODE DE L\'ÉLÈVE</string>
+    <string name="formato_6_caracteres_alfanumericos_separados_por_h">Format : 6 caractères alphanumériques séparés par un tiret</string>
+    <string name="consultar_notas">Consulter les Notes</string>
+    <string name="nao_possui_o_codigo_de_acesso">Vous n\'avez pas le code d\'accès ?</string>
+    <string name="estudante">ÉTUDIANT</string>
+    <string name="nome_completo_do_aluno">Nom Complet de l\'Élève</string>
+    <string name="numero">Numéro</string>
+    <string name="turma_2">Classe</string>
+    <string name="a9_a">9º A</string>
+    <string name="ano_letivo">Année Scolaire</string>
+    <string name="disciplinas">MATIÈRES</string>
+    <string name="nova_consulta">Nouvelle Consultation</string>
+    <string name="xxx_xxx">XXX-XXX</string>
+    <string name="info">Info</string>
+    <string name="titulo_do_material">Titre du Matériel</string>
+    <string name="ha_2_dias">Il y a 2 jours</string>
+    <string name="download">Télécharger</string>
+    <string name="parabens">Félicitations !</string>
+    <string name="voce_ja_cadastrou_x_alunos_esta_gostando_do_app">Vous avez déjà enregistré X élèves ! Vous aimez l\'application ?</string>
+    <string name="avaliar_na_play_store">Évaluer sur le Play Store</string>
+    <string name="talvez_mais_tarde">Peut-être plus tard</string>
+    <string name="nao_mostrar_novamente">Ne plus montrer</string>
+    <string name="digite_o_codigo_de_6_caracteres_fornecido_pela_coo">Entrez le code de 6 caractères fourni par la coordination</string>
+    <string name="a4_avaliados">4. ÉVALUÉS</string>
+    <string name="a5_positivos">5. POSITIFS</string>
+    <string name="inicio">Début</string>
+    <string name="pagamento_nao_aprovado">Paiement Non Approuvé</string>
+    <string name="saldo_insuficiente_ou_erro_no_pagamento">Solde insuffisant ou erreur de paiement</string>
+    <string name="verifique_seu_saldo_e_tente_novamente">Vérifiez votre solde et réessayez</string>
+    <string name="mulheres">Femmes</string>
+    <string name="no_age_data">no_age_data</string>
+    <string name="educacao_fisica">Éducation Physique</string>
+    <string name="como_deseja_exibir_a_avaliacao_de_educacao_fisica">Comment souhaitez-vous afficher l\'évaluation d\'Éducation Physique sur le bulletin ?</string>
+    <string name="mostrar_notas_numericas">Afficher les Notes Numériques</string>
+    <string name="mostrar_qualidades_suf_bom_m_b_excl">Afficher les Qualités (INS, BIEN, T.B, EXCL)</string>
+    <string name="bem_vindo_de_volta">Bon retour parmi nous</string>
+    <string name="entrar_com_formulario">Se connecter avec le formulaire</string>
+    <string name="e_mail">E-mail</string>
+    <string name="esqueceu_a_senha">Mot de passe oublié ?</string>
+    <string name="nao_tem_uma_conta">Vous n\'avez pas de compte ?</string>
+    <string name="cadastre_se">Inscrivez-vous</string>
+    <string name="digite_seu_e_mail">Entrez votre e-mail</string>
+    <string name="digite_sua_senha">Entrez votre mot de passe</string>
+    <string name="backup_concluido">Sauvegarde Terminée !</string>
+    <string name="a1_de_10">1 sur 10</string>
+    <string name="status">Statut</string>
+    <string name="buscar_disciplina">Rechercher une Matière</string>
+    <string name="use_foto_2">Utiliser la photo</string>
+    <string name="sino_off">Cloche : OFF</string>
+    <string name="nenhuma_sala_encontrada">Aucune salle trouvée</string>
+    <string name="clique_no_botao_abaixo_para_nentrar_com_um_codigo">Cliquez sur le bouton ci-dessous pour\nentrer avec un code</string>
+    <string name="entrar_com_codigo">Entrer avec un Code</string>
+    <string name="sem_backup">Sans sauvegarde</string>
+    <string name="entendido">Compris</string>
+    <string name="restauracao_completa">Restauration Complète</string>
+    <string name="restauradas">Restaurées</string>
+    <string name="falhas">Échecs</string>
+    <string name="concluir">Terminer</string>
+    <string name="nome_completo">Nom Complet</string>
+    <string name="selecione_como_deseja_entrar">Sélectionnez comment vous souhaitez entrer</string>
+    <string name="pro">PRO</string>
+    <string name="membre_depuis_le_04_11_2025">Chargement...</string>
+    <string name="seguidores">Abonnés</string>
+    <string name="encontrar_colegas">Trouver des Collègues</string>
+    <string name="interacao">Interaction</string>
+    <string name="a0_conta">0 Compte</string>
+    <string name="tem_conta">A un compte</string>
+    <string name="a0_ouro">0 or</string>
+    <string name="ouro">Or</string>
+    <string name="a3_pb">3 Pb</string>
+    <string name="doador">Donateur</string>
+    <string name="meses">mois</string>
+    <string name="sequencia">Séquence</string>
+    <string name="a0_md">0 Md</string>
+    <string name="moderno">Moderne</string>
+    <string name="a0_part">0 Part</string>
+    <string name="partilhador">Partageur</string>
+    <string name="destaques">Points forts</string>
+    <string name="crie_seus_docs">Créez Vos DOCs</string>
+    <string name="minhas_doacoes">Mes Dons</string>
+    <string name="outros_professores">Autres Professeurs</string>
+    <string name="ver_todos">Voir tout</string>
+    <string name="escola_primaria_de_ramiqu">École Primaire de Ramiqu</string>
+    <string name="ainda_nao_pertence_a_nenhuma_escola">N\'appartient encore à aucune école</string>
+    <string name="menu">Menu</string>
+    <string name="editar">Modifier</string>
+    <string name="partager">Partager</string>
+    <string name="tendances">Tendances</string>
+    <string name="xp_semanal">XP Hebdomadaire</string>
+    <string name="xp_total">XP Total</string>
+    <string name="sequencia_2">Séquence</string>
+    <string name="liga">Ligue</string>
+    <string name="apagar">Effacer</string>
+    <string name="button">Bouton</string>
+    <string name="multipla_escolha">Choix Multiple</string>
+    <string name="a5_valores">5 valeurs</string>
+    <string name="a1_qual_e_a_capital_de_mocambique">1. Quelle est la capitale du Mozambique ?</string>
+    <string name="alunos_de_disciplina">Élèves de [Matière]</string>
+    <string name="toque_em_classe_no_cabecalho_da_tabela_para_adicio">Appuyez sur Classe dans l\'en-tête du tableau pour ajouter un Nouveau Niveau</string>
+    <string name="toque_no_botao_disciplina_acima_de_totais_para_adi">Appuyez sur le bouton Matière (au-dessus des Totaux) pour ajouter une Nouvelle Matière</string>
+    <string name="classes">Niveaux</string>
+    <string name="disciplina_2">+ Matière</string>
+    <string name="totais">TOTAUX</string>
+    <string name="playlist_title">Titre de la playlist</string>
+    <string name="playlist_cover">Couverture de la playlist</string>
+    <string name="a0_utilizador_es_pro_activo_s">0 utilisateur(s) PRO actif(s)</string>
+    <string name="nenhum_utilizador_pro_activo">Aucun utilisateur PRO actif</string>
+    <string name="super_caderneta">SUPER</string>
+    <string name="avance_mais_rapido_na_sua_vida_profissonal">Avancez plus vite dans votre vie professionnelle !</string>
+    <string name="gratis">GRATUIT</string>
+    <string name="conteudo_completo">Contenu complet</string>
+    <string name="permuta_completa">Permutation Complète</string>
+    <string name="comunicacao_eficaz">Communication efficace</string>
+    <string name="mudanca_de_formados">Changement de formats</string>
+    <string name="total_controle">Contrôle total</string>
+    <string name="sem_anuncios">Sans publicités</string>
+    <string name="obter_super_caderneta">OBTENIR SUPER CADERNETA</string>
+    <string name="ver_mapa">Voir la Carte</string>
+    <string name="historia">Histoire</string>
+    <string name="top_contribuidor_de_fisica">Meilleur Contributeur de Physique</string>
+    <string name="escola_2">ÉCOLE</string>
+    <string name="como_usar">Comment Utiliser</string>
+    <string name="primeiro_cria_turma">D\'abord créer une Classe</string>
+    <string name="depois_adiciona_alunos">Ensuite ajouter des Élèves</string>
+    <string name="depois_pode_adicionar_diciplinas_pautas">Ensuite vous pouvez ajouter des Matières, des Bulletins...</string>
+    <string name="opcoes_da_turma">Options de la Classe</string>
+    <string name="mudar_cor">Changer la Couleur</string>
+    <string name="copiar_codigo_da_turma">Copier le Code de la Classe</string>
+    <string name="excluir_2">Exclure</string>
+    <string name="quero_permutar_de_montepuez_para_nampula">Je veux permuter de Montepuez à Nampula.</string>
+    <string name="distritos_desejados_por_ordem_de_preferencia">Districts Souhaités (par ordre de préférence)</string>
+    <string name="enviar_pedido">Envoyer la Demande</string>
+    <string name="provincia_atual">Province Actuelle *</string>
+    <string name="distrito_atual">District Actuel *</string>
+    <string name="provincia_desejada">Province Souhaitée *</string>
+    <string name="a1_preferencia">1ère Préférence *</string>
+    <string name="a2_preferencia_opcional">2ème Préférence (optionnelle)</string>
+    <string name="a3_preferencia_opcional">3ème Préférence (optionnelle)</string>
+    <string name="a4_preferencia_opcional">4ème Préférence (optionnelle)</string>
+    <string name="a5_preferencia_opcional">5ème Préférence (optionnelle)</string>
+    <string name="observacoes_opcional">Observations (optionnel)</string>
+    <string name="contacto_telefone">Contact (téléphone) *</string>
+    <string name="fechar_dialogo">Fermer le dialogue</string>
+    <string name="maputo_cidade">Ville de Maputo</string>
+    <string name="kampfumo">KaMpfumo</string>
+    <string name="gaza">Gaza</string>
+    <string name="exemplo_de_observacao_sobre_o_pedido">Exemple d\'observation sur la demande</string>
+    <string name="objetivo_geral">Objectif Général</string>
+    <string name="aplicar">Appliquer</string>
+    <string name="objetivo_exemplo_aqui">Exemple d\'objectif ici...</string>
+    <string name="editar_perfil">Modifier le Profil</string>
+    <string name="toque_na_foto_para_alterar">Appuyez sur la photo pour changer</string>
+    <string name="nome">Nom</string>
+    <string name="especialidade">Spécialité</string>
+    <string name="sobre_voce">À Propos de Vous</string>
+    <string name="alterar_foto">Changer la photo</string>
+    <string name="crie_objetivos_da_sua_aula_baseados_na_taxonomia_d">Créez des objectifs pour votre cours basés sur la Taxonomie de Bloom</string>
+    <string name="nivel_de_ensino">Niveau d\'Enseignement</string>
+    <string name="escrever_objetivos">Écrire des Objectifs</string>
+    <string name="como_funciona">Comment ça marche :</string>
+    <string name="a1_objetivo_geral_baseado_na_taxonomia_de_bloom_n_3">• 1 objectif général basé sur la Taxonomie de Bloom\n• 3 objectifs spécifiques (cognitif, psychomoteur, affectif)</string>
+    <string name="gerando_objetivos">Génération des objectifs...</string>
+    <string name="aguarde_alguns_instantes">Veuillez patienter quelques instants</string>
+    <string name="tema_da_aula">Thème du Cours</string>
+    <string name="bem_vindo_a">Bienvenue !</string>
+    <string name="nome_do_coordenador">Nom du Coordinateur</string>
+    <string name="a0_turmas_criadas">0 classes créées</string>
+    <string name="turmas_ativas">Classes Actives</string>
+    <string name="total_alunos">Total Élèves</string>
+    <string name="minhas_turmas">Mes Classes</string>
+    <string name="nenhuma_turma_criada_ainda">Aucune classe créée pour l\'instant</string>
+    <string name="toque_no_para_criar_sua_primeira_turma">Appuyez sur + pour créer votre première classe</string>
+    <string name="icone_coordenador">Icône Coordinateur</string>
+    <string name="atualizar_lista">Actualiser la liste</string>
+    <string name="nenhuma_turma">Aucune classe</string>
+    <string name="criar_nova_turma">Créer une nouvelle classe</string>
+    <string name="pedido">Demande</string>
+    <string name="distrito">District</string>
+    <string name="destino">Destination</string>
+    <string name="score">Score</string>
+    <string name="material_recente">Matériel récent</string>
+    <string name="curtir_caderneta">Aimer Caderneta</string>
+    <string name="esperamos_que_voce_goste_do_nosso_aplicativo_que_t">Nous espérons que vous aimez notre application. Que diriez-vous de nous donner une évaluation de cinq étoiles ?</string>
+    <string name="de_cinco_estrelas">DONNEZ CINQ ÉTOILES</string>
+    <string name="descricao_da_turma">Description de la Classe</string>
+    <string name="alunos">Élèves</string>
+    <string name="disc">Mat.</string>
+    <string name="pauta_menu">Bulletin</string>
+    <string name="a20_alunos">20 élèves</string>
+    <string name="o_diretor">Le proviseur</string>
+    <string name="numero_e_mola">Numéro e-Mola</string>
+    <string name="beneficiario">Bénéficiaire</string>
+    <string name="envie_o_valor_exato_para_o_numero_indicado">Envoyez le montant exact au numéro indiqué.</string>
+    <string name="adicionar_alunos">Ajouter des Élèves</string>
+    <string name="opcao_1_adicionar_manualmente">Option 1 : Ajouter Manuellement</string>
+    <string name="adicionar_aluno">Ajouter un Élève</string>
+    <string name="opcao_2_carregar_arquivo_csv">Option 2 : Télécharger un fichier CSV</string>
+    <string name="o_arquivo_deve_conter_um_nome_por_linha">Le fichier doit contenir un nom par ligne</string>
+    <string name="selecionar_arquivo_csv">Sélectionner un Fichier CSV</string>
+    <string name="digite_o_nome_completo_do_aluno">Entrez le nom complet de l\'élève</string>
+    <string name="codigo_copiado">Code copié</string>
+    <string name="codigo_copiado_para_a_area_de_transferencia">Code copié dans le presse-papiers.</string>
+    <string name="nenhum_pagamento_encontrado">Aucun paiement trouvé</string>
+    <string name="avisos">Avertissements</string>
+    <string name="ok_2">Ok</string>
+    <string name="ola_como_posso_ajudar_com_a_sua_permuta">Bonjour ! Comment puis-je vous aider avec votre permutation ?</string>
+    <string name="restauracao_concluida">Restauration Terminée</string>
+    <string name="disciplinas_2">Matières</string>
+    <string name="notas">Notes</string>
+    <string name="nome_da_turma_2">Nom de la classe</string>
+    <string name="descricao_opcional">Description (optionnelle)</string>
+    <string name="al">él.</string>
+    <string name="a10_anos">10 ans</string>
+    <string name="a6_percentagens_rel_03_03_aval_mat">6. POURCENTAGES Rel. 03/03 (Éval/Insc)</string>
+    <string name="a0_0">0.0%</string>
+    <string name="a7_percentagens_finais_pos_aval">7. POURCENTAGES Finaux (Pos/Éval)</string>
+    <string name="a1_trimestre">1er Trimestre</string>
+    <string name="a2_trimestre">2ème Trimestre</string>
+    <string name="a3_trimestre">3ème Trimestre</string>
+    <string name="n">Nº</string>
+    <string name="nome_do_aluno_2">Nom de l\'Élève</string>
+    <string name="a1_acs">1erACS</string>
+    <string name="a2_acs">2èmeACS</string>
+    <string name="a3_acs">3èmeACS</string>
+    <string name="macs">MACS</string>
+    <string name="at">AT</string>
+    <string name="mt">MT</string>
+    <string name="mf">MF</string>
+    <string name="data">Date</string>
+    <string name="iniciar_chamada">Démarrer l\'Appel</string>
+    <string name="gerar_pdf">Générer PDF</string>
+    <string name="junde_se_a_professores">Rejoignez des Professeurs</string>
+    <string name="criar_conta_2">Créer un Compte</string>
+    <string name="coluna_de_comportamento">Colonne de Comportement</string>
+    <string name="deseja_incluir_a_coluna_comp_comportamento_na_paut">Voulez-vous inclure la colonne COMP. (Comportement) dans le bulletin ?\n\nLe comportement sera calculé sur la base de la moyenne générale : INS, BIEN, T.BIEN, EXCL</string>
+    <string name="nao_incluir_coluna_de_comportamento">Ne pas inclure la colonne de Comportement</string>
+    <string name="incluir_coluna_de_comportamento">Inclure la colonne de Comportement</string>
+    <string name="a1_classe_a">1ère Classe A</string>
+    <string name="prof_joao_silva">Prof. João Silva</string>
+    <string name="a25_alunos">25 élèves</string>
+    <string name="sala">Salle</string>
+    <string name="ex_5_a">Ex : 5º A</string>
+    <string name="ex_2025">Ex : 2025</string>
+    <string name="ex_sala_101">Ex : Salle 101</string>
+    <string name="a10_ano">10ème Année</string>
+    <string name="sala_101">Salle 101</string>
+    <string name="periodo">Période :</string>
+    <string name="gerar_pdf_desta_turma">Générer le PDF de cette Classe</string>
+    <string name="ola_professor_2">Bonjour Professeur</string>
+    <string name="obtenha_pauta">Obtenez le Bulletin</string>
+    <string name="pronto_em_2min">Prêt en 2min</string>
+    <string name="comecar_do_zero">Commencer de zéro</string>
+    <string name="popular">Populaire</string>
+    <string name="usado_245_vezes">Utilisé 245 fois</string>
+    <string name="pauta_de_frequencia">Feuille de Fréquentation</string>
+    <string name="bilhetinho">Bulletin</string>
+    <string name="para_divulgacao_de_resultados">Pour la divulgation des résultats</string>
+    <string name="boletin_de_exames">Bulletin d\'Examens</string>
+    <string name="crie_boletin_de_exames">Créez un Bulletin d\'Examens.</string>
+    <string name="reiniciar">Redémarrer</string>
+    <string name="matriculas_e_entradas">Inscriptions et Entrées</string>
+    <string name="a1_matriculas_ate_03_03">1. INSCRIPTIONS jusqu\'au 03/03</string>
+    <string name="a2_entradas_depois_de_03_03">2. ENTRÉES après le 03/03</string>
+    <string name="registre_o_numero_de_alunos_matriculados_ate_03_03">Enregistrez le nombre d\'élèves inscrits jusqu\'au 03/03 et les entrées postérieures.</string>
+    <string name="documento_pdf_2">document.pdf</string>
+    <string name="documento">Document</string>
+    <string name="remover_documento">Supprimer le document</string>
+    <string name="codigos_dos_alunos">Codes des Élèves</string>
+    <string name="voce_ainda_nao_fez_backup_desta_turma">Vous n\'avez pas encore sauvegardé cette classe</string>
+    <string name="voltar_e_fazer_backup">Retourner et Sauvegarder</string>
+    <string name="codigo_xxxx_xxxx">Code : XXXX-XXXX</string>
+    <string name="a0_aluno_s">0 élève(s)</string>
+    <string name="imprimir_pdf">Imprimer PDF</string>
+    <string name="p_0_f_0">P : 0 | F : 0</string>
+    <string name="presente">Présent</string>
+    <string name="funcionalidade_premium">Fonctionnalité Premium</string>
+    <string name="voce_nao_e_um_apoiante_do_projeto">Vous n\'êtes pas un soutien du projet !</string>
+    <string name="criar_escolas_ilimitadas">Créer des écoles illimitées</string>
+    <string name="turmas_ilimitadas">Classes illimitées</string>
+    <string name="relatorios_avancados">Rapports avancés</string>
+    <string name="backup_automatico">Sauvegarde automatique</string>
+    <string name="suporte_o_desenvolvimento">Soutenir le développement</string>
+    <string name="agora_nao">Pas maintenant</string>
+    <string name="apoiar_agora">Soutenir maintenant</string>
+    <string name="nenhum_aluno_adicionado">Aucun élève ajouté</string>
+    <string name="toque_no_botao_para_adicionar_o_primeiro_aluno">Appuyez sur le bouton + pour ajouter le premier élève</string>
+    <string name="pendente">En attente</string>
+    <string name="nao_tem_turma_senhor_coordenador">Vous n\'avez pas de classe Monsieur le Coordinateur</string>
+    <string name="toque_no_botao_para_adicionar_uma_turma">Appuyez sur le bouton + pour ajouter une classe</string>
+    <string name="entrou_em_01_01_2024">Entré le 01/01/2024</string>
+    <string name="limite_5_disciplinas">Limite : 5 matières</string>
+    <string name="membro">Membre</string>
+    <string name="ver_mais">voir plus</string>
+    <string name="crie_bilhetinho_na_divulgacao_de_resultados">Créez un Bulletin pour la divulgation des résultats</string>
+    <string name="excluir_turma">Supprimer la Classe</string>
+    <string name="voce_tem_certeza_que_deseja_excluir_a_turma">Êtes-vous sûr de vouloir supprimer la classe ?</string>
+    <string name="adm">ADM</string>
+    <string name="nome_da_sala">Nom de la Salle</string>
+    <string name="a7_classe">7ème Classe</string>
+    <string name="criado_por_professor">Créé par : Professeur</string>
+    <string name="geral">Général</string>
+    <string name="descricao_da_sala_de_estudos_e_discussoes">Description de la salle d\'études et de discussions</string>
+    <string name="membros">Membres</string>
+    <string name="a2h">2h</string>
+    <string name="restauracao_concluida_2">Restauration Terminée</string>
+    <string name="secao_anterior">Section précédente</string>
+    <string name="proxima_secao">Section suivante</string>
+    <string name="a10_classe">10ème Classe</string>
+    <string name="icone_da_turma">Icône de la classe</string>
+    <string name="validar_pagamento">Valider le Paiement</string>
+    <string name="cole_aqui_o_texto_da_mensagem_de_confirmacao_sms_q">Collez ici le texte du message de confirmation (SMS) que vous avez reçu.</string>
+    <string name="copie_a_mensagem_completa_recebida_apos_a_transfer">Copiez le message complet reçu après le transfert et collez-le dans le champ ci-dessous.</string>
+    <string name="exemplo_de_sms">EXEMPLE DE SMS</string>
+    <string name="confirmado_daf4iqttcb4_transferiste_1_00mt_e_a_tax">Confirmé DAF4IQTTCB4. Vous avez transféré 1.00MT et les frais étaient de 0.00MT au 849431020 - ALEXANDRE le 15/1/26 à 12:37 PM. Votre nouveau solde M-Pesa est de 0.00MT.</string>
+    <string name="texto_da_confirmacao">Texte de Confirmation</string>
+    <string name="certifique_se_de_colar_o_texto_exatamente_como_rec">Assurez-vous de coller le texte exactement comme reçu.</string>
+    <string name="enviar_comprovativo">Envoyer la Preuve</string>
+    <string name="pagamento_seguro">PAIEMENT SÉCURISÉ</string>
+    <string name="seu_acesso_sera_liberado_apos_confirmacao_manual_d">Votre accès sera libéré après confirmation manuelle du paiement.</string>
+    <string name="confirmado_daf4iqttcb4_transferiste_1_00mt_e_a_tax_2">Confirmé DAF4IQTTCB4. Vous avez transféré 1.00MT et les frais étaient de 0.00MT au 849431020 - ALEXANDRE le 15/1/26 à 12:37 PM...</string>
+    <string name="gestao_online">Gestion en Ligne</string>
+    <string name="colegas_que_estao_a_trabalhar_agora">Collègues qui travaillent maintenant</string>
+    <string name="menu_item">Élément du Menu</string>
+    <string name="geometria_espacial_9_ano">Géométrie Spatiale - 9ème Année</string>
+    <string name="plano_completo_com_atividades_praticas">Plan complet avec activités pratiques</string>
+    <string name="a2_aulas">2 cours</string>
+    <string name="descarregar_pdf">Télécharger le PDF</string>
+    <string name="capa_do_plano_de_aula">Couverture du plan de cours</string>
+    <string name="lp">LP</string>
+    <string name="carga_horaria_60h">Charge Horaire : 60h</string>
+    <string name="notas_guardadas_localmente">Notes enregistrées localement</string>
+    <string name="aguardo_internet_para_atulizar_os_alunos">En attente d\'internet, pour actualiser les élèves.</string>
+    <string name="sem_internet">Pas d\'internet</string>
+    <string name="seja_apoiante_deste_projeto">Soyez un Soutien de ce Projet</string>
+    <string name="para_ter_acesso_a_esta_funcionalidade_precisa_doar">Pour avoir accès à cette fonctionnalité, vous devez faire un don de n\'importe quel montant au numéro ci-dessous.</string>
+    <string name="m_pesa_e_mola_849431020">M-Pesa / e-Mola : 849431020</string>
+    <string name="enviar_e_activar">Envoyer et Activer</string>
+    <string name="cole_aqui_a_mensagem_do_m_pesa_ou_e_mola">Collez ici le message de M-Pesa ou e-Mola...</string>
+    <string name="escola_primaria_xyz">École Primaire XYZ</string>
+    <string name="backup_concluido_2">Sauvegarde Terminée</string>
+    <string name="codigo_da_turma_2">Code de la Classe</string>
+    <string name="codigos_dos_alunos_2">Codes des Élèves</string>
+    <string name="copiar_codigo_2">Copier le code</string>
+    <string name="matematica_2h_atras">Mathématiques • Il y a 2h</string>
+    <string name="montepuez_nampula">Montepuez → Nampula</string>
+    <string name="a_procurar_parceiro">À la recherche d\'un partenaire...</string>
+    <string name="esta_acao_nao_pode_ser_desfeita">Cette action ne peut pas être annulée.</string>
+    <string name="use_os_icones_abaixo_npara_construir_a_pauta">Utilisez les icônes ci-dessous\npour construire le bulletin</string>
+    <string name="turma_3">CLASSE</string>
+    <string name="disc_2">MAT.</string>
+    <string name="exames">EXAMENS</string>
+    <string name="papel">PAPIER</string>
+    <string name="camera">Caméra</string>
+    <string name="galeria">Galerie</string>
+    <string name="impresso">Imprimé</string>
+    <string name="manuscrito">Manuscrit</string>
+    <string name="nome_detectado">Nom détecté</string>
+    <string name="importar">Importer</string>
+    <string name="adicionar_a_turma">Ajouter à la Classe</string>
+    <string name="gerenciador_de_horarios">Gestionnaire d\'Emplois du Temps</string>
+    <string name="organize_suas_turmas_e_horarios">Organisez vos classes et emplois du temps</string>
+    <string name="gerar_pdf_de_todas_as_turmas">Générer le PDF de Toutes les Classes</string>
+    <string name="nenhuma_turma_cadastrada">Aucune classe enregistrée</string>
+    <string name="clique_no_botao_para_adicionar_sua_primeira_turma">Cliquez sur le bouton + pour ajouter votre première classe</string>
+    <string name="adicionar_turma">Ajouter une classe</string>
+    <string name="a1_nome_do_aluno">1. Nom de l\'Élève</string>
+    <string name="horario">Temps</string>
+    <string name="presenca">Présence</string>
+    <string name="exames_2">Examens</string>
+    <string name="criar_nova_turma_2">Créer une Nouvelle Classe</string>
+    <string name="entrar_na_sala">Entrer dans la Salle</string>
+    <string name="digite_o_codigo_de_10_digitos_da_sala">Entrez le code à 10 chiffres de la salle :</string>
+    <string name="xxxx_xxxx_xx">XXXX-XXXX-XX</string>
+    <string name="hor">Hor.</string>
+    <string name="presenc">présenc</string>
+    <string name="pagamento_cancelado">Paiement Annulé</string>
+    <string name="voce_cancelou_o_pagamento_deseja_tentar_novamente">Vous avez annulé le paiement. Voulez-vous réessayer ?</string>
+    <string name="sim_tentar_novamente">Oui, Réessayer</string>
+    <string name="nao_voltar">Non, Retour</string>
+    <string name="cancelado">Annulé</string>
+    <string name="diminuir">Diminuer</string>
+    <string name="aumentar">Augmenter</string>
+    <string name="titulo_da_conquista">Titre de la Réalisation</string>
+    <string name="descricao_detalhada_da_conquista">Description détaillée de la réalisation</string>
+    <string name="status_da_conquista">Statut de la Réalisation</string>
+    <string name="codigo_de_acesso">Code d\'Accès</string>
+    <string name="seu_codigo_e">VOTRE CODE EST :</string>
+    <string name="codigo_ativo_e_disponivel">Code actif et disponible</string>
+    <string name="encarregados_podem_usar_este_codigo_no_app_pautaa">Les responsables peuvent utiliser ce code dans l\'application PAUTAA pour consulter les notes.</string>
+    <string name="icone_de_codigo">Icône de code</string>
+    <string name="ola_senhor_pedagogico">Bonjour Monsieur le Pédagogique</string>
+    <string name="senhor_pedagogico">Monsieur le Pédagogique</string>
+    <string name="icone_de_turmas">Icône de classes</string>
+    <string name="alternar_visualizacao">Basculer l\'affichage</string>
+    <string name="nova_mensagem">Nouveau message</string>
+    <string name="criar_mapas_do_fim_do_trimestre">Créer des Cartes de fin de trimestre</string>
+    <string name="nenhuma_turma_ainda">Aucune classe pour l\'instant</string>
+    <string name="welcome_to_our_app">Bienvenue dans notre application !</string>
+    <string name="prof_maria_silva">Prof. Maria Silva</string>
+    <string name="shannice_wangui_gichia">Chargement...</string>
+    <string name="amigos">amis</string>
+    <string name="interacoes">Intéractions</string>
+    <string name="tem">A</string>
+    <string name="mapas">Cartes</string>
+    <string name="doacoes_do_professor">Dons du Professeur</string>
+    <string name="doacoes">Dons</string>
+    <string name="dominados">Maîtrisés</string>
+    <string name="selecione_uma_opcao_para_exportar">Sélectionnez une option pour exporter :</string>
+    <string name="baixar_todos">Tout Télécharger</string>
+    <string name="aguarde_enquanto_confirmamos_seu_pagamento_isso_po">Veuillez patienter pendant la confirmation de votre paiement. Cela peut prendre quelques secondes...</string>
+    <string name="verificacao">Vérification</string>
+    <string name="adicionar_disciplina_2">Ajouter une Matière</string>
+    <string name="editar_disciplina">Modifier la matière</string>
+    <string name="excluir_disciplina">Supprimer la matière</string>
+    <string name="curtidas">J\'aime :</string>
+    <string name="comentarios">Commentaires :</string>
+    <string name="explore_youtube">Explorer YouTube</string>
+    <string name="get_started">Commencer</string>
+    <string name="lista_de_membros">Liste des Membres</string>
+    <string name="membros_ativos_na_sala">Membres actifs dans la salle</string>
+    <string name="carregando_membros">Chargement des membres...</string>
+    <string name="nenhum_membro_encontrado">Aucun membre trouvé</string>
+    <string name="esta_sala_ainda_nao_possui_membros_cadastrados">Cette salle n\'a pas encore de membres enregistrés</string>
+    <string name="nova_atualizacao_disponivel">Nouvelle Mise à Jour Disponible</string>
+    <string name="o_que_ha_de_novo">Quoi de neuf :</string>
+    <string name="melhorias_de_desempenho_e_estabilidade">Améliorations de performance et de stabilité</string>
+    <string name="novos_recursos_e_funcionalidades">Nouvelles ressources et fonctionnalités</string>
+    <string name="correcoes_de_bugs_importantes">Corrections de bugs importants</string>
+    <string name="atualizar_na_play_store">Mettre à jour sur le Play Store</string>
+    <string name="versao_minima_requerida_2_0_0">Version minimale requise : 2.0.0</string>
+    <string name="escolha_uma_cor_para_a_turma">Choisissez une Couleur pour la Classe</string>
+    <string name="dourado">Doré</string>
+    <string name="branco">Blanc</string>
+    <string name="preto">Noir</string>
+    <string name="leve">Léger</string>
+    <string name="vermelinha">Rougeâtre</string>
+    <string name="mudavel">Changeable</string>
+    <string name="com_image">avec image</string>
+    <string name="excluir_post">Supprimer le post</string>
+    <string name="denunciar_post">Signaler le post</string>
+    <string name="codigo_do_aluno_2">Code de l\'Élève</string>
+    <string name="excluir_aluno">Supprimer l\'Élève</string>
+    <string name="ficha_do_aluno_pdf">Fiche de l\'élève, PDF</string>
+    <string name="marcar_todas_como_lidas">Marquer tout comme lu</string>
+    <string name="ver_codigo">Voir le Code</string>
+    <string name="imprimir_ficha">Imprimer la Fiche</string>
+    <string name="alterar_perfil">Changer le Profil</string>
+    <string name="interessados">Intéressés</string>
+    <string name="baixar_word_docx">Télécharger Word (.docx)</string>
+    <string name="baixar_excel_xlsx">Télécharger Excel (.xlsx)</string>
+    <string name="filtros">Filtres</string>
+    <string name="tipo_de_entrada">Type d\'Entrée</string>
+    <string name="apenas_numeros_0_20">Seulement des Nombres (0-20)</string>
+    <string name="aceitar_texto_livre">Accepter Texte Libre</string>
+    <string name="estatisticas">Statistiques</string>
+    <string name="restaurar_de_caderneta">Restaurer depuis Caderneta</string>
+      <string name="restaurar_de_drive">Rejoindre une classe</string>
+    <string name="doar_livros">Faire don de Livres</string>
+    <string name="criar_plano_de_aulas">Créer un Plan de Cours</string>
+    <string name="apoio_tecnico">Support Technique</string>
+    <string name="resincronizar_alarmes">Resynchroniser les alarmes</string>
+    <string name="home">Accueil</string>
+    <string name="permuta">Permutation</string>
+    <string name="eu">MOI</string>
+    <string name="language">Langue</string>
+    <string name="feed">Fil</string>
+    <string name="mensagens">Messages</string>
+    <string name="lancamento_rapido">Lancement Rapide</string>
+    <string name="formula">Formule</string>
+    <string name="settings">Paramètres</string>
+    <string name="theme_dark">Mode Sombre</string>
+    <string name="theme_light">Mode Clair</string>
+    <!-- Language Toggle -->
+    <!-- Boutons enregistrer -->
+    <string name="guardar_arrow">Enregistrer →</string>
+    <string name="sair_arrow">Sortir →</string>
+
+    <!-- Messages -->
+    <string name="guardado_com_sucesso">Enregistré avec succès</string>
+    <string name="campo_obrigatorio">Champ obligatoire</string>
+    <string name="info_publico">Ces informations peuvent être partagées publiquement.</string>
+    <string name="sessao_terminada">Session terminée</string>
+    <string name="email_redefinicao_enviado">Email de réinitialisation envoyé. Vérifiez votre boîte de réception.</string>
+
+    <!-- Champs -->
+    <string name="full_name">Nom complet</string>
+    <string name="username">Nom d\'utilisateur</string>
+    <string name="email">Email</string>
+    <string name="whatsapp">WhatsApp</string>
+    <string name="specialty">Spécialité / Matière</string>
+    <string name="about">Bio / À propos de moi</string>
+    <string name="school_name">Nom de l\'école</string>
+    <string name="provincia">Province</string>
+    <string name="alterar_senha">Changer le mot de passe</string>
+    <string name="alterar_senha_sub">Envoyer un email de réinitialisation</string>
+    <string name="terminar_sessao">Terminer la session</string>
+
+    <!-- Dark Mode Toggle -->
+    <string name="dark_mode">Mode</string>
+    <string name="light">Clair</string>
+    <string name="dark">Sombre</string>
+
+    <!-- Profil Public -->
+    <string name="public_profile">Profil Public</string>
+    <string name="public_profile_subtitle">Pays, nom d\'affichage, utilisateur</string>
+
+    <!-- Préférences d'Apprentissage -->
+    <string name="learning_preferences">Préférences d\'Apprentissage</string>
+    <string name="learning_preferences_subtitle">Objectifs, motivation, intérêts</string>
+
+    <!-- Notifications -->
+    <string name="notifications">Notifications</string>
+    <string name="notifications_subtitle">Rappels et alertes</string>
+
+    <!-- Informations de Contact -->
+    <string name="contact_information">Informations de Contact</string>
+    <string name="contact_information_subtitle">Nom, e-mail, téléphone</string>
+
+    <!-- Données Personnelles -->
+    <string name="personal_data">Données Personnelles</string>
+    <string name="personal_data_subtitle">Genre, date de naissance, équipement</string>
+
+    <!-- École et Travail -->
+    <string name="school_work">École et Travail</string>
+    <string name="school_work_subtitle">École, statut</string>
+
+    <!-- Compte -->
+    <string name="account">Compte</string>
+    <string name="account_subtitle">Connexion, confidentialité, suppression</string>
+
+    <!-- Carte avatar -->
+    <string name="avatar">Avatar</string>
+    <string name="personaliza_avatar">Personnalise ton avatar</string>
+    <string name="modificar_arrow">Modifier →</string>
+    <string name="foto_atualizada">Photo mise à jour avec succès</string>
+
+    <!-- Pays -->
+    <string name="pais">Pays*</string>
+    <string name="mozambique">Mozambique</string>
+    <string name="politicas_privacidade">Politiques de confidentialité</string>
+    <string name="ver_arrow">Voir →</string>
+    <string name="eliminar_conta">Supprimer le compte</string>
+    <string name="eliminar_conta_sub">Cette action est permanente et irréversible</string>
+    <string name="eliminar_conta_confirmacao">Êtes-vous sûr ? Votre compte et toutes les données seront supprimés définitivement.</string>
+    <string name="eliminar_arrow">Supprimer →</string>
+    <string name="conta_eliminada">Compte supprimé avec succès</string>
+
+    <!-- ==================== BOUTONS ET ACTIONS ==================== -->
+    <string name="seguir">Suivre</string>
+    <string name="seguindo">Abonné</string>
+    <string name="conectar">Connecter</string>
+    <string name="limpar">Nettoyer</string>
+    <string name="theme_system">Système</string>
+    <!-- ==================== STATUT ==================== -->
+    <string name="online">En ligne</string>
+    <string name="offline">Hors ligne</string>
+    <string name="ativo_recentemente">Actif récemment</string>
+
+    <!-- ==================== MESSAGES D'ERREUR ==================== -->
+    <string name="erro_usuario_nao_autenticado">Erreur : utilisateur non authentifié</string>
+    <string name="erro_carregar_professores">Erreur lors du chargement des professeurs</string>
+    <string name="erro_follow_prefix">Erreur : </string>
+
+    <!-- ==================== MESSAGES D'INFORMATION ==================== -->
+    <string name="modo_offline">Mode hors ligne</string>
+    <string name="deixou_de_seguir">Vous ne suivez plus</string>
+
+    <!-- ==================== VALEURS PAR DÉFAUT ==================== -->
+    <string name="usuario_padrao">Utilisateur</string>
+    <string name="professor_padrao">Professeur</string>
+    <string name="especialidade_padrao"></string>
+    <string name="email_padrao"></string>
+    <string name="photo_url_padrao"></string>
+
+    <!-- ==================== TITRES ==================== -->
+    <string name="todos_professores">Tous les Professeurs</string>
+    <string name="ativos_recentemente">Actifs récemment</string>
+    <string name="a_reconhecer_horario">Reconnaissance de l\'emploi du temps…</string>
+    <string name="a_sala_nao_possui_alunos">La salle n\'a pas d\'élèves</string>
+    <string name="a_sala_nao_possui_disciplinas">La salle n\'a pas de matières</string>
+    <string name="a_senha_deve_ter_pelo_menos_6_caracteres">Le mot de passe doit contenir au moins 6 caractères</string>
+    <string name="a_sua_opiniao_e_importante_para_continuarmos_melho">Votre avis est important pour que nous continuions à nous améliorer. Évaluez l\'application sur le Play Store.</string>
+    <string name="abrir_drive">Ouvrir Drive</string>
+    <string name="aceitar_interesse">Accepter l\'Intérêt</string>
+    <string name="adicao_bloqueada">Ajout Bloqué</string>
+    <string name="adicione_pelo_menos_uma_classe_antes_de_gerar_o_pd">Ajoutez au moins un niveau avant de générer le PDF</string>
+    <string name="adicione_pelo_menos_uma_classe_e_uma_disciplina">Ajoutez au moins un niveau et une matière.</string>
+    <string name="adicione_pelo_menos_uma_disciplina_antes_de_gerar">Ajoutez au moins une matière avant de générer le PDF</string>
+    <string name="adicione_pelo_menos_uma_disciplina_primeiro">Ajoutez au moins une matière d\'abord !</string>
+    <string name="adicione_pelo_menos_uma_questao">Ajoutez au moins une question</string>
+    <string name="adicione_um_documento_pdf">Ajoutez un document (PDF)</string>
+    <string name="aguarde_a_geracao_do_preview_da_imagem">Veuillez attendre la génération de l\'aperçu de l\'image</string>
+    <string name="aguarde_carregando_informacoes_da_turma">Veuillez patienter, chargement des informations de la classe...</string>
+    <string name="aguarde_consultando_backup">Veuillez patienter, consultation de la sauvegarde...</string>
+    <string name="alarmes_mais_fiaveis">Alarmes plus fiables</string>
+    <string name="aluno_adicionado_com_sucesso">Élève ajouté avec succès !</string>
+    <string name="aluno_atualizado_com_sucesso">Élève mis à jour avec succès</string>
+    <string name="aluno_atualizado_com_sucesso_2">Élève mis à jour avec succès</string>
+    <string name="aluno_deletado">Élève supprimé</string>
+    <string name="aluno_ja_existe">L\'élève existe déjà</string>
+    <string name="apagando_dados_e_conta">Suppression des données et du compte...</string>
+    <string name="apenas_arquivos_pdf_sao_suportados_para_gerar_prev">Seuls les fichiers PDF sont supportés pour générer un aperçu</string>
+    <string name="apenas_o_pedagogico_pode_remover_membros">Seul le pédagogique peut retirer des membres</string>
+    <string name="aprovar_pagamento">Approuver le Paiement</string>
+    <string name="as_senhas_nao_coincidem">Les mots de passe ne correspondent pas</string>
+    <string name="assinatura_expirando">Abonnement Expirant</string>
+    <string name="avaliar_aplicativo">Évaluer l\'Application</string>
+    <string name="aviso_apenas_as_primeiras_12_disciplinas_serao_inc">Attention : Seules les 12 premières matières seront incluses dans le bulletin</string>
+    <string name="aviso_apenas_as_primeiras_15_disciplinas_serao_inc">Attention : Seules les 15 premières matières seront incluses dans le bulletin</string>
+    <string name="backup_concluido_3">Sauvegarde terminée !</string>
+    <string name="backup_da_sala">Sauvegarde de la Salle</string>
+    <string name="backup_realizado">Sauvegarde Effectuée</string>
+    <string name="backup_restaurado_com_sucesso">Sauvegarde restaurée avec succès</string>
+    <string name="backup_salvo_no_google_drive">Sauvegarde Enregistrée sur Google Drive</string>
+    <string name="baixar_lista_csv">Télécharger la Liste CSV</string>
+    <string name="bloquear_usuario">Bloquer l\'utilisateur</string>
+    <string name="buscando_codigo">Recherche du Code</string>
+    <string name="buscando_informacoes_da_sala">Recherche des informations de la salle...</string>
+    <string name="carregando_contatos">Chargement des contacts...</string>
+    <string name="carregando_notas">Chargement des notes...</string>
+    <string name="classe_e_obrigatoria">Le niveau est obligatoire</string>
+    <string name="classe_e_obrigatoria_2">Le niveau est obligatoire</string>
+    <string name="codigo_copiado_2">Code Copié</string>
+    <string name="codigo_copiado_3">Code copié !</string>
+    <string name="codigo_copiado_4">Code copié</string>
+    <string name="codigo_copiado_5">Code copié !</string>
+    <string name="codigo_copiado_para_a_area_de_transferencia_2">Code copié dans le presse-papiers</string>
+    <string name="codigo_da_sala">Code de la Salle</string>
+    <string name="codigo_indisponivel">Code Indisponible</string>
+    <string name="codigo_nao_encontrado">Code Non Trouvé</string>
+    <string name="cole_a_mensagem_do_m_pesa_ou_e_mola">Collez le message de M-Pesa ou e-Mola</string>
+    <string name="como_gostaria_de_entrar_em_contato">Comment souhaitez-vous prendre contact ?</string>
+    <string name="compartilhar_perfil">Partager le profil</string>
+    <string name="configuracao_de_exames">Configuration des Examens</string>
+    <string name="confirmar_assinatura">Confirmer l\'Abonnement</string>
+    <string name="confirmar_remocao">Confirmer la Suppression</string>
+    <string name="conta_e_dados_apagados_com_sucesso">Compte et données supprimés avec succès.</string>
+    <string name="contato_de_emergencia">Contact d\'Urgence</string>
+    <string name="contatos_ajuda">Contacts &amp; Aide</string>
+    <string name="cor_alterada_com_sucesso">Couleur modifiée avec succès</string>
+    <string name="credencial_nao_suportada">Identifiant non supporté</string>
+    <string name="criando_conta">Création du compte...</string>
+    <string name="criando_conta_com_google">Création du compte avec Google...</string>
+    <string name="dados_do_usuario_nao_encontrados">Données de l\'utilisateur non trouvées</string>
+    <string name="dados_nao_disponiveis">Données non disponibles</string>
+    <string name="dados_nao_disponiveis_offline">Données non disponibles hors ligne</string>
+    <string name="data_final_nao_pode_ser_anterior_a_inicial">La date de fin ne peut pas être antérieure à la date de début</string>
+    <string name="deletar_sala">Supprimer la Salle</string>
+    <string name="departamento_de_vendas">Département des Ventes</string>
+    <string name="desactivar_lembretes">Désactiver les rappels</string>
+    <string name="deseja_exportar_a_lista_para_pdf">Voulez-vous exporter la liste en PDF ?</string>
+    <string name="deseja_fazer_backup_dos_dados_antes_de_acessar_os">Voulez-vous sauvegarder les données avant d\'accéder aux élèves ?\n\nCela générera des codes individuels pour chaque élève.</string>
+    <string name="deseja_realmente_apagar_a_sua_conta_essa_acao_nao">Voulez-vous vraiment supprimer votre compte ? Cette action ne peut pas être annulée</string>
+    <string name="deseja_realmente_apagar_a_sua_conta_esta_acao_nao">Voulez-vous vraiment supprimer votre compte ? Cette action ne peut pas être annulée.</string>
+    <string name="deseja_realmente_sair_da_sua_conta">Voulez-vous vraiment vous déconnecter de votre compte ?</string>
+    <string name="detalhes_da_notificacao">Détails de la Notification</string>
+    <string name="detalhes_do_pagamento">Détails du Paiement</string>
+    <string name="digite_a_classe">Entrez le niveau</string>
+    <string name="digite_a_classe_ex_7_classe">Entrez le niveau (ex : 7ème classe)</string>
+    <string name="digite_a_pontuacao_da_questao">Entrez la ponctuation de la question</string>
+    <string name="digite_a_questao">Entrez la question</string>
+    <string name="digite_o_codigo_de_8_caracteres">Entrez le code de 8 caractères :</string>
+    <string name="digite_o_codigo_do_aluno">Entrez le code de l\'élève</string>
+    <string name="digite_seu_numero_de_telefone">Entrez votre numéro de téléphone</string>
+    <string name="digite_um_codigo_valido">Entrez un code valide</string>
+    <string name="digite_um_email">Entrez un email</string>
+    <string name="digite_um_nome_para_a_sala">Entrez un nom pour la salle</string>
+    <string name="digite_um_numero_valido">Entrez un numéro valide</string>
+    <string name="digite_um_titulo">Entrez un titre</string>
+    <string name="digite_uma_descricao">Entrez une description</string>
+    <string name="disciplina_adicionada">Matière ajoutée</string>
+    <string name="disciplina_adicionada_2">Matière ajoutée</string>
+    <string name="disciplina_atualizada">Matière mise à jour</string>
+    <string name="disciplina_atualizada_2">Matière mise à jour</string>
+    <string name="disciplina_atualizada_com_sucesso">Matière mise à jour avec succès !</string>
+    <string name="disciplina_atualizada_offline">Matière mise à jour (hors ligne)</string>
+    <string name="disciplina_criada_no_firestore">Matière créée dans Firestore</string>
+    <string name="disciplina_criada_online">Matière créée (en ligne)</string>
+    <string name="disciplina_excluida">Matière supprimée</string>
+    <string name="disciplina_excluida_2">Matière supprimée</string>
+    <string name="disciplina_excluida_com_sucesso">Matière supprimée avec succès !</string>
+    <string name="disciplina_excluida_offline">Matière supprimée (hors ligne)</string>
+    <string name="disciplina_salva_offline">Matière enregistrée hors ligne</string>
+    <string name="documento_removido">Document retiré</string>
+    <string name="download_iniciado">Téléchargement commencé</string>
+    <string name="e_necessario_estar_conectado">Il est nécessaire d\'être connecté</string>
+    <string name="editar_turma">Modifier la Classe</string>
+    <string name="email_invalido">Email invalide</string>
+    <string name="entrar_na_turma">Entrer dans la Classe</string>
+    <string name="enviado_com_sucesso_aguarde_a_validacao">Envoyé avec succès ! Veuillez attendre la validation.</string>
+    <string name="enviando_para_google_drive">Envoi vers Google Drive...</string>
+    <string name="erro_aluno_sem_id_do_firestore">Erreur : Élève sans ID Firestore</string>
+    <string name="erro_ao_abrir_drive">Erreur lors de l\'ouverture de Drive</string>
+    <string name="erro_ao_abrir_local_de_salvamento">Erreur lors de l\'ouverture de l\'emplacement de sauvegarde</string>
+    <string name="erro_ao_abrir_o_ficheiro_para_escrita">Erreur lors de l\'ouverture du fichier pour écriture</string>
+    <string name="erro_ao_adicionar">Erreur lors de l\'ajout</string>
+    <string name="erro_ao_adicionar_2">Erreur lors de l\'ajout</string>
+    <string name="erro_ao_adicionar_aluno">Erreur lors de l\'ajout de l\'élève</string>
+    <string name="erro_ao_adicionar_aluno_2">Erreur lors de l\'ajout de l\'élève</string>
+    <string name="erro_ao_adicionar_aluno_localmente">Erreur lors de l\'ajout de l\'élève localement</string>
+    <string name="erro_ao_alterar_cor">Erreur lors du changement de couleur</string>
+    <string name="erro_ao_apagar_conta">Erreur lors de la suppression du compte</string>
+    <string name="erro_ao_atualizar">Erreur lors de la mise à jour</string>
+    <string name="erro_ao_atualizar_2">Erreur lors de la mise à jour</string>
+    <string name="erro_ao_atualizar_aluno">Erreur lors de la mise à jour de l\'élève</string>
+    <string name="erro_ao_atualizar_aluno_2">Erreur lors de la mise à jour de l\'élève</string>
+    <string name="erro_ao_baixar">Erreur lors du téléchargement</string>
+    <string name="erro_ao_cancelar_pedido">Erreur lors de l\'annulation de la demande.</string>
+    <string name="erro_ao_carregar_a_turma_ou_disciplina">Erreur lors du chargement de la classe ou de la matière</string>
+    <string name="erro_ao_carregar_perfil">Erreur lors du chargement du profil</string>
+    <string name="erro_ao_carregar_perfil_do_amigo">Erreur lors du chargement du profil de l\'ami</string>
+    <string name="erro_ao_carregar_professores">Erreur lors du chargement des professeurs</string>
+    <string name="erro_ao_carregar_publicacoes">Erreur lors du chargement des publications</string>
+    <string name="erro_ao_carregar_seu_perfil">Erreur lors du chargement de votre profil</string>
+    <string name="erro_ao_carregar_visualizacao">Erreur lors du chargement de l\'affichage</string>
+    <string name="erro_ao_compartilhar_pdf">Erreur lors du partage du PDF</string>
+    <string name="erro_ao_compartilhar_tente_novamente">Erreur lors du partage. Réessayez.</string>
+    <string name="erro_ao_criar_arquivo">Erreur lors de la création du fichier</string>
+    <string name="erro_ao_excluir">Erreur lors de la suppression</string>
+    <string name="erro_ao_excluir_2">Erreur lors de la suppression</string>
+    <string name="erro_ao_excluir_turma">Erreur lors de la suppression de la classe</string>
+    <string name="erro_ao_exibir_visualizacao">Erreur lors de l\'affichage de la visualisation</string>
+    <string name="erro_ao_gerar_id_do_aluno">Erreur lors de la génération de l\'ID de l\'élève</string>
+    <string name="erro_ao_gerar_objetivos">Erreur lors de la génération des objectifs</string>
+    <string name="erro_ao_gerar_pdf">Erreur lors de la génération du PDF</string>
+    <string name="erro_ao_obter_id_do_usuario">Erreur lors de l\'obtention de l\'ID de l\'utilisateur</string>
+    <string name="erro_ao_registar_pedido">Erreur lors de l\'enregistrement de la demande.</string>
+    <string name="erro_ao_salvar_avaliacao">Erreur lors de l\'enregistrement de l\'évaluation</string>
+    <string name="erro_ao_salvar_nota">Erreur lors de l\'enregistrement de la note</string>
+    <string name="erro_ao_verificar_nome">Erreur lors de la vérification du nom</string>
+    <string name="erro_dados_da_turma_incompletos">Erreur : Données de la classe incomplètes</string>
+    <string name="erro_dados_invalidos">Erreur : données invalides</string>
+    <string name="erro_de_inicializacao">Erreur d\'Initialisation</string>
+    <string name="erro_escola_nao_identificada">Erreur : École non identifiée</string>
+    <string name="erro_id_da_sala_invalido">Erreur : ID de la salle invalide</string>
+    <string name="erro_id_da_turma_nao_encontrado">Erreur : ID de la classe non trouvé</string>
+    <string name="erro_id_do_usuario_nao_encontrado">Erreur : ID de l\'utilisateur non trouvé</string>
+    <string name="erro_launcher_nao_configurado">Erreur : Lanceur non configuré</string>
+    <string name="erro_nao_foi_possivel_abrir_o_local_para_escrita">Erreur : Il n\'a pas été possible d\'ouvrir l\'emplacement pour écriture</string>
+    <string name="erro_no_backup">Erreur de Sauvegarde</string>
+    <string name="erro_sala_nao_encontrada">Erreur : Salle non trouvée</string>
+    <string name="erro_sala_nao_identificada">Erreur : Salle non identifiée</string>
+    <string name="erro_turma_nao_identificada">Erreur : Classe non identifiée</string>
+    <string name="esta_classe_nao_possui_exames_configurados">Ce niveau n\'a pas d\'examens configurés</string>
+    <string name="esta_turma_nao_possui_codigo_unico">Cette classe n\'a pas de code unique</string>
+    <string name="esta_turma_possui_disciplinas_com_exames">Cette classe a-t-elle des matières avec des examens ?</string>
+    <string name="este_codigo_ja_foi_utilizado">Ce code a déjà été utilisé.</string>
+    <string name="este_e_o_perfil_atual">C\'est le profil actuel</string>
+    <string name="este_e_o_seu_perfil">C\'est votre profil</string>
+    <string name="faca_login_para_compartilhar">Connectez-vous pour partager</string>
+    <string name="faca_login_para_usar_este_recurso">Connectez-vous pour utiliser cette fonction</string>
+    <string name="foto_cancelada">Photo annulée.</string>
+    <string name="funcao_ainda_nao_disponivel">Fonction pas encore disponible</string>
+    <string name="galeria_cancelada">Galerie annulée.</string>
+    <string name="guardar_a_turma">Enregistrer la classe</string>
+    <string name="horario_importado_com_sucesso">Emploi du temps importé avec succès !</string>
+    <string name="horario_reconhecido">Emploi du temps reconnu</string>
+    <string name="idade_invalida">Âge invalide</string>
+    <string name="idade_invalida_5_100">Âge invalide (5–100)</string>
+    <string name="informe_a_classe">Informez le niveau</string>
+    <string name="informe_o_motivo">Informez le motif</string>
+    <string name="informe_o_motivo_da_rejeicao">Informez le motif du rejet :</string>
+    <string name="informe_o_nome">Informez le nom</string>
+    <string name="insira_o_email_para_redefinir_a_senha">Insérez l\'email pour réinitialiser le mot de passe</string>
+    <string name="interesse_aceito">Intérêt Accepté !</string>
+    <string name="ja_existe_um_aluno_com_esse_nome_deseja_salvar_com">Il existe déjà un élève avec ce nom. Voulez-vous enregistrer comme doublon ?</string>
+    <string name="ja_existem_na_turma">Existent déjà dans la classe</string>
+    <string name="lembretes_activados">Rappels activés !</string>
+    <string name="lembretes_desactivados">Rappels désactivés.</string>
+    <string name="ligar_para_o_numero_de_emergencia">Appeler le numéro d\'urgence ?</string>
+    <string name="limite_atingido">Limite Atteinte</string>
+    <string name="limite_de_disciplinas">Limite de Matières</string>
+    <string name="login_realizado_com_sucesso">Connexion réussie !</string>
+    <string name="login_realizado_com_sucesso_2">Connexion réussie</string>
+    <string name="mais_tarde">Plus tard</string>
+    <string name="mensagem_invalida_use_m_pesa_ou_e_mola">Message invalide. Utilisez M-Pesa ou e-Mola</string>
+    <string name="modo_aceita_texto_livre">Mode : Accepte le texte libre</string>
+    <string name="modo_apenas_numeros_0_20">Mode : Seulement des nombres (0-20)</string>
+    <string name="modo_offline_usando_dados_salvos">Mode hors ligne - utilisation des données enregistrées</string>
+    <string name="modo_offline_usando_dados_salvos_2">Mode hors ligne : utilisation des données enregistrées</string>
+    <string name="na_caderneta">Dans Caderneta</string>
+    <string name="nao_apenas_abrir">Non, Juste Ouvrir</string>
+    <string name="nao_foi_possivel_abrir_o_whatsapp">Il n\'a pas été possible d\'ouvrir WhatsApp</string>
+    <string name="nao_foi_possivel_extrair_o_codigo_verifique_a_mens">Il n\'a pas été possible d\'extraire le code. Vérifiez le message.</string>
+    <string name="nao_foi_possivel_extrair_o_valor_verifique_a_mensa">Il n\'a pas été possible d\'extraire le montant. Vérifiez le message.</string>
+    <string name="nao_ha_alunos_com_deficiencia_para_gerar_relatorio">Il n\'y a pas d\'élèves handicapés pour générer un rapport</string>
+    <string name="nao_sem_exames">Non, sans examens</string>
+    <string name="nenhum_aluno_encontrado">Aucun élève trouvé</string>
+    <string name="nenhum_aluno_encontrado_com_esse_filtro">Aucun élève trouvé avec ce filtre.</string>
+    <string name="nenhum_aluno_encontrado_nesta_turma">Aucun élève trouvé dans cette classe</string>
+    <string name="nenhum_aluno_encontrado_para_esta_turma">Aucun élève trouvé pour cette classe</string>
+    <string name="nenhum_aluno_encontrado_para_exportar">Aucun élève trouvé pour exporter.</string>
+    <string name="nenhum_dado_de_pauta_disponivel">Aucune donnée de bulletin disponible</string>
+    <string name="nenhum_deeplink_recebido">Aucun DeepLink reçu</string>
+    <string name="nenhuma_disciplina_encontrada_para_esta_turma">Aucune matière trouvée pour cette classe</string>
+    <string name="nome_da_turma_deve_ter_pelo_menos_2_caracteres">Le nom de la classe doit avoir au moins 2 caractères</string>
+    <string name="nome_da_turma_e_obrigatorio">Le nom de la classe est obligatoire</string>
+    <string name="nome_da_turma_e_obrigatorio_2">Le nom de la classe est obligatoire</string>
+    <string name="nome_da_turma_nao_pode_estar_vazio">Le nom de la classe ne peut pas être vide</string>
+    <string name="nome_deve_ter_pelo_menos_2_caracteres">Le nom doit avoir au moins 2 caractères</string>
+    <string name="nome_deve_ter_pelo_menos_3_caracteres">Le nom doit avoir au moins 3 caractères</string>
+    <string name="nome_e_obrigatorio">Le nom est obligatoire</string>
+    <string name="nome_nao_pode_estar_vazio">Le nom ne peut pas être vide</string>
+    <string name="nomes_repetidos_no_lote">Noms répétés dans le lot</string>
+    <string name="nota_deve_estar_entre_0_e_20">La note doit être entre 0 et 20</string>
+    <string name="nota_salva">Note enregistrée !</string>
+    <string name="numero_copiado_com_sucesso">Numéro copié avec succès</string>
+    <string name="numero_invalido">Numéro invalide</string>
+    <string name="numero_ja_copiado">Numéro déjà copié</string>
+    <string name="o_administrador_da_sala_bloqueou_sua_capacidade_de">L\'administrateur de la salle a bloqué votre capacité à ajouter des matières.\n\nContactez le créateur de la salle pour plus d\'informations.</string>
+    <string name="o_backup_falhou_deseja_abrir_os_alunos_mesmo_assim">La sauvegarde a échoué. Voulez-vous ouvrir les élèves quand même ?</string>
+    <string name="o_codigo_deve_ter_6_caracteres_formato_xxx_xxx">Le code doit avoir 6 caractères (format : XXX-XXX)</string>
+    <string name="o_criador_da_escola_nao_pode_ser_removido">Le créateur de l\'école ne peut pas être retiré</string>
+    <string name="o_nome_da_disciplina_e_obrigatorio">Le nom de la matière est obligatoire</string>
+    <string name="o_nome_nao_pode_estar_vazio">Le nom ne peut pas être vide</string>
+    <string name="ocorreu_um_erro_ao_inicializar_o_aplicativo_deseja">Une erreur s\'est produite lors de l\'initialisation de l\'application. Voulez-vous réessayer ?</string>
+    <string name="operacao_cancelada">Opération annulée</string>
+    <string name="operacao_cancelada_2">Opération annulée</string>
+    <string name="operacao_cancelada_pelo_usuario">Opération annulée par l\'utilisateur</string>
+    <string name="pagamento_rejeitado">Paiement rejeté</string>
+    <string name="pdf_criado_com_sucesso">PDF créé avec succès !</string>
+    <string name="pdf_exportado_com_sucesso">PDF exporté avec succès !</string>
+    <string name="pdf_gerado_com_sucesso">PDF généré avec succès !</string>
+    <string name="pdf_gerado_com_sucesso_2">PDF généré avec succès</string>
+    <string name="pdf_salvo_com_sucesso">PDF enregistré avec succès !</string>
+    <string name="pdf_salvo_com_sucesso_no_local_escolhido">PDF enregistré avec succès à l\'emplacement choisi !</string>
+    <string name="pdf_salvo_com_sucesso_use_um_leitor_de_pdf_para_ab">PDF enregistré avec succès ! Utilisez un lecteur de PDF pour ouvrir.</string>
+    <string name="perfil_atualizado">Profil mis à jour !</string>
+    <string name="perfil_criado_complete_suas_informacoes">Profil créé ! Complétez vos informations.</string>
+    <string name="perfil_do_amigo_nao_encontrado">Profil de l\'ami non trouvé</string>
+    <string name="perfil_nao_encontrado">Profil non trouvé</string>
+    <string name="perfil_reportado">Profil signalé</string>
+    <string name="periodo_de_graca">Période de Grâce</string>
+    <string name="permissao_concedida">Permission accordée</string>
+    <string name="permissao_negada_nao_sera_possivel_baixar_arquivos">Permission refusée. Il ne sera pas possible de télécharger des fichiers.</string>
+    <string name="por_favor_cole_o_texto_do_sms">Veuillez coller le texte du SMS</string>
+    <string name="por_favor_confirme_sua_senha">Veuillez confirmer votre mot de passe</string>
+    <string name="por_favor_crie_uma_senha">Veuillez créer un mot de passe</string>
+    <string name="por_favor_informe_um_numero_valido_de_alunos_por_j">Veuillez entrer un nombre valide d\'élèves par jury</string>
+    <string name="por_favor_insira_a_idade">Veuillez entrer l\'âge</string>
+    <string name="por_favor_insira_numeros_validos">Veuillez entrer des nombres valides</string>
+    <string name="por_favor_insira_seu_email">Veuillez entrer votre email</string>
+    <string name="por_favor_insira_seu_nome">Veuillez entrer votre nom</string>
+    <string name="por_favor_insira_sua_senha">Veuillez entrer votre mot de passe</string>
+    <string name="por_favor_insira_um_nome">Veuillez entrer un nom</string>
+    <string name="por_favor_preencha_todos_os_campos">Veuillez remplir tous les champs !</string>
+    <string name="por_favor_selecione_o_genero">Veuillez sélectionner le genre</string>
+    <string name="por_favor_selecione_o_tipo_de_deficiencia">Veuillez sélectionner le type de handicap</string>
+    <string name="por_favor_selecione_o_tipo_de_orfandade">Veuillez sélectionner le type d\'orphelinat</string>
+    <string name="precisa_estar_autenticado">Vous devez être authentifié</string>
+    <string name="preencha_alunos_e_disciplinas">Remplissez les élèves et les matières</string>
+    <string name="preencha_pelo_menos_2_alternativas">Remplissez au moins 2 alternatives</string>
+    <string name="pretende_desactivar_os_lembretes_automaticos_para">Voulez-vous désactiver les rappels automatiques pour cette classe ?</string>
+    <string name="processando_agora">Traitement en cours...</string>
+    <string name="questao_adicionada_com_sucesso">Question ajoutée avec succès !</string>
+    <string name="reconhecer_horario">Reconnaître l\'emploi du temps</string>
+    <string name="recusar_interesse">Refuser l\'Intérêt</string>
+    <string name="regras_aceitas_prosseguindo">Règles acceptées ! Poursuite...</string>
+    <string name="rejeitar_pagamento">Rejeter le Paiement</string>
+    <string name="remover_membro">Retirer le Membre</string>
+    <string name="reportar_perfil">Signaler le profil</string>
+    <string name="restaurando_turma">Restauration de la classe...</string>
+    <string name="sair_da_conta">Se déconnecter</string>
+    <string name="sair_da_sala">Quitter la Salle</string>
+    <string name="sala_atualizada">Salle mise à jour</string>
+    <string name="sala_criada">Salle Créée !</string>
+    <string name="sala_deletada">Salle supprimée</string>
+    <string name="sala_nao_encontrada">Salle non trouvée</string>
+    <string name="salvando_backup_no_firebase">Sauvegarde en cours sur Firebase...</string>
+    <string name="salvo">Enregistré !</string>
+    <string name="salvo_no_firebase">Enregistré sur Firebase !</string>
+    <string name="seleciona_pelo_menos_uma_identidade">Sélectionnez au moins une identité</string>
+    <string name="selecionar_periodo">Sélectionner la Période</string>
+    <string name="selecione_o_aluno_para_criar_boletim">Sélectionnez l\'Élève pour Créer le Bulletin</string>
+    <string name="selecione_o_tipo_de_deficiencia">Sélectionnez le type de handicap</string>
+    <string name="selecione_o_tipo_de_orfandade">Sélectionnez le type d\'orphelinat</string>
+    <string name="selecione_onde_deseja_salvar_a_sua_turma">Sélectionnez où vous souhaitez enregistrer votre classe :</string>
+    <string name="selecione_um_tipo">Sélectionnez un type</string>
+    <string name="selecione_uma_disciplina">Sélectionnez une matière</string>
+    <string name="selecione_uma_materia">Sélectionnez une matière</string>
+    <string name="sem_conexao_dados_salvos">Pas de connexion — données sauvegardées</string>
+    <string name="sem_conexao_esta_acao_requer_internet">Pas de connexion. Cette action nécessite internet.</string>
+    <string name="sem_ligacao_a_internet">Pas de connexion à internet.</string>
+    <string name="seu_perfil_nao_encontrado">Votre profil non trouvé</string>
+    <string name="sim_fazer_backup">Oui, Faire une Sauvegarde</string>
+    <string name="sim_tem_exames">Oui, a des examens</string>
+    <string name="sincronizado_com_servidor">Synchronisé avec le serveur</string>
+    <string name="sua_assinatura_expirou_mas_voce_ainda_tem_acesso_p">Votre abonnement a expiré, mais vous avez encore accès pour quelques jours. Renouvelez maintenant !</string>
+    <string name="sua_assinatura_vai_expirar_em_breve_renove_agora_p">Votre abonnement va expirer bientôt. Renouvelez maintenant pour ne pas perdre l\'accès !</string>
+    <string name="suporte_tecnico">Support Technique</string>
+    <string name="tem_certeza_que_deseja_excluir">Êtes-vous sûr de vouloir supprimer \</string>
+    <string name="tem_certeza_que_deseja_excluir_a_disciplina">Êtes-vous sûr de vouloir supprimer la matière \</string>
+    <string name="tem_certeza_que_deseja_remover_esta_classe">Êtes-vous sûr de vouloir retirer ce niveau ?</string>
+    <string name="tem_certeza_que_deseja_remover_esta_disciplina">Êtes-vous sûr de vouloir retirer cette matière ?</string>
+    <string name="tem_certeza_que_deseja_reportar_este_perfil">Êtes-vous sûr de vouloir signaler ce profil ?</string>
+    <string name="todos_os_campos_foram_limpos">Tous les champs ont été effacés</string>
+    <string name="token_invalido">Token invalide</string>
+    <string name="turma_atualizada">Classe mise à jour</string>
+    <string name="turma_atualizada_com_sucesso">Classe mise à jour avec succès</string>
+    <string name="turma_excluida">Classe supprimée</string>
+    <string name="turma_invalida">Classe invalide.</string>
+    <string name="usa_o_botao_ao_lado">Utilisez le bouton à côté</string>
+    <string name="usuario_nao_autenticado">Utilisateur non authentifié</string>
+    <string name="usuario_nao_esta_logado">L\'utilisateur n\'est pas connecté</string>
+    <string name="valor_invalido_use_25mt_200mt_250mt_ou_2000mt">Montant invalide. Utilisez 25MT, 200MT, 250MT ou 2000MT</string>
+    <string name="ver_minhas_disciplinas">Voir Mes Matières</string>
+    <string name="nao">Non</string>
+    <string name="voce_ja_esta_visualizando_este_perfil">Vous visualisez déjà ce profil</string>
+    <string name="voce_nao_e_membro_desta_sala">Vous n\'êtes pas membre de cette salle</string>
+
+    <string name="bilhetinho_resultados">Résultats</string>
+    <string name="bilhetinho_aprovados">Reçus</string>
+    <string name="bilhetinho_reprovados">Refusés</string>
+    <string name="bilhetinho_exame">Examen</string>
+    <string name="bilhetinho_notas_parciais">Notes Partielles</string>
+    <string name="bilhetinho_frequencia">Fréquence</string>
+    <string name="bilhetinho_final_ano">Fin d Année</string>
+    <string name="bilhetinho_media">Moyenne</string>
+    <string name="bilhetinho_personalizado">Personnalisé</string>
+</resources>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Estado selecionado/ativo -->
+    <item android:state_checked="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/color_primary" />
+            <corners android:radius="8dp" />
+        </shape>
+    </item>
+
+    <!-- Estado pressed -->
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/color_primary" />
+            <corners android:radius="8dp" />
+        </shape>
+    </item>
+
+    <!-- Estado normal (transparente) -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+        </shape>
+    </item>
+
+</selector>
+
+    <!-- Adicionar estas cores ao res/values/colors.xml -->
+    <!--
+    <color name="nav_item_selected_background">#1A3498DB</color>
+    <color name="nav_item_pressed_background">#0D3498DB</color>
+    -->
+
+    <!-- res/values-night/colors.xml (adicionar) -->
+    <!--
+    <color name="nav_item_selected_background">#1AFFFFFF</color>
+    <color name="nav_item_pressed_background">#0DFFFFFF</color>
+    -->

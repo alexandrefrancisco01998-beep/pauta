@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- ═══════════════════════════════════════════════════════
+         PALETA DE CORES — edite apenas aqui para mudar o tema
+         Modo ESCURO  (values-night/colors.xml)
+         ═══════════════════════════════════════════════════════ -->
+
+    <!-- 1. Verde principal do app -->
+    <color name="color_primary">#FFFFFF</color>
+
+    <!-- 2. Verde escuro -->
+    <color name="color_primary_dark">#020D19</color>
+
+    <!-- 3. Verde claro -->
+    <color name="color_primary_light">#1A2F1A</color>
+    <color name="gold">#F0B840</color>
+    <!-- 4. Azul destaque -->
+    <color name="color_accent">#5DADE2</color>
+    <color name="background">#131720</color>
+    <color name="cardes">#111D2E</color>
+    <color name="statusbar">#0B0F19</color>
+    <color name="bg_turma">#33FFFFFF</color>
+
+
+    <!-- 5. Fundo geral -->
+    <color name="color_background">#1C1C1E</color>
+
+    <!-- 6. Superfície de cards e diálogos -->
+    <color name="color_surface">#111111</color>
+
+    <!-- 7. Texto principal -->
+    <color name="color_text">#F5F5F5</color>
+
+    <!-- 8. Texto secundário e hints -->
+    <color name="color_text_secondary">#6C6C70</color>
+
+    <!-- 9. Erro, perigo e avisos -->
+    <color name="color_error">#EC7063</color>
+
+    <!-- 10. Divisores, bordas e sombras -->
+    <color name="color_divider">#38383A</color>
+
+    <!-- Transparente puro -->
+    <color name="color_transparent">#00000000</color>
+
+
+
+    <color name="celula_bg">#1E1E1E</color>
+    <color name="celula_stroke">#FFFFFF</color>
+    <color name="celula_text">#FFFFFF</color>
+</resources>

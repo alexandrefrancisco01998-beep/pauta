@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:background="@color/color_surface"
+    android:fitsSystemWindows="true">
+    <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/color_background"
+    >
+
+    <!-- Header do Survey -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="60dp"
+        android:orientation="horizontal"
+        android:background="@color/color_surface"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="16dp">
+
+        <!-- Botão Voltar -->
+        <ImageButton
+            android:id="@+id/btn_back"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/arrow"
+            android:contentDescription="@string/back"
+            android:visibility="gone" />
+
+        <!-- Título -->
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/survey_title"
+            android:textColor="@color/color_text"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:gravity="center" />
+
+        <!-- Botão Fechar -->
+        <ImageButton
+            android:id="@+id/btn_close"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_close"
+            android:contentDescription="@string/close" />
+
+    </LinearLayout>
+
+    <!-- Container Principal -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:background="@color/color_background"
+        android:padding="24dp">
+
+        <!-- Texto da Pergunta -->
+        <TextView
+            android:id="@+id/tv_question"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/question_satisfaction"
+            android:textColor="@color/color_text"
+            android:textSize="18sp"
+            android:lineSpacingExtra="4dp"
+            android:layout_marginBottom="16dp" />
+
+        <!-- Texto Instrução em Inglês -->
+        <TextView
+            android:id="@+id/tv_instruction"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/please_choose_scale"
+            android:textColor="@color/color_text"
+            android:textSize="14sp"
+            android:alpha="0.9"
+            android:layout_marginBottom="32dp" />
+
+        <!-- Ícone do Survey -->
+        <ImageView
+            android:layout_width="80dp"
+            android:layout_height="80dp"
+            android:layout_gravity="end"
+            android:src="@drawable/dae"
+            app:tint="@color/color_text"
+            android:layout_marginBottom="32dp" />
+
+    </LinearLayout>
+
+    <!-- Container das Opções -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@color/color_background"
+        android:padding="24dp">
+
+        <!-- Grid de Botões 1-5 -->
+        <LinearLayout
+            android:id="@+id/layout_rating_1_5"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:layout_marginBottom="24dp">
+
+            <Button
+                android:id="@+id/btn_rating_1"
+                style="@style/RatingButtonStyle"
+                android:text="1" />
+
+            <Button
+                android:id="@+id/btn_rating_2"
+                style="@style/RatingButtonStyle"
+                android:text="2" />
+
+            <Button
+                android:id="@+id/btn_rating_3"
+                style="@style/RatingButtonStyle"
+                android:text="3" />
+
+            <Button
+                android:id="@+id/btn_rating_4"
+                style="@style/RatingButtonStyle"
+                android:text="4" />
+
+            <Button
+                android:id="@+id/btn_rating_5"
+                style="@style/RatingButtonStyle"
+                android:text="5" />
+
+        </LinearLayout>
+
+        <!-- Grid de Botões 0-10 (NPS) -->
+        <LinearLayout
+            android:id="@+id/layout_rating_0_10"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginBottom="24dp"
+            android:visibility="gone">
+
+            <!-- Primeira linha: 0-4 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center"
+                android:layout_marginBottom="12dp">
+
+                <Button
+                    android:id="@+id/btn_nps_0"
+                    style="@style/NPSButtonStyle"
+                    android:text="0" />
+
+                <Button
+                    android:id="@+id/btn_nps_1"
+                    style="@style/NPSButtonStyle"
+                    android:text="1" />
+
+                <Button
+                    android:id="@+id/btn_nps_2"
+                    style="@style/NPSButtonStyle"
+                    android:text="2" />
+
+                <Button
+                    android:id="@+id/btn_nps_3"
+                    style="@style/NPSButtonStyle"
+                    android:text="3" />
+
+                <Button
+                    android:id="@+id/btn_nps_4"
+                    style="@style/NPSButtonStyle"
+                    android:text="4" />
+
+            </LinearLayout>
+
+            <!-- Segunda linha: 5-10 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center">
+
+                <Button
+                    android:id="@+id/btn_nps_5"
+                    style="@style/NPSButtonStyle"
+                    android:text="5" />
+
+                <Button
+                    android:id="@+id/btn_nps_6"
+                    style="@style/NPSButtonStyle"
+                    android:text="6" />
+
+                <Button
+                    android:id="@+id/btn_nps_7"
+                    style="@style/NPSButtonStyle"
+                    android:text="7" />
+
+                <Button
+                    android:id="@+id/btn_nps_8"
+                    style="@style/NPSButtonStyle"
+                    android:text="8" />
+
+                <Button
+                    android:id="@+id/btn_nps_9"
+                    style="@style/NPSButtonStyle"
+                    android:text="9" />
+
+                <Button
+                    android:id="@+id/btn_nps_10"
+                    style="@style/NPSButtonStyle"
+                    android:text="10" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <!-- Campo de Comentários -->
+        <EditText
+            android:id="@+id/et_comments"
+            android:layout_width="match_parent"
+            android:layout_height="120dp"
+            android:hint="@string/enter_comments"
+            android:background="@drawable/edittext_background"
+            android:padding="16dp"
+            android:gravity="top"
+            android:inputType="textMultiLine"
+            android:maxLines="5"
+            android:visibility="gone"
+            android:layout_marginBottom="24dp" />
+
+        <!-- Texto de Feedback -->
+        <TextView
+            android:id="@+id/tv_feedback"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/very_satisfied"
+            android:textColor="@color/color_primary"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:layout_marginBottom="24dp"
+            android:visibility="gone" />
+
+        <!-- Botão Continue -->
+        <Button
+            android:id="@+id/btn_continue"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="@string/continue_text"
+            android:textColor="@color/color_surface"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:background="@drawable/section_background_success"
+            android:layout_marginTop="16dp" />
+
+    </LinearLayout>
+
+</LinearLayout>
+
+</ScrollView>

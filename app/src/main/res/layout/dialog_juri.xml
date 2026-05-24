@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/rounded_white_bg"
+    android:padding="24dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/geracao_por_juri"
+        android:textSize="20sp"
+        android:textStyle="bold"
+android:textColor="@color/color_text"
+        android:fontFamily="@font/din_next_for_duolingo_bold"
+        android:layout_marginBottom="8dp"/>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/deseja_gerar_a_pauta_dividida_por_juris"
+        android:textSize="16sp"
+
+        android:textColor="@color/color_text"
+        android:fontFamily="@font/din_next_for_duolingo"
+        android:layout_marginBottom="16dp"/>
+
+    <RadioGroup
+        android:id="@+id/radioGroupJuri"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="16dp">
+
+        <RadioButton
+            android:id="@+id/radioJuriNao"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/nao_gerar_pauta_unica"
+            android:textSize="16sp"
+            android:padding="12dp"
+
+            android:textColor="@color/color_text"
+            android:fontFamily="@font/din_next_for_duolingo"
+            android:checked="true"/>
+
+        <RadioButton
+            android:id="@+id/radioJuriSim"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/sim_dividir_por_juris"
+            android:textSize="16sp"
+            android:padding="12dp"/>
+
+    </RadioGroup>
+
+    <LinearLayout
+        android:id="@+id/layoutNumeroAlunos"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone"
+        android:layout_marginBottom="16dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/quantos_alunos_por_juri"
+            android:textSize="14sp"
+            android:textColor="@color/color_text"
+            android:fontFamily="@font/din_next_for_duolingo"
+            android:layout_marginBottom="8dp"/>
+
+        <EditText
+            android:id="@+id/editNumeroAlunosPorJuri"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/ex_15"
+            android:inputType="number"
+            android:textSize="16sp"
+            android:fontFamily="@font/din_next_for_duolingo_bold"
+
+            android:textColor="@color/color_text"
+            android:padding="12dp"
+            android:background="@drawable/rounded_white_bg"/>
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="end">
+
+        <Button
+            android:id="@+id/btnCancelarJuri"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/cancelar"
+            android:textColor="@color/color_text"
+            android:fontFamily="@font/din_next_for_duolingo"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_marginEnd="8dp"/>
+
+        <Button
+            android:id="@+id/btnContinuarJuri"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/color_text"
+            android:fontFamily="@font/din_next_for_duolingo"
+            android:text="@string/continuar"
+            style="?android:attr/borderlessButtonStyle"/>
+
+    </LinearLayout>
+
+</LinearLayout>
