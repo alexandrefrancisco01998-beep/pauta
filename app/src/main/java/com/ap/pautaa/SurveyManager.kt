@@ -10,7 +10,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.database.FirebaseDatabase
 import java.util.*
-import com.itextpdf.text.factories.GreekAlphabetFactory.getString
+
 /**
  * Classe responsável por gerenciar a lógica de pesquisas e surveys do aplicativo
  */
@@ -81,7 +81,8 @@ object SurveyManager {
 
         btnCancel.setOnClickListener {
             dialog.dismiss()
-            Toast.makeText(context, getString(R.string.operacao_cancelada), Toast.LENGTH_SHORT).show()
+            // Uso correto do getString através do contexto
+            Toast.makeText(context, context.getString(R.string.operacao_cancelada), Toast.LENGTH_SHORT).show()
         }
 
         btnNow.setOnClickListener {
@@ -96,7 +97,8 @@ object SurveyManager {
      * Procede com a ação do survey
      */
     private fun proceedWithSurveyAction(context: AppCompatActivity) {
-        Toast.makeText(context, getString(R.string.processando_agora), Toast.LENGTH_SHORT).show()
+        // Uso correto do getString através do contexto
+        Toast.makeText(context, context.getString(R.string.processando_agora), Toast.LENGTH_SHORT).show()
         context.startActivity(Intent(context, SurveyActivity::class.java))
     }
 
@@ -117,8 +119,6 @@ object SurveyManager {
      * Verifica se há conexão com a internet
      */
     fun isInternetAvailable(context: Context): Boolean {
-        // Implementar verificação de conectividade
-        // Esta função deve ser implementada de acordo com suas necessidades
         return true // Placeholder
     }
 
@@ -126,9 +126,6 @@ object SurveyManager {
      * Verifica data e abre atualização se necessário
      */
     fun verificarDataEAbrirAtualizacao(context: Context) {
-        // Implementar lógica de verificação de atualização
-        // Esta função deve ser implementada de acordo com suas necessidades
         Log.d(TAG, "Verificando atualizações...")
     }
 }
-

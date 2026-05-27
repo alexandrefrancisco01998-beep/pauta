@@ -32,7 +32,7 @@ import com.google.android.material.chip.Chip
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.*
 import com.google.firebase.firestore.FirebaseFirestore
-import com.itextpdf.text.factories.GreekAlphabetFactory.getString
+// IMPORT REMOVIDO DAQUI
 import com.squareup.picasso.Picasso
 import kotlinx.coroutines.*
 
@@ -78,7 +78,7 @@ class Feed : BaseActivity() {
         scope.cancel()
     }
 
-    //  SETUP 
+    //  SETUP
 
     private fun initializeViews() {
         searchEditText = findViewById(R.id.searchEditText)
@@ -153,7 +153,7 @@ class Feed : BaseActivity() {
         }
     }
 
-    //  TEMA 
+    //  TEMA
 
     private fun adjustTheme() {
         val isLight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_NO
@@ -174,7 +174,7 @@ class Feed : BaseActivity() {
         }
     }
 
-    //  DADOS 
+    //  DADOS
 
     private fun loadCachedData() {
         scope.launch {
@@ -251,7 +251,8 @@ class Feed : BaseActivity() {
                 }
 
                 override fun onCancelled(error: DatabaseError) {
-                    Toast.makeText(this@Feed, getString(R.string.sem_conexao_dados_salvos), Toast.LENGTH_SHORT).show()
+                    // Chamada corrigida para usar o contexto da Activity
+                    Toast.makeText(this@Feed, this@Feed.getString(R.string.sem_conexao_dados_salvos), Toast.LENGTH_SHORT).show()
                 }
             })
     }
@@ -280,11 +281,12 @@ class Feed : BaseActivity() {
                 livrosAdapter.updateData(livrosTemp)
             }
             .addOnFailureListener {
-                Toast.makeText(this, getString(R.string.sem_conexao_dados_salvos), Toast.LENGTH_SHORT).show()
+                // Chamada corrigida para usar o contexto da Activity
+                Toast.makeText(this, this.getString(R.string.sem_conexao_dados_salvos), Toast.LENGTH_SHORT).show()
             }
     }
 
-    //  FILTROS E PESQUISA 
+    //  FILTROS E PESQUISA
 
     private fun mostrarFiltrado() {
         val lista = when (categoriaAtual) {
@@ -312,7 +314,7 @@ class Feed : BaseActivity() {
         })
     }
 
-    //  NAVEGAÇÃO 
+    //  NAVEGAÇÃO
 
     private fun abrirPerfilDoUsuario(autorId: String) {
         if (autorId.isBlank()) return
@@ -324,7 +326,7 @@ class Feed : BaseActivity() {
         }
     }
 
-    //  UTILS 
+    //  UTILS
 
     private fun formatTimestamp(timestamp: Long): String {
         if (timestamp == 0L) return "Recente"
@@ -345,7 +347,7 @@ class Feed : BaseActivity() {
     )
 }
 
-//  DATA CLASS ÚNICO 
+//  DATA CLASS ÚNICO
 
 data class ItemLivro(
     val id: Int,
@@ -360,7 +362,7 @@ data class ItemLivro(
     val documentName: String? = null
 )
 
-//  ADAPTER ÚNICO 
+//  ADAPTER ÚNICO
 
 class LivroAdapter(
     private var lista: List<ItemLivro>,
@@ -411,9 +413,11 @@ class LivroAdapter(
                     .setAllowedOverMetered(true)
                     .setAllowedOverRoaming(true)
                 (itemView.context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
-                Toast.makeText(itemView.context, getString(R.string.download_iniciado), Toast.LENGTH_SHORT).show()
+                // Chamada corrigida usando o contexto do itemView
+                Toast.makeText(itemView.context, itemView.context.getString(R.string.download_iniciado), Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
-                Toast.makeText(itemView.context, getString(R.string.erro_ao_baixar), Toast.LENGTH_SHORT).show()
+                // Chamada corrigida usando o contexto do itemView
+                Toast.makeText(itemView.context, itemView.context.getString(R.string.erro_ao_baixar), Toast.LENGTH_SHORT).show()
             }
         }
 

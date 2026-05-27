@@ -20,6 +20,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import com.google.firebase.firestore.FirebaseFirestore
 import com.squareup.picasso.Picasso
 import kotlinx.coroutines.CoroutineScope
@@ -43,13 +44,13 @@ class EditTeacherProfileActivity : BaseActivity() {
     private lateinit var edtSchoolName: TextInputEditText
     private lateinit var btnSave: MaterialButton
     private lateinit var btnCancel: MaterialButton
-
-    // Botões individuais dos cards
-    private lateinit var btnSaveName: MaterialButton
-    private lateinit var btnSaveSpecialty: MaterialButton
-    private lateinit var btnSaveSchool: MaterialButton
-    private lateinit var btnSaveAbout: MaterialButton
     private lateinit var btnModifyAvatar: MaterialButton
+
+    // TextInputLayouts para erros inline
+    private lateinit var tilName: TextInputLayout
+    private lateinit var tilSpecialty: TextInputLayout
+    private lateinit var tilAbout: TextInputLayout
+    private lateinit var tilSchoolName: TextInputLayout
 
     private var selectedImageUri: Uri? = null
     private var currentPhotoUrl: String? = null
@@ -91,18 +92,19 @@ class EditTeacherProfileActivity : BaseActivity() {
     }
 
     private fun initViews() {
-        imgProfile       = findViewById(R.id.img_profile)
-        edtName          = findViewById(R.id.edt_name)
-        edtSpecialty     = findViewById(R.id.edt_specialty)
-        edtAbout         = findViewById(R.id.edt_about)
-        edtSchoolName    = findViewById(R.id.edt_school_name)
-        btnSave          = findViewById(R.id.btn_save)
-        btnCancel        = findViewById(R.id.btn_cancel)
-        btnSaveName      = findViewById(R.id.btn_save_name)
-        btnSaveSpecialty = findViewById(R.id.btn_save_specialty)
-        btnSaveSchool    = findViewById(R.id.btn_save_school)
-        btnSaveAbout     = findViewById(R.id.btn_save_about)
-        btnModifyAvatar  = findViewById(R.id.img_profil)
+        imgProfile    = findViewById(R.id.img_profile)
+        edtName       = findViewById(R.id.edt_name)
+        edtSpecialty  = findViewById(R.id.edt_specialty)
+        edtAbout      = findViewById(R.id.edt_about)
+        edtSchoolName = findViewById(R.id.edt_school_name)
+        btnSave       = findViewById(R.id.btn_save)
+        btnCancel     = findViewById(R.id.btn_cancel)
+        btnModifyAvatar = findViewById(R.id.img_profil)
+
+        tilName       = findViewById(R.id.til_name)
+        tilSpecialty  = findViewById(R.id.til_specialty)
+        tilAbout      = findViewById(R.id.til_about)
+        tilSchoolName = findViewById(R.id.til_school_name)
     }
 
     // ================= OFFLINE-FIRST =================
@@ -115,7 +117,6 @@ class EditTeacherProfileActivity : BaseActivity() {
             return
         }
 
-        // 1. Carrega do cache local imediatamente
         val nomeEscolaLocal = escolaHelper.getNomeEscola() ?: ""
         edtSchoolName.setText(nomeEscolaLocal)
 
@@ -135,7 +136,6 @@ class EditTeacherProfileActivity : BaseActivity() {
             imgProfile.setImageResource(R.drawable.ic_person)
         }
 
-        // 2. Atualiza do Firestore em segundo plano
         firestore.collection("users").document(userId!!)
             .get()
             .addOnSuccessListener { document ->
@@ -174,105 +174,71 @@ class EditTeacherProfileActivity : BaseActivity() {
     }
 
     private fun setupClickListeners() {
-        // Abrir galeria ao tocar na foto ou no botão Modificar
         imgProfile.setOnClickListener { openGallery() }
         btnModifyAvatar.setOnClickListener { openGallery() }
 
-        // Botões individuais de cada card
-        btnSaveName.setOnClickListener {
-            saveField(
-                field = "name",
-                value = edtName.text.toString().trim(),
-                emptyMsg = "O nome não pode estar vazio",
-                button = btnSaveName
-            )
-        }
-
-        btnSaveSpecialty.setOnClickListener {
-            saveField(
-                field = "specialty",
-                value = edtSpecialty.text.toString().trim(),
-                emptyMsg = "A especialidade não pode estar vazia",
-                button = btnSaveSpecialty
-            )
-        }
-
-        btnSaveSchool.setOnClickListener {
-            val schoolName = edtSchoolName.text.toString().trim()
-            saveField(
-                field = "nomeEscola",
-                value = schoolName,
-                emptyMsg = "O nome da escola não pode estar vazio",
-                button = btnSaveSchool,
-                onSuccess = { escolaHelper.salvarNomeEscola(schoolName) }
-            )
-        }
-
-        btnSaveAbout.setOnClickListener {
-            saveField(
-                field = "about",
-                value = edtAbout.text.toString().trim(),
-                emptyMsg = "O campo sobre você não pode estar vazio",
-                button = btnSaveAbout
-            )
-        }
-
-        // Botão principal — salva tudo de uma vez
         btnSave.setOnClickListener { saveProfile() }
-
         btnCancel.setOnClickListener { finish() }
-
         findViewById<ImageView>(R.id.btn_back)?.setOnClickListener { finish() }
+
+        // Limpa erro ao começar a digitar
+        edtName.setOnFocusChangeListener { _, _ -> tilName.error = null }
+        edtSpecialty.setOnFocusChangeListener { _, _ -> tilSpecialty.error = null }
+        edtAbout.setOnFocusChangeListener { _, _ -> tilAbout.error = null }
+        edtSchoolName.setOnFocusChangeListener { _, _ -> tilSchoolName.error = null }
     }
 
-    // ================= Salva um campo individual =================
-    private fun saveField(
-        field: String,
-        value: String,
-        emptyMsg: String,
-        button: MaterialButton,
-        onSuccess: (() -> Unit)? = null
-    ) {
-        if (value.isEmpty()) {
-            Toast.makeText(this, emptyMsg, Toast.LENGTH_SHORT).show()
-            return
+    // ================= Validação com mensagens divertidas =================
+    private fun validateFields(): Boolean {
+        var valido = true
+
+        val name = edtName.text.toString().trim()
+        val specialty = edtSpecialty.text.toString().trim()
+        val about = edtAbout.text.toString().trim()
+        val schoolName = edtSchoolName.text.toString().trim()
+
+        if (name.isEmpty()) {
+            tilName.error = "Os seus colegas vão reconhecê-lo pelo nome — coloque um! 😄"
+            valido = false
+        } else {
+            tilName.error = null
         }
 
-        if (userId.isNullOrEmpty()) return
+        if (specialty.isEmpty()) {
+            tilSpecialty.error = "Qual é a sua área? Os alunos precisam saber quem os ensina! 📚"
+            valido = false
+        } else {
+            tilSpecialty.error = null
+        }
 
-        button.isEnabled = false
-        button.text = "Salvando..."
+        if (schoolName.isEmpty()) {
+            tilSchoolName.error = "Sem escola? Os colegas não vão saber onde te encontrar! 🏫"
+            valido = false
+        } else {
+            tilSchoolName.error = null
+        }
 
-        // Atualiza cache local imediatamente
-        val prefs = getSharedPreferences("perfil_cache", Context.MODE_PRIVATE)
-        prefs.edit().putString(field, value).apply()
-        onSuccess?.invoke()
+        // Foto: aviso via Toast (não tem TextInputLayout)
+        if (selectedImageUri == null && currentPhotoUrl.isNullOrEmpty()) {
+            Toast.makeText(
+                this,
+                "Os seus colegas vão ver a sua foto — adicione uma! 📸",
+                Toast.LENGTH_LONG
+            ).show()
+            // Não bloqueia o save, apenas avisa
+        }
 
-        firestore.collection("users").document(userId!!)
-            .update(field, value)
-            .addOnSuccessListener {
-                button.isEnabled = true
-                button.text = "Salvar →"
-                Toast.makeText(this, getString(R.string.salvo), Toast.LENGTH_SHORT).show()
-            }
-            .addOnFailureListener { e ->
-                button.isEnabled = true
-                button.text = "Salvar →"
-                Toast.makeText(this, "Salvo localmente. Erro ao sincronizar: ${e.message}", Toast.LENGTH_LONG).show()
-            }
+        return valido
     }
 
     // ================= Salva tudo (botão principal) =================
     private fun saveProfile() {
+        if (!validateFields()) return
+
         val name       = edtName.text.toString().trim()
         val specialty  = edtSpecialty.text.toString().trim()
         val about      = edtAbout.text.toString().trim()
         val schoolName = edtSchoolName.text.toString().trim()
-
-        if (name.isEmpty()) {
-            Toast.makeText(this, getString(R.string.o_nome_nao_pode_estar_vazio), Toast.LENGTH_SHORT).show()
-            return
-        }
 
         btnSave.isEnabled = false
         btnSave.text = "Salvando..."
@@ -285,7 +251,6 @@ class EditTeacherProfileActivity : BaseActivity() {
                     currentPhotoUrl
                 }
 
-                // Salva cache local antes de sincronizar
                 val prefs = getSharedPreferences("perfil_cache", Context.MODE_PRIVATE)
                 prefs.edit()
                     .putString("name",      name)
@@ -304,7 +269,7 @@ class EditTeacherProfileActivity : BaseActivity() {
                     Toast.LENGTH_LONG
                 ).show()
                 btnSave.isEnabled = true
-                btnSave.text = "Salvar"
+                btnSave.text = "Salvar tudo"
             }
         }
     }
@@ -477,7 +442,7 @@ class EditTeacherProfileActivity : BaseActivity() {
                         Toast.LENGTH_LONG
                     ).show()
                     btnSave.isEnabled = true
-                    btnSave.text = "Salvar"
+                    btnSave.text = "Salvar tudo"
                 }
             }
     }

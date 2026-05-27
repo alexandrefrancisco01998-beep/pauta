@@ -8,7 +8,6 @@ import android.net.Uri
 import android.widget.Toast
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
-import com.itextpdf.text.factories.GreekAlphabetFactory.getString
 /**
  * Gerenciador de dialogos profissionais
  */
@@ -49,7 +48,7 @@ class ModernDialogManager(private val context: Context) {
         }
 
         MaterialAlertDialogBuilder(context)
-            .setTitle(getString(R.string.backup_concluido_2))
+            .setTitle(context.getString(R.string.backup_concluido_2))
             .setMessage(mensagem)
             .setCancelable(true)
             .setPositiveButton("Fechar") { dialog, _ ->
@@ -78,7 +77,7 @@ class ModernDialogManager(private val context: Context) {
         }
 
         MaterialAlertDialogBuilder(context)
-            .setTitle(getString(R.string.restauracao_concluida))
+            .setTitle(context.getString(R.string.restauracao_concluida))
             .setMessage(mensagem)
             .setCancelable(true)
             .setPositiveButton("Fechar") { dialog, _ ->
@@ -100,15 +99,15 @@ class ModernDialogManager(private val context: Context) {
         if (diasDesdeUltimoPedido < RATING_INTERVAL_DAYS) return
 
         MaterialAlertDialogBuilder(context)
-            .setTitle(getString(R.string.avaliar_aplicativo))
-            .setMessage(getString(R.string.a_sua_opiniao_e_importante_para_continuarmos_melho))
+            .setTitle(context.getString(R.string.avaliar_aplicativo))
+            .setMessage(context.getString(R.string.a_sua_opiniao_e_importante_para_continuarmos_melho))
             .setCancelable(true)
             .setPositiveButton("Avaliar") { dialog, _ ->
                 prefs.edit().putLong(KEY_LAST_RATING_REQUEST, System.currentTimeMillis()).apply()
                 abrirPlayStore()
                 dialog.dismiss()
             }
-            .setNegativeButton(getString(R.string.mais_tarde)) { dialog, _ ->
+            .setNegativeButton(context.getString(R.string.mais_tarde)) { dialog, _ ->
                 resetarContadores()
                 dialog.dismiss()
             }
@@ -179,12 +178,12 @@ class ModernDialogManager(private val context: Context) {
                 "$totalNotas notas"
 
         MaterialAlertDialogBuilder(context)
-            .setTitle(getString(R.string.backup_realizado))
+            .setTitle(context.getString(R.string.backup_realizado))
             .setMessage(mensagem)
             .setCancelable(false)
-            .setPositiveButton(getString(R.string.copiar_codigo_2)) { dialog, _ ->
+            .setPositiveButton(context.getString(R.string.copiar_codigo_2)) { dialog, _ ->
                 copiarParaClipboard(codigoUnico)
-                Toast.makeText(context, getString(R.string.codigo_copiado_4), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.codigo_copiado_4), Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
                 onDismiss?.invoke()
             }
@@ -211,7 +210,7 @@ class ModernDialogManager(private val context: Context) {
                 "$totalNotas notas"
 
         MaterialAlertDialogBuilder(context)
-            .setTitle(getString(R.string.restauracao_concluida))
+            .setTitle(context.getString(R.string.restauracao_concluida))
             .setMessage(mensagem)
             .setCancelable(false)
             .setPositiveButton("Fechar") { dialog, _ ->

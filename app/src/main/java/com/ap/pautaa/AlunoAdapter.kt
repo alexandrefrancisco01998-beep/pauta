@@ -12,7 +12,6 @@ import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.PopupMenu
-
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
@@ -23,7 +22,6 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
 import com.itextpdf.text.*
-import com.itextpdf.text.factories.GreekAlphabetFactory.getString
 import com.itextpdf.text.pdf.*
 import java.io.IOException
 import java.text.SimpleDateFormat
@@ -133,9 +131,7 @@ class AlunoAdapter(
                 R.id.action_edit      -> { onAlunoEdit(aluno); true }
                 R.id.action_delete    -> { showDeleteDialog(aluno); true }
                 R.id.action_print     -> { exportToPdfWithSAF(aluno); true }
-                R.id.saida -> { showSaidaDialog(aluno); true }
-
-                R.id.saida -> { showSaidaDialog(aluno); true }
+                R.id.saida            -> { showSaidaDialog(aluno); true }
                 else -> false
             }
         }
@@ -148,7 +144,6 @@ class AlunoAdapter(
 
     /**
      * Abre o TotalsFragment via AlunoActivity.
-     * Constrói os bundles de idades aqui (lógica igual à versão anterior).
      */
     fun openTotalsActivity() {
         (context as? AlunoActivity)?.openTotals()
@@ -165,11 +160,11 @@ class AlunoAdapter(
      * Abre o DeficienciaFragment via AlunoActivity.
      */
     fun openDeficienciaActivity() {
-        (context as? AlunoActivity)?.openDeficiencia()    }
+        (context as? AlunoActivity)?.openDeficiencia()
+    }
 
     /**
      * Abre a Activity de exportação de PDF da lista completa.
-     * Esta permanece como Activity separada (não foi convertida para fragment).
      */
     fun openPdfExportActivity() {
         val intent = Intent(context, PdfExportActivity::class.java).apply {
@@ -184,8 +179,8 @@ class AlunoAdapter(
 
     private fun showAlunoCodigoDialog(aluno: Aluno) {
         val loadingDialog = AlertDialog.Builder(context)
-            .setTitle(getString(R.string.buscando_codigo))
-            .setMessage(getString(R.string.aguarde_consultando_backup))
+            .setTitle(context.getString(R.string.buscando_codigo))
+            .setMessage(context.getString(R.string.aguarde_consultando_backup))
             .setCancelable(false)
             .create()
         loadingDialog.show()
@@ -195,7 +190,7 @@ class AlunoAdapter(
 
             if (codigoUnico.isNullOrEmpty()) {
                 AlertDialog.Builder(context)
-                    .setTitle(getString(R.string.codigo_indisponivel))
+                    .setTitle(context.getString(R.string.codigo_indisponivel))
                     .setMessage(
                         "Este aluno ainda não possui um código único.\n\n" +
                                 "O código é gerado automaticamente ao fazer backup da turma.\n\n" +
@@ -218,12 +213,12 @@ class AlunoAdapter(
             }
 
             AlertDialog.Builder(context)
-                .setTitle(getString(R.string.codigo_do_aluno))
+                .setTitle(context.getString(R.string.codigo_do_aluno))
                 .setMessage(mensagem)
-                .setPositiveButton(getString(R.string.copiar_codigo)) { d, _ ->
+                .setPositiveButton(context.getString(R.string.copiar_codigo)) { d, _ ->
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                     clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Código do Aluno", codigoFormatado))
-                    Toast.makeText(context, getString(R.string.codigo_copiado_3), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.codigo_copiado_3), Toast.LENGTH_SHORT).show()
                     d.dismiss()
                 }
                 .setNegativeButton("Fechar") { d, _ -> d.dismiss() }
@@ -257,7 +252,6 @@ class AlunoAdapter(
         })
     }
 
-
     private fun showSaidaDialog(aluno: Aluno) {
         val db = AlunoHelper(context)
         val opcoes = arrayOf("Entrou (matrícula normal)", "Entrou depois de 03/03", "Saiu")
@@ -268,7 +262,6 @@ class AlunoAdapter(
                 dialog.dismiss()
                 when (which) {
                     0 -> {
-                        // Matrícula normal — entrada tardia = false
                         db.updateEntradaTardia(aluno.id, false)
                         atualizarAlunoNasListas(
                             aluno.copy(statusSaida = "entrou", motivoSaida = "", entradaTardia = false)
@@ -276,7 +269,6 @@ class AlunoAdapter(
                         Toast.makeText(context, "${aluno.nome} — Matrícula normal", Toast.LENGTH_SHORT).show()
                     }
                     1 -> {
-                        // Entrada depois de 03/03
                         db.updateEntradaTardia(aluno.id, true)
                         atualizarAlunoNasListas(
                             aluno.copy(statusSaida = "entrou", motivoSaida = "", entradaTardia = true)
@@ -318,7 +310,7 @@ class AlunoAdapter(
 
     private fun exportToPdfWithSAF(aluno: Aluno) {
         if (createDocumentLauncher == null) {
-            Toast.makeText(context, getString(R.string.erro_launcher_nao_configurado), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.erro_launcher_nao_configurado), Toast.LENGTH_SHORT).show()
             return
         }
         currentAlunoForPdf = aluno
@@ -330,7 +322,7 @@ class AlunoAdapter(
         if (uri != null && currentAlunoForPdf != null) {
             createBeautifulPdf(currentAlunoForPdf!!, uri)
         } else {
-            Toast.makeText(context, getString(R.string.operacao_cancelada), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.operacao_cancelada), Toast.LENGTH_SHORT).show()
         }
         currentAlunoForPdf = null
     }
@@ -444,7 +436,7 @@ class AlunoAdapter(
             document.close()
             outputStream.close()
 
-            Toast.makeText(context, getString(R.string.pdf_criado_com_sucesso), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.pdf_criado_com_sucesso), Toast.LENGTH_SHORT).show()
             openPdfWithUri(uri)
 
         } catch (e: Exception) {
@@ -493,7 +485,7 @@ class AlunoAdapter(
             }
             context.startActivity(Intent.createChooser(intent, "Abrir PDF com..."))
         } catch (_: Exception) {
-            Toast.makeText(context, getString(R.string.pdf_salvo_com_sucesso), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.pdf_salvo_com_sucesso), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -511,7 +503,7 @@ class AlunoAdapter(
 
         dialogView.findViewById<TextView>(R.id.dialogConfirm).setOnClickListener {
             onAlunoDeleted(aluno)
-            syncOriginalList() //  Mantém a lista original em sync após eliminação
+            syncOriginalList()
             dialog.dismiss()
         }
         dialogView.findViewById<TextView>(R.id.dialogCancel).setOnClickListener { dialog.dismiss() }
@@ -522,15 +514,16 @@ class AlunoAdapter(
     //
     // ViewHolder
     //
+
     inner class AlunoViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-        private val cardView:    ConstraintLayout  = view.findViewById(R.id.aluno)
-        private val imgGenero:   ImageView         = view.findViewById(R.id.img_genero)
-        private val txtNome:     TextView          = view.findViewById(R.id.txt_nome)
-        private val txtIdade:    TextView          = view.findViewById(R.id.txt_idade)  // Mudou de Chip para TextView
-        val btnOverflow:         ImageButton       = view.findViewById(R.id.btn_overflow)
+        private val cardView:  ConstraintLayout = view.findViewById(R.id.aluno)
+        private val imgGenero: ImageView        = view.findViewById(R.id.img_genero)
+        private val txtNome:   TextView         = view.findViewById(R.id.txt_nome)
+        private val txtIdade:  TextView         = view.findViewById(R.id.txt_idade)
+        val btnOverflow:       ImageButton      = view.findViewById(R.id.btn_overflow)
 
         fun bind(aluno: Aluno, position: Int) {
-            txtNome.text   = "${position + 1}. ${aluno.nome}"
+            txtNome.text  = "${position + 1}. ${aluno.nome}"
             txtIdade.text = "${aluno.idade} anos"
 
             imgGenero.setImageResource(
@@ -541,17 +534,12 @@ class AlunoAdapter(
 
         private fun setupSpecialIndicators(aluno: Aluno) {
             val backgroundDrawable = when {
-                aluno.statusSaida == "saiu"  -> ContextCompat.getDrawable(context, R.drawable.bg_idade_saida)
-                aluno.temDeficiencia         -> ContextCompat.getDrawable(context, R.drawable.bg_idade_error)
-                aluno.ehOrfao                -> ContextCompat.getDrawable(context, R.drawable.bg_idade_accent)
-                else                         -> ContextCompat.getDrawable(context, R.drawable.bg_idade_entrada)
+                aluno.statusSaida == "saiu" -> ContextCompat.getDrawable(context, R.drawable.bg_idade_saida)
+                aluno.temDeficiencia        -> ContextCompat.getDrawable(context, R.drawable.bg_idade_error)
+                aluno.ehOrfao               -> ContextCompat.getDrawable(context, R.drawable.bg_idade_accent)
+                else                        -> ContextCompat.getDrawable(context, R.drawable.bg_idade_entrada)
             }
             txtIdade.background = backgroundDrawable
         }
-
     }
 }
-
-
-
-

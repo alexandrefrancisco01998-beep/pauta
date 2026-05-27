@@ -18,7 +18,8 @@ import androidx.recyclerview.widget.RecyclerView
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-import com.itextpdf.text.factories.GreekAlphabetFactory.getString
+// O import problemático foi removido daqui
+
 class NotificacoesAdapter(
     private val onItemClick: (Notificacao) -> Unit,
     private val onAcceptClick: (Notificacao) -> Unit,
@@ -46,7 +47,6 @@ class NotificacoesAdapter(
         private val btnRecusar: Button = itemView.findViewById(R.id.btnRecusar)
         private val tvResposta: TextView = itemView.findViewById(R.id.tvResposta)
 
-        // Novos elementos para contatos
         private val layoutContatos: LinearLayout = itemView.findViewById(R.id.layoutContatos)
         private val tvTelefone: TextView = itemView.findViewById(R.id.tvTelefone)
         private val tvEmail: TextView = itemView.findViewById(R.id.tvEmail)
@@ -76,15 +76,11 @@ class NotificacoesAdapter(
         }
 
         private fun setupContactInfo(notificacao: Notificacao) {
-            // Mostrar informações de contato apenas para notificações de resposta aceita
             if (notificacao.tipo == "resposta" && !notificacao.telefone.isNullOrEmpty()) {
                 layoutContatos.visibility = View.VISIBLE
-
-                // Configurar telefone
                 tvTelefone.text = " ${notificacao.telefone}"
                 tvTelefone.visibility = View.VISIBLE
 
-                // Configurar email se disponível
                 if (!notificacao.email.isNullOrEmpty()) {
                     tvEmail.text = " ${notificacao.email}"
                     tvEmail.visibility = View.VISIBLE
@@ -92,12 +88,10 @@ class NotificacoesAdapter(
                     tvEmail.visibility = View.GONE
                 }
 
-                // Botão WhatsApp
                 btnWhatsApp.setOnClickListener {
                     abrirWhatsApp(notificacao.telefone!!, "Olá ${notificacao.remetenteNome}! Vi que você aceitou minha proposta de permuta.")
                 }
 
-                // Botão copiar contato
                 btnCopiarContato.setOnClickListener {
                     val contato = buildString {
                         append("Contato: ${notificacao.remetenteNome}\n")
@@ -108,7 +102,6 @@ class NotificacoesAdapter(
                     }
                     copiarParaClipboard("Contato de ${notificacao.remetenteNome}", contato)
                 }
-
             } else {
                 layoutContatos.visibility = View.GONE
             }
@@ -116,21 +109,12 @@ class NotificacoesAdapter(
 
         private fun setupActionButtons(notificacao: Notificacao) {
             when {
-                // Notificação de interesse não respondida
                 notificacao.tipo == "interesse" && !notificacao.respondida -> {
                     layoutBotoes.visibility = View.VISIBLE
                     tvResposta.visibility = View.GONE
-
-                    btnAceitar.setOnClickListener {
-                        onAcceptClick(notificacao)
-                    }
-
-                    btnRecusar.setOnClickListener {
-                        onRejectClick(notificacao)
-                    }
+                    btnAceitar.setOnClickListener { onAcceptClick(notificacao) }
+                    btnRecusar.setOnClickListener { onRejectClick(notificacao) }
                 }
-
-                // Notificação de interesse já respondida
                 notificacao.tipo == "interesse" && notificacao.respondida -> {
                     layoutBotoes.visibility = View.GONE
                     tvResposta.visibility = View.VISIBLE
@@ -140,15 +124,11 @@ class NotificacoesAdapter(
                         else -> "Respondido"
                     }
                 }
-
-                // Notificação de resposta aceita
                 notificacao.tipo == "resposta" && notificacao.mensagem.contains("aceitou") -> {
                     layoutBotoes.visibility = View.GONE
                     tvResposta.visibility = View.VISIBLE
                     tvResposta.text = " Interesse aceito!"
                 }
-
-                // Outros tipos de notificação
                 else -> {
                     layoutBotoes.visibility = View.GONE
                     tvResposta.visibility = View.GONE
@@ -165,7 +145,8 @@ class NotificacoesAdapter(
                 intent.data = Uri.parse("https://wa.me/$numeroComCodigo?text=${Uri.encode(mensagem)}")
                 itemView.context.startActivity(intent)
             } catch (e: Exception) {
-                Toast.makeText(itemView.context, getString(R.string.nao_foi_possivel_abrir_o_whatsapp), Toast.LENGTH_SHORT).show()
+                // CORREÇÃO: Usando o contexto da itemView para acessar as strings do projeto
+                Toast.makeText(itemView.context, itemView.context.getString(R.string.nao_foi_possivel_abrir_o_whatsapp), Toast.LENGTH_SHORT).show()
             }
         }
 

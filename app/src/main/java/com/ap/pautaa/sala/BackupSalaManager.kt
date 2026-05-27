@@ -9,7 +9,6 @@ import com.ap.pautaa.R
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.firestore.FirebaseFirestore
-import com.itextpdf.text.factories.GreekAlphabetFactory.getString
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -164,7 +163,7 @@ class BackupSalaManager(private val context: Context) {
         Log.d(TAG, "Sala: $salaNome (ID: $salaId)")
 
         if (currentUser == null) {
-            Toast.makeText(context, getString(R.string.e_necessario_estar_conectado), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.e_necessario_estar_conectado), Toast.LENGTH_SHORT).show()
             onErro?.invoke("Usuário não autenticado")
             return
         }
@@ -193,7 +192,7 @@ class BackupSalaManager(private val context: Context) {
 
                 // FASE 2: Buscar dados da sala no Firestore
                 withContext(Dispatchers.Main) {
-                    progressDialog?.setMessage(getString(R.string.buscando_informacoes_da_sala))
+                    progressDialog?.setMessage(context.getString(R.string.buscando_informacoes_da_sala))
                 }
 
                 val salaDoc = firestore.collection("salas")
@@ -225,7 +224,7 @@ class BackupSalaManager(private val context: Context) {
                 if (alunosSnapshot.isEmpty) {
                     withContext(Dispatchers.Main) {
                         progressDialog?.dismiss()
-                        Toast.makeText(context, getString(R.string.a_sala_nao_possui_alunos), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.a_sala_nao_possui_alunos), Toast.LENGTH_SHORT).show()
                         onErro?.invoke("Nenhum aluno encontrado")
                     }
                     return@launch
@@ -241,7 +240,7 @@ class BackupSalaManager(private val context: Context) {
                 if (disciplinasSnapshot.isEmpty) {
                     withContext(Dispatchers.Main) {
                         progressDialog?.dismiss()
-                        Toast.makeText(context, getString(R.string.a_sala_nao_possui_disciplinas), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.a_sala_nao_possui_disciplinas), Toast.LENGTH_SHORT).show()
                         onErro?.invoke("Nenhuma disciplina encontrada")
                     }
                     return@launch
@@ -436,7 +435,7 @@ class BackupSalaManager(private val context: Context) {
 
                 // FASE 9: Salvar backup no Firebase
                 withContext(Dispatchers.Main) {
-                    progressDialog?.setMessage(getString(R.string.salvando_backup_no_firebase))
+                    progressDialog?.setMessage(context.getString(R.string.salvando_backup_no_firebase))
                 }
 
                 backupRefPrincipal.setValue(backupCompleto).await()
@@ -458,16 +457,16 @@ class BackupSalaManager(private val context: Context) {
                     """.trimIndent()
 
                     AlertDialog.Builder(context)
-                        .setTitle(getString(R.string.backup_concluido))
+                        .setTitle(context.getString(R.string.backup_concluido))
                         .setMessage(mensagem)
                         .setCancelable(false)
-                        .setPositiveButton(getString(R.string.copiar_codigo)) { dialog, _ ->
+                        .setPositiveButton(context.getString(R.string.copiar_codigo)) { dialog, _ ->
                             try {
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                                 val clip = android.content.ClipData.newPlainText("codigoSala", codigoSala)
                                 clipboard.setPrimaryClip(clip)
 
-                                Toast.makeText(context, getString(R.string.codigo_copiado_5), Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(R.string.codigo_copiado_5), Toast.LENGTH_SHORT).show()
                             } catch (ex: Exception) {
                                 Toast.makeText(context, "Falha ao copiar: ${ex.message}", Toast.LENGTH_LONG).show()
                             }
@@ -488,7 +487,7 @@ class BackupSalaManager(private val context: Context) {
                     progressDialog?.dismiss()
 
                     AlertDialog.Builder(context)
-                        .setTitle(getString(R.string.erro_no_backup))
+                        .setTitle(context.getString(R.string.erro_no_backup))
                         .setMessage("Falha: ${e.message}")
                         .setPositiveButton("OK") { dialog, _ ->
                             dialog.dismiss()

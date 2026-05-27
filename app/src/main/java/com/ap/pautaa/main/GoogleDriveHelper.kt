@@ -22,7 +22,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-import com.itextpdf.text.factories.GreekAlphabetFactory.getString
 class GoogleDriveHelper(private val context: Context) {
 
     companion object {
@@ -86,7 +85,7 @@ class GoogleDriveHelper(private val context: Context) {
             Log.d(TAG, "Conta obtida: ${account.email}")
             inicializarDriveService(account)
 
-            Toast.makeText(context, getString(R.string.login_realizado_com_sucesso_2), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.login_realizado_com_sucesso_2), Toast.LENGTH_SHORT).show()
             true
 
         } catch (e: Exception) {
@@ -169,7 +168,7 @@ class GoogleDriveHelper(private val context: Context) {
                         progressDialog?.dismiss()
 
                         android.app.AlertDialog.Builder(context)
-                            .setTitle(getString(R.string.backup_salvo_no_google_drive))
+                            .setTitle(context.getString(R.string.backup_salvo_no_google_drive))
                             .setMessage(
                                 "Turma: $turmaNome\n\n" +
                                         "Arquivo: ${file.name}\n\n" +
@@ -177,7 +176,7 @@ class GoogleDriveHelper(private val context: Context) {
                                         " com sucesso no Google Drive."
                             )
                             .setPositiveButton("OK") { dialog, _ -> dialog.dismiss() }
-                            .setNeutralButton(getString(R.string.abrir_drive)) { dialog, _ ->
+                            .setNeutralButton(context.getString(R.string.abrir_drive)) { dialog, _ ->
                                 abrirGoogleDrive()
                                 dialog.dismiss()
                             }
@@ -363,7 +362,7 @@ class GoogleDriveHelper(private val context: Context) {
             Log.d(TAG, "Abrindo Google Drive no navegador")
         } catch (e: Exception) {
             Log.e(TAG, "Erro ao abrir Drive: ${e.message}", e)
-            Toast.makeText(context, getString(R.string.erro_ao_abrir_drive), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.erro_ao_abrir_drive), Toast.LENGTH_SHORT).show()
         }
     }
 

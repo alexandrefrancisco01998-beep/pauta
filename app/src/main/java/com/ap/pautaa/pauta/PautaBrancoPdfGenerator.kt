@@ -19,7 +19,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.OutputStream
 
-import com.itextpdf.text.factories.GreekAlphabetFactory.getString
 /**
  * Gerador de PDF para Pauta em Branco (Embraco).
  *
@@ -87,7 +86,7 @@ class PautaBrancoPdfGenerator(
                 val maxDisciplinas = limitesDisciplinas[formatoSelecionado] ?: 10
 
                 if (numAlunos <= 0 || numDisciplinas <= 0) {
-                    Toast.makeText(activity, getString(R.string.por_favor_insira_numeros_validos), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(activity, activity.getString(R.string.por_favor_insira_numeros_validos), Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 if (numAlunos > maxAlunos) {
@@ -109,12 +108,12 @@ class PautaBrancoPdfGenerator(
         formato: String, numAlunos: Int, numDisciplinas: Int, nomeTurma: String, classe: String
     ) {
         AlertDialog.Builder(activity)
-            .setTitle(getString(R.string.configuracao_de_exames))
-            .setMessage(getString(R.string.esta_turma_possui_disciplinas_com_exames))
-            .setPositiveButton(getString(R.string.sim_tem_exames)) { _, _ ->
+            .setTitle(activity.getString(R.string.configuracao_de_exames))
+            .setMessage(activity.getString(R.string.esta_turma_possui_disciplinas_com_exames))
+            .setPositiveButton(activity.getString(R.string.sim_tem_exames)) { _, _ ->
                 mostrarDialogoExames(formato, numAlunos, numDisciplinas, nomeTurma, classe)
             }
-            .setNegativeButton(getString(R.string.nao_sem_exames)) { _, _ ->
+            .setNegativeButton(activity.getString(R.string.nao_sem_exames)) { _, _ ->
                 dadosTemporarios = DadosPauta(numAlunos, numDisciplinas, nomeTurma, classe, formato, false, 0, numDisciplinas)
                 val fileName = "pauta_branco_${formato}${classe.replace(" ", "")}${nomeTurma.replace(" ", "")}${numAlunos}alunos${numDisciplinas}disc_${System.currentTimeMillis()}.pdf"
                 onLaunchBranco(fileName)
@@ -181,7 +180,7 @@ class PautaBrancoPdfGenerator(
         layout.addView(etSemExame)
 
         AlertDialog.Builder(activity)
-            .setTitle(getString(R.string.configuracao_de_exames))
+            .setTitle(activity.getString(R.string.configuracao_de_exames))
             .setView(layout)
             .setPositiveButton("Confirmar") { _, _ ->
                 val comExame = etComExame.text.toString().toIntOrNull() ?: 0
@@ -207,7 +206,7 @@ class PautaBrancoPdfGenerator(
             .show()
     }
 
-    //  Geração no Uri SAF (picker individual — mantido para compatibilidade) 
+    //  Geração no Uri SAF
     fun gerarNoUri(uri: Uri) {
         val dados = dadosTemporarios ?: return
         CoroutineScope(Dispatchers.IO).launch {
@@ -216,7 +215,7 @@ class PautaBrancoPdfGenerator(
                     ?: throw Exception("Não foi possível abrir o stream de saída")
                 escreverPdf(outputStream, dados, fecharAoFinalizar = true)
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(activity, getString(R.string.pdf_gerado_com_sucesso_2), Toast.LENGTH_LONG).show()
+                    Toast.makeText(activity, activity.getString(R.string.pdf_gerado_com_sucesso_2), Toast.LENGTH_LONG).show()
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
@@ -226,16 +225,10 @@ class PautaBrancoPdfGenerator(
         }
     }
 
-    /**
-     * Escreve o PDF directamente num [OutputStream] sem abrir picker.
-     * Usado pelo ZIP da [Pautas] Activity — NÃO fecha o stream (o ZipOutputStream
-     * gere o fecho de cada entrada).
-     */
     fun gerarNoStream(outputStream: OutputStream, dados: DadosPauta) {
         escreverPdf(outputStream, dados, fecharAoFinalizar = false)
     }
 
-    //  Núcleo de geração iText 
     private fun escreverPdf(
         outputStream: OutputStream,
         dados: DadosPauta,
@@ -249,9 +242,8 @@ class PautaBrancoPdfGenerator(
             else -> PageSize.A4.rotate()
         }
 
-        // Wrapper que impede o iText de fechar o stream externo (ex: ZipOutputStream)
         val streamWrapper = if (fecharAoFinalizar) outputStream else object : java.io.FilterOutputStream(outputStream) {
-            override fun close() { /* não fechar — o caller gere o fecho */ }
+            override fun close() { }
         }
 
         val document = Document(tamanho, 20f, 20f, 20f, 20f)
@@ -271,7 +263,6 @@ class PautaBrancoPdfGenerator(
         }
     }
 
-    //  Fontes 
     private fun criarFontes(): Map<String, Font> {
         val corPreta = BaseColor.BLACK
         val corBranca = BaseColor.WHITE
@@ -285,7 +276,6 @@ class PautaBrancoPdfGenerator(
         )
     }
 
-    //  Tabela principal 
     private fun adicionarTabela(document: Document, dados: DadosPauta, fontes: Map<String, Font>) {
         if (dados.temExames) adicionarTabelaComExames(document, dados, fontes)
         else adicionarTabelaSemExames(document, dados, fontes)
@@ -406,7 +396,6 @@ class PautaBrancoPdfGenerator(
         document.add(table)
     }
 
-    //  Cabeçalho 
     private fun adicionarCabecalho(document: Document, dados: DadosPauta, fontes: Map<String, Font>) {
         val corPreta = BaseColor.BLACK
 
@@ -504,7 +493,6 @@ class PautaBrancoPdfGenerator(
         document.add(Chunk.NEWLINE)
     }
 
-    //  Rodapé 
     private fun adicionarRodape(document: Document, dados: DadosPauta, fontes: Map<String, Font>, comExames: Boolean) {
         document.add(Chunk.NEWLINE)
         document.add(Chunk.NEWLINE)
@@ -529,7 +517,6 @@ class PautaBrancoPdfGenerator(
         document.add(tabelaAssinatura)
     }
 
-    //  Helper de célula de dados 
     private fun addDataCell(
         table: PdfPTable, content: String, font: Font,
         bg: BaseColor, alignment: Int

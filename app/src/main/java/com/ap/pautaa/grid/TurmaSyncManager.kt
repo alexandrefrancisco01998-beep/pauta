@@ -2,6 +2,7 @@ package com.ap.pautaa.grid
 
 import android.content.Context
 import android.util.Log
+
 import android.widget.Toast
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.AlunoHelper
@@ -22,8 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
-import com.itextpdf.text.factories.GreekAlphabetFactory.getString
-// TurmaSyncManager.kt - Sincronização em Tempo Real
+// O import incorreto foi removido
 
 class TurmaSyncManager(
     private val context: Context,
@@ -99,7 +99,8 @@ class TurmaSyncManager(
                     salvarVersaoLocal(turmaIdLocal, versaoRemota)
 
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(context, getString(R.string.turma_atualizada), Toast.LENGTH_SHORT).show()
+                        // Correção: Usando context.getString()
+                        Toast.makeText(context, context.getString(R.string.turma_atualizada), Toast.LENGTH_SHORT).show()
                     }
                 } else {
                     Log.d(TAG, "Turma já está atualizada (v$versaoLocal)")
@@ -257,7 +258,6 @@ class TurmaSyncManager(
         disciplinas: List<Disciplina>,
         alunos: List<Aluno>
     ): Map<String, Any> {
-        // Implementação similar ao BackupManager
         return disciplinas.associate { disc ->
             disc.id.toString() to mapOf(
                 "nome" to disc.nome,

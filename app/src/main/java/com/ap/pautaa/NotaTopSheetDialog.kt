@@ -15,7 +15,6 @@ import android.view.animation.TranslateAnimation
 import android.widget.*
 import androidx.core.content.ContextCompat
 
-import com.itextpdf.text.factories.GreekAlphabetFactory.getString
 class NotaTopSheetDialog(
     context: Context,
     private var alunoIndex: Int,
@@ -40,7 +39,7 @@ class NotaTopSheetDialog(
     private var currentAlunoIndex = alunoIndex
     private var currentCampoIndex = campoIndice
 
-    private val camposEditaveis = listOf(0, 1, 2, 4) // 1ºACS, 2ºACS, 3ºACS, AT dentro do trimestre
+    private val camposEditaveis = listOf(0, 1, 2, 4) // 1ºACS, 2ºACS, 3ºACS, AT
     private val camposNomes = mapOf(
         0 to "1º ACS",
         1 to "2º ACS",
@@ -58,7 +57,6 @@ class NotaTopSheetDialog(
         super.onCreate(savedInstanceState)
         requestWindowFeature(Window.FEATURE_NO_TITLE)
 
-        // Cores personalizadas
         val colorBackground = ContextCompat.getColor(context, R.color.color_background)
         val colorPrimaryText = ContextCompat.getColor(context, R.color.color_text)
         val colorSecondaryText = ContextCompat.getColor(context, R.color.color_text)
@@ -78,7 +76,6 @@ class NotaTopSheetDialog(
             elevation = 20f
         }
 
-        // Header com título e botão fechar
         val headerLayout = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(
@@ -92,12 +89,8 @@ class NotaTopSheetDialog(
             text = "Lançamento Rápido - ${trimestre}º Trimestre"
             textSize = 16f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(colorButtonBg) // Usando azul vibrante para título
-            layoutParams = LinearLayout.LayoutParams(
-                0,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                1f
-            )
+            setTextColor(colorButtonBg)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         headerLayout.addView(titleText)
 
@@ -114,19 +107,14 @@ class NotaTopSheetDialog(
         headerLayout.addView(closeButton)
         containerLayout.addView(headerLayout)
 
-        // Progress View
         progressView = TopSheetProgressView(context).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                240,
-                240
-            ).apply {
+            layoutParams = LinearLayout.LayoutParams(240, 240).apply {
                 gravity = Gravity.CENTER
                 topMargin = 16
             }
         }
         containerLayout.addView(progressView)
 
-        // Nome do aluno
         alunoNomeText = TextView(context).apply {
             textSize = 16f
             setTypeface(null, Typeface.BOLD)
@@ -135,39 +123,29 @@ class NotaTopSheetDialog(
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = 16
-            }
+            ).apply { topMargin = 16 }
         }
         containerLayout.addView(alunoNomeText)
 
-        // Label do campo atual
         campoLabel = TextView(context).apply {
             textSize = 20f
             setTypeface(null, Typeface.BOLD)
             gravity = Gravity.CENTER
-            setBackgroundColor(colorBackground) // fundo branco
             setTextColor(colorPrimaryText)
-
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = 8
-            }
+            ).apply { topMargin = 8 }
         }
         containerLayout.addView(campoLabel)
 
-        // Campo de input único
         inputNota = EditText(context).apply {
             hint = "0.0"
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
             textSize = 32f
             gravity = Gravity.CENTER
             setPadding(24, 32, 24, 32)
-            setBackgroundColor(colorBackground)
             setTextColor(colorPrimaryText)
-
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -179,15 +157,13 @@ class NotaTopSheetDialog(
         }
         containerLayout.addView(inputNota)
 
-        // Navegação de CAMPOS (horizontal)
+        // Navegação de CAMPOS
         val camposNavLayout = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = 24
-            }
+            ).apply { topMargin = 24 }
             gravity = Gravity.CENTER
         }
 
@@ -195,12 +171,8 @@ class NotaTopSheetDialog(
             setImageResource(R.drawable.ic_chevron_left)
             setColorFilter(colorIconTint)
             setBackgroundColor(colorButtonBg)
-            layoutParams = LinearLayout.LayoutParams(90, 90).apply {
-                rightMargin = 16
-            }
-            setOnClickListener {
-                navegarCampo(-1)
-            }
+            layoutParams = LinearLayout.LayoutParams(90, 90).apply { rightMargin = 16 }
+            setOnClickListener { navegarCampo(-1) }
         }
         camposNavLayout.addView(btnAnteriorCampo)
 
@@ -210,11 +182,7 @@ class NotaTopSheetDialog(
             setTypeface(null, Typeface.BOLD)
             gravity = Gravity.CENTER
             setTextColor(colorSecondaryText)
-            layoutParams = LinearLayout.LayoutParams(
-                0,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                1f
-            )
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         camposNavLayout.addView(campoNavText)
 
@@ -222,26 +190,19 @@ class NotaTopSheetDialog(
             setImageResource(R.drawable.ic_chevron_right)
             setColorFilter(colorIconTint)
             setBackgroundColor(colorButtonBg)
-            layoutParams = LinearLayout.LayoutParams(90, 90).apply {
-                leftMargin = 16
-            }
-            setOnClickListener {
-                navegarCampo(1)
-            }
+            layoutParams = LinearLayout.LayoutParams(90, 90).apply { leftMargin = 16 }
+            setOnClickListener { navegarCampo(1) }
         }
         camposNavLayout.addView(btnProximoCampo)
-
         containerLayout.addView(camposNavLayout)
 
-        // Navegação de ALUNOS (horizontal)
+        // Navegação de ALUNOS
         val alunosNavLayout = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                topMargin = 16
-            }
+            ).apply { topMargin = 16 }
             gravity = Gravity.CENTER
         }
 
@@ -249,12 +210,8 @@ class NotaTopSheetDialog(
             setImageResource(R.drawable.ic_chevron_left)
             setColorFilter(colorIconTint)
             setBackgroundColor(colorButtonBg)
-            layoutParams = LinearLayout.LayoutParams(100, 100).apply {
-                rightMargin = 16
-            }
-            setOnClickListener {
-                navegarAluno(-1)
-            }
+            layoutParams = LinearLayout.LayoutParams(100, 100).apply { rightMargin = 16 }
+            setOnClickListener { navegarAluno(-1) }
         }
         alunosNavLayout.addView(btnAnteriorAluno)
 
@@ -264,11 +221,7 @@ class NotaTopSheetDialog(
             setTypeface(null, Typeface.BOLD)
             gravity = Gravity.CENTER
             setTextColor(colorButtonBg)
-            layoutParams = LinearLayout.LayoutParams(
-                0,
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                1f
-            )
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         alunosNavLayout.addView(alunoNavText)
 
@@ -276,18 +229,12 @@ class NotaTopSheetDialog(
             setImageResource(R.drawable.ic_chevron_right)
             setColorFilter(colorIconTint)
             setBackgroundColor(colorButtonBg)
-            layoutParams = LinearLayout.LayoutParams(100, 100).apply {
-                leftMargin = 16
-            }
-            setOnClickListener {
-                navegarAluno(1)
-            }
+            layoutParams = LinearLayout.LayoutParams(100, 100).apply { leftMargin = 16 }
+            setOnClickListener { navegarAluno(1) }
         }
         alunosNavLayout.addView(btnProximoAluno)
-
         containerLayout.addView(alunosNavLayout)
 
-        // Botão Salvar
         val btnSalvar = Button(context).apply {
             text = " Salvar"
             textSize = 16f
@@ -303,7 +250,8 @@ class NotaTopSheetDialog(
             }
             setOnClickListener {
                 salvarNotaAtual()
-                Toast.makeText(context, getString(R.string.nota_salva), Toast.LENGTH_SHORT).show()
+                // Chamada corrigida para usar context.getString()
+                Toast.makeText(context, context.getString(R.string.nota_salva), Toast.LENGTH_SHORT).show()
             }
         }
         containerLayout.addView(btnSalvar)
@@ -345,7 +293,6 @@ class NotaTopSheetDialog(
         val segmento = calcularSegmento(currentCampoIndex)
         progressView.setData(alunoNumero, aluno.nome, trimestre, segmento)
 
-        // Carregar nota salva
         val notaSalva = onLoadNota(aluno.id, currentCampoIndex)
         inputNota.setText(notaSalva ?: "")
         inputNota.setSelection(inputNota.text.length)
@@ -373,7 +320,6 @@ class NotaTopSheetDialog(
 
     private fun navegarCampo(direcao: Int) {
         salvarNotaAtual()
-
         val campoTrimestreAtual = currentCampoIndex % 6
         val indexAtual = camposEditaveis.indexOf(campoTrimestreAtual)
         val novoIndex = indexAtual + direcao
@@ -387,20 +333,16 @@ class NotaTopSheetDialog(
 
     private fun navegarAluno(direcao: Int) {
         salvarNotaAtual()
-
         currentAlunoIndex += direcao
         if (currentAlunoIndex < 0) currentAlunoIndex = 0
         if (currentAlunoIndex >= alunosList.size) currentAlunoIndex = alunosList.size - 1
-
         carregarDados()
     }
 
     private fun salvarNotaAtual() {
         if (currentAlunoIndex < 0 || currentAlunoIndex >= alunosList.size) return
-
         val aluno = alunosList[currentAlunoIndex]
         val valor = inputNota.text.toString().trim()
-
         if (valor.isNotEmpty()) {
             onSaveNota(aluno.id, currentCampoIndex, valor)
         }
@@ -451,7 +393,5 @@ class NotaTopSheetDialog(
         containerLayout.startAnimation(slideUp)
     }
 
-    override fun onBackPressed() {
-        // Não permite fechar com botão voltar
-    }
+    override fun onBackPressed() {}
 }

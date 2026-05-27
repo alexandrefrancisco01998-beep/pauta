@@ -12,8 +12,6 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
-
-import com.itextpdf.text.factories.GreekAlphabetFactory.getString
 import android.provider.MediaStore
 import android.util.Log
 import android.view.LayoutInflater
@@ -61,9 +59,9 @@ class MainActivityHelper(private val context: AppCompatActivity) {
         scope.cancel()
     }
 
-    // 
+    //
     // SURVEY
-    // 
+    //
 
     fun checkAndShowSurveyIfNeeded() {
         if (shouldShowSurvey()) {
@@ -230,15 +228,15 @@ class MainActivityHelper(private val context: AppCompatActivity) {
         return deviceId
     }
 
-    // 
+    //
     // COMPARTILHAMENTO - MODAL DE NOME
-    // 
+    //
 
     fun mostrarModalNome(friendId: String? = null) {
         val userId = auth.currentUser?.uid
 
         if (userId == null) {
-            Toast.makeText(context, getString(R.string.faca_login_para_compartilhar), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.faca_login_para_compartilhar), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -254,11 +252,11 @@ class MainActivityHelper(private val context: AppCompatActivity) {
                         val userSpecialty = document.getString("specialty") ?: ""
                         mostrarPreVisualizacao(userName, userPhotoUrl, userSpecialty, null, null, null)
                     } else {
-                        Toast.makeText(context, getString(R.string.perfil_nao_encontrado), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.perfil_nao_encontrado), Toast.LENGTH_SHORT).show()
                     }
                 }
                 .addOnFailureListener {
-                    Toast.makeText(context, getString(R.string.erro_ao_carregar_perfil), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.erro_ao_carregar_perfil), Toast.LENGTH_SHORT).show()
                 }
         }
     }
@@ -294,24 +292,24 @@ class MainActivityHelper(private val context: AppCompatActivity) {
                                     friendData["specialty"]
                                 )
                             } else {
-                                Toast.makeText(context, getString(R.string.perfil_do_amigo_nao_encontrado), Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(R.string.perfil_do_amigo_nao_encontrado), Toast.LENGTH_SHORT).show()
                             }
                         }
                         .addOnFailureListener {
-                            Toast.makeText(context, getString(R.string.erro_ao_carregar_perfil_do_amigo), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.erro_ao_carregar_perfil_do_amigo), Toast.LENGTH_SHORT).show()
                         }
                 } else {
-                    Toast.makeText(context, getString(R.string.seu_perfil_nao_encontrado), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.seu_perfil_nao_encontrado), Toast.LENGTH_SHORT).show()
                 }
             }
             .addOnFailureListener {
-                Toast.makeText(context, getString(R.string.erro_ao_carregar_seu_perfil), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.erro_ao_carregar_seu_perfil), Toast.LENGTH_SHORT).show()
             }
     }
 
-    // 
+    //
     // PRÉ-VISUALIZAÇÃO — BOTTOM SHEET FULLSCREEN
-    // 
+    //
 
     private fun mostrarPreVisualizacao(
         userName: String,
@@ -333,7 +331,7 @@ class MainActivityHelper(private val context: AppCompatActivity) {
 
         if (imageView == null || btnCompartilhar == null || btnCancelar == null) {
             Log.e("MainActivityHelper", "Views não encontradas no layout dialog_preview_share")
-            Toast.makeText(context, getString(R.string.erro_ao_carregar_visualizacao), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.erro_ao_carregar_visualizacao), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -409,18 +407,18 @@ class MainActivityHelper(private val context: AppCompatActivity) {
             }
         } catch (e: WindowManager.BadTokenException) {
             Log.e("MainActivityHelper", "BadTokenException ao mostrar BottomSheet", e)
-            Toast.makeText(context, getString(R.string.erro_ao_exibir_visualizacao), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.erro_ao_exibir_visualizacao), Toast.LENGTH_SHORT).show()
             job.cancel()
         } catch (e: Exception) {
             Log.e("MainActivityHelper", "Erro inesperado ao mostrar BottomSheet: ${e.message}", e)
-            Toast.makeText(context, getString(R.string.erro_ao_exibir_visualizacao), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.erro_ao_exibir_visualizacao), Toast.LENGTH_SHORT).show()
             job.cancel()
         }
     }
 
-    // 
+    //
     // GERAÇÃO DE IMAGEM DUPLA
-    // 
+    //
 
     private fun gerarImagemDupla(
         userName: String,
@@ -603,9 +601,9 @@ class MainActivityHelper(private val context: AppCompatActivity) {
         return bitmap
     }
 
-    // 
+    //
     // GERAÇÃO DE IMAGEM INDIVIDUAL
-    // 
+    //
 
     private fun gerarImagemProfissional(
         userName: String,
@@ -837,9 +835,9 @@ class MainActivityHelper(private val context: AppCompatActivity) {
         return bitmap
     }
 
-    // 
+    //
     // UTILITÁRIOS DE IMAGEM
-    // 
+    //
 
     private fun desenharFotoCircular(
         canvas: Canvas,
@@ -917,9 +915,9 @@ class MainActivityHelper(private val context: AppCompatActivity) {
         return bitmap
     }
 
-    // 
+    //
     // COMPARTILHAR IMAGEM
-    // 
+    //
 
     private fun compartilharImagem(bitmap: Bitmap, userName: String, friendName: String? = null) {
         try {
@@ -1011,9 +1009,9 @@ Baixe agora: https://play.google.com/store/apps/details?id=${context.packageName
     }
 }
 
-// 
+//
 // WORKER — ENVIO DE DADOS PENDENTES
-// 
+//
 
 class ConnectivityCheckWorker(
     context: Context,

@@ -6,15 +6,12 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
-import android.content.res.Configuration
 import android.graphics.*
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
-
-import com.itextpdf.text.factories.GreekAlphabetFactory.getString
 import android.provider.MediaStore
 import android.util.Log
 import android.view.LayoutInflater
@@ -39,9 +36,6 @@ import com.ap.pautaa.entity.Turma
 import com.ap.pautaa.repositorio.TurmaRepository
 import java.util.*
 
-/**
- * Classe responsável por gerenciar todos os diálogos da aplicação
- */
 class DialogManager(
     private val context: AppCompatActivity,
     private val turmaRepository: TurmaRepository?
@@ -80,34 +74,26 @@ class DialogManager(
         }
 
         private fun setupUI(dialog: AlertDialog) {
-
-            // Botão Cancelar
             binding.btnCancelar.setOnClickListener {
                 dismiss()
             }
 
-            // Botão Adicionar
             binding.btnAdicionar.setOnClickListener {
-
                 val nome = binding.etDialogNome.text.toString().trim()
                 val descricao = binding.etDialogDescricao.text.toString().trim()
                 val classe = binding.etDialogClasse.text.toString().trim()
                 val diretor = binding.etDialogDiretor.text.toString().trim()
 
-                // Validação básica
                 if (nome.isEmpty()) {
-                    binding.etDialogNome.error = getString(R.string.informe_o_nome)
+                    binding.etDialogNome.error = requireContext().getString(R.string.informe_o_nome)
                     return@setOnClickListener
                 }
                 if (classe.isEmpty()) {
-                    binding.etDialogClasse.error = getString(R.string.informe_a_classe)
+                    binding.etDialogClasse.error = requireContext().getString(R.string.informe_a_classe)
                     return@setOnClickListener
                 }
 
-                // Desativa botão enquanto adiciona
                 disableAddButton()
-
-                // Chama callback
                 onTurmaAdded(nome, descricao, classe, diretor)
             }
         }
@@ -135,9 +121,10 @@ class DialogManager(
             _binding = null
         }
     }
+
     fun showDeleteTurmaDialog(turma: Turma, onDeleteConfirmed: () -> Unit) {
         AlertDialog.Builder(context)
-            .setTitle(getString(R.string.excluir_turma))
+            .setTitle(context.getString(R.string.excluir_turma))
             .setMessage("Deseja realmente excluir a turma '${turma.nome}'?\n\nEsta ação não pode ser desfeita.")
             .setPositiveButton("Excluir") { _, _ ->
                 onDeleteConfirmed()
@@ -151,9 +138,9 @@ class DialogManager(
         Log.e(TAG, "Erro crítico na inicialização", exception)
 
         AlertDialog.Builder(context)
-            .setTitle(getString(R.string.erro_de_inicializacao))
-            .setMessage(getString(R.string.ocorreu_um_erro_ao_inicializar_o_aplicativo_deseja))
-            .setPositiveButton(getString(R.string.tentar_novamente)) { _, _ ->
+            .setTitle(context.getString(R.string.erro_de_inicializacao))
+            .setMessage(context.getString(R.string.ocorreu_um_erro_ao_inicializar_o_aplicativo_deseja))
+            .setPositiveButton(context.getString(R.string.tentar_novamente)) { _, _ ->
                 context.recreate()
             }
             .setNegativeButton("Sair") { _, _ ->
@@ -166,25 +153,23 @@ class DialogManager(
     fun deletarTodosOsDadosEDeslogar(auth: FirebaseAuth) {
         AlertDialog.Builder(context)
             .setTitle("Apagar")
-            .setMessage(getString(R.string.deseja_realmente_apagar_a_sua_conta_essa_acao_nao))
+            .setMessage(context.getString(R.string.deseja_realmente_apagar_a_sua_conta_essa_acao_nao))
             .setPositiveButton("Apagar") { _, _ ->
                 try {
                     agoraApagar(auth)
                 } catch (e: Exception) {
                     Log.e(TAG, "Erro durante exclusão", e)
-                    Toast.makeText(context, getString(R.string.erro_ao_apagar_conta), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.erro_ao_apagar_conta), Toast.LENGTH_SHORT).show()
                 }
             }
             .setNegativeButton("Cancelar", null)
             .show()
     }
 
-    // Método principal: vai direto para pré-visualização
     fun mostrarModalNome() {
         mostrarPreVisualizacao()
     }
 
-    // Método privado para editar nome (chamado pelo botão "Editar Nome")
     private fun mostrarDialogoEditarNome() {
         val dialogView = LayoutInflater.from(context).inflate(R.layout.dialog_nome_professor, null)
         val editTextNome = dialogView.findViewById<EditText>(R.id.editTextNome)
@@ -220,7 +205,6 @@ class DialogManager(
         )
     }
 
-    // Private helper methods
     private fun customizeInputFields(vararg editTexts: TextInputEditText) {
         editTexts.forEach { editText ->
             editText.setTextColor(ContextCompat.getColor(context, R.color.color_text))
@@ -259,15 +243,15 @@ class DialogManager(
     private fun validateTurmaInput(nome: String, classe: String): Boolean {
         return when {
             nome.isEmpty() -> {
-                Toast.makeText(context, getString(R.string.nome_da_turma_e_obrigatorio), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.nome_da_turma_e_obrigatorio), Toast.LENGTH_SHORT).show()
                 false
             }
             nome.length < 2 -> {
-                Toast.makeText(context, getString(R.string.nome_da_turma_deve_ter_pelo_menos_2_caracteres), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.nome_da_turma_deve_ter_pelo_menos_2_caracteres), Toast.LENGTH_SHORT).show()
                 false
             }
             classe.isEmpty() -> {
-                Toast.makeText(context, getString(R.string.classe_e_obrigatoria), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.classe_e_obrigatoria), Toast.LENGTH_SHORT).show()
                 false
             }
             else -> true
@@ -279,11 +263,11 @@ class DialogManager(
         val user = auth.currentUser
 
         if (userId == null || user == null) {
-            Toast.makeText(context, getString(R.string.usuario_nao_esta_logado), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.usuario_nao_esta_logado), Toast.LENGTH_SHORT).show()
             return
         }
 
-        progressDialog.setMessage(getString(R.string.apagando_dados_e_conta))
+        progressDialog.setMessage(context.getString(R.string.apagando_dados_e_conta))
         progressDialog.show()
 
         val colecoesRelacionadas = listOf("users", "permuta_requests", "notificacoes", "disciplinas", "permutas")
@@ -301,7 +285,7 @@ class DialogManager(
                     .addOnCompleteListener { deleteTask ->
                         progressDialog.dismiss()
                         if (deleteTask.isSuccessful) {
-                            Toast.makeText(context, getString(R.string.conta_e_dados_apagados_com_sucesso), Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, context.getString(R.string.conta_e_dados_apagados_com_sucesso), Toast.LENGTH_LONG).show()
                             auth.signOut()
                             context.startActivity(Intent(context, Main::class.java))
                             context.finishAffinity()
@@ -348,18 +332,17 @@ class DialogManager(
 
     private fun gerarImagemProfissional(): Bitmap {
         val width = 1080
-        val height = 1350 // Aumentado para acomodar o novo design
+        val height = 1350
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
-        // Background moderno com gradiente vibrante
         val gradientPaint = Paint().apply {
             shader = LinearGradient(
                 0f, 0f, width.toFloat(), height.toFloat(),
                 intArrayOf(
-                    Color.parseColor("#667eea"), // Roxo vibrante
-                    Color.parseColor("#764ba2"), // Roxo médio
-                    Color.parseColor("#f093fb")  // Rosa suave
+                    Color.parseColor("#667eea"),
+                    Color.parseColor("#764ba2"),
+                    Color.parseColor("#f093fb")
                 ),
                 null,
                 Shader.TileMode.CLAMP
@@ -367,12 +350,8 @@ class DialogManager(
         }
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), gradientPaint)
 
-        // Elementos decorativos (círculos semi-transparentes)
-        val decorPaint = Paint().apply {
-            isAntiAlias = true
-        }
+        val decorPaint = Paint().apply { isAntiAlias = true }
 
-        // Círculos de fundo decorativos
         decorPaint.color = Color.parseColor("#20FFFFFF")
         canvas.drawCircle(100f, 100f, 150f, decorPaint)
         canvas.drawCircle(width - 100f, height - 100f, 200f, decorPaint)
@@ -384,15 +363,13 @@ class DialogManager(
         val centerX = width / 2f
         var currentY = 200f
 
-        // === INTERSEÇÃO DOS CÍRCULOS (Foto + Ícone) ===
         val circleRadius = 160f
-        val spacing = 40f // Espaçamento entre centros para criar interseção
+        val spacing = 40f
 
         val leftCircleX = centerX - spacing
         val rightCircleX = centerX + spacing
         val circlesY = currentY + circleRadius
 
-        // Sombra para os círculos
         val shadowPaint = Paint().apply {
             color = Color.parseColor("#50000000")
             maskFilter = BlurMaskFilter(20f, BlurMaskFilter.Blur.NORMAL)
@@ -402,7 +379,6 @@ class DialogManager(
         canvas.drawCircle(leftCircleX + 5, circlesY + 5, circleRadius + 5, shadowPaint)
         canvas.drawCircle(rightCircleX + 5, circlesY + 5, circleRadius + 5, shadowPaint)
 
-        // Círculo A (Foto do Professor)
         val borderPaint = Paint().apply {
             color = Color.WHITE
             style = Paint.Style.FILL
@@ -429,14 +405,10 @@ class DialogManager(
                         null
                     )
                 } else {
-                    // Fallback: círculo com gradiente
                     val fallbackPaint = Paint().apply {
                         shader = RadialGradient(
                             leftCircleX, circlesY, circleRadius,
-                            intArrayOf(
-                                Color.parseColor("#64B5F6"),
-                                Color.parseColor("#1976D2")
-                            ),
+                            intArrayOf(Color.parseColor("#64B5F6"), Color.parseColor("#1976D2")),
                             null,
                             Shader.TileMode.CLAMP
                         )
@@ -458,7 +430,6 @@ class DialogManager(
             }
         }
 
-        // Círculo B (Ícone do App)
         canvas.drawCircle(rightCircleX, circlesY, circleRadius + 8, borderPaint)
 
         try {
@@ -481,10 +452,7 @@ class DialogManager(
             val fallbackIconPaint = Paint().apply {
                 shader = RadialGradient(
                     rightCircleX, circlesY, circleRadius,
-                    intArrayOf(
-                        Color.parseColor("#FF6B6B"),
-                        Color.parseColor("#C92A2A")
-                    ),
+                    intArrayOf(Color.parseColor("#FF6B6B"), Color.parseColor("#C92A2A")),
                     null,
                     Shader.TileMode.CLAMP
                 )
@@ -504,7 +472,6 @@ class DialogManager(
 
         currentY += circleRadius * 2 + 100f
 
-        // Configurar pincéis para texto
         val titlePaint = Paint().apply {
             color = Color.WHITE
             textAlign = Paint.Align.CENTER
@@ -520,7 +487,6 @@ class DialogManager(
             typeface = Typeface.DEFAULT
         }
 
-        // Nome do Professor
         val nomeProfessor = obterNomeProfessor()
         if (!nomeProfessor.isNullOrEmpty()) {
             titlePaint.textSize = 52f
@@ -533,13 +499,11 @@ class DialogManager(
             currentY += 80f
         }
 
-        // Nome do App com destaque
         titlePaint.textSize = 56f
-        val nomeApp = context.getString(R.string.app_name) ?: "Pauta Professor"
+        val nomeApp = context.getString(R.string.app_name)
         canvas.drawText(nomeApp, centerX, currentY, titlePaint)
         currentY += 70f
 
-        // Tagline impactante
         val taglinePaint = Paint().apply {
             color = Color.parseColor("#FFD54F")
             textAlign = Paint.Align.CENTER
@@ -551,7 +515,6 @@ class DialogManager(
         canvas.drawText("A Revolução na Gestão Escolar", centerX, currentY, taglinePaint)
         currentY += 80f
 
-        // Card com benefícios
         val cardPaint = Paint().apply {
             color = Color.parseColor("#30FFFFFF")
             isAntiAlias = true
@@ -559,7 +522,6 @@ class DialogManager(
         val cardRect = RectF(80f, currentY - 20f, width - 80f, currentY + 200f)
         canvas.drawRoundRect(cardRect, 30f, 30f, cardPaint)
 
-        // Borda do card
         val borderCardPaint = Paint().apply {
             color = Color.WHITE
             style = Paint.Style.STROKE
@@ -570,21 +532,12 @@ class DialogManager(
 
         currentY += 30f
 
-        // Benefícios em destaque
         val benefitPaint = Paint().apply {
             color = Color.WHITE
             textAlign = Paint.Align.LEFT
             isAntiAlias = true
             typeface = Typeface.DEFAULT
             textSize = 24f
-        }
-
-        val checkPaint = Paint().apply {
-            color = Color.parseColor("#4CAF50")
-            textAlign = Paint.Align.LEFT
-            isAntiAlias = true
-            typeface = Typeface.DEFAULT_BOLD
-            textSize = 32f
         }
 
         val beneficios = listOf(
@@ -602,7 +555,6 @@ class DialogManager(
 
         currentY += 60f
 
-        // Call to Action vibrante
         val ctaPaint = Paint().apply {
             color = Color.WHITE
             textAlign = Paint.Align.CENTER
@@ -612,15 +564,11 @@ class DialogManager(
             setShadowLayer(4f, 2f, 2f, Color.parseColor("#80000000"))
         }
 
-        // Fundo do CTA
         val ctaBackPaint = Paint().apply {
             shader = LinearGradient(
                 centerX - 200f, currentY - 30f,
                 centerX + 200f, currentY + 30f,
-                intArrayOf(
-                    Color.parseColor("#FF6B6B"),
-                    Color.parseColor("#FF8E53")
-                ),
+                intArrayOf(Color.parseColor("#FF6B6B"), Color.parseColor("#FF8E53")),
                 null,
                 Shader.TileMode.CLAMP
             )
@@ -629,7 +577,6 @@ class DialogManager(
 
         val ctaRect = RectF(centerX - 220f, currentY - 40f, centerX + 220f, currentY + 20f)
         canvas.drawRoundRect(ctaRect, 40f, 40f, ctaBackPaint)
-
         canvas.drawText("BAIXE AGORA!", centerX, currentY, ctaPaint)
         currentY += 60f
 
@@ -637,7 +584,6 @@ class DialogManager(
         subtitlePaint.alpha = 200
         canvas.drawText("Disponível na Play Store", centerX, currentY, subtitlePaint)
 
-        // Rodapé com hashtags
         currentY = height - 80f
         subtitlePaint.textSize = 18f
         subtitlePaint.alpha = 180
@@ -651,46 +597,45 @@ class DialogManager(
             val imageUri = salvarImagemTemporaria(bitmap)
 
             if (imageUri != null) {
+                val nomeApp = context.getString(R.string.app_name)
+                val nomeProfessor = obterNomeProfessor()
+
+                val textoCompartilhamento = if (!nomeProfessor.isNullOrEmpty()) {
+                    """
+                    Prof. $nomeProfessor recomenda o $nomeApp!
+                    
+                    A ferramenta perfeita para professores organizados
+                    
+                     Controle de frequência inteligente
+                     Pautas organizadas
+                     Interface moderna
+                     Relatórios automáticos
+                    
+                    Baixe agora: https://play.google.com/store/apps/details?id=${context.packageName}
+                    
+                    #Educação #Professor #Tecnologia #Organização
+                    """.trimIndent()
+                } else {
+                    """
+                    Conheça o $nomeApp!
+                    
+                    A ferramenta perfeita para professores organizados
+                    
+                     Controle de frequência inteligente
+                     Pautas organizadas
+                     Interface moderna
+                     Relatórios automáticos
+                    
+                    Baixe agora: https://play.google.com/store/apps/details?id=${context.packageName}
+                    
+                    #Educação #Professor #Tecnologia #Organização
+                    """.trimIndent()
+                }
+
                 val shareIntent = Intent().apply {
                     action = Intent.ACTION_SEND
                     type = "image/*"
                     putExtra(Intent.EXTRA_STREAM, imageUri)
-
-                    val nomeApp = context.getString(R.string.app_name) ?: "Pauta Professor"
-                    val nomeProfessor = obterNomeProfessor()
-
-                    val textoCompartilhamento = if (!nomeProfessor.isNullOrEmpty()) {
-                        """
-                        Prof. $nomeProfessor recomenda o $nomeApp!
-                        
-                        A ferramenta perfeita para professores organizados
-                        
-                         Controle de frequência inteligente
-                         Pautas organizadas
-                         Interface moderna
-                         Relatórios automáticos
-                        
-                        Baixe agora: https://play.google.com/store/apps/details?id=${context.packageName}
-                        
-                        #Educação #Professor #Tecnologia #Organização
-                        """.trimIndent()
-                    } else {
-                        """
-                        Conheça o $nomeApp!
-                        
-                        A ferramenta perfeita para professores organizados
-                        
-                         Controle de frequência inteligente
-                         Pautas organizadas
-                         Interface moderna
-                         Relatórios automáticos
-                        
-                        Baixe agora: https://play.google.com/store/apps/details?id=${context.packageName}
-                        
-                        #Educação #Professor #Tecnologia #Organização
-                        """.trimIndent()
-                    }
-
                     putExtra(Intent.EXTRA_TEXT, textoCompartilhamento)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
@@ -698,7 +643,7 @@ class DialogManager(
                 context.startActivity(Intent.createChooser(shareIntent, "Compartilhar Recomendação"))
             }
         } catch (e: Exception) {
-            Toast.makeText(context, getString(R.string.erro_ao_compartilhar_tente_novamente), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.erro_ao_compartilhar_tente_novamente), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -739,9 +684,7 @@ class DialogManager(
         return bitmap
     }
 
-    // Busca o nome do professor do Firestore (perfil local)
     private fun obterNomeProfessor(): String? {
-        // Primeiro tenta pegar do cache
         val sharedPref = context.getSharedPreferences("perfil_cache", Context.MODE_PRIVATE)
         val nomeCached = sharedPref.getString("teacher_name", null)
 
@@ -749,7 +692,6 @@ class DialogManager(
             return nomeCached
         }
 
-        // Se não tiver no cache, tenta do SharedPreferences antigo
         val userPrefs = context.getSharedPreferences("user_prefs", Context.MODE_PRIVATE)
         return userPrefs.getString("nome_professor", null)
     }
@@ -762,13 +704,11 @@ class DialogManager(
         }
     }
 
-    // Busca a foto de perfil do cache
     private fun obterFotoPerfil(): String? {
         val sharedPref = context.getSharedPreferences("perfil_cache", Context.MODE_PRIVATE)
         return sharedPref.getString("teacher_photo", null)
     }
 
-    // Carrega foto de perfil de forma síncrona
     private fun carregarFotoPerfilSync(url: String): Bitmap? {
         return try {
             val connection = java.net.URL(url).openConnection()
@@ -783,7 +723,6 @@ class DialogManager(
         }
     }
 
-    // Cria bitmap circular
     private fun getCircularBitmap(bitmap: Bitmap): Bitmap {
         val size = Math.min(bitmap.width, bitmap.height)
         val output = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
@@ -805,6 +744,4 @@ class DialogManager(
 
         return output
     }
-
-
 }

@@ -11,7 +11,6 @@ import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuItem
 
-import com.itextpdf.text.factories.GreekAlphabetFactory.getString
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.AnimationUtils
@@ -181,6 +180,7 @@ class LancamentoExamesActivity : BaseActivity() {
 
     private fun setupRecyclerView() {
         adapter = ExamesAdapter(
+            context = this,
             alunos = alunos,
             isEducacaoFisica = ::isEducacaoFisica,
             getAllowTextInput = ::getAllowTextInput,
@@ -513,6 +513,7 @@ class LancamentoExamesActivity : BaseActivity() {
 
     // ==================== ADAPTER ====================
     class ExamesAdapter(
+        private val context: android.content.Context,
         private val alunos: List<AlunoExame>,
         private val isEducacaoFisica: () -> Boolean,
         private val getAllowTextInput: () -> Boolean,
@@ -611,14 +612,15 @@ class LancamentoExamesActivity : BaseActivity() {
                     // Modo numérico: valida número
                     val nota = texto.toFloatOrNull()
 
+
                     if (nota == null) {
-                        holder.etNotaExame.error = getString(R.string.digite_um_numero_valido)
+                        holder.etNotaExame.error = context.getString(R.string.digite_um_numero_valido)
                         onNotaChanged(pos, null)
                         return
                     }
 
                     if (nota < 0 || nota > 20) {
-                        holder.etNotaExame.error = getString(R.string.nota_deve_estar_entre_0_e_20)
+                        holder.etNotaExame.error = context.getString(R.string.nota_deve_estar_entre_0_e_20)
                         onNotaChanged(pos, null)
                         return
                     }
@@ -656,3 +658,6 @@ class LancamentoExamesActivity : BaseActivity() {
         }
     }
 }
+
+
+

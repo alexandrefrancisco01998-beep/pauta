@@ -17,7 +17,6 @@ import androidx.core.content.ContextCompat
 
 import com.ap.pautaa.R
 import com.ap.pautaa.TopSheetProgressView
-import com.itextpdf.text.factories.GreekAlphabetFactory.getString
 
 class NotaTopSheetDialog(
     context: Context,
@@ -306,7 +305,7 @@ class NotaTopSheetDialog(
             }
             setOnClickListener {
                 salvarNotaAtual()
-                Toast.makeText(context, getString(R.string.nota_salva), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.nota_salva), Toast.LENGTH_SHORT).show()
             }
         }
         containerLayout.addView(btnSalvar)

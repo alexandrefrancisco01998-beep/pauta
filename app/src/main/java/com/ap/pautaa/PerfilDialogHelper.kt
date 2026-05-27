@@ -4,7 +4,6 @@ import android.app.ProgressDialog
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import com.ap.pautaa.Main
@@ -13,7 +12,6 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.android.gms.tasks.Tasks
 
-import com.itextpdf.text.factories.GreekAlphabetFactory.getString
 class PerfilDialogHelper(private val context: Context) {
 
     private val TAG = "PerfilDialogHelper"
@@ -22,19 +20,16 @@ class PerfilDialogHelper(private val context: Context) {
         ProgressDialog(context).apply { setCancelable(false) }
     }
 
-    /** ---------- Logout ---------- */
-
-    /** ---------- Apagar conta e dados ---------- */
     fun deletarTodosOsDadosEDeslogar(auth: FirebaseAuth) {
         AlertDialog.Builder(context)
             .setTitle("Apagar")
-            .setMessage(getString(R.string.deseja_realmente_apagar_a_sua_conta_esta_acao_nao))
+            .setMessage(context.getString(R.string.deseja_realmente_apagar_a_sua_conta_esta_acao_nao))
             .setPositiveButton("Apagar") { _, _ ->
                 try {
                     agoraApagar(auth)
                 } catch (e: Exception) {
                     Log.e(TAG, "Erro durante exclusão", e)
-                    Toast.makeText(context, getString(R.string.erro_ao_apagar_conta), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.erro_ao_apagar_conta), Toast.LENGTH_SHORT).show()
                 }
             }
             .setNegativeButton("Cancelar", null)
@@ -46,11 +41,11 @@ class PerfilDialogHelper(private val context: Context) {
         val userId = user?.uid
 
         if (userId == null || user == null) {
-            Toast.makeText(context, getString(R.string.usuario_nao_esta_logado), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.usuario_nao_esta_logado), Toast.LENGTH_SHORT).show()
             return
         }
 
-        progressDialog.setMessage(getString(R.string.apagando_dados_e_conta))
+        progressDialog.setMessage(context.getString(R.string.apagando_dados_e_conta))
         progressDialog.show()
 
         val colecoesRelacionadas = listOf("users", "permuta_requests", "notificacoes", "disciplinas", "permutas")
@@ -64,7 +59,7 @@ class PerfilDialogHelper(private val context: Context) {
                     .addOnCompleteListener { deleteTask ->
                         progressDialog.dismiss()
                         if (deleteTask.isSuccessful) {
-                            Toast.makeText(context, getString(R.string.conta_e_dados_apagados_com_sucesso), Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, context.getString(R.string.conta_e_dados_apagados_com_sucesso), Toast.LENGTH_LONG).show()
                             auth.signOut()
                             val intent = Intent(context, Main::class.java).apply {
                                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
