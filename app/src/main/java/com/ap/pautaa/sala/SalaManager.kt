@@ -197,7 +197,6 @@ class SalaManager(private val context: Context) {
      *   2. users/{uid}/minhasSalas/{salaId} — lightweight ref
      *   3. increments salas/{salaId}.totalMembros
      */
-
     suspend fun entrarNaSala(codigo: String): Result<Sala> = runCatching {
         val uid = requireUid()
         val codigoFormatado = codigo.uppercase().trim()
@@ -212,11 +211,15 @@ class SalaManager(private val context: Context) {
         check(!query.isEmpty) { "Sala não encontrada com este código" }
 
         val salaDoc = query.documents[0]
-        val sala = deserializarSala(salaDoc) ?: error("Erro ao processar dados da sala")
+        val sala = deserializarSala(salaDoc)
+            ?: error("Erro ao processar dados da sala")
 
-        // Já é membro? Retorna direto
+        // Already a member? Return early — no writes needed
         val jaEhMembro = membroDoc(sala.id, uid).get().await().exists()
-        if (jaEhMembro) return@runCatching sala
+        if (jaEhMembro) {
+            Log.d(TAG, "Usuário já é membro de: ${sala.nome}")
+            return@runCatching sala
+        }
 
         val userInfo = fetchUserInfo(uid)
         val agora = Timestamp.now()
@@ -229,30 +232,20 @@ class SalaManager(private val context: Context) {
             dataEntrada = agora
         )
 
+        val salaRefData = SalaRef(
+            salaId = sala.id,
+            nome = sala.nome,
+            classe = sala.classe,
+            codigo = sala.codigo,
+            cor = sala.cor,
+            tipo = "membro",
+            ultimaAtividade = agora,
+            estaNaSala = true
+        )
+
         firestore.batch().apply {
             set(membroDoc(sala.id, uid), membro)
-
-            if (sala.criadorId == uid) {
-                // Criador entra na própria sala — só atualiza o campo, não sobrescreve
-                update(salaRefDoc(uid, sala.id), mapOf(
-                    "tambemEMembro" to true,
-                    "estaNaSala" to true,
-                    "ultimaAtividade" to agora
-                ))
-            } else {
-                // Membro normal — cria ref nova
-                set(salaRefDoc(uid, sala.id), SalaRef(
-                    salaId = sala.id,
-                    nome = sala.nome,
-                    classe = sala.classe,
-                    codigo = sala.codigo,
-                    cor = sala.cor,
-                    tipo = "membro",
-                    ultimaAtividade = agora,
-                    estaNaSala = true
-                ))
-            }
-
+            set(salaRefDoc(uid, sala.id), salaRefData)
             update(salaDoc.reference, mapOf(
                 "totalMembros" to FieldValue.increment(1),
                 "ultimaAtividade" to agora
@@ -260,9 +253,10 @@ class SalaManager(private val context: Context) {
         }.commit().await()
 
         invalidateCache(KEY_MINHAS_SALAS)
-        Log.d(TAG, "Entrou na sala: ${sala.nome} | criador: ${sala.criadorId == uid}")
+        Log.d(TAG, "Entrou na sala: ${sala.nome}")
         sala
     }
+
     /**
      * Fetches the current user's rooms.
      * Reads ONLY users/{uid}/minhasSalas — never scans the full "salas" collection.
@@ -351,7 +345,8 @@ class SalaManager(private val context: Context) {
      * Leaves a room.
      * Se for criador: marca estaNaSala = false mas mantém a SalaRef.
      * Se for membro normal: deleta tudo.
-     */suspend fun sairDaSala(salaId: String): Result<Unit> = runCatching {
+     */
+    suspend fun sairDaSala(salaId: String): Result<Unit> = runCatching {
         val uid = requireUid()
 
         val salaSnap = salaDoc(salaId).get().await()
@@ -364,26 +359,21 @@ class SalaManager(private val context: Context) {
         val agora = Timestamp.now()
         val batch = firestore.batch()
 
-        // Remove da subcoleção de membros
         batch.delete(membroDoc(salaId, uid))
-
-        // Decrementa total de membros
         batch.update(salaDoc(salaId), mapOf(
             "totalMembros" to FieldValue.increment(-1),
             "ultimaAtividade" to agora
         ))
 
+        // Se for criador, mantém a ref mas marca que saiu
         if (sala.criadorId == uid) {
-            // Criador sai como membro — mantém ref de criador
-            // mas limpa tambemEMembro
             batch.update(salaRefDoc(uid, salaId), mapOf(
-                "tambemEMembro" to false,
                 "estaNaSala" to false,
                 "ultimaAtividade" to agora
             ))
-            Log.d(TAG, "Criador saiu como membro: ${sala.nome} mas mantém acesso como criador")
+            Log.d(TAG, "Criador saiu da sala: ${sala.nome} mas mantém acesso")
         } else {
-            // Membro normal — remove ref completamente
+            // Se não for criador, remove a ref completa
             batch.delete(salaRefDoc(uid, salaId))
             Log.d(TAG, "Saiu da sala: ${sala.nome}")
         }
@@ -391,6 +381,7 @@ class SalaManager(private val context: Context) {
         batch.commit().await()
         invalidateCache(KEY_MINHAS_SALAS)
     }
+
     /**
      * Soft-deletes a room (sets ativa = false).
      * Only the creator can do this.
