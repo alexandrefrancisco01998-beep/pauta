@@ -42,8 +42,6 @@ class TurmasAdapter(
             tvMembros.text = "${turma.totalMembros} alunos"
 
             carregarFotoProfessor(turma.criadorFoto)
-            applyBorderWithCache(turma.criadorId, turma.criadorEmail)
-
             itemView.setOnClickListener {
                 onClick(turma)
             }

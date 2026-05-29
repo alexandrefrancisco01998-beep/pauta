@@ -21,7 +21,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import android.content.res.Configuration
 import com.ap.pautaa.R
-import com.ap.pautaa.R.layout.activity_disciplinas_firebase
+import com.ap.pautaa.R.layout.activity_disciplina
 import com.ap.pautaa.sala.SQL.DisciplinaDatabaseHelper
 import com.google.firebase.firestore.FirebaseFirestore
 
@@ -51,7 +51,7 @@ class DisciplinaActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(activity_disciplinas_firebase)
+        setContentView(activity_disciplina)
 
         firestore = FirebaseFirestore.getInstance()
         dbHelper = DisciplinaDatabaseHelper(this)

@@ -42,7 +42,7 @@ class DisciplinaProf : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_disciplinas_firebase)
+        setContentView(R.layout.activity_disciplina)
 
         // Initialize Firebase
         firestore = FirebaseFirestore.getInstance()

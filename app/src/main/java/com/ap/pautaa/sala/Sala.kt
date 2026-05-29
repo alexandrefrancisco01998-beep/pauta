@@ -52,6 +52,16 @@ data class MensagemSala(
     // Para compartilhamento de turmas
     val turmaCompartilhada: TurmaCompartilhada? = null
 )
+data class SalaRef(
+    val salaId: String = "",
+    val nome: String = "",
+    val classe: String = "",
+    val codigo: String = "",
+    val cor: String = "bottom_nav_glow",
+    val tipo: String = "membro",          // "criador" | "admin" | "membro"
+    val ultimaAtividade: Timestamp = Timestamp.now(),
+    val estaNaSala: Boolean = true // false se criador criou mas não entrou
+)
 
 data class TurmaCompartilhada(
     val turmaId: Long = 0,
@@ -60,3 +70,9 @@ data class TurmaCompartilhada(
     val totalAlunos: Int = 0,
     val criadorId: String = ""
 )
+
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DATA MODELS
+// ─────────────────────────────────────────────────────────────────────────────

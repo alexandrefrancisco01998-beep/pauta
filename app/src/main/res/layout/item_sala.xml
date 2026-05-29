@@ -216,7 +216,22 @@
                 android:layout_marginTop="20dp"
                 android:orientation="horizontal"
                 android:gravity="center">
-
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnPautaSala"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_weight="1"
+                    android:layout_marginStart="8dp"
+                    android:text="Pauta"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    app:icon="@drawable/material_math_book"
+                    app:iconGravity="textStart"
+                    app:iconSize="20dp"
+                    app:cornerRadius="16dp"
+                    app:elevation="4dp"
+                    android:background="@drawable/rounded_white_bg"
+                    android:textColor="@color/color_text" />
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnAlunosSala"
                     android:layout_width="0dp"

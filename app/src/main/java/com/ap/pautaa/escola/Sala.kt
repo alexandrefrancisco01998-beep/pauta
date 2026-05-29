@@ -2,13 +2,14 @@ package com.ap.pautaa.escola
 
 
 
+import com.ap.pautaa.sala.Disciplina
 import com.google.firebase.Timestamp
 data class Sala(
     val id: String = "",
     val codigo: String = "",
     val nome: String = "",
     val descricao: String = "",
-
+    val disciplinas: List<Disciplina> = emptyList(),
     val criadorId: String = "",
     val criadorNome: String = "",
     val criadorFoto: String = "",

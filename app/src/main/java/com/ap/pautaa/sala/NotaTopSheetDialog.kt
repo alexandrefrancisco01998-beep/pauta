@@ -61,13 +61,13 @@ class NotaTopSheetDialog(
         requestWindowFeature(Window.FEATURE_NO_TITLE)
 
         // Cores personalizadas
-        val colorBackground = ContextCompat.getColor(context, R.color.color_background)
-        val colorPrimaryText = ContextCompat.getColor(context, R.color.color_text)
-        val colorSecondaryText = ContextCompat.getColor(context, R.color.color_text)
-        val colorButtonBg = ContextCompat.getColor(context, R.color.color_accent)
-        val colorButtonText = ContextCompat.getColor(context, R.color.color_text)
-        val colorIconTint = ContextCompat.getColor(context, R.color.color_text)
-        val colorCloseButton = ContextCompat.getColor(context, R.color.color_text)
+        val colorBackground = ContextCompat.getColor(context, R.color.background)
+        val colorPrimaryText = ContextCompat.getColor(context, R.color.text_light)
+        val colorSecondaryText = ContextCompat.getColor(context, R.color.text_light)
+        val colorButtonBg = ContextCompat.getColor(context, R.color.color_primary)
+        val colorButtonText = ContextCompat.getColor(context, R.color.text_light)
+        val colorIconTint = ContextCompat.getColor(context, R.color.text_light)
+        val colorCloseButton = ContextCompat.getColor(context, R.color.text_light)
 
         containerLayout = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -207,7 +207,7 @@ class NotaTopSheetDialog(
         camposNavLayout.addView(btnAnteriorCampo)
 
         val campoNavText = TextView(context).apply {
-            text = " Campo "
+            text = "◀ Campo ▶"
             textSize = 14f
             setTypeface(null, Typeface.BOLD)
             gravity = Gravity.CENTER
@@ -261,7 +261,7 @@ class NotaTopSheetDialog(
         alunosNavLayout.addView(btnAnteriorAluno)
 
         val alunoNavText = TextView(context).apply {
-            text = " Aluno "
+            text = "◀ Aluno ▶"
             textSize = 16f
             setTypeface(null, Typeface.BOLD)
             gravity = Gravity.CENTER
@@ -305,7 +305,7 @@ class NotaTopSheetDialog(
             }
             setOnClickListener {
                 salvarNotaAtual()
-                Toast.makeText(context, context.getString(R.string.nota_salva), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Nota salva!", Toast.LENGTH_SHORT).show()
             }
         }
         containerLayout.addView(btnSalvar)
