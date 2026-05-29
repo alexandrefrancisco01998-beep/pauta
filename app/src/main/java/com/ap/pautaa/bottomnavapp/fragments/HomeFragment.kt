@@ -1570,3 +1570,4 @@ class HomeFragment : BaseFragment() {
         return cm.activeNetworkInfo?.isConnected == true
     }
 }
+s
