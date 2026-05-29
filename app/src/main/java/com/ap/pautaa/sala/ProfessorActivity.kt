@@ -14,7 +14,9 @@ import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContentProviderCompat.requireContext
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -34,6 +36,7 @@ class ProfessorActivity : BaseActivity() {
 
     // ========== VIEWS ==========
     private lateinit var rvSalas: RecyclerView
+    private var salaSeleccionada: Sala? = null
     private lateinit var fabEntrarCodigo: FloatingActionButton
     private lateinit var btnVoltar: ImageView
     private lateinit var ivProfilePhoto: ShapeableImageView
@@ -52,6 +55,24 @@ class ProfessorActivity : BaseActivity() {
 
     companion object {
         private const val TAG = "ProfessorActivity"
+    }
+
+    private val pautaLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+
+        uri?.let { pdfUri ->
+
+//         '   salaSeleccionada?.let { sala ->
+//
+//                SalaPdfGenerator(
+//                    requireContext(),
+//                    lifecycleScope,
+//                    sala
+//                ).gerar(pdfUri)
+//
+//            }'
+        }
     }
 
     // ========================================
@@ -107,13 +128,24 @@ class ProfessorActivity : BaseActivity() {
         }
     }
 
+
     private fun setupRecyclerView() {
+        val uid = auth.currentUser?.uid ?: ""
         salaAdapter = SalaAdapter(
             salas = salasList,
             onSalaLongClick = { sala -> mostrarOpcoes(sala) },
             onMembrosClick = { sala -> abrirMembrosActivity(sala) },
             onAlunosClick = { sala -> abrirAlunoActivity(sala) },
-            onDisciplinasClick = { sala -> abrirDisciplinasActivity(sala) }
+            onDisciplinasClick = { sala -> abrirDisciplinasActivity(sala) },
+            currentUid         = uid,
+            onSairClick = { sala ->
+                sairDaSala(sala)
+            },
+            onPautaClick = { sala ->
+                salaSeleccionada = sala
+                val nome = "Pauta_${sala.nome.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
+                pautaLauncher.launch(nome)
+            }
         )
 
         rvSalas.apply {

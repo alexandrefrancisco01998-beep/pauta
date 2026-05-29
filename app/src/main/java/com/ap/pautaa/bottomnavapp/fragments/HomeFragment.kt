@@ -17,6 +17,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.*
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.AppCompatButton
 import androidx.coordinatorlayout.widget.CoordinatorLayout
@@ -48,6 +49,8 @@ import com.ap.pautaa.sala.MembrosActivity
 import com.ap.pautaa.sala.Sala
 import com.ap.pautaa.sala.SalaAdapter
 import com.ap.pautaa.sala.SalaManager
+import com.ap.pautaa.sala.SalaPdfGenerator
+import com.ap.pautaa.sala.SalaRef
 
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -76,10 +79,17 @@ class HomeFragment : BaseFragment() {
     // Companion / Constants
     // -----------------------------------------------------------------------------------------
 
+
     companion object {
+        private var tambemMembroIds: Set<String> = emptySet()
+
+        private var tiposPorSala: Map<String, String> = emptyMap()
+        private var salaSeleccionada: Sala? = null
+
         private const val TAG                = "HomeFragment"
         private const val PREF_NAME          = "main_activity_prefs"
         private const val KEY_TUTORIAL_SHOWN = "tutorial_shown"
+
         private const val PREFS_NAME         = "digas1_prefs"
         private const val KEY_BANNER_VISTO   = "banner_visto"
 
@@ -135,6 +145,24 @@ class HomeFragment : BaseFragment() {
     // -----------------------------------------------------------------------------------------
 
     private val mainActivity get() = activity as? MainActivity
+
+    // -----------------------------------------------------------------------------------------
+    // Setup – PDF Launcher
+    // -----------------------------------------------------------------------------------------
+
+    private val pautaLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        uri?.let { pdfUri ->
+            salaSeleccionada?.let { sala ->
+                SalaPdfGenerator(
+                    requireContext(),
+                    lifecycleScope,
+                    sala
+                ).gerar(pdfUri)
+            }
+        }
+    }
 
     // -----------------------------------------------------------------------------------------
     // Lifecycle
@@ -246,28 +274,49 @@ class HomeFragment : BaseFragment() {
     // -----------------------------------------------------------------------------------------
 
     private fun setupRecyclerViewSalas() {
+        val uid = auth.currentUser?.uid ?: ""
+
         salaAdapter = SalaAdapter(
             salas              = salasList,
             onSalaLongClick    = { sala -> mostrarOpcoesSala(sala) },
             onMembrosClick     = { sala -> abrirMembrosActivity(sala) },
             onAlunosClick      = { sala -> fazerBackupAntesDeAbrirAlunos(sala) },
-            onDisciplinasClick = { sala -> abrirDisciplinasActivity(sala) }
+            onDisciplinasClick = { sala -> abrirDisciplinasActivity(sala) },
+
+            currentUid         = uid,
+            onSairClick = { sala ->
+                sairDaSala(sala)
+            },
+            onPautaClick = { sala ->
+                salaSeleccionada = sala
+                val nome = "Pauta_${sala.nome.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
+                pautaLauncher.launch(nome)
+            }
         )
         rvSalas.layoutManager = LinearLayoutManager(requireContext())
         rvSalas.adapter       = salaAdapter
     }
 
-    // -----------------------------------------------------------------------------------------
-    // Setup – Minhas Salas (criador)
-    // -----------------------------------------------------------------------------------------
-
     private fun setupRecyclerViewSalas2() {
+        val uid = auth.currentUser?.uid ?: ""
+
         salaAdapter2 = SalaAdapter(
             salas              = salasMinhas,
             onSalaLongClick    = { sala -> mostrarOpcoesSala(sala) },
             onMembrosClick     = { sala -> abrirMembrosActivity(sala) },
             onAlunosClick      = { sala -> fazerBackupAntesDeAbrirAlunos(sala) },
-            onDisciplinasClick = { sala -> abrirDisciplinasActivity(sala) }
+            onDisciplinasClick = { sala -> abrirDisciplinasActivity(sala) },
+
+            currentUid         = uid,
+            onSairClick = { sala ->
+                sairDaSala(sala)
+            },
+
+            onPautaClick = { sala ->
+                salaSeleccionada = sala
+                val nome = "Pauta_${sala.nome.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
+                pautaLauncher.launch(nome)
+            }
         )
         rvSalas2.layoutManager = LinearLayoutManager(requireContext())
         rvSalas2.adapter       = salaAdapter2
@@ -277,7 +326,7 @@ class HomeFragment : BaseFragment() {
     // Escola / Saudação
     // -----------------------------------------------------------------------------------------
 
-     fun carregarNomeDaEscola() {
+    fun carregarNomeDaEscola() {
         val activity   = mainActivity ?: return
         val nomeEscola = activity.escolaHelper.getNomeEscola()
         textEscola.text = if (!nomeEscola.isNullOrEmpty()) {
@@ -411,7 +460,7 @@ class HomeFragment : BaseFragment() {
     }
 
     // -----------------------------------------------------------------------------------------
-    // Salas – Carregamento com cache
+    // Salas – Carregamento com cache (Versão Otimizada de 2 Queries)
     // -----------------------------------------------------------------------------------------
 
     private fun carregarMinhasSalas() {
@@ -459,45 +508,100 @@ class HomeFragment : BaseFragment() {
         return elapsed > (CACHE_VALIDITY_MS * 0.7)
     }
 
+    /**
+     * Busca salas em duas queries separadas:
+     * 1. users/{uid}/minhasSalas  → salas criadas + entradas por código (SalaRef leves)
+     * 2. N leituras paralelas com async/awaitAll em salas/{salaId}
+     *
+     * Desta forma nunca faz full-scan na colecção "salas".
+     */
+
+
+
+
     private suspend fun buscarSalasFirestore(uid: String, mostrarCarregamento: Boolean) {
         if (mostrarCarregamento) withContext(Dispatchers.Main) { mostrarLoadingSalas(true) }
         try {
-            val snapshot = firestore.collection("salas")
-                .whereEqualTo("ativa", true)
+            // 1. Lê refs leves de users/{uid}/minhasSalas
+            val refsSnapshot = firestore
+                .collection("users").document(uid)
+                .collection("minhasSalas")
                 .get()
                 .await()
+            // Adiciona no companion object
 
-            val minhasSalas = snapshot.documents.mapNotNull { doc ->
-                try {
-                    val membros = doc.get("membros") as? Map<String, Any> ?: emptyMap()
-                    if (!membros.containsKey(uid)) return@mapNotNull null
-                    docParaSala(doc)
-                } catch (e: Exception) {
-                    Log.e(TAG, "Erro ao mapear sala ${doc.id}", e)
-                    null
-                }
+// Em buscarSalasFirestore, ao mapear refs
+            val refs = refsSnapshot.documents.mapNotNull { doc ->
+                runCatching {
+                    SalaRef(
+                        salaId          = doc.id,
+                        nome            = doc.getString("nome") ?: "",
+                        classe          = doc.getString("classe") ?: "",
+                        codigo          = doc.getString("codigo") ?: "",
+                        cor             = doc.getString("cor") ?: "",
+                        tipo            = doc.getString("tipo") ?: "membro",
+                        tambemEMembro   = doc.getBoolean("tambemEMembro") ?: false,  // ← novo
+                        ultimaAtividade = doc.getTimestamp("ultimaAtividade") ?: Timestamp.now(),
+                        estaNaSala      = doc.getBoolean("estaNaSala") ?: true
+                    )
+                }.getOrNull()
             }
 
-            salvarSalasNoCache(minhasSalas)
+            tiposPorSala   = refs.associate { it.salaId to it.tipo }
+            tambemMembroIds = refs.filter { it.tambemEMembro }.map { it.salaId }.toSet()  // ← novo
+            // Guarda tipo e estaNaSala de cada sala para separação correta na UI
+            tiposPorSala   = refs.associate { it.salaId to it.tipo }
+
+            // 2. Busca documentos completos em paralelo
+            val salas = coroutineScope {
+                refs.map { ref ->
+                    async {
+                        runCatching {
+                            val doc = firestore.collection("salas").document(ref.salaId).get().await()
+                            if (!doc.exists()) return@runCatching null
+                            val ativa = doc.getBoolean("ativa") ?: true
+                            if (!ativa) return@runCatching null
+                            Sala(
+                                id              = doc.id,
+                                codigo          = doc.getString("codigo") ?: ref.codigo,
+                                nome            = doc.getString("nome") ?: ref.nome,
+                                classe          = doc.getString("classe") ?: ref.classe,
+                                descricao       = doc.getString("descricao") ?: "",
+                                criadorId       = doc.getString("criadorId") ?: "",
+                                criadorNome     = doc.getString("criadorNome") ?: "",
+                                criadorFoto     = doc.getString("criadorFoto") ?: "",
+                                totalMembros    = (doc.getLong("totalMembros") ?: 0L).toInt(),
+                                categoria       = doc.getString("categoria") ?: "Geral",
+                                ultimaAtividade = doc.getTimestamp("ultimaAtividade")
+                                    ?: com.google.firebase.Timestamp.now(),
+                                ativa           = true,
+                                cor             = doc.getString("cor") ?: ref.cor
+                            )
+                        }
+                            .onFailure { Log.e(TAG, "Erro ao buscar sala ${ref.salaId}", it) }
+                            .getOrNull()
+                    }
+                }.map { it.await() }.filterNotNull()
+            }
+
+            salvarSalasNoCache(salas)
 
             withContext(Dispatchers.Main) {
                 if (!isAdded) return@withContext
-                mostrarSalasNaUI(minhasSalas)
+                mostrarSalasNaUI(salas)
             }
         } catch (e: Exception) {
-            Log.e(TAG, "Erro ao buscar salas no Firestore", e)
+            Log.e(TAG, "Erro ao buscar salas", e)
             withContext(Dispatchers.Main) {
-                if (isAdded) {
-                    Toast.makeText(requireContext(), "Erro ao carregar salas online", Toast.LENGTH_SHORT).show()
-                    if (carregarSalasDoCache() == null) mostrarSalasNaUI(emptyList())
-                }
+                if (!isAdded) return@withContext
+                Toast.makeText(requireContext(), "Erro ao carregar salas online", Toast.LENGTH_SHORT).show()
+                if (carregarSalasDoCache() == null) mostrarSalasNaUI(emptyList())
             }
         } finally {
             if (mostrarCarregamento) withContext(Dispatchers.Main) { mostrarLoadingSalas(false) }
             isLoadingSalas = false
         }
     }
-
     private fun salvarSalasNoCache(salas: List<Sala>) {
         val prefs = requireContext().getSharedPreferences(PREFS_SALAS_CACHE, Context.MODE_PRIVATE)
         prefs.edit()
@@ -508,23 +612,25 @@ class HomeFragment : BaseFragment() {
 
     /**
      * Separa a lista completa em duas secções:
-     *  - salasList   → salas onde sou MEMBRO (não criador)  → sectionSalas  / rvSalas
-     *  - salasMinhas → salas que CRIEI                      → sectionSalas2 / rvSalas2
+     * - salasList   → salas onde sou MEMBRO (entrei por código)  → sectionSalas  / rvSalas
+     * - salasMinhas → salas que CRIEI                            → sectionSalas2 / rvSalas2
      */
+
     private fun mostrarSalasNaUI(salas: List<Sala>) {
-        val uid = auth.currentUser?.uid ?: ""
+        val salasMinhasLista = salas.filter {
+            tiposPorSala[it.id] == "criador" || tiposPorSala[it.id] == "admin"
+        }
 
-        val salasMembro       = salas.filter { it.criadorId != uid }
-        val salasMinhasLista  = salas.filter { it.criadorId == uid }
+        val salasMembro = salas.filter {
+            tiposPorSala[it.id] == "membro" || tambemMembroIds.contains(it.id)  // ← novo
+        }
 
-        // Secção "Salas que participo"
         salasList.clear()
         salasList.addAll(salasMembro)
         if (::salaAdapter.isInitialized) salaAdapter.notifyDataSetChanged()
         view?.findViewById<View>(R.id.sectionSalas)?.visibility =
             if (salasMembro.isEmpty()) View.GONE else View.VISIBLE
 
-        // Secção "Minhas Salas"
         salasMinhas.clear()
         salasMinhas.addAll(salasMinhasLista)
         if (::salaAdapter2.isInitialized) salaAdapter2.notifyDataSetChanged()
@@ -539,23 +645,6 @@ class HomeFragment : BaseFragment() {
         } else if (show) {
             Snackbar.make(backgroundContainer, "A carregar salas...", Snackbar.LENGTH_SHORT).show()
         }
-    }
-
-    private fun docParaSala(doc: com.google.firebase.firestore.DocumentSnapshot): Sala {
-        return Sala(
-            id              = doc.id,
-            codigo          = doc.getString("codigo") ?: "",
-            nome            = doc.getString("nome") ?: "Sem nome",
-            classe          = doc.getString("classe") ?: "",
-            descricao       = doc.getString("descricao") ?: "",
-            criadorId       = doc.getString("criadorId") ?: "",
-            criadorNome     = doc.getString("criadorNome") ?: "",
-            criadorFoto     = doc.getString("criadorFoto") ?: "",
-            totalMembros    = (doc.getLong("totalMembros") ?: 0L).toInt(),
-            categoria       = doc.getString("categoria") ?: "Geral",
-            ultimaAtividade = doc.getTimestamp("ultimaAtividade") ?: Timestamp.now(),
-            ativa           = doc.getBoolean("ativa") ?: true
-        )
     }
 
     private fun limparCacheSalas() {
@@ -641,7 +730,7 @@ class HomeFragment : BaseFragment() {
     }
 
     // -----------------------------------------------------------------------------------------
-    // Salas – Entrar por código
+    // Salas – Entrar por código (CORRIGIDO: usa SalaManager para garantir SalaRef)
     // -----------------------------------------------------------------------------------------
 
     private fun mostrarDialogoEntrarSala() {
@@ -670,68 +759,31 @@ class HomeFragment : BaseFragment() {
             btnEntrar.text      = "Entrando..."
 
             lifecycleScope.launch {
-                try {
-                    val uid = auth.currentUser?.uid ?: run {
-                        Toast.makeText(requireContext(), "Usuário não autenticado", Toast.LENGTH_SHORT).show()
-                        resetBotaoEntrar(btnEntrar); return@launch
-                    }
+                // Usa o SalaManager que cria corretamente (batch atômico):
+                // salas/{salaId}/membros/{uid}     ← subcoleção
+                // users/{uid}/minhasSalas/{salaId} ← SalaRef com tipo = "membro"
+                // Garante que a sala aparece no RecyclerView correto (rvSalas)
+                val result = salaManager.entrarNaSala(codigo)
 
-                    val query = firestore.collection("salas")
-                        .whereEqualTo("codigo", codigo)
-                        .whereEqualTo("ativa", true)
-                        .limit(1)
-                        .get().await()
-
-                    if (query.isEmpty) {
-                        Toast.makeText(requireContext(), "Código inválido ou sala inexistente", Toast.LENGTH_LONG).show()
-                        resetBotaoEntrar(btnEntrar); return@launch
-                    }
-
-                    val doc     = query.documents.first()
-                    val membros = doc.get("membros") as? Map<String, Any> ?: emptyMap()
-
-                    if (membros.containsKey(uid)) {
-                        Toast.makeText(requireContext(), "Você já está nesta sala", Toast.LENGTH_SHORT).show()
-                        dialog.dismiss()
-                        carregarMinhasSalas()
-                        return@launch
-                    }
-
-                    val userDoc   = firestore.collection("users").document(uid).get().await()
-                    val userName  = userDoc.getString("nome")
-                        ?: userDoc.getString("name")
-                        ?: auth.currentUser?.displayName
-                        ?: "Professor"
-                    val userPhoto = userDoc.getString("photoUrl")
-                        ?: userDoc.getString("photo")
-                        ?: ""
-
-                    val membro = mapOf(
-                        "userId"      to uid,
-                        "nome"        to userName,
-                        "foto"        to userPhoto,
-                        "tipo"        to "membro",
-                        "dataEntrada" to Timestamp.now()
-                    )
-
-                    doc.reference.update(
-                        mapOf(
-                            "membros.$uid"    to membro,
-                            "totalMembros"    to FieldValue.increment(1),
-                            "ultimaAtividade" to Timestamp.now()
-                        )
-                    ).await()
-
-                    if (!isAdded) return@launch
-                    Toast.makeText(requireContext(), "Bem-vindo à sala ${doc.getString("nome")}!", Toast.LENGTH_SHORT).show()
+                result.onSuccess { sala ->
+                    if (!isAdded) return@onSuccess
+                    Toast.makeText(
+                        requireContext(),
+                        "Bem-vindo à sala ${sala.nome}!",
+                        Toast.LENGTH_SHORT
+                    ).show()
                     dialog.dismiss()
                     limparCacheSalas()
                     carregarMinhasSalas()
+                }
 
-                } catch (e: Exception) {
-                    Log.e(TAG, "Erro ao entrar na sala", e)
-                    if (!isAdded) return@launch
-                    Toast.makeText(requireContext(), "Erro: ${e.message}", Toast.LENGTH_LONG).show()
+                result.onFailure { erro ->
+                    if (!isAdded) return@onFailure
+                    Toast.makeText(
+                        requireContext(),
+                        "Erro: ${erro.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
                     resetBotaoEntrar(btnEntrar)
                 }
             }
@@ -750,28 +802,54 @@ class HomeFragment : BaseFragment() {
     // -----------------------------------------------------------------------------------------
 
     private fun mostrarOpcoesSala(sala: Sala) {
-        val uid       = auth.currentUser?.uid ?: ""
+        val uid = auth.currentUser?.uid ?: ""
         val ehCriador = sala.criadorId == uid
+        val ehMembroTambem = tambemMembroIds.contains(sala.id)
 
-        val opcoes = if (ehCriador) {
-            arrayOf("Ver Código", "Informações", "Editar Sala", "Fazer Backup Manual", "Deletar Sala")
-        } else {
-            arrayOf("Ver Código", "Informações", "Fazer Backup Manual", "Sair da Sala")
+        val opcoes = when {
+            ehCriador && ehMembroTambem -> arrayOf(
+                "Ver Código",
+                "Informações",
+                "Fazer Backup Manual",
+                "Sair da Sala"
+            )
+            // É só criador
+            ehCriador -> arrayOf(
+                "Ver Código",
+                "Informações",
+                "Editar Sala",
+                "Fazer Backup Manual",
+                "Deletar Sala"
+            )
+            // É só membro
+            else -> arrayOf(
+                "Ver Código",
+                "Informações",
+                "Fazer Backup Manual",
+                "Sair da Sala"
+            )
         }
 
         AlertDialog.Builder(requireContext())
             .setTitle("${sala.nome} - ${sala.classe}")
             .setItems(opcoes) { _, i ->
-                if (ehCriador) {
-                    when (i) {
+                when {
+                    ehCriador && ehMembroTambem -> when (i) {
+                        0 -> mostrarCodigo(sala)
+                        1 -> mostrarInfoSala(sala)
+                        2 -> editarSala(sala)
+                        3 -> fazerBackupManual(sala)
+                        4 -> deletarSala(sala)
+                        5 -> sairDaSala(sala)  // sai como membro
+                    }
+                    ehCriador -> when (i) {
                         0 -> mostrarCodigo(sala)
                         1 -> mostrarInfoSala(sala)
                         2 -> editarSala(sala)
                         3 -> fazerBackupManual(sala)
                         4 -> deletarSala(sala)
                     }
-                } else {
-                    when (i) {
+                    else -> when (i) {
                         0 -> mostrarCodigo(sala)
                         1 -> mostrarInfoSala(sala)
                         2 -> fazerBackupManual(sala)
@@ -781,7 +859,6 @@ class HomeFragment : BaseFragment() {
             }
             .show()
     }
-
     private fun mostrarCodigo(sala: Sala) {
         AlertDialog.Builder(requireContext())
             .setTitle(getString(R.string.codigo_da_sala))
@@ -899,33 +976,29 @@ class HomeFragment : BaseFragment() {
     }
 
     // -----------------------------------------------------------------------------------------
-    // Salas – Sair (membro)
+    // Salas – Sair (membro) - Atualizado para sincronização de nós
     // -----------------------------------------------------------------------------------------
 
     private fun sairDaSala(sala: Sala) {
-        val uid = auth.currentUser?.uid ?: return
         AlertDialog.Builder(requireContext())
             .setTitle("Sair da Sala")
             .setMessage("Deseja realmente sair de '${sala.nome}'?")
             .setPositiveButton("Sair") { _, _ ->
                 lifecycleScope.launch {
-                    try {
-                        firestore.collection("salas").document(sala.id)
-                            .update(
-                                mapOf(
-                                    "membros.$uid"    to FieldValue.delete(),
-                                    "totalMembros"    to FieldValue.increment(-1),
-                                    "ultimaAtividade" to Timestamp.now()
-                                )
-                            ).await()
-                        if (!isAdded) return@launch
-                        Toast.makeText(requireContext(), "Você saiu da sala", Toast.LENGTH_SHORT).show()
+                    // Utiliza o manager que limpa corretamente tanto o subnó do utilizador quanto o documento global da sala
+                    val result = salaManager.sairDaSala(sala.id)
+
+                    result.onSuccess {
+                        if (!isAdded) return@onSuccess
+                        Toast.makeText(requireContext(), "Você saiu da sala com sucesso", Toast.LENGTH_SHORT).show()
                         limparCacheSalas()
                         carregarMinhasSalas()
-                    } catch (e: Exception) {
-                        Log.e(TAG, "Erro ao sair da sala", e)
-                        if (!isAdded) return@launch
-                        Toast.makeText(requireContext(), "Erro ao sair: ${e.message}", Toast.LENGTH_SHORT).show()
+                    }
+
+                    result.onFailure { erro ->
+                        Log.e(TAG, "Erro ao sair da sala", erro)
+                        if (!isAdded) return@onFailure
+                        Toast.makeText(requireContext(), "Erro ao sair: ${erro.message}", Toast.LENGTH_SHORT).show()
                     }
                 }
             }

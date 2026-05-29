@@ -738,132 +738,205 @@ class NotaActivity : BaseActivity() {
 
 
     private fun CadernetaNo(uri: Uri) {
+        val progressDialog = android.app.ProgressDialog(this).apply {
+            setTitle("A criar PDF")
+            setMessage("A carregar notas...")
+            isIndeterminate = false
+            max = alunosList.size + 1
+            setProgressStyle(android.app.ProgressDialog.STYLE_HORIZONTAL)
+            setCancelable(false)
+            show()
+        }
+
         lifecycleScope.launch {
             try {
-                val document = Document(PageSize.A4.rotate())
+                // ── 1. Carregar notas ────────────────────────────────────────
+                val notasMap = mutableMapOf<Long, List<String>>()
+
+                if (salaId.isNotEmpty()) {
+                    for ((i, aluno) in alunosList.withIndex()) {
+                        withContext(Dispatchers.Main) {
+                            progressDialog.setMessage("A carregar: ${aluno.nome}")
+                            progressDialog.progress = i + 1
+                        }
+                        val firestoreId = aluno.firestoreId ?: continue
+                        try {
+                            val doc = firestore.collection("salas")
+                                .document(salaId)
+                                .collection("alunos")
+                                .document(firestoreId)
+                                .collection("notas")
+                                .document(disciplinaFirestoreId)
+                                .get()
+                                .await()
+                            notasMap[aluno.id] = (0..17).map { idx -> doc.getString("campo_$idx") ?: "" }
+                        } catch (e: Exception) {
+                            Log.e("NotaActivity", "Erro notas PDF aluno=${aluno.nome}", e)
+                            notasMap[aluno.id] = List(18) { "" }
+                        }
+                    }
+                } else {
+                    for ((i, aluno) in alunosList.withIndex()) {
+                        withContext(Dispatchers.Main) {
+                            progressDialog.setMessage("A carregar: ${aluno.nome}")
+                            progressDialog.progress = i + 1
+                        }
+                        val notasDb = notaRepository.getNotasByAlunoAndDisciplina(aluno.id, disciplinaId)
+                        notasMap[aluno.id] = (0..17).map { idx -> notasDb[idx] ?: "" }
+                    }
+                }
+
+                // ── 2. Criar PDF ─────────────────────────────────────────────
+                withContext(Dispatchers.Main) {
+                    progressDialog.setMessage("A criar PDF...")
+                    progressDialog.progress = alunosList.size + 1
+                }
+
+                val document = Document(PageSize.A4)
                 contentResolver.openOutputStream(uri)?.use { outputStream ->
                     PdfWriter.getInstance(document, outputStream)
                     document.open()
 
-                    // ── Título ──────────────────────────────────────────────
-                    val titleFont = Font(Font.FontFamily.HELVETICA, 18f, Font.BOLD, BaseColor(0, 102, 204))
-                    val title = Paragraph("Notas - $disciplinaNome", titleFont).apply {
-                        alignment = Element.ALIGN_CENTER
-                        spacingAfter = 20f
-                    }
-                    document.add(title)
+                    // ── Margens e fontes ─────────────────────────────────────
+                    document.setMargins(30f, 30f, 30f, 30f)
 
-                    val infoFont = Font(Font.FontFamily.HELVETICA, 12f, Font.NORMAL)
-                    val info = Paragraph(
-                        "Turma: $turmaId  —  Data: ${SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date())}",
-                        infoFont
+                    val fonteTitulo    = Font(Font.FontFamily.HELVETICA, 16f, Font.BOLD,   BaseColor.BLACK)
+                    val fonteSubtitulo = Font(Font.FontFamily.HELVETICA, 10f, Font.NORMAL, BaseColor(80, 80, 80))
+                    val fonteCabecalho = Font(Font.FontFamily.HELVETICA, 9f,  Font.BOLD,   BaseColor.BLACK)
+                    val fonteNormal    = Font(Font.FontFamily.HELVETICA, 8f,  Font.NORMAL, BaseColor.BLACK)
+                    val fonteCalc      = Font(Font.FontFamily.HELVETICA, 8f,  Font.BOLD,   BaseColor.BLACK)
+                    val fonteMF        = Font(Font.FontFamily.HELVETICA, 10f, Font.BOLD,   BaseColor.BLACK)
+
+                    val BRANCO    = BaseColor.WHITE
+                    val CINZA_CAB = BaseColor.WHITE
+                    val CINZA_LIN = BaseColor.WHITE
+                    val CINZA_CALC= BaseColor(235, 235, 235)
+
+                    // ── Cabeçalho do documento ───────────────────────────────
+                    // Linha separadora topo
+                    val linhaTopo = PdfPTable(1).apply {
+                        widthPercentage = 100f
+                        addCell(PdfPCell().apply {
+                            backgroundColor = BaseColor.BLACK
+                            fixedHeight     = 3f
+                            border          = PdfPCell.NO_BORDER
+                        })
+                    }
+                    document.add(linhaTopo)
+
+                    document.add(Paragraph("CADERNETA DE NOTAS", fonteTitulo).apply {
+                        alignment    = Element.ALIGN_CENTER
+                        spacingBefore = 10f
+                        spacingAfter  = 4f
+                    })
+                    document.add(Paragraph(
+                        "Disciplina: $disciplinaNome   |   Turma: $turmaId   |   Data: ${
+                            SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date())
+                        }",
+                        fonteSubtitulo
                     ).apply {
-                        alignment = Element.ALIGN_CENTER
-                        spacingAfter = 20f
-                    }
-                    document.add(info)
+                        alignment    = Element.ALIGN_CENTER
+                        spacingAfter = 4f
+                    })
 
-                    // ── Tabela 21 colunas ────────────────────────────────────
+                    // Linha separadora baixo do cabeçalho
+                    val linhaDiv = PdfPTable(1).apply {
+                        widthPercentage = 100f
+                        addCell(PdfPCell().apply {
+                            backgroundColor = BaseColor(180, 180, 180)
+                            fixedHeight     = 1f
+                            border          = PdfPCell.NO_BORDER
+                        })
+                    }
+                    document.add(linhaDiv)
+                    document.add(Chunk.NEWLINE)
+
+                    // ── Tabela de notas ──────────────────────────────────────
                     val table = PdfPTable(21).apply {
                         widthPercentage = 100f
                         val w = FloatArray(21)
-                        w[0] = 0.7f          // Nº
-                        w[1] = 3.5f          // Nome
-                        for (i in 2..19) w[i] = 0.8f  // 18 campos
-                        w[20] = 1.2f         // MF
+                        w[0]  = 0.6f   // Nº
+                        w[1]  = 3.2f   // Nome
+                        for (i in 2..19) w[i] = 0.75f
+                        w[20] = 1.1f   // MF
                         setWidths(w)
+                        headerRows = 2
                     }
 
-                    val headerFont    = Font(Font.FontFamily.HELVETICA, 10f, Font.BOLD,   BaseColor.WHITE)
-                    val subHeaderFont = Font(Font.FontFamily.HELVETICA, 8f,  Font.BOLD,   BaseColor.WHITE)
-                    val normalFont    = Font(Font.FontFamily.HELVETICA, 8f,  Font.NORMAL)
-                    val highlightFont = Font(Font.FontFamily.HELVETICA, 8f,  Font.BOLD)
-
-                    val DARK  = BaseColor(44,  62,  80)
-                    val BLUE  = BaseColor(52,  152, 219)
-                    val BLUE2 = BaseColor(41,  128, 185)
-                    val LIGHT = BaseColor(240, 240, 240)
-                    val CALC  = BaseColor(225, 225, 225)
-
-                    fun hCell(
-                        text: String,
-                        bg: BaseColor,
+                    fun celCabecalho(
+                        texto: String,
                         rowspan: Int = 1,
-                        colspan: Int = 1
-                    ) = PdfPCell(Phrase(text, headerFont)).apply {
-                        backgroundColor        = bg
-                        horizontalAlignment    = Element.ALIGN_CENTER
-                        verticalAlignment      = Element.ALIGN_MIDDLE
-                        this.rowspan           = rowspan
-                        this.colspan           = colspan
-                        paddingTop             = 8f
-                        paddingBottom          = 8f
+                        colspan: Int = 1,
+                        bg: BaseColor = CINZA_CAB
+                    ) = PdfPCell(Phrase(texto, fonteCabecalho)).apply {
+                        backgroundColor     = bg
+                        horizontalAlignment = Element.ALIGN_CENTER
+                        verticalAlignment   = Element.ALIGN_MIDDLE
+                        this.rowspan        = rowspan
+                        this.colspan        = colspan
+                        paddingTop          = 6f
+                        paddingBottom       = 6f
+                        borderColor         = BaseColor.BLACK
+                        borderWidth         = 0.5f
                     }
 
-                    // Linha 1 do cabeçalho
-                    table.addCell(hCell("Nº",    DARK, rowspan = 2))
-                    table.addCell(hCell("Aluno", DARK, rowspan = 2))
-                    table.addCell(hCell("1º Trimestre", BLUE, colspan = 6))
-                    table.addCell(hCell("2º Trimestre", BLUE, colspan = 6))
-                    table.addCell(hCell("3º Trimestre", BLUE, colspan = 6))
-                    table.addCell(hCell("MF", DARK, rowspan = 2))
+                    // Linha 1 cabeçalho
+                    table.addCell(celCabecalho("Nº",    rowspan = 2))
+                    table.addCell(celCabecalho("Aluno", rowspan = 2))
+                    table.addCell(celCabecalho("1º Trimestre", colspan = 6))
+                    table.addCell(celCabecalho("2º Trimestre", colspan = 6))
+                    table.addCell(celCabecalho("3º Trimestre", colspan = 6))
+                    table.addCell(celCabecalho("MF",    rowspan = 2))
 
-                    // Linha 2 do cabeçalho
+                    // Linha 2 cabeçalho
                     repeat(3) {
                         listOf("1ºACS", "2ºACS", "3ºACS", "MACS", "AT", "MT").forEach { campo ->
-                            table.addCell(
-                                PdfPCell(Phrase(campo, subHeaderFont)).apply {
-                                    backgroundColor     = BLUE2
-                                    horizontalAlignment = Element.ALIGN_CENTER
-                                    verticalAlignment   = Element.ALIGN_MIDDLE
-                                    paddingTop          = 5f
-                                    paddingBottom       = 5f
-                                }
-                            )
+                            table.addCell(celCabecalho(campo))
                         }
                     }
 
-                    // ── Linhas de dados — lidas do Firestore (in-memory) ─────
+                    // Linhas de dados
                     for ((index, aluno) in alunosList.withIndex()) {
+                        val campos = notasMap[aluno.id] ?: List(18) { "" }
+                        fun campo(i: Int) = campos.getOrElse(i) { "" }
 
-                        // Lê os valores directamente do editTextMap (já carregado do Firestore)
-                        val editTextList = editTextMap[aluno.id]
+                        val bgLinha = if (index % 2 == 0) BRANCO else CINZA_LIN
 
-                        fun campo(i: Int): String =
-                            editTextList?.getOrNull(i)?.text?.toString()?.trim() ?: ""
-
-                        // Nº
-                        table.addCell(PdfPCell(Phrase("${index + 1}", normalFont)).apply {
-                            horizontalAlignment = Element.ALIGN_CENTER
+                        fun celDado(
+                            texto: String,
+                            fonte: Font = fonteNormal,
+                            bg: BaseColor = bgLinha,
+                            alinhamento: Int = Element.ALIGN_CENTER
+                        ) = PdfPCell(Phrase(texto, fonte)).apply {
+                            backgroundColor     = bg
+                            horizontalAlignment = alinhamento
                             verticalAlignment   = Element.ALIGN_MIDDLE
-                            backgroundColor     = LIGHT
-                            paddingTop          = 5f; paddingBottom = 5f
-                        })
-
-                        // Nome
-                        table.addCell(PdfPCell(Phrase(aluno.nome, normalFont)).apply {
-                            horizontalAlignment = Element.ALIGN_LEFT
-                            verticalAlignment   = Element.ALIGN_MIDDLE
-                            backgroundColor     = LIGHT
-                            paddingLeft         = 5f; paddingTop = 5f
-                            paddingBottom       = 5f; paddingRight = 5f
-                        })
-
-                        // 18 campos (0..17)
-                        for (i in 0..17) {
-                            val nota   = campo(i)
-                            val isCalc = i % 6 == 3 || i % 6 == 5   // MACS e MT
-                            table.addCell(
-                                PdfPCell(Phrase(nota, if (isCalc) highlightFont else normalFont)).apply {
-                                    horizontalAlignment = Element.ALIGN_CENTER
-                                    verticalAlignment   = Element.ALIGN_MIDDLE
-                                    backgroundColor     = if (isCalc) CALC else BaseColor.WHITE
-                                    paddingTop          = 5f; paddingBottom = 5f
-                                }
-                            )
+                            paddingTop          = 5f
+                            paddingBottom       = 5f
+                            borderColor         = BaseColor(180, 180, 180)
+                            borderWidth         = 0.4f
                         }
 
-                        // MF — média dos MT (campos 5, 11, 17)
+                        // Nº
+                        table.addCell(celDado("${index + 1}"))
+
+                        // Nome
+                        table.addCell(celDado(
+                            aluno.nome,
+                            alinhamento = Element.ALIGN_LEFT
+                        ).apply { paddingLeft = 5f })
+
+                        // 18 campos
+                        for (i in 0..17) {
+                            val isCalc = i % 6 == 3 || i % 6 == 5
+                            table.addCell(celDado(
+                                campo(i),
+                                fonte = if (isCalc) fonteCalc else fonteNormal,
+                                bg    = if (isCalc) CINZA_CALC else bgLinha
+                            ))
+                        }
+
+                        // MF
                         val mt1t = campo(5);  val mt1 = mt1t.replace(",", ".").toFloatOrNull() ?: 0f
                         val mt2t = campo(11); val mt2 = mt2t.replace(",", ".").toFloatOrNull() ?: 0f
                         val mt3t = campo(17); val mt3 = mt3t.replace(",", ".").toFloatOrNull() ?: 0f
@@ -872,42 +945,64 @@ class NotaActivity : BaseActivity() {
                         if (mt2t.isNotEmpty()) div++
                         if (mt3t.isNotEmpty()) div++
 
-                        val (mediaGeral, textColor) = if (div > 0) {
+                        val (mediaGeral, corMF) = if (div > 0) {
                             val media = Math.round((mt1 + mt2 + mt3) / div).toFloat()
                             mediaFormatada.format(media) to
-                                    if (media < 10f) BaseColor.RED else BaseColor(0, 128, 0)
+                                    if (media < 10f) BaseColor.RED else BaseColor(0, 100, 0)
                         } else {
                             "-" to BaseColor.BLACK
                         }
 
-                        table.addCell(
-                            PdfPCell(
-                                Phrase(mediaGeral, Font(Font.FontFamily.HELVETICA, 10f, Font.BOLD, textColor))
-                            ).apply {
-                                horizontalAlignment = Element.ALIGN_CENTER
-                                verticalAlignment   = Element.ALIGN_MIDDLE
-                                backgroundColor     = CALC
-                                paddingTop          = 5f; paddingBottom = 5f
-                            }
-                        )
+                        table.addCell(PdfPCell(
+                            Phrase(mediaGeral, Font(Font.FontFamily.HELVETICA, 10f, Font.BOLD, corMF))
+                        ).apply {
+                            backgroundColor     = CINZA_CALC
+                            horizontalAlignment = Element.ALIGN_CENTER
+                            verticalAlignment   = Element.ALIGN_MIDDLE
+                            paddingTop          = 5f; paddingBottom = 5f
+                            borderColor         = BaseColor(180, 180, 180)
+                            borderWidth         = 0.4f
+                        })
                     }
 
                     document.add(table)
+
+                    // ── Rodapé ───────────────────────────────────────────────
+                    document.add(Chunk.NEWLINE)
+                    val linhaRodape = PdfPTable(1).apply {
+                        widthPercentage = 100f
+                        addCell(PdfPCell().apply {
+                            backgroundColor = BaseColor(180, 180, 180)
+                            fixedHeight     = 1f
+                            border          = PdfPCell.NO_BORDER
+                        })
+                    }
+                    document.add(linhaRodape)
+                    document.add(Paragraph(
+                        "Documento criado por Pautaa  •  ${SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date())}",
+                        Font(Font.FontFamily.HELVETICA, 7f, Font.NORMAL, BaseColor(150, 150, 150))
+                    ).apply {
+                        alignment    = Element.ALIGN_RIGHT
+                        spacingBefore = 4f
+                    })
+
                     document.close()
                 }
 
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(this@NotaActivity, "PDF exportado com sucesso!", Toast.LENGTH_LONG).show()
+                    progressDialog.dismiss()
+                    Toast.makeText(this@NotaActivity, "PDF criado com sucesso!", Toast.LENGTH_LONG).show()
                 }
+
             } catch (e: Exception) {
                 e.printStackTrace()
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(this@NotaActivity, "Erro ao gerar PDF: ${e.message}", Toast.LENGTH_LONG).show()
+                    progressDialog.dismiss()
+                    Toast.makeText(this@NotaActivity, "Erro ao criar PDF: ${e.message}", Toast.LENGTH_LONG).show()
                 }
             }
         }
-    }
-    // ========== ESTILOS ==========
+    } // ========== ESTILOS ==========
 
     private fun isLightMode(): Boolean {
         val flags = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK

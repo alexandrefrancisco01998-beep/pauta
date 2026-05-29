@@ -42,7 +42,7 @@ class DisciplinaProf : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_disciplinas_firebase)
+        setContentView(R.layout.activity_disciplina)
 
         // Initialize Firebase
         firestore = FirebaseFirestore.getInstance()
@@ -142,61 +142,58 @@ class DisciplinaProf : BaseActivity() {
     // ========== VALIDAÇÃO DE LIMITE ==========
 
     private fun verificarLimiteAntesDeAdicionar() {
+        currentUserId = auth.currentUser?.uid ?: ""
+
         if (currentUserId.isEmpty()) {
             Toast.makeText(this, getString(R.string.usuario_nao_autenticado), Toast.LENGTH_SHORT).show()
             return
         }
 
-        // Busca dados da sala
         firestore.collection("salas")
             .document(salaId)
             .get()
-            .addOnSuccessListener { document ->
-                if (!document.exists()) {
+            .addOnSuccessListener { salaDoc ->
+                if (!salaDoc.exists()) {
                     Toast.makeText(this, getString(R.string.sala_nao_encontrada), Toast.LENGTH_SHORT).show()
                     return@addOnSuccessListener
                 }
 
-                val criadorId = document.getString("criadorId")
+                val criadorId = salaDoc.getString("criadorId")
 
-                // Se for o criador, pode adicionar sem limite
+                // Criador não tem limite
                 if (currentUserId == criadorId) {
                     showAddDisciplinaDialog()
                     return@addOnSuccessListener
                 }
 
-                // Busca dados do membro
-                val membrosMap = document.get("membros") as? Map<*, *>
-                val membroData = membrosMap?.get(currentUserId) as? Map<*, *>
+                // ✅ Busca na subcoleção correta
+                firestore.collection("salas")
+                    .document(salaId)
+                    .collection("membros")
+                    .document(currentUserId)
+                    .get()
+                    .addOnSuccessListener { membroDoc ->
+                        if (!membroDoc.exists()) {
+                            Toast.makeText(this, getString(R.string.voce_nao_e_membro_desta_sala), Toast.LENGTH_SHORT).show()
+                            return@addOnSuccessListener
+                        }
 
-                if (membroData == null) {
-                    Toast.makeText(this, getString(R.string.voce_nao_e_membro_desta_sala), Toast.LENGTH_SHORT).show()
-                    return@addOnSuccessListener
-                }
+                        val limiteDisciplinas = (membroDoc.getLong("limiteDisciplinas"))?.toInt()
 
-                // Verifica o limite
-                val limiteDisciplinas = (membroData["limiteDisciplinas"] as? Long)?.toInt()
-
-                if (limiteDisciplinas == null) {
-                    // Sem limite definido = pode adicionar
-                    showAddDisciplinaDialog()
-                    return@addOnSuccessListener
-                }
-
-                if (limiteDisciplinas == 0) {
-                    // Bloqueado
-                    mostrarDialogBloqueado()
-                    return@addOnSuccessListener
-                }
-
-                // Conta quantas disciplinas o usuário já criou
-                contarDisciplinasDoUsuario(limiteDisciplinas)
+                        when {
+                            limiteDisciplinas == null -> showAddDisciplinaDialog() // sem limite
+                            limiteDisciplinas == 0 -> mostrarDialogBloqueado()
+                            else -> contarDisciplinasDoUsuario(limiteDisciplinas)
+                        }
+                    }
+                    .addOnFailureListener { e ->
+                        Toast.makeText(this, "Erro ao verificar membro: ${e.message}", Toast.LENGTH_SHORT).show()
+                    }
             }
             .addOnFailureListener { e ->
                 Toast.makeText(this, "Erro ao verificar limite: ${e.message}", Toast.LENGTH_SHORT).show()
             }
     }
-
     private fun contarDisciplinasDoUsuario(limite: Int) {
         firestore.collection("salas")
             .document(salaId)

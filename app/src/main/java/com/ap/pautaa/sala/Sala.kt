@@ -34,7 +34,8 @@ data class MembroSala(
     val nome: String = "",
     val foto: String = "",
     val tipo: String = "membro", // criador, moderador, membro
-    val dataEntrada: Timestamp = Timestamp.now()
+    val dataEntrada: Timestamp = Timestamp.now(),
+    val limiteDisciplinas: Int? = null // null = sem limite, 0 = bloqueado, N = limite
 )
 
 data class MensagemSala(
@@ -52,6 +53,17 @@ data class MensagemSala(
     // Para compartilhamento de turmas
     val turmaCompartilhada: TurmaCompartilhada? = null
 )
+data class SalaRef(
+    val salaId: String = "",
+    val nome: String = "",
+    val classe: String = "",
+    val codigo: String = "",
+    val cor: String = "",
+    val tipo: String = "membro",
+    val tambemEMembro: Boolean = false,  // ← novo
+    val ultimaAtividade: Timestamp = Timestamp.now(),
+    val estaNaSala: Boolean = true
+)
 
 data class TurmaCompartilhada(
     val turmaId: Long = 0,
@@ -60,3 +72,9 @@ data class TurmaCompartilhada(
     val totalAlunos: Int = 0,
     val criadorId: String = ""
 )
+
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DATA MODELS
+// ─────────────────────────────────────────────────────────────────────────────
