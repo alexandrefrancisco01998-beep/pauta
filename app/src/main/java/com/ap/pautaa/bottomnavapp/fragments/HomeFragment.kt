@@ -1479,4 +1479,4 @@ class HomeFragment : BaseFragment() {
         val cm = requireContext().getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
         return cm.activeNetworkInfo?.isConnected == true
     }
-}h
+}
