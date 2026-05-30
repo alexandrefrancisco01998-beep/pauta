@@ -98,7 +98,7 @@ class ProfessoresListAdapter(
 
         private fun bindProfessorInfo(professor: Professor) {
             val sanitizedName = professor.name.trim().take(50)
-            txtName.text = if (sanitizedName.startsWith("@")) {
+            txtName.text = if (sanitizedName.startsWith("")) {
                 sanitizedName
             } else {
                 "@$sanitizedName"

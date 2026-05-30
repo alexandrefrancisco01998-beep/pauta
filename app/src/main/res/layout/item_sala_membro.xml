@@ -144,8 +144,12 @@
                     android:layout_height="28dp"
                     android:scaleType="centerInside"
                     android:text="0"
-                    app:tint="@color/color_text"
+                    android:gravity="center"
+                    android:textStyle="bold"
+                    android:textSize="24sp"
+                   android:textColor="@color/color_text"
                     />
+
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -180,7 +184,7 @@
                     android:layout_height="28dp"
                     android:scaleType="centerInside"
                     app:tint="@color/color_text"
-                    app:srcCompat="@drawable/material_math_book" />
+                    app:srcCompat="@drawable/pauta" />
 
                 <TextView
                     android:layout_width="wrap_content"

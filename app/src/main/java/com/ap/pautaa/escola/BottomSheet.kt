@@ -2,7 +2,6 @@ package com.ap.pautaa.escola
 
 import com.ap.pautaa.extensions.logScreenView
 import android.content.Context
-import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.view.LayoutInflater
@@ -15,41 +14,19 @@ import androidx.lifecycle.lifecycleScope
 import com.ap.pautaa.R
 import com.ap.pautaa.escola.escola.Escola
 import com.ap.pautaa.escola.escola.EscolaManager
-import com.ap.pautaa.paga.PagasimpledActivity
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 
-/**
- * CriarEscolaBottomSheet — criação de escola via Firebase Function.
- *
- * A verificação de status Premium e a gravação no Firestore são
- * feitas inteiramente na Function [criarEscola].
- * O BottomSheet apenas coleta o nome, chama o EscolaManager
- * (que delega à Function) e notifica o Fragment pai.
- *
- * 
- * POR QUE SEM LAMBDA NO CONSTRUTOR?
- * 
- * O Android recria Fragments via construtor padrão sem argumentos.
- * Lambdas não são serializáveis → InstantiationException.
- * A Activity/Fragment implementa [OnEscolaCriadaListener] e o
- * Fragment reconecta via onAttach() após qualquer recriação.
- * 
- */
 class CriarEscolaBottomSheet : BottomSheetDialogFragment() {
 
-    //  INTERFACE DE CALLBACK 
+    // ── Interface de callback ─────────────────────────────────────────────────
 
     interface OnEscolaCriadaListener {
         fun onEscolaCriada(escola: Escola)
     }
 
-    //  ESTADO 
+    // ── Estado ────────────────────────────────────────────────────────────────
 
     private var listener: OnEscolaCriadaListener? = null
 
@@ -57,7 +34,7 @@ class CriarEscolaBottomSheet : BottomSheetDialogFragment() {
     private lateinit var etNomeEscola: EditText
     private lateinit var btnCriar: AppCompatButton
 
-    //  LIFECYCLE 
+    // ── Lifecycle ─────────────────────────────────────────────────────────────
 
     override fun onAttach(context: Context) {
         super.onAttach(context)
@@ -85,17 +62,13 @@ class CriarEscolaBottomSheet : BottomSheetDialogFragment() {
         btnCriar.setOnClickListener { criarEscola() }
     }
 
-    // 
-    //  CRIAÇÃO VIA FUNCTION
-    // 
+    override fun onResume() {
+        super.onResume()
+        logScreenView(this::class.java.simpleName)
+    }
 
-    /**
-     * 1. Valida o nome.
-     * 2. Confirma autenticação.
-     * 3. Chama EscolaManager.criarEscola → Function [criarEscola].
-     *    A Function verifica Premium internamente — sem chamada extra ao RTDB.
-     * 4. Notifica o listener com o objeto Escola retornado.
-     */
+    // ── Criação ───────────────────────────────────────────────────────────────
+
     private fun criarEscola() {
         val nomeEscola = etNomeEscola.text.toString().trim()
 
@@ -125,58 +98,23 @@ class CriarEscolaBottomSheet : BottomSheetDialogFragment() {
 
                 if (resultado.isSuccess) {
                     val escolaCriada = novaEscola.copy(id = resultado.getOrThrow())
-                    mostrarToast(" Escola '$nomeEscola' criada com sucesso!")
+                    mostrarToast("Escola '$nomeEscola' criada com sucesso!")
                     notificarEscolaCriada(escolaCriada)
                 } else {
                     val msg = resultado.exceptionOrNull()?.message ?: "Erro desconhecido"
-                    // A Function retorna mensagem específica quando premium inativo
-                    if (msg.contains("premium", ignoreCase = true) ||
-                        msg.contains("assinatura", ignoreCase = true)
-                    ) {
-                        setBotaoEstado(habilitado = true, texto = "Criar Escola")
-                        showPremiumRequiredDialog()
-                    } else {
-                        mostrarToast(" Erro: $msg")
-                        setBotaoEstado(habilitado = true, texto = "Criar Escola")
-                    }
+                    mostrarToast("Erro: $msg")
+                    setBotaoEstado(habilitado = true, texto = "Criar Escola")
                 }
 
             } catch (e: Exception) {
                 Log.e(TAG, "Erro ao criar escola", e)
-                mostrarToast(" Erro: ${e.message}")
+                mostrarToast("Erro: ${e.message}")
                 setBotaoEstado(habilitado = true, texto = "Criar Escola")
             }
         }
     }
 
-    //  DIÁLOGO PREMIUM 
-
-    private fun showPremiumRequiredDialog() {
-        if (!isAdded) return
-
-        val dialogView = LayoutInflater.from(requireContext())
-            .inflate(R.layout.dialog_premium_required, null)
-
-        val dialog = MaterialAlertDialogBuilder(requireContext())
-            .setView(dialogView)
-            .setCancelable(false)
-            .create()
-
-        dialogView.findViewById<MaterialButton>(R.id.btnSubscribe).setOnClickListener {
-            dialog.dismiss()
-            startActivity(Intent(requireContext(), PagasimpledActivity::class.java))
-            dismissAllowingStateLoss()
-        }
-
-        dialogView.findViewById<MaterialButton>(R.id.btnCancel).setOnClickListener {
-            dialog.dismiss()
-            dismissAllowingStateLoss()
-        }
-
-        dialog.show()
-    }
-
-    //  HELPERS 
+    // ── Helpers ───────────────────────────────────────────────────────────────
 
     private fun notificarEscolaCriada(escola: Escola) {
         if (!isAdded) return
@@ -195,7 +133,7 @@ class CriarEscolaBottomSheet : BottomSheetDialogFragment() {
         Toast.makeText(requireContext(), mensagem, Toast.LENGTH_SHORT).show()
     }
 
-    //  COMPANION 
+    // ── Companion ─────────────────────────────────────────────────────────────
 
     companion object {
         private const val TAG = "CriarEscolaBottomSheet"
@@ -206,9 +144,4 @@ class CriarEscolaBottomSheet : BottomSheetDialogFragment() {
     fun setListener(listener: OnEscolaCriadaListener) {
         this.listener = listener
     }
-    override fun onResume() {
-        super.onResume()
-        logScreenView(this::class.java.simpleName)
-    }
-
 }

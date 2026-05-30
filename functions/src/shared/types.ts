@@ -1,4 +1,4 @@
-import { CallableRequest } from "firebase-functions/v2/https";
+
 
 export interface MembroSala {
   userId: string;

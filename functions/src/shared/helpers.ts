@@ -1,7 +1,7 @@
 import { HttpsError, CallableRequest } from "firebase-functions/v2/https";
 import { getMessaging } from "firebase-admin/messaging";
 import { db, rtdb, FieldValue, admin } from "./admin";
-import { MatchResult } from "./types";
+
 
 // ─────────────────────────────────────────────────────────────────
 //  HELPER — autenticação obrigatória

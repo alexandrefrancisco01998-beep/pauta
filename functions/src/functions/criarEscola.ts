@@ -1,6 +1,6 @@
 import { onCall, CallableRequest, HttpsError } from "firebase-functions/v2/https";
 import { db } from "../shared/admin";
-import { exigirAuth, verificarPremium } from "../shared/helpers";
+import { exigirAuth } from "../shared/helpers";
 import { EscolaData } from "../shared/types";
 
 export const criarEscola = onCall(async (request: CallableRequest) => {
@@ -14,16 +14,6 @@ export const criarEscola = onCall(async (request: CallableRequest) => {
 
   if (!nome || !pedagogicoId) {
     throw new HttpsError("invalid-argument", "nome e pedagogicoId são obrigatórios.");
-  }
-
-  const emailUsuario: string = request.auth?.token?.email ?? "";
-  const isPremium = await verificarPremium(emailUsuario);
-
-  if (!isPremium) {
-    throw new HttpsError(
-      "permission-denied",
-      "Assinatura premium necessária para criar uma escola."
-    );
   }
 
   const docRef = db.collection("escolas").doc();

@@ -1,23 +1,83 @@
 import { onCall, CallableRequest, HttpsError } from "firebase-functions/v2/https";
 import { db, FieldValue } from "../shared/admin";
 import { exigirAuth } from "../shared/helpers";
+import * as admin from "firebase-admin";
 
 export const adicionarProfessor = onCall(async (request: CallableRequest) => {
-  exigirAuth(request.auth);
+    exigirAuth(request.auth);
 
-  const { escolaId, professorId } = request.data as {
-    escolaId: string;
-    professorId: string;
-  };
+    const { escolaId, email } = request.data as {
+        escolaId: string;
+        email: string;
+    };
 
-  if (!escolaId || !professorId) {
-    throw new HttpsError("invalid-argument", "escolaId e professorId são obrigatórios.");
-  }
+    if (!escolaId || !email) {
+        throw new HttpsError("invalid-argument", "escolaId e email são obrigatórios.");
+    }
 
-  await db.collection("escolas").doc(escolaId).update({
-    professoresIds: FieldValue.arrayUnion(professorId),
-    membrosVinculadosIds: FieldValue.arrayUnion(professorId),
-  });
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+        throw new HttpsError("invalid-argument", "Formato de email inválido.");
+    }
 
-  return { sucesso: true };
+    const escolaDoc = await db.collection("escolas").doc(escolaId).get();
+    if (!escolaDoc.exists) {
+        throw new HttpsError("not-found", "Escola não encontrada.");
+    }
+
+    const escolaData = escolaDoc.data()!;
+
+    const callerId = request.auth!.uid;
+    const isPedagogico =
+        escolaData.pedagogicoId === callerId ||
+        (escolaData.pedagogicosIds as string[] ?? []).includes(callerId);
+
+    if (!isPedagogico) {
+        throw new HttpsError("permission-denied", "Apenas o criador da escola pode adicionar professores.");
+    }
+
+    let professorRecord: admin.auth.UserRecord;
+    try {
+        professorRecord = await admin.auth().getUserByEmail(email);
+    } catch (e: any) {
+        if (e.code === "auth/user-not-found") {
+            throw new HttpsError("not-found", "Nenhum utilizador encontrado com este email.");
+        }
+        throw new HttpsError("internal", "Erro ao procurar utilizador.");
+    }
+
+    const professorId = professorRecord.uid;
+
+    const professoresIds: string[] = escolaData.professoresIds ?? [];
+    if (professoresIds.includes(professorId)) {
+        throw new HttpsError("already-exists", "Este professor já está adicionado à escola.");
+    }
+
+    if (professorId === callerId) {
+        throw new HttpsError("invalid-argument", "Não podes adicionar-te a ti próprio como professor.");
+    }
+
+    // ✅ Corrigido: .doc() em vez de .document()
+    const professorDoc = await db.collection("users").doc(professorId).get();
+    const professorData = professorDoc.data() ?? {};
+
+    await db.collection("escolas").doc(escolaId).update({
+        professoresIds: FieldValue.arrayUnion(professorId),
+        membrosVinculadosIds: FieldValue.arrayUnion(professorId),
+    });
+
+    await db.collection("users").doc(professorId).update({
+        escolasIds: FieldValue.arrayUnion(escolaId),
+    });
+
+    return {
+        sucesso: true,
+        message: `Professor ${professorData.nome ?? email} adicionado com sucesso!`,
+        professor: {
+            id: professorId,
+            nome: professorData.nome ?? "",
+            foto: professorData.foto ?? "",
+            email: email,
+        },
+    };
 });

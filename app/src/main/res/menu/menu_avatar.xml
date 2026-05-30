@@ -7,10 +7,7 @@
         android:id="@+id/firebase"
         android:title="@string/restaurar_de_caderneta"
         />
-    <item
-        android:id="@+id/drive"
-        android:title="@string/restaurar_de_drive"
-        />
+
 
     <item
         android:id="@+id/menu_mudar_foto"

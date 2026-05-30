@@ -1,96 +1,59 @@
 import { onCall, CallableRequest, HttpsError } from "firebase-functions/v2/https";
 import { db } from "../shared/admin";
 import { exigirAuth } from "../shared/helpers";
+import { EscolaData } from "../shared/types";
 
-export const buscarDadosEscola = onCall(async (request: CallableRequest) => {
+export const buscarEscolaDoUsuario = onCall(async (request: CallableRequest) => {
   exigirAuth(request.auth);
 
-  const { escolaId, userId } = request.data as {
-    escolaId: string;
-    userId: string;
-  };
+  const { userId } = request.data as { userId: string };
+  if (!userId) throw new HttpsError("invalid-argument", "userId é obrigatório.");
 
-  if (!escolaId) throw new HttpsError("invalid-argument", "escolaId é obrigatório.");
-  if (!userId)   throw new HttpsError("invalid-argument", "userId é obrigatório.");
+  const escolasRef = db.collection("escolas");
 
-  // ── 1. Turmas ATIVAS da escola ──────────────────────────────────────────
-  const turmasSnap = await db.collection("salas")
-    .where("escolaId", "==", escolaId)
-    .where("ativa", "==", true)          // FIX: exclui turmas apagadas
+  // 1 — Pedagógico
+  const snapPedagogico = await escolasRef
+    .where("pedagogicoId", "==", userId)
+    .limit(1)
     .get();
 
-  const turmas = await Promise.all(
-    turmasSnap.docs.map(async (doc) => {
-      const s = doc.data();
+  if (!snapPedagogico.empty) {
+    const doc = snapPedagogico.docs[0];
+    return { escola: { id: doc.id, ...doc.data() }, isPedagogico: true };
+  }
 
-      // FIX: buscar subcoleção disciplinas de cada sala
-      const disciplinasSnap = await db
-        .collection("salas")
-        .doc(doc.id)
-        .collection("disciplinas")
-        .get();
+  // 2 — Vinculado (escolaVinculadaId no user)
+  const userDoc = await db.collection("users").doc(userId).get();
+  const escolaVinculadaId: string | undefined = userDoc.exists
+    ? (userDoc.data() as Record<string, unknown>)?.escolaVinculadaId as string
+    : undefined;
 
-      const disciplinas = disciplinasSnap.docs.map((d) => ({
-        id:           d.id,
-        nome:         d.data().nome          ?? "",
-        professor:    d.data().professor      ?? "",
-        cargaHoraria: d.data().cargaHoraria   ?? "",
-        descricao:    d.data().descricao      ?? "",
-      }));
+  if (escolaVinculadaId) {
+    const escolaDoc = await escolasRef.doc(escolaVinculadaId).get();
+    if (escolaDoc.exists) {
+      return { escola: { id: escolaDoc.id, ...escolaDoc.data() }, isPedagogico: false };
+    }
+  }
 
-      return {
-        id:          doc.id,
-        nome:        s.nome        ?? "",
-        codigo:      s.codigo      ?? "",
-        descricao:   s.descricao   ?? "",
-        classe:      s.classe      ?? "",
-        criadorId:   s.criadorId   ?? "",
-        criadorNome: s.criadorNome ?? "",
-        criadorFoto: s.criadorFoto ?? "",
-        categoria:   s.categoria   ?? "Geral",
-        privacidade: s.privacidade ?? "publica",
-        escolaId:    s.escolaId    ?? "",
-        cor:         s.cor         ?? "bottom_nav_glow",
-        ativa:       s.ativa       ?? true,
-        totalMembros: s.totalMembros ?? 0,
-        disciplinas,                         // NOVO
-      };
-    })
-  );
+  // 3 — Membro vinculado
+  const snapMembro = await escolasRef
+    .where("membrosVinculadosIds", "array-contains", userId)
+    .limit(1)
+    .get();
 
-  // ── 2. Professores da escola ────────────────────────────────────────────
-  const escolaDoc = await db.collection("escolas").doc(escolaId).get();
-  const escolaData = escolaDoc.data() ?? {};
-  const professoresIds: string[] = escolaData.professoresIds ?? [];
+  if (!snapMembro.empty) {
+    const doc = snapMembro.docs[0];
+    const escola = { id: doc.id, ...doc.data() } as EscolaData;
 
-  const professores = await Promise.all(
-    professoresIds.map(async (profId) => {
-      try {
-        const userDoc = await db.collection("users").doc(profId).get();
-        const u = userDoc.data() ?? {};
-        return {
-          id:             profId,
-          nome:           u.nome  ?? "",
-          foto:           u.foto  ?? "",
-          email:          u.email ?? "",
-          vinculadoEscola: true,
-        };
-      } catch {
-        return null;
-      }
-    })
-  ).then((list) => list.filter(Boolean));
+    await db.collection("users").doc(userId).update({
+      escolaVinculadaId: doc.id,
+      escolaVinculadaNome: escola.nome ?? "",
+      dataVinculoEscola: Date.now(),
+      vinculoPermanente: true,
+    });
 
-  // ── 3. Papéis do userId ─────────────────────────────────────────────────
-  const isCoordenador: boolean =
-    (escolaData.coordenadoresIds ?? []).includes(userId);
-  const isProfessor: boolean =
-    professoresIds.includes(userId);
+    return { escola, isPedagogico: false };
+  }
 
-  return {
-    turmas,
-    professores,
-    isCoordenador,
-    isProfessor,
-  };
+  return { escola: null, isPedagogico: false };
 });

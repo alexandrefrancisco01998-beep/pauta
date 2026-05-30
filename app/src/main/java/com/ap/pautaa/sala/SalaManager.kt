@@ -392,22 +392,39 @@ class SalaManager(private val context: Context) {
      */
     suspend fun deletarSala(salaId: String): Result<Unit> = runCatching {
         val uid = requireUid()
-
         val sala = deserializarSala(salaDoc(salaId).get().await())
             ?: error("Sala não encontrada")
 
         check(sala.criadorId == uid) { "Apenas o criador pode deletar a sala" }
 
+        // Marca sala como inativa
         salaDoc(salaId).update("ativa", false).await()
-
-        // Remove from creator's index
         salaRefDoc(uid, salaId).delete().await()
+
+        // NOVO — remove a sala da lista de turmas na escola
+        if (sala.escolaId.isNotEmpty()) {
+            firestore.collection("escolas")
+                .document(sala.escolaId)
+                .update("turmasIds", FieldValue.arrayRemove(salaId))
+                .await()
+
+        }
 
         invalidateCache(KEY_MINHAS_SALAS)
         invalidateCache(KEY_SALAS_PUBLICAS)
-        Log.d(TAG, "Sala deletada: ${sala.nome}")
-    }
 
+        // Invalida cache da escola para forçar resync
+        if (sala.escolaId.isNotEmpty()) {
+            context.getSharedPreferences("escola_cache_secreto", Context.MODE_PRIVATE)
+                .edit()
+                .remove("turmas_$uid")
+                .remove("turmas_timestamp_$uid")
+                .remove("last_sync_$uid")
+                .apply()
+        }
+
+        Log.d(TAG, "Sala deletada e removida da escola: ${sala.nome}")
+    }
     /**
      * Edits room metadata. Only the creator can do this.
      * Also updates the lightweight SalaRef for instant list refresh.
