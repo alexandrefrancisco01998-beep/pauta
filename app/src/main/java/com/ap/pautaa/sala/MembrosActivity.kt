@@ -6,7 +6,7 @@ import android.view.View
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.appcompat.widget.Toolbar
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.ap.pautaa.R
@@ -14,8 +14,8 @@ import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.launch
 
 class MembrosActivity : BaseActivity() {
 
@@ -28,6 +28,7 @@ class MembrosActivity : BaseActivity() {
 
     private val firestore = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
+    private lateinit var salaManager: SalaManager
     private val membrosList = mutableListOf<Membro>()
 
     private var salaId: String? = null
@@ -37,9 +38,7 @@ class MembrosActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        AppCompatDelegate.setDefaultNightMode(
-            AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-        )
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
         setContentView(R.layout.activity_membros)
 
         salaId = intent.getStringExtra("SALA_ID")
@@ -51,22 +50,12 @@ class MembrosActivity : BaseActivity() {
             return
         }
 
+        salaManager = SalaManager(this)
+
         inicializarViews()
-        verificarCriadorSala()
         configurarToolbar()
         configurarRecyclerView()
-        carregarMembros()
-    }
-
-    private fun verificarCriadorSala() {
-        firestore.collection("salas")
-            .document(salaId!!)
-            .get()
-            .addOnSuccessListener { doc ->
-                criadorId = doc.getString("criadorId")
-                isUserCriador = criadorId == auth.currentUser?.uid
-                adapter.notifyDataSetChanged()
-            }
+        carregarSalaEMembros()
     }
 
     private fun inicializarViews() {
@@ -85,10 +74,7 @@ class MembrosActivity : BaseActivity() {
             title = "Membros"
             subtitle = salaNome ?: ""
         }
-
-        toolbar.setNavigationOnClickListener {
-            finish()
-        }
+        toolbar.setNavigationOnClickListener { finish() }
     }
 
     private fun configurarRecyclerView() {
@@ -103,16 +89,55 @@ class MembrosActivity : BaseActivity() {
                 }
             }
         )
-
         recyclerView.layoutManager = LinearLayoutManager(this)
         recyclerView.adapter = adapter
     }
 
+    // Busca a sala (para pegar o criadorId) e os membros em paralelo
+    private fun carregarSalaEMembros() {
+        mostrarLoading(true)
+
+        lifecycleScope.launch {
+            // Busca sala para obter criadorId
+            salaManager.buscarSala(salaId!!).onSuccess { sala ->
+                criadorId = sala.criadorId
+                isUserCriador = criadorId == auth.currentUser?.uid
+            }
+
+            // Busca membros da sub-coleção correta: salas/{salaId}/membros
+            salaManager.buscarMembros(salaId!!).onSuccess { membrosFirestore ->
+                membrosList.clear()
+
+                membrosFirestore.forEach { membroSala ->
+                    membrosList.add(
+                        Membro(
+                            id = membroSala.userId,
+                            userId = membroSala.userId,
+                            nome = membroSala.nome,
+                            fotoUrl = membroSala.foto,
+                            cargo = membroSala.tipo,
+                            dataEntrada = membroSala.dataEntrada
+                            // limiteDisciplinas não existe em MembroSala ainda
+                        )
+                    )
+                }
+
+                finalizarCarregamento()
+
+            }.onFailure {
+                mostrarLoading(false)
+                mostrarEmpty(true)
+                Toast.makeText(
+                    this@MembrosActivity,
+                    "Erro ao carregar membros: ${it.message}",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
     private fun mostrarDialogOpcoesMembro(membro: Membro) {
-        val opcoes = arrayOf(
-            "Editar limite de disciplinas",
-            "Remover membro"
-        )
+        val opcoes = arrayOf("Editar limite de disciplinas", "Remover membro")
 
         MaterialAlertDialogBuilder(this)
             .setTitle("Gerenciar: ${membro.nome}")
@@ -129,7 +154,6 @@ class MembrosActivity : BaseActivity() {
     private fun mostrarDialogEditarLimite(membro: Membro) {
         val dialogView = layoutInflater.inflate(R.layout.dialog_editar_limite, null)
         val inputLimite = dialogView.findViewById<TextInputEditText>(R.id.inputLimiteDisciplinas)
-
         inputLimite.setText(membro.limiteDisciplinas?.toString() ?: "")
 
         MaterialAlertDialogBuilder(this)
@@ -148,27 +172,22 @@ class MembrosActivity : BaseActivity() {
             .show()
     }
 
+    // limiteDisciplinas fica em salas/{salaId}/membros/{userId}
     private fun atualizarLimiteMembro(membro: Membro, novoLimite: Int) {
         mostrarLoading(true)
 
         firestore.collection("salas")
             .document(salaId!!)
-            .update("membros.${membro.userId}.limiteDisciplinas", novoLimite)
+            .collection("membros")
+            .document(membro.userId)
+            .update("limiteDisciplinas", novoLimite)
             .addOnSuccessListener {
-                Toast.makeText(
-                    this,
-                    "Limite atualizado para $novoLimite disciplinas",
-                    Toast.LENGTH_SHORT
-                ).show()
-                carregarMembros()
+                Toast.makeText(this, "Limite atualizado para $novoLimite disciplinas", Toast.LENGTH_SHORT).show()
+                carregarSalaEMembros()
             }
             .addOnFailureListener { e ->
                 mostrarLoading(false)
-                Toast.makeText(
-                    this,
-                    "Erro ao atualizar: ${e.message}",
-                    Toast.LENGTH_SHORT
-                ).show()
+                Toast.makeText(this, "Erro ao atualizar: ${e.message}", Toast.LENGTH_SHORT).show()
             }
     }
 
@@ -176,9 +195,7 @@ class MembrosActivity : BaseActivity() {
         MaterialAlertDialogBuilder(this)
             .setTitle(getString(R.string.remover_membro))
             .setMessage("Tem certeza que deseja remover ${membro.nome} da sala?\n\nEsta ação não pode ser desfeita.")
-            .setPositiveButton("Remover") { _, _ ->
-                removerMembro(membro)
-            }
+            .setPositiveButton("Remover") { _, _ -> removerMembro(membro) }
             .setNegativeButton("Cancelar", null)
             .setIcon(android.R.drawable.ic_dialog_alert)
             .show()
@@ -187,88 +204,34 @@ class MembrosActivity : BaseActivity() {
     private fun removerMembro(membro: Membro) {
         mostrarLoading(true)
 
-        val updates = hashMapOf<String, Any>(
-            "membros.${membro.userId}" to FieldValue.delete(),
-            "totalMembros" to FieldValue.increment(-1)
-        )
-
-        firestore.collection("salas")
-            .document(salaId!!)
-            .update(updates)
-            .addOnSuccessListener {
-                Toast.makeText(
-                    this,
-                    "${membro.nome} foi removido da sala",
-                    Toast.LENGTH_SHORT
-                ).show()
-                carregarMembros()
-            }
-            .addOnFailureListener { e ->
-                mostrarLoading(false)
-                Toast.makeText(
-                    this,
-                    "Erro ao remover: ${e.message}",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-    }
-
-    private fun carregarMembros() {
-        mostrarLoading(true)
-
-        firestore.collection("salas")
-            .document(salaId!!)
-            .get()
-            .addOnSuccessListener { document ->
-                membrosList.clear()
-
-                if (!document.exists()) {
-                    mostrarEmpty(true)
+        lifecycleScope.launch {
+            salaManager.removerMembro(salaId!!, membro.userId)
+                .onSuccess {
+                    Toast.makeText(
+                        this@MembrosActivity,
+                        "${membro.nome} foi removido da sala",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    carregarSalaEMembros()
+                }
+                .onFailure { e ->
                     mostrarLoading(false)
-                    atualizarContador(0)
-                    return@addOnSuccessListener
+                    Toast.makeText(
+                        this@MembrosActivity,
+                        "Erro ao remover: ${e.message}",
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
-
-                val membrosMap = document.get("membros") as? Map<*, *>
-
-                if (membrosMap.isNullOrEmpty()) {
-                    mostrarEmpty(true)
-                    mostrarLoading(false)
-                    atualizarContador(0)
-                    return@addOnSuccessListener
-                }
-
-                for ((_, value) in membrosMap) {
-                    val data = value as Map<*, *>
-
-                    val membro = Membro(
-                        id = data["userId"] as? String ?: "",
-                        userId = data["userId"] as? String ?: "",
-                        nome = data["nome"] as? String ?: "Sem nome",
-                        fotoUrl = data["foto"] as? String,
-                        cargo = data["tipo"] as? String ?: "membro",
-                        dataEntrada = data["dataEntrada"] as? com.google.firebase.Timestamp,
-                        limiteDisciplinas = (data["limiteDisciplinas"] as? Long)?.toInt()
-                    )
-
-                    membrosList.add(membro)
-                }
-
-                finalizarCarregamento()
-            }
-            .addOnFailureListener {
-                mostrarLoading(false)
-                mostrarEmpty(true)
-            }
+        }
     }
 
     private fun finalizarCarregamento() {
         membrosList.sortWith(
             compareBy<Membro> {
-                when(it.cargo.lowercase()) {
-                    "admin" -> 0
-                    "professor" -> 1
-                    else -> 2
+                when (it.cargo.lowercase()) {
+                    "criador" -> 0
+                    "admin"   -> 1
+                    else      -> 2
                 }
             }.thenBy { it.nome }
         )
@@ -285,15 +248,14 @@ class MembrosActivity : BaseActivity() {
 
     private fun mostrarLoading(show: Boolean) {
         layoutLoading.visibility = if (show) View.VISIBLE else View.GONE
-        recyclerView.visibility = if (show) View.GONE else View.VISIBLE
+        recyclerView.visibility  = if (show) View.GONE   else View.VISIBLE
     }
 
     private fun mostrarEmpty(show: Boolean) {
-        layoutEmpty.visibility = if (show) View.VISIBLE else View.GONE
-        recyclerView.visibility = if (show) View.GONE else View.VISIBLE
+        layoutEmpty.visibility  = if (show) View.VISIBLE else View.GONE
+        recyclerView.visibility = if (show) View.GONE    else View.VISIBLE
     }
 }
-
 data class Membro(
     val id: String = "",
     val userId: String = "",

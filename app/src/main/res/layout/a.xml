@@ -328,6 +328,7 @@
     </LinearLayout>
 
     <!-- FAB -->
+    <!-- FAB -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fabAddTurma"
         android:layout_width="wrap_content"
@@ -338,5 +339,124 @@
         app:backgroundTint="@color/color_primary"
         app:srcCompat="@drawable/addd"
         app:tint="@color/color_surface"/>
+
+    <!-- SPEED DIAL - opções que aparecem ao clicar -->
+    <LinearLayout
+        android:id="@+id/speedDialMenu"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="14dp"
+        android:layout_marginBottom="80dp"
+        android:orientation="vertical"
+        android:gravity="end"
+        >
+
+        <!-- Opção 3: Entrar numa turma -->
+        <LinearLayout
+            android:id="@+id/optEntrar"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="@drawable/btn_action_bg"
+
+            android:layout_marginBottom="12dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Entrar numa turma"
+                android:textColor="@color/color_text"
+                android:textSize="13sp"
+                   android:backgroundTint="@color/color_surface"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp"
+                android:layout_marginEnd="10dp"
+                android:elevation="4dp"/>
+
+            <com.google.android.material.floatingactionbutton.FloatingActionButton
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:src="@drawable/ic_sair"
+                app:fabSize="mini"
+                app:backgroundTint="@color/color_primary"
+                app:tint="@color/color_surface"
+                app:elevation="4dp"/>
+        </LinearLayout>
+
+        <!-- Opção 2: Criar turma para escola -->
+        <LinearLayout
+            android:id="@+id/optTurmaEscola"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="@drawable/btn_action_bg"
+
+            android:layout_marginBottom="12dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Criar turma para escola"
+                android:textColor="@color/color_text"
+                android:textSize="13sp"
+                     android:backgroundTint="@color/color_surface"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp"
+                android:layout_marginEnd="10dp"
+                android:elevation="4dp"/>
+
+            <com.google.android.material.floatingactionbutton.FloatingActionButton
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:src="@drawable/ic_school"
+                app:fabSize="mini"
+                app:backgroundTint="@color/color_primary"
+                app:tint="@color/color_surface"
+                app:elevation="4dp"/>
+        </LinearLayout>
+
+        <!-- Opção 1: Criar turma pessoal -->
+        <LinearLayout
+            android:id="@+id/optTurmaPessoal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="@drawable/btn_action_bg"
+
+            android:layout_marginBottom="12dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Criar turma pessoal"
+                android:textColor="@color/color_text"
+                android:textSize="13sp"
+                android:backgroundTint="@color/color_surface"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp"
+                android:layout_marginEnd="10dp"
+                android:elevation="4dp"/>
+
+            <com.google.android.material.floatingactionbutton.FloatingActionButton
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:src="@drawable/addd"
+                app:fabSize="mini"
+                app:backgroundTint="@color/color_primary"
+                app:tint="@color/color_surface"
+                app:elevation="4dp"/>
+        </LinearLayout>
+
+    </LinearLayout>
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

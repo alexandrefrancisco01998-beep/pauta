@@ -77,7 +77,7 @@
                     android:text="0"
                     android:textSize="24sp"
                     android:textStyle="bold"
-                    android:textColor="#A855F7"
+                    android:textColor="@color/color_primary"
                     android:background="@drawable/rounded_white_bg"
                     android:paddingStart="16dp"
                     android:paddingTop="8dp"

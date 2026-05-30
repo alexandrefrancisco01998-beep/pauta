@@ -25,7 +25,7 @@
             android:padding="10dp"
             android:src="@drawable/back"
             android:contentDescription="@string/back"
-            android:tint="@color/color_text" />
+            app:tint="@color/color_text" />
 
         <EditText
             android:id="@+id/edt_search"

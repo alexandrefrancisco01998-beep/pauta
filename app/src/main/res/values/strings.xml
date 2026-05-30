@@ -1805,8 +1805,9 @@
     <string name="sua_assinatura_expirou_mas_voce_ainda_tem_acesso_p">Sua assinatura expirou, mas você ainda tem acesso por mais alguns dias. Renove agora!</string>
     <string name="sua_assinatura_vai_expirar_em_breve_renove_agora_p">Sua assinatura vai expirar em breve. Renove agora para não perder o acesso!</string>
     <string name="suporte_tecnico">Suporte Técnico</string>
-    <string name="tem_certeza_que_deseja_excluir">Tem certeza que deseja excluir a disciplina "%s"?</string>
-    <string name="tem_certeza_que_deseja_excluir_a_disciplina">Tem certeza que deseja excluir a disciplina \</string>
+    <string name="tem_certeza_que_deseja_excluir">
+    Tem certeza que deseja excluir %1$s?
+</string> <string name="tem_certeza_que_deseja_excluir_a_disciplina">Tem certeza que deseja excluir a disciplina \</string>
     <string name="tem_certeza_que_deseja_remover_esta_classe">Tem certeza que deseja remover esta classe?</string>
     <string name="tem_certeza_que_deseja_remover_esta_disciplina">Tem certeza que deseja remover esta disciplina?</string>
     <string name="tem_certeza_que_deseja_reportar_este_perfil">Tem certeza que deseja reportar este perfil?</string>

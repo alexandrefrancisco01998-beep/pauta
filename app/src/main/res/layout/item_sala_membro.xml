@@ -1,275 +1,307 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/card"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_margin="12dp"
-    app:cardCornerRadius="20dp"
-    app:cardElevation="8dp"
-    app:strokeColor="@color/color_text_secondary"
-    app:strokeWidth="2dp"
-    android:backgroundTint="@color/color_background">
+    android:layout_marginHorizontal="12dp"
+    android:layout_marginTop="8dp"
+    android:layout_marginBottom="4dp"
+    app:cardCornerRadius="16dp"
+    app:cardElevation="0dp"
+    app:strokeWidth="1dp"
+    app:strokeColor="@color/color_surface"
+    app:cardBackgroundColor="@color/color_surface">
+
+    <ImageView
+        android:id="@+id/cardBackgroundImage"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:alpha="0.08" />
 
     <LinearLayout
         android:id="@+id/containerSala"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:background="@drawable/bg_modern_item">
+        android:padding="20dp">
 
-        <!-- HEADER — sem badge ADM, borda cinza -->
-        <RelativeLayout
+        <!-- CABEÇALHO -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/gradient_header_bg"
-            android:padding="20dp">
-
-            <RelativeLayout
-                android:id="@+id/profileImageContainer"
-                android:layout_width="80dp"
-                android:layout_height="80dp"
-                android:layout_alignParentStart="true"
-                android:layout_centerVertical="true">
-
-                <com.google.android.material.imageview.ShapeableImageView
-                    android:id="@+id/imgCriadorSala"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/ic_person"
-                    android:background="@drawable/profile_border"
-                    android:padding="3dp"
-                    app:shapeAppearanceOverlay="@style/CircleImageView"
-                    app:strokeWidth="3dp" />
-
-                <!-- Sem badgeAdm — membro não é ADM -->
-            </RelativeLayout>
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
 
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_toEndOf="@id/profileImageContainer"
-                android:layout_toStartOf="@id/tagMembro"
-                android:layout_marginStart="16dp"
-                android:layout_centerVertical="true"
+                android:layout_weight="1"
                 android:orientation="vertical">
 
                 <TextView
                     android:id="@+id/txtNomeSala"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:textSize="20sp"
-                    android:textStyle="bold"
+                    android:fontFamily="@font/din_next_for_duolingo_bold"
+                    android:text="@string/nome_da_sala"
                     android:textColor="@color/color_text"
+                    android:textSize="20sp"
+                    android:lineSpacingMultiplier="1.1"
                     android:maxLines="1"
-                    android:ellipsize="end"
-                    tools:text="Sala de Matemática" />
+                    android:ellipsize="end" />
 
                 <TextView
                     android:id="@+id/txtClasseSala"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:textSize="13sp"
+                    android:layout_marginTop="3dp"
+                    android:fontFamily="@font/din_next_for_duolingo"
+                    android:text="@string/a7_classe"
                     android:textColor="?attr/colorPrimary"
                     android:textStyle="bold"
-                    tools:text="7ª Classe" />
+                    android:textSize="13sp"
+                    android:visibility="gone" />
 
                 <TextView
-                    android:id="@+id/txtCriadorSala"
+                    android:id="@+id/txtDescricaoSala"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:fontFamily="@font/din_next_for_duolingo"
+                    android:text="@string/membros"
+                    android:textColor="@color/color_text"
+                    android:alpha="0.7"
                     android:textSize="13sp"
-                    android:textColor="#6B7280"
-                    android:drawablePadding="4dp"
-                    tools:text="Criador: Prof. João" />
+                    android:layout_marginEnd="12dp" />
+
             </LinearLayout>
 
-            <!-- Tag "Membro" no canto — diferencia visualmente do criador -->
-            <TextView
-                android:id="@+id/tagMembro"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignParentEnd="true"
-                android:layout_alignParentTop="true"
-                android:background="@drawable/ic_sta"
-                android:elevation="2dp"
-                android:padding="8dp"
-                android:text="Membro"
-                android:textColor="@color/color_text"
-                android:textSize="11sp"
-                android:textStyle="bold" />
+            <ImageView
+                android:id="@+id/animationView"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:scaleType="centerInside"
+                android:alpha="0.55"
+                app:tint="@color/color_text"
+                android:src="@drawable/upload" />
 
-            <!-- txtCategoria oculto — só para o adapter não crashar se referenciar -->
-            <TextView
-                android:id="@+id/txtCategoria"
+        </LinearLayout>
+
+        <!-- DIVISOR -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="16dp"
+            android:background="#1AFFFFFF" />
+
+        <!-- BARRA DE ÍCONES -->
+        <LinearLayout
+            android:id="@+id/barraIcones"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:baselineAligned="false"
+            android:gravity="center_vertical">
+
+            <!-- ‹ só aparece quando expandido -->
+            <ImageView
+                android:id="@+id/btnSetaMenos"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_chevron_left"
+                android:alpha="0.45"
+                app:tint="@color/color_text"
+                android:visibility="gone"
+                android:layout_marginEnd="4dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?attr/selectableItemBackgroundBorderless" />
+
+            <!-- SLOT 1: Alunos (fechado) -->
+            <LinearLayout
+                android:id="@+id/btnMembrosSala"
                 android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:visibility="gone" />
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:background="@drawable/btn_action_bg"
+                android:paddingTop="12dp"
+                android:paddingBottom="12dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:layout_marginEnd="5dp"
+                android:clickable="true"
+                android:focusable="true">
 
-        </RelativeLayout>
+                <TextView
+                    android:id="@+id/txtTotalMembros"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:scaleType="centerInside"
+                    android:text="0"
+                    app:tint="@color/color_text"
+                    />
 
-        <!-- CONTEÚDO -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:fontFamily="@font/din_next_for_duolingo_bold"
+                    android:text="Membros"
+                    android:textColor="@color/color_text"
+                    android:textSize="12sp" />
+
+            </LinearLayout>
+
+            <!-- SLOT 2: Disciplinas (fechado) -->
+            <LinearLayout
+                android:id="@+id/btnDisciplinasSala"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:background="@drawable/btn_action_bg"
+                android:paddingTop="12dp"
+                android:paddingBottom="12dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:layout_marginEnd="5dp"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:scaleType="centerInside"
+                    app:tint="@color/color_text"
+                    app:srcCompat="@drawable/material_math_book" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:fontFamily="@font/din_next_for_duolingo_bold"
+                    android:text="@string/disciplinas_2"
+                    android:textColor="@color/color_text"
+                    android:textSize="12sp" />
+
+            </LinearLayout>
+
+            <!-- SLOT 3: Pauta (fechado) -->
+            <LinearLayout
+                android:id="@+id/btnSairSala"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:background="@drawable/btn_action_bg"
+                android:paddingTop="12dp"
+                android:paddingBottom="12dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:layout_marginEnd="5dp"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:scaleType="centerInside"
+                    app:tint="@color/color_text"
+                    app:srcCompat="@drawable/ic_sair" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:fontFamily="@font/din_next_for_duolingo_bold"
+                    android:text="Sair"
+                    android:textColor="@color/color_text"
+                    android:textSize="12sp" />
+
+            </LinearLayout>
+
+
+        </LinearLayout>
+
+        <!-- DIVISOR -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="12dp"
+            android:background="#1AFFFFFF" />
+
+        <!-- RODAPÉ -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:background="@color/color_background"
-            android:padding="20dp">
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
 
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/btnAdicionarAluno"
+                android:layout_width="150dp"
+                android:layout_height="wrap_content"
+                app:cardCornerRadius="5dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/color_primary">
+
+                <LinearLayout
+
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="8dp"
+                    android:gravity="center_vertical">
+
+                    <ImageView
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:src="@drawable/social"
+                        app:tint="@color/color_primary"
+                        android:layout_marginEnd="8dp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/alunos"
+                        android:textSize="13sp"
+                        android:textColor="@color/color_primary"
+                        android:fontFamily="@font/din_next_for_duolingo" />
+
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <!-- Nome do criador da sala -->
             <TextView
-                android:id="@+id/txtDescricaoSala"
-                android:layout_width="match_parent"
+                android:id="@+id/txtCriadorSala"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textSize="14sp"
-                android:textColor="#4B5563"
-                android:lineSpacingExtra="4dp"
-                android:maxLines="3"
-                android:ellipsize="end"
-                tools:text="Descrição da sala" />
-
-            <!-- STATS -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:orientation="horizontal"
-                android:padding="16dp"
-                android:gravity="center"
-                android:elevation="2dp">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:gravity="center">
-
-                    <TextView
-                        android:id="@+id/txtTotalMembros"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        android:textColor="#A855F7"
-                        tools:text="5 membros" />
-                </LinearLayout>
-
-                <View
-                    android:layout_width="1dp"
-                    android:layout_height="40dp"
-                    android:background="@color/color_text_secondary" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:gravity="center">
-
-                    <TextView
-                        android:id="@+id/txtUltimaAtividade"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        android:textColor="#10B981"
-                        tools:text="Ativo há 2h" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- LINHA 1: Alunos + Disciplinas -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="horizontal"
-                android:gravity="center">
-
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btnAlunosSala"
-                    android:layout_width="0dp"
-                    android:layout_height="52dp"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="6dp"
-                    android:text="@string/alunos"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/color_text"
-                    android:background="@drawable/rounded_white_bg"
-                    app:icon="@drawable/ic_person"
-                    app:iconGravity="textStart"
-                    app:iconSize="18dp"
-                    app:iconTint="#A855F7"
-                    app:cornerRadius="16dp"
-                    app:elevation="4dp" />
-
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btnDisciplinasSala"
-                    android:layout_width="0dp"
-                    android:layout_height="52dp"
-                    android:layout_weight="1"
-                    android:layout_marginStart="6dp"
-                    android:text="@string/disciplinas_2"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/color_text"
-                    android:background="@drawable/rounded_white_bg"
-                    app:icon="@drawable/material_math_book"
-                    app:iconGravity="textStart"
-                    app:iconSize="18dp"
-                    app:cornerRadius="16dp"
-                    app:elevation="4dp" />
-            </LinearLayout>
-
-            <!-- LINHA 2: Membros + Sair -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:orientation="horizontal"
-                android:gravity="center">
-
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btnMembrosSala"
-                    android:layout_width="0dp"
-                    android:layout_height="52dp"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="6dp"
-                    android:text="Membros"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/color_text"
-                    android:background="@drawable/rounded_white_bg"
-                    app:icon="@drawable/ic_group"
-                    app:iconGravity="textStart"
-                    app:iconSize="18dp"
-                    app:iconTint="#10B981"
-                    app:cornerRadius="16dp"
-                    app:elevation="4dp" />
-
-                <!-- Botão SAIR — vermelho para deixar claro o risco -->
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btnSairSala"
-                    android:layout_width="0dp"
-                    android:layout_height="52dp"
-                    android:layout_weight="1"
-                    android:layout_marginStart="6dp"
-                    android:text="Sair da Sala"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:textColor="#EF4444"
-                    android:background="@drawable/rounded_white_bg"
-                    app:icon="@drawable/ic_sair"
-                    app:iconGravity="textStart"
-                    app:iconSize="18dp"
-                    app:iconTint="#EF4444"
-                    app:cornerRadius="16dp"
-                    app:elevation="4dp" />
-            </LinearLayout>
+                android:fontFamily="@font/din_next_for_duolingo"
+                android:text="@string/criado_por_professor"
+                android:textSize="12sp"
+                android:textColor="@color/color_text"
+                android:alpha="0.7" />
 
         </LinearLayout>
+
     </LinearLayout>
+
 </com.google.android.material.card.MaterialCardView>
+
+

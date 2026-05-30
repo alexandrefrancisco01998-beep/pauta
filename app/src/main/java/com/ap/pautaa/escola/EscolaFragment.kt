@@ -32,7 +32,6 @@ import com.ap.pautaa.escola.escola.EscolaManager
 import com.ap.pautaa.repositorio.AmigoActivity
 import com.ap.pautaa.repositorio.PerfilActivity
 import com.ap.pautaa.sala.DisciplinaActivity
-import com.ap.pautaa.sala.ProfessorActivity
 import com.ap.pautaa.sala.Sala
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog

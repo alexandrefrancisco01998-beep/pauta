@@ -10,7 +10,6 @@ import android.widget.TextView
 import androidx.appcompat.widget.AppCompatButton
 import androidx.viewpager2.widget.ViewPager2
 import com.ap.pautaa.R
-import com.ap.pautaa.sala.ProfessorActivity
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.tabs.TabLayoutMediator
 

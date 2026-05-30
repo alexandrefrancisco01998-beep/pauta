@@ -40,7 +40,6 @@ import com.ap.pautaa.entity.Turma
 import com.ap.pautaa.main.MainActivity
 import com.ap.pautaa.pro.ProStatusChecker
 import com.ap.pautaa.repositorio.*
-
 import com.ap.pautaa.sala.AlunoActivity
 import com.ap.pautaa.sala.BackupSalaManager
 import com.ap.pautaa.sala.DisciplinaActivity
@@ -51,7 +50,6 @@ import com.ap.pautaa.sala.SalaAdapter
 import com.ap.pautaa.sala.SalaManager
 import com.ap.pautaa.sala.SalaPdfGenerator
 import com.ap.pautaa.sala.SalaRef
-
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.snackbar.Snackbar
@@ -65,8 +63,6 @@ import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ValueEventListener
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.*
 import kotlinx.coroutines.tasks.await
 import uk.co.samuelwall.materialtaptargetprompt.MaterialTapTargetPrompt
@@ -79,24 +75,19 @@ class HomeFragment : BaseFragment() {
     // Companion / Constants
     // -----------------------------------------------------------------------------------------
 
-
     companion object {
         private var tambemMembroIds: Set<String> = emptySet()
-
         private var tiposPorSala: Map<String, String> = emptyMap()
         private var salaSeleccionada: Sala? = null
 
         private const val TAG                = "HomeFragment"
         private const val PREF_NAME          = "main_activity_prefs"
         private const val KEY_TUTORIAL_SHOWN = "tutorial_shown"
-
         private const val PREFS_NAME         = "digas1_prefs"
         private const val KEY_BANNER_VISTO   = "banner_visto"
 
-        private const val PREFS_SALAS_CACHE  = "salas_cache_prefs"
-        private const val KEY_SALAS_JSON     = "salas_json"
-        private const val KEY_LAST_FETCH     = "last_fetch_ms"
-        private const val CACHE_VALIDITY_MS  = 5 * 60 * 1000L
+        // Número máximo de tentativas ao buscar salas do Firestore
+        private const val MAX_RETRIES = 3
     }
 
     // -----------------------------------------------------------------------------------------
@@ -133,12 +124,12 @@ class HomeFragment : BaseFragment() {
 
     private val firestore = FirebaseFirestore.getInstance()
     private val auth      = FirebaseAuth.getInstance()
-    private val gson      = Gson()
 
     private lateinit var salaManager:  SalaManager
     private lateinit var backupManager: BackupSalaManager
 
-    private var isLoadingSalas = false
+    /** Garante que só uma coroutine de carregamento corre de cada vez */
+    private var carregarSalasJob: Job? = null
 
     // -----------------------------------------------------------------------------------------
     // Acesso seguro à MainActivity
@@ -194,22 +185,16 @@ class HomeFragment : BaseFragment() {
         turmaRepository = TurmaRepository(requireContext())
 
         // RecyclerView Salas que participo
-        val recyclerSalas = view.findViewById<RecyclerView>(R.id.rvSalas)
-        if (recyclerSalas != null) {
-            rvSalas = recyclerSalas
+        view.findViewById<RecyclerView>(R.id.rvSalas)?.let {
+            rvSalas = it
             setupRecyclerViewSalas()
-        } else {
-            Log.w(TAG, "RecyclerView rvSalas não encontrado")
-        }
+        } ?: Log.w(TAG, "RecyclerView rvSalas não encontrado")
 
         // RecyclerView Minhas Salas (criador)
-        val recyclerSalas2 = view.findViewById<RecyclerView>(R.id.rvSalas2)
-        if (recyclerSalas2 != null) {
-            rvSalas2 = recyclerSalas2
+        view.findViewById<RecyclerView>(R.id.rvSalas2)?.let {
+            rvSalas2 = it
             setupRecyclerViewSalas2()
-        } else {
-            Log.w(TAG, "RecyclerView rvSalas2 não encontrado")
-        }
+        } ?: Log.w(TAG, "RecyclerView rvSalas2 não encontrado")
 
         setupRecyclerView()
         setupFab()
@@ -228,6 +213,12 @@ class HomeFragment : BaseFragment() {
         loadTurmas()
         carregarNomeDaEscola()
         carregarMinhasSalas()
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        // Cancela qualquer carregamento em andamento ao destruir a view
+        carregarSalasJob?.cancel()
     }
 
     // -----------------------------------------------------------------------------------------
@@ -275,22 +266,18 @@ class HomeFragment : BaseFragment() {
 
     private fun setupRecyclerViewSalas() {
         val uid = auth.currentUser?.uid ?: ""
-
         salaAdapter = SalaAdapter(
             salas              = salasList,
             onSalaLongClick    = { sala -> mostrarOpcoesSala(sala) },
             onMembrosClick     = { sala -> abrirMembrosActivity(sala) },
-            onAlunosClick      = { sala -> fazerBackupAntesDeAbrirAlunos(sala) },
-            onDisciplinasClick = { sala -> abrirDisciplinasActivity(sala) },
-
+            onAlunosClick      = { sala -> abrirAlunoActivity(sala) },
+            onDisciplinasClick = { sala -> abrirDisciplinaProf(sala) },
             currentUid         = uid,
-            onSairClick = { sala ->
-                sairDaSala(sala)
-            },
-            onPautaClick = { sala ->
+            onBackupClick = { sala -> fazerBackupManual(sala) },
+            onSairClick        = { sala -> sairDaSala(sala) },
+            onPautaClick       = { sala ->
                 salaSeleccionada = sala
-                val nome = "Pauta_${sala.nome.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
-                pautaLauncher.launch(nome)
+                pautaLauncher.launch("Pauta_${sala.nome.replace(" ", "")}_${System.currentTimeMillis()}.pdf")
             }
         )
         rvSalas.layoutManager = LinearLayoutManager(requireContext())
@@ -299,23 +286,18 @@ class HomeFragment : BaseFragment() {
 
     private fun setupRecyclerViewSalas2() {
         val uid = auth.currentUser?.uid ?: ""
-
         salaAdapter2 = SalaAdapter(
             salas              = salasMinhas,
             onSalaLongClick    = { sala -> mostrarOpcoesSala(sala) },
             onMembrosClick     = { sala -> abrirMembrosActivity(sala) },
-            onAlunosClick      = { sala -> fazerBackupAntesDeAbrirAlunos(sala) },
+            onAlunosClick      = { sala -> abrirAlunoActivity(sala) },
             onDisciplinasClick = { sala -> abrirDisciplinasActivity(sala) },
-
             currentUid         = uid,
-            onSairClick = { sala ->
-                sairDaSala(sala)
-            },
-
-            onPautaClick = { sala ->
+            onBackupClick = { sala -> fazerBackupManual(sala) },
+            onSairClick        = { sala -> sairDaSala(sala) },
+            onPautaClick       = { sala ->
                 salaSeleccionada = sala
-                val nome = "Pauta_${sala.nome.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
-                pautaLauncher.launch(nome)
+                pautaLauncher.launch("Pauta_${sala.nome.replace(" ", "")}_${System.currentTimeMillis()}.pdf")
             }
         )
         rvSalas2.layoutManager = LinearLayoutManager(requireContext())
@@ -460,169 +442,153 @@ class HomeFragment : BaseFragment() {
     }
 
     // -----------------------------------------------------------------------------------------
-    // Salas – Carregamento com cache (Versão Otimizada de 2 Queries)
+    // Salas – Carregamento SEMPRE do Firestore (sem cache)
     // -----------------------------------------------------------------------------------------
 
-    private fun carregarMinhasSalas() {
-        if (!::rvSalas.isInitialized && !::rvSalas2.isInitialized) return
+    /**
+     * Ponto de entrada público. Cancela qualquer carregamento anterior e inicia um novo,
+     * garantindo que os dados vêm sempre do Firestore.
+     */
+    fun carregarMinhasSalas() {
         val uid = auth.currentUser?.uid ?: return
-        if (isLoadingSalas) return
 
-        val cacheSalas = carregarSalasDoCache()
-        val cacheValido = !isCacheExpirado()
+        // Cancela job anterior se ainda estiver a correr
+        carregarSalasJob?.cancel()
 
-        if (cacheSalas != null && cacheValido) {
-            mostrarSalasNaUI(cacheSalas)
-            if (deveAtualizarBackground()) {
-                lifecycleScope.launch { buscarSalasFirestore(uid, mostrarCarregamento = false) }
-            }
-            return
+        carregarSalasJob = lifecycleScope.launch {
+            buscarSalasFirestore(uid)
         }
-
-        val mostrarLoading = (cacheSalas == null)
-        isLoadingSalas = true
-        lifecycleScope.launch { buscarSalasFirestore(uid, mostrarCarregamento = mostrarLoading) }
-    }
-
-    private fun carregarSalasDoCache(): List<Sala>? {
-        val prefs = requireContext().getSharedPreferences(PREFS_SALAS_CACHE, Context.MODE_PRIVATE)
-        val json = prefs.getString(KEY_SALAS_JSON, null) ?: return null
-        return try {
-            gson.fromJson(json, object : TypeToken<List<Sala>>() {}.type)
-        } catch (e: Exception) {
-            Log.e(TAG, "Erro ao desserializar cache", e)
-            null
-        }
-    }
-
-    private fun isCacheExpirado(): Boolean {
-        val prefs = requireContext().getSharedPreferences(PREFS_SALAS_CACHE, Context.MODE_PRIVATE)
-        val lastFetch = prefs.getLong(KEY_LAST_FETCH, 0)
-        return System.currentTimeMillis() - lastFetch > CACHE_VALIDITY_MS
-    }
-
-    private fun deveAtualizarBackground(): Boolean {
-        val prefs = requireContext().getSharedPreferences(PREFS_SALAS_CACHE, Context.MODE_PRIVATE)
-        val lastFetch = prefs.getLong(KEY_LAST_FETCH, 0)
-        val elapsed = System.currentTimeMillis() - lastFetch
-        return elapsed > (CACHE_VALIDITY_MS * 0.7)
     }
 
     /**
-     * Busca salas em duas queries separadas:
-     * 1. users/{uid}/minhasSalas  → salas criadas + entradas por código (SalaRef leves)
-     * 2. N leituras paralelas com async/awaitAll em salas/{salaId}
+     * Busca salas em duas etapas:
+     * 1. users/{uid}/minhasSalas  → SalaRef leves (criadas + entradas por código)
+     * 2. N leituras paralelas em salas/{salaId}  via async/awaitAll
      *
-     * Desta forma nunca faz full-scan na colecção "salas".
+     * Em caso de falha, tenta até MAX_RETRIES vezes com backoff exponencial.
+     * Nunca usa cache — cada chamada vai ao Firestore.
      */
+    private suspend fun buscarSalasFirestore(uid: String) {
+        mostrarLoadingSalas(true)
 
+        var ultimoErro: Exception? = null
 
+        repeat(MAX_RETRIES) { tentativa ->
+            try {
+                // ── 1. Refs leves ──────────────────────────────────────────────
+                val refsSnapshot = firestore
+                    .collection("users").document(uid)
+                    .collection("minhasSalas")
+                    .get()
+                    .await()
 
+                val refs = refsSnapshot.documents.mapNotNull { doc ->
+                    runCatching {
+                        SalaRef(
+                            salaId          = doc.id,
+                            nome            = doc.getString("nome") ?: "",
+                            classe          = doc.getString("classe") ?: "",
+                            codigo          = doc.getString("codigo") ?: "",
+                            cor             = doc.getString("cor") ?: "",
+                            tipo            = doc.getString("tipo") ?: "membro",
+                            tambemEMembro   = doc.getBoolean("tambemEMembro") ?: false,
+                            ultimaAtividade = doc.getTimestamp("ultimaAtividade") ?: Timestamp.now(),
+                            estaNaSala      = doc.getBoolean("estaNaSala") ?: true
+                        )
+                    }.getOrNull()
+                }
 
-    private suspend fun buscarSalasFirestore(uid: String, mostrarCarregamento: Boolean) {
-        if (mostrarCarregamento) withContext(Dispatchers.Main) { mostrarLoadingSalas(true) }
-        try {
-            // 1. Lê refs leves de users/{uid}/minhasSalas
-            val refsSnapshot = firestore
-                .collection("users").document(uid)
-                .collection("minhasSalas")
-                .get()
-                .await()
-            // Adiciona no companion object
+                tiposPorSala    = refs.associate { it.salaId to it.tipo }
+                tambemMembroIds = refs.filter { it.tambemEMembro }.map { it.salaId }.toSet()
 
-// Em buscarSalasFirestore, ao mapear refs
-            val refs = refsSnapshot.documents.mapNotNull { doc ->
-                runCatching {
-                    SalaRef(
-                        salaId          = doc.id,
-                        nome            = doc.getString("nome") ?: "",
-                        classe          = doc.getString("classe") ?: "",
-                        codigo          = doc.getString("codigo") ?: "",
-                        cor             = doc.getString("cor") ?: "",
-                        tipo            = doc.getString("tipo") ?: "membro",
-                        tambemEMembro   = doc.getBoolean("tambemEMembro") ?: false,  // ← novo
-                        ultimaAtividade = doc.getTimestamp("ultimaAtividade") ?: Timestamp.now(),
-                        estaNaSala      = doc.getBoolean("estaNaSala") ?: true
-                    )
-                }.getOrNull()
-            }
+                // ── 2. Documentos completos em paralelo ────────────────────────
+                val salas = coroutineScope {
+                    refs.map { ref ->
+                        async {
+                            runCatching {
+                                val doc = firestore
+                                    .collection("salas")
+                                    .document(ref.salaId)
+                                    .get()
+                                    .await()
 
-            tiposPorSala   = refs.associate { it.salaId to it.tipo }
-            tambemMembroIds = refs.filter { it.tambemEMembro }.map { it.salaId }.toSet()  // ← novo
-            // Guarda tipo e estaNaSala de cada sala para separação correta na UI
-            tiposPorSala   = refs.associate { it.salaId to it.tipo }
+                                if (!doc.exists()) return@runCatching null
+                                val ativa = doc.getBoolean("ativa") ?: true
+                                if (!ativa) return@runCatching null
 
-            // 2. Busca documentos completos em paralelo
-            val salas = coroutineScope {
-                refs.map { ref ->
-                    async {
-                        runCatching {
-                            val doc = firestore.collection("salas").document(ref.salaId).get().await()
-                            if (!doc.exists()) return@runCatching null
-                            val ativa = doc.getBoolean("ativa") ?: true
-                            if (!ativa) return@runCatching null
-                            Sala(
-                                id              = doc.id,
-                                codigo          = doc.getString("codigo") ?: ref.codigo,
-                                nome            = doc.getString("nome") ?: ref.nome,
-                                classe          = doc.getString("classe") ?: ref.classe,
-                                descricao       = doc.getString("descricao") ?: "",
-                                criadorId       = doc.getString("criadorId") ?: "",
-                                criadorNome     = doc.getString("criadorNome") ?: "",
-                                criadorFoto     = doc.getString("criadorFoto") ?: "",
-                                totalMembros    = (doc.getLong("totalMembros") ?: 0L).toInt(),
-                                categoria       = doc.getString("categoria") ?: "Geral",
-                                ultimaAtividade = doc.getTimestamp("ultimaAtividade")
-                                    ?: com.google.firebase.Timestamp.now(),
-                                ativa           = true,
-                                cor             = doc.getString("cor") ?: ref.cor
-                            )
+                                Sala(
+                                    id              = doc.id,
+                                    codigo          = doc.getString("codigo") ?: ref.codigo,
+                                    nome            = doc.getString("nome") ?: ref.nome,
+                                    classe          = doc.getString("classe") ?: ref.classe,
+                                    descricao       = doc.getString("descricao") ?: "",
+                                    criadorId       = doc.getString("criadorId") ?: "",
+                                    criadorNome     = doc.getString("criadorNome") ?: "",
+                                    criadorFoto     = doc.getString("criadorFoto") ?: "",
+                                    totalMembros    = (doc.getLong("totalMembros") ?: 0L).toInt(),
+                                    categoria       = doc.getString("categoria") ?: "Geral",
+                                    ultimaAtividade = doc.getTimestamp("ultimaAtividade")
+                                        ?: Timestamp.now(),
+                                    ativa           = true,
+                                    cor             = doc.getString("cor") ?: ref.cor
+                                )
+                            }
+                                .onFailure { Log.e(TAG, "Erro ao buscar sala ${ref.salaId}", it) }
+                                .getOrNull()
                         }
-                            .onFailure { Log.e(TAG, "Erro ao buscar sala ${ref.salaId}", it) }
-                            .getOrNull()
-                    }
-                }.map { it.await() }.filterNotNull()
-            }
+                    }.map { it.await() }.filterNotNull()
+                }
 
-            salvarSalasNoCache(salas)
+                // ── Sucesso: actualiza a UI e termina ──────────────────────────
+                withContext(Dispatchers.Main) {
+                    if (!isAdded) return@withContext
+                    mostrarSalasNaUI(salas)
+                    mostrarLoadingSalas(false)
+                }
+                return   // sai do repeat logo que conseguir
 
-            withContext(Dispatchers.Main) {
-                if (!isAdded) return@withContext
-                mostrarSalasNaUI(salas)
+            } catch (e: CancellationException) {
+                // Job cancelado externamente — não mostrar erro, apenas parar
+                withContext(Dispatchers.Main) { mostrarLoadingSalas(false) }
+                return
+            } catch (e: Exception) {
+                ultimoErro = e
+                Log.w(TAG, "Tentativa ${tentativa + 1}/$MAX_RETRIES falhou: ${e.message}")
+
+                if (tentativa < MAX_RETRIES - 1) {
+                    // Backoff exponencial: 1s → 2s → 4s
+                    delay((1000L * (1 shl tentativa)))
+                }
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "Erro ao buscar salas", e)
-            withContext(Dispatchers.Main) {
-                if (!isAdded) return@withContext
-                Toast.makeText(requireContext(), "Erro ao carregar salas online", Toast.LENGTH_SHORT).show()
-                if (carregarSalasDoCache() == null) mostrarSalasNaUI(emptyList())
-            }
-        } finally {
-            if (mostrarCarregamento) withContext(Dispatchers.Main) { mostrarLoadingSalas(false) }
-            isLoadingSalas = false
         }
-    }
-    private fun salvarSalasNoCache(salas: List<Sala>) {
-        val prefs = requireContext().getSharedPreferences(PREFS_SALAS_CACHE, Context.MODE_PRIVATE)
-        prefs.edit()
-            .putString(KEY_SALAS_JSON, gson.toJson(salas))
-            .putLong(KEY_LAST_FETCH, System.currentTimeMillis())
-            .apply()
+
+        // Todas as tentativas falharam
+        Log.e(TAG, "Todas as tentativas falharam", ultimoErro)
+        withContext(Dispatchers.Main) {
+            if (!isAdded) return@withContext
+            mostrarLoadingSalas(false)
+            mostrarSalasNaUI(emptyList())
+            Snackbar.make(
+                backgroundContainer,
+                "Sem conexão. Verifique a internet e tente novamente.",
+                Snackbar.LENGTH_LONG
+            ).setAction("Tentar novamente") {
+                carregarMinhasSalas()
+            }.show()
+        }
     }
 
     /**
      * Separa a lista completa em duas secções:
-     * - salasList   → salas onde sou MEMBRO (entrei por código)  → sectionSalas  / rvSalas
-     * - salasMinhas → salas que CRIEI                            → sectionSalas2 / rvSalas2
+     * - salasList   → salas onde sou MEMBRO (entrei por código)  → rvSalas
+     * - salasMinhas → salas que CRIEI                            → rvSalas2
      */
-
     private fun mostrarSalasNaUI(salas: List<Sala>) {
         val salasMinhasLista = salas.filter {
             tiposPorSala[it.id] == "criador" || tiposPorSala[it.id] == "admin"
         }
-
         val salasMembro = salas.filter {
-            tiposPorSala[it.id] == "membro" || tambemMembroIds.contains(it.id)  // ← novo
+            tiposPorSala[it.id] == "membro" || tambemMembroIds.contains(it.id)
         }
 
         salasList.clear()
@@ -645,12 +611,6 @@ class HomeFragment : BaseFragment() {
         } else if (show) {
             Snackbar.make(backgroundContainer, "A carregar salas...", Snackbar.LENGTH_SHORT).show()
         }
-    }
-
-    private fun limparCacheSalas() {
-        requireContext()
-            .getSharedPreferences(PREFS_SALAS_CACHE, Context.MODE_PRIVATE)
-            .edit().remove(KEY_SALAS_JSON).remove(KEY_LAST_FETCH).apply()
     }
 
     // -----------------------------------------------------------------------------------------
@@ -698,7 +658,6 @@ class HomeFragment : BaseFragment() {
                     Toast.makeText(requireContext(), "Sala criada! Código: ${sala.codigo}", Toast.LENGTH_LONG).show()
                     mostrarCodigoSala(sala)
                     dialog.dismiss()
-                    limparCacheSalas()
                     carregarMinhasSalas()
                 }
 
@@ -722,15 +681,13 @@ class HomeFragment : BaseFragment() {
                         "Código de Acesso:\n${sala.codigo}\n\n" +
                         "Compartilhe este código com outros professores!"
             )
-            .setPositiveButton(getString(R.string.copiar_codigo)) { _, _ ->
-                copiarParaClipboard(sala.codigo)
-            }
+            .setPositiveButton(getString(R.string.copiar_codigo)) { _, _ -> copiarParaClipboard(sala.codigo) }
             .setNegativeButton("OK", null)
             .show()
     }
 
     // -----------------------------------------------------------------------------------------
-    // Salas – Entrar por código (CORRIGIDO: usa SalaManager para garantir SalaRef)
+    // Salas – Entrar por código
     // -----------------------------------------------------------------------------------------
 
     private fun mostrarDialogoEntrarSala() {
@@ -759,31 +716,18 @@ class HomeFragment : BaseFragment() {
             btnEntrar.text      = "Entrando..."
 
             lifecycleScope.launch {
-                // Usa o SalaManager que cria corretamente (batch atômico):
-                // salas/{salaId}/membros/{uid}     ← subcoleção
-                // users/{uid}/minhasSalas/{salaId} ← SalaRef com tipo = "membro"
-                // Garante que a sala aparece no RecyclerView correto (rvSalas)
                 val result = salaManager.entrarNaSala(codigo)
 
                 result.onSuccess { sala ->
                     if (!isAdded) return@onSuccess
-                    Toast.makeText(
-                        requireContext(),
-                        "Bem-vindo à sala ${sala.nome}!",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    Toast.makeText(requireContext(), "Bem-vindo à sala ${sala.nome}!", Toast.LENGTH_SHORT).show()
                     dialog.dismiss()
-                    limparCacheSalas()
                     carregarMinhasSalas()
                 }
 
                 result.onFailure { erro ->
                     if (!isAdded) return@onFailure
-                    Toast.makeText(
-                        requireContext(),
-                        "Erro: ${erro.message}",
-                        Toast.LENGTH_LONG
-                    ).show()
+                    Toast.makeText(requireContext(), "Erro: ${erro.message}", Toast.LENGTH_LONG).show()
                     resetBotaoEntrar(btnEntrar)
                 }
             }
@@ -802,31 +746,19 @@ class HomeFragment : BaseFragment() {
     // -----------------------------------------------------------------------------------------
 
     private fun mostrarOpcoesSala(sala: Sala) {
-        val uid = auth.currentUser?.uid ?: ""
-        val ehCriador = sala.criadorId == uid
+        val uid            = auth.currentUser?.uid ?: ""
+        val ehCriador      = sala.criadorId == uid
         val ehMembroTambem = tambemMembroIds.contains(sala.id)
 
         val opcoes = when {
-            ehCriador && ehMembroTambem -> arrayOf(
-                "Ver Código",
-                "Informações",
-                "Fazer Backup Manual",
-                "Sair da Sala"
+            ehMembroTambem -> arrayOf(
+                "Ver Código", "Informações","Sair da Sala"
             )
-            // É só criador
             ehCriador -> arrayOf(
-                "Ver Código",
-                "Informações",
-                "Editar Sala",
-                "Fazer Backup Manual",
-                "Deletar Sala"
+                "Ver Código", "Informações", "Editar Sala","Deletar Sala"
             )
-            // É só membro
             else -> arrayOf(
-                "Ver Código",
-                "Informações",
-                "Fazer Backup Manual",
-                "Sair da Sala"
+                "Ver Código", "Informações",  "Sair da Sala"
             )
         }
 
@@ -837,10 +769,8 @@ class HomeFragment : BaseFragment() {
                     ehCriador && ehMembroTambem -> when (i) {
                         0 -> mostrarCodigo(sala)
                         1 -> mostrarInfoSala(sala)
-                        2 -> editarSala(sala)
-                        3 -> fazerBackupManual(sala)
-                        4 -> deletarSala(sala)
-                        5 -> sairDaSala(sala)  // sai como membro
+                        2 -> fazerBackupManual(sala)
+                        3 -> sairDaSala(sala)
                     }
                     ehCriador -> when (i) {
                         0 -> mostrarCodigo(sala)
@@ -859,6 +789,7 @@ class HomeFragment : BaseFragment() {
             }
             .show()
     }
+
     private fun mostrarCodigo(sala: Sala) {
         AlertDialog.Builder(requireContext())
             .setTitle(getString(R.string.codigo_da_sala))
@@ -930,7 +861,6 @@ class HomeFragment : BaseFragment() {
                     if (!isAdded) return@onSuccess
                     Toast.makeText(requireContext(), getString(R.string.sala_atualizada), Toast.LENGTH_SHORT).show()
                     dialog.dismiss()
-                    limparCacheSalas()
                     carregarMinhasSalas()
                 }
 
@@ -961,7 +891,6 @@ class HomeFragment : BaseFragment() {
                     result.onSuccess {
                         if (!isAdded) return@onSuccess
                         Toast.makeText(requireContext(), getString(R.string.sala_deletada), Toast.LENGTH_SHORT).show()
-                        limparCacheSalas()
                         carregarMinhasSalas()
                     }
 
@@ -976,7 +905,7 @@ class HomeFragment : BaseFragment() {
     }
 
     // -----------------------------------------------------------------------------------------
-    // Salas – Sair (membro) - Atualizado para sincronização de nós
+    // Salas – Sair (membro)
     // -----------------------------------------------------------------------------------------
 
     private fun sairDaSala(sala: Sala) {
@@ -985,13 +914,11 @@ class HomeFragment : BaseFragment() {
             .setMessage("Deseja realmente sair de '${sala.nome}'?")
             .setPositiveButton("Sair") { _, _ ->
                 lifecycleScope.launch {
-                    // Utiliza o manager que limpa corretamente tanto o subnó do utilizador quanto o documento global da sala
                     val result = salaManager.sairDaSala(sala.id)
 
                     result.onSuccess {
                         if (!isAdded) return@onSuccess
                         Toast.makeText(requireContext(), "Você saiu da sala com sucesso", Toast.LENGTH_SHORT).show()
-                        limparCacheSalas()
                         carregarMinhasSalas()
                     }
 
@@ -1010,45 +937,7 @@ class HomeFragment : BaseFragment() {
     // Salas – Backup
     // -----------------------------------------------------------------------------------------
 
-    private fun fazerBackupAntesDeAbrirAlunos(sala: Sala) {
-        AlertDialog.Builder(requireContext())
-            .setTitle(getString(R.string.backup_da_sala))
-            .setMessage(getString(R.string.deseja_fazer_backup_dos_dados_antes_de_acessar_os))
-            .setPositiveButton(getString(R.string.sim_fazer_backup)) { _, _ ->
-                backupManager.fazerBackupSala(
-                    salaId   = sala.id,
-                    salaNome = sala.nome,
-                    onSucesso = { _, _ -> abrirAlunoActivity(sala) },
-                    onErro    = { erro ->
-                        Toast.makeText(requireContext(), "Erro no backup: $erro", Toast.LENGTH_SHORT).show()
-                        AlertDialog.Builder(requireContext())
-                            .setTitle(getString(R.string.erro_no_backup))
-                            .setMessage(getString(R.string.o_backup_falhou_deseja_abrir_os_alunos_mesmo_assim))
-                            .setPositiveButton("Sim") { _, _ -> abrirAlunoActivity(sala) }
-                            .setNegativeButton("Não", null)
-                            .show()
-                    }
-                )
-            }
-            .setNegativeButton(getString(R.string.nao_apenas_abrir)) { _, _ -> abrirAlunoActivity(sala) }
-            .setNeutralButton("Cancelar", null)
-            .show()
-    }
 
-    private fun fazerBackupManual(sala: Sala) {
-        backupManager.fazerBackupSala(
-            salaId   = sala.id,
-            salaNome = sala.nome,
-            onSucesso = { _, _ ->
-                if (!isAdded) return@fazerBackupSala
-                Toast.makeText(requireContext(), getString(R.string.backup_concluido_3), Toast.LENGTH_SHORT).show()
-            },
-            onErro = { erro ->
-                if (!isAdded) return@fazerBackupSala
-                Toast.makeText(requireContext(), "Erro: $erro", Toast.LENGTH_LONG).show()
-            }
-        )
-    }
 
     // -----------------------------------------------------------------------------------------
     // Salas – Navegação
@@ -1073,6 +962,15 @@ class HomeFragment : BaseFragment() {
     }
 
     private fun abrirDisciplinasActivity(sala: Sala) {
+        startActivity(
+            Intent(requireContext(), DisciplinaActivity::class.java)
+                .putExtra("SALA_ID", sala.id)
+                .putExtra("SALA_NOME", sala.nome)
+                .putExtra("PROFESSOR_MODE", true)
+        )
+    }
+
+    private fun abrirDisciplinaProf(sala: Sala) {
         startActivity(
             Intent(requireContext(), DisciplinaProf::class.java)
                 .putExtra("SALA_ID", sala.id)
@@ -1117,7 +1015,7 @@ class HomeFragment : BaseFragment() {
             val classe    = etClasse.text.toString().trim()
             val diretor   = etDiretor.text.toString().trim()
 
-            if (nome.isEmpty())   { etNome.error = "Informe o nome";    return@setOnClickListener }
+            if (nome.isEmpty())   { etNome.error = "Informe o nome";     return@setOnClickListener }
             if (classe.isEmpty()) { etClasse.error = "Informe a classe"; return@setOnClickListener }
 
             btnAdicionar.isEnabled = false
@@ -1228,7 +1126,6 @@ class HomeFragment : BaseFragment() {
             onSucesso = { codigoSala ->
                 if (!isAdded) return@publicarTurma
                 mostrarDialogoSucesso(codigoSala)
-                limparCacheSalas()
                 carregarMinhasSalas()
             },
             onErro = { mensagem ->
@@ -1470,7 +1367,20 @@ class HomeFragment : BaseFragment() {
         }
         popupMenu.show()
     }
-
+    private fun fazerBackupManual(sala: Sala) {
+        backupManager.fazerBackupSala(
+            salaId    = sala.id,
+            salaNome  = sala.nome,
+            onSucesso = { _, _ ->
+                if (!isAdded) return@fazerBackupSala
+                Toast.makeText(requireContext(), getString(R.string.backup_concluido_3), Toast.LENGTH_SHORT).show()
+            },
+            onErro = { erro ->
+                if (!isAdded) return@fazerBackupSala
+                Toast.makeText(requireContext(), "Erro: $erro", Toast.LENGTH_LONG).show()
+            }
+        )
+    }
     private fun mostrarMenuSalas() {
         val opcoes = arrayOf("Criar Sala", "Entrar por Código")
         AlertDialog.Builder(requireContext())
@@ -1569,5 +1479,4 @@ class HomeFragment : BaseFragment() {
         val cm = requireContext().getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
         return cm.activeNetworkInfo?.isConnected == true
     }
-}
-s
+}h

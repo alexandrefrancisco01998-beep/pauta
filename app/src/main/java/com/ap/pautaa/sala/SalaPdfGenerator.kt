@@ -11,6 +11,8 @@ import com.itextpdf.text.pdf.*
 import com.itextpdf.text.pdf.draw.LineSeparator
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -93,7 +95,7 @@ class SalaPdfGenerator(
                     return@launch
                 }
 
-                // ── 3. Notas por disciplina ──────────────────────────────
+                // ── 3. Notas por disciplina (em paralelo) ────────────────
                 // notasMap[alunoFirestoreId][disciplinaFirestoreId] = NotasAluno
                 val notasMap = mutableMapOf<String, MutableMap<String, NotasAluno>>()
                 alunos.forEach { notasMap[it.firestoreId] = mutableMapOf() }
@@ -103,26 +105,33 @@ class SalaPdfGenerator(
                         progressDialog.setMessage("A carregar: ${disciplina.nome}")
                         progressDialog.progress = dIdx + 2
                     }
-                    for (aluno in alunos) {
-                        try {
-                            val doc = firestore.collection("salas")
-                                .document(sala.id)
-                                .collection("alunos")
-                                .document(aluno.firestoreId)
-                                .collection("notas")
-                                .document(disciplina.firestoreId)
-                                .get()
-                                .await()
 
-                            val campos = (0..17).map { i ->
-                                doc.getString("campo_$i") ?: ""
+                    // Todos os alunos desta disciplina são buscados em paralelo
+                    val jobs = alunos.map { aluno ->
+                        lifecycleScope.async(Dispatchers.IO) {
+                            try {
+                                val doc = firestore.collection("salas")
+                                    .document(sala.id)
+                                    .collection("alunos")
+                                    .document(aluno.firestoreId)
+                                    .collection("notas")
+                                    .document(disciplina.firestoreId)
+                                    .get()
+                                    .await()
+
+                                val campos = (0..17).map { i ->
+                                    doc.getString("campo_$i") ?: ""
+                                }
+                                Pair(aluno.firestoreId, NotasAluno(campos))
+                            } catch (e: Exception) {
+                                Log.e("SalaPdfGenerator", "Erro notas ${aluno.nome}/${disciplina.nome}", e)
+                                Pair(aluno.firestoreId, NotasAluno(List(18) { "" }))
                             }
-                            notasMap[aluno.firestoreId]!![disciplina.firestoreId] = NotasAluno(campos)
-                        } catch (e: Exception) {
-                            Log.e("SalaPdfGenerator", "Erro notas ${aluno.nome}/${disciplina.nome}", e)
-                            notasMap[aluno.firestoreId]!![disciplina.firestoreId] =
-                                NotasAluno(List(18) { "" })
                         }
+                    }
+
+                    jobs.awaitAll().forEach { (alunoId, notas) ->
+                        notasMap[alunoId]!![disciplina.firestoreId] = notas
                     }
                 }
 

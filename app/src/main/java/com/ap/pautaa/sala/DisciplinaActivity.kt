@@ -364,6 +364,7 @@ class DisciplinaActivity : BaseActivity() {
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.excluir_disciplina))
             .setMessage(String.format(getString(R.string.tem_certeza_que_deseja_excluir), disciplina.nome))
+
             .setPositiveButton(getString(R.string.sim)) { _, _ ->
                 if (salaId.isNotEmpty() && disciplina.firestoreId != null) {
                     deletarDisciplinaFirestoreESQLite(disciplina)
