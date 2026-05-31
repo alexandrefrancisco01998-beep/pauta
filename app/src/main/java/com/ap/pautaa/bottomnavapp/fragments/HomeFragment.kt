@@ -29,6 +29,8 @@ import com.ap.pautaa.sala.SalaPdfGenerator
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 /**
  * HomeFragment — ponto de entrada da tab Home.
@@ -210,7 +212,17 @@ class HomeFragment : BaseFragment() {
         if (!::turmasDelegate.isInitialized) return
         turmasDelegate.loadTurmas()
         carregarNomeDaEscola()
-        salasDelegate.carregarMinhasSalas()
+        lifecycleScope.launch {
+            try {
+                FirebaseAuth.getInstance().currentUser?.reload()?.await()
+                val uid = FirebaseAuth.getInstance().currentUser?.uid
+                if (!uid.isNullOrEmpty()) {
+                    salasDelegate.carregarMinhasSalas()
+                }
+            } catch (e: Exception) {
+                salasDelegate.carregarMinhasSalas() // tenta mesmo assim
+            }
+        }
     }
 
     override fun onDestroyView() {
@@ -337,3 +349,5 @@ class HomeFragment : BaseFragment() {
         return cm.activeNetworkInfo?.isConnected == true
     }
 }
+
+

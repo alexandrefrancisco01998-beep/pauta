@@ -218,13 +218,16 @@ class SalasDelegate(
     }
 
     private fun mostrarSalasNaUI(salas: List<Sala>) {
-        val minhas = salas.filter { tiposPorSala[it.id] == "criador" || tiposPorSala[it.id] == "admin" }
-        val membro = salas.filter { tiposPorSala[it.id] == "membro"  || tambemMembroIds.contains(it.id) }
+
+         val membro = salas.filter { tiposPorSala[it.id] == "membro" }
 
         salasList.clear(); salasList.addAll(membro)
         if (::salaAdapter.isInitialized) salaAdapter.notifyDataSetChanged()
         view.findViewById<View>(R.id.sectionSalas)?.visibility =
             if (membro.isEmpty()) View.GONE else View.VISIBLE
+
+
+        val minhas = salas.filter { tiposPorSala[it.id] == "criador" }
 
         salasMinhas.clear(); salasMinhas.addAll(minhas)
         if (::salaAdapter2.isInitialized) salaAdapter2.notifyDataSetChanged()

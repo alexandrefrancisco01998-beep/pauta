@@ -1591,7 +1591,7 @@
     <string name="disciplina_atualizada_2">Disciplina atualizada</string>
     <string name="disciplina_atualizada_com_sucesso">Disciplina atualizada com sucesso!</string>
     <string name="disciplina_atualizada_offline">Disciplina atualizada (offline)</string>
-    <string name="disciplina_criada_no_firestore">Disciplina criada no Firestore</string>
+    <string name="disciplina_criada_no_firestore">Disciplina criada</string>
     <string name="disciplina_criada_online">Disciplina criada (online)</string>
     <string name="disciplina_excluida">Disciplina excluída</string>
     <string name="disciplina_excluida_2">Disciplina excluída</string>
@@ -1606,7 +1606,7 @@
     <string name="entrar_na_turma">Entrar na Turma</string>
     <string name="enviado_com_sucesso_aguarde_a_validacao">Enviado com sucesso! Aguarde a validacao.</string>
     <string name="enviando_para_google_drive">Enviando para Google Drive...</string>
-    <string name="erro_aluno_sem_id_do_firestore">Erro: Aluno sem ID do Firestore</string>
+    <string name="erro_aluno_sem_id_do_firestore">Erro: Aluno sem ID</string>
     <string name="erro_ao_abrir_drive">Erro ao abrir Drive</string>
     <string name="erro_ao_abrir_local_de_salvamento">Erro ao abrir local de salvamento</string>
     <string name="erro_ao_abrir_o_ficheiro_para_escrita">Erro ao abrir o ficheiro para escrita</string>

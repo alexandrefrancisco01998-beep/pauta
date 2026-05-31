@@ -15,9 +15,13 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.DisciplinaHelper
-import com.ap.pautaa.MTHelper
 import com.ap.pautaa.R
 import com.ap.pautaa.databinding.FragmentMapaTrimestreBinding
+import com.ap.pautaa.mapas.mapas.AproveitamentoPedagogico
+import com.ap.pautaa.mapas.mapas.ClasseData
+import com.ap.pautaa.mapas.mapas.DisciplinaResultado
+import com.ap.pautaa.mapas.mapas.ResultadoAvaliacao
+import com.ap.pautaa.repositorio.NotaRepository
 import com.itextpdf.text.*
 import com.itextpdf.text.pdf.PdfPCell
 import com.itextpdf.text.pdf.PdfPTable
@@ -37,55 +41,22 @@ class MapaTrimestreFragment : Fragment() {
     private var turmaNome = ""
     private var trimestre = 1
 
-    private lateinit var mtHelper:         MTHelper
+
+
+    // ── resultado calculado pelos helpers externos ─────────────────────────────
+    private var classeCalculada:       ClasseData?             = null
+    private var disciplinasCalculadas: List<DisciplinaResultado>? = null
+    // ─── carregamento — delega nos helpers externos ───────────────────────────
+// remover mtHelper
     private lateinit var alunoHelper:      AlunoHelper
     private lateinit var disciplinaHelper: DisciplinaHelper
+    private lateinit var notaRepository:   NotaRepository
 
-    private var dadosCalculados: DadosMapa? = null
+
 
     private val criarPdfLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf")
     ) { uri -> uri?.let { gerarPdfNoUri(it) } }
-
-    // ─── género ───────────────────────────────────────────────────────────────
-    private fun ehMulher(genero: String) = genero != "H"
-    private fun ehHomem(genero: String)  = genero == "H"
-
-    // ─── data classes ─────────────────────────────────────────────────────────
-    private data class ClasseData(
-        var nome:          String = "",
-        var matM:          Int = 0, var matHM:         Int = 0,
-        var entM:          Int = 0, var entHM:         Int = 0,
-        var totalM:        Int = 0, var totalHM:       Int = 0,
-        var desM:          Int = 0, var desHM:         Int = 0,
-        var transM:        Int = 0, var transHM:       Int = 0,
-        var outrosM:       Int = 0, var outrosHM:      Int = 0,
-        var totalSaidasM:  Int = 0, var totalSaidasHM: Int = 0,
-        var avalM:         Int = 0, var avalHM:        Int = 0,
-        var posM:          Int = 0, var posHM:         Int = 0,
-        var percRelM:      String = "0.0", var percRelHM: String = "0.0",
-        var percFimM:      String = "0.0", var percFimHM: String = "0.0"
-    )
-
-    private data class DisciplinaResultado(
-        val nome:  String,
-        val avalM: Int, val avalHM: Int,
-        val posM:  Int, val posHM:  Int
-    )
-
-    private data class DadosMapa(
-        val turmaNome:         String,
-        val trimestre:         Int,
-        val classe:            ClasseData,
-        val totalAlunos:       Int,
-        val totalMasculino:    Int,
-        val totalFeminino:     Int,
-        val aprovados:         Int,
-        val media:             Double,
-        val taxaAprovacao:     Double,
-        val classificacao:     String,
-        val disciplinasResult: List<DisciplinaResultado>
-    )
 
     // ─── companion ────────────────────────────────────────────────────────────
     companion object {
@@ -120,12 +91,12 @@ class MapaTrimestreFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        mtHelper         = MTHelper(requireContext())
+        notaRepository   = NotaRepository(requireContext())
         alunoHelper      = AlunoHelper(requireContext())
         disciplinaHelper = DisciplinaHelper(requireContext())
 
         binding.fabDownloadPdf.setOnClickListener {
-            if (dadosCalculados == null) {
+            if (classeCalculada == null || disciplinasCalculadas == null) {
                 Toast.makeText(requireContext(), "Aguarde o carregamento dos dados.", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
@@ -147,122 +118,23 @@ class MapaTrimestreFragment : Fragment() {
         _binding = null
     }
 
-    // ─── carregamento ─────────────────────────────────────────────────────────
+
+    // em carregarDados()
     private fun carregarDados() {
         lifecycleScope.launch(Dispatchers.IO) {
 
-            val alunos      = alunoHelper.getAlunosByTurma(turmaId)
-            val todosMT     = mtHelper.obterMTTurma(turmaId)
-            val disciplinas = disciplinaHelper.getDisciplinasByTurma(turmaId).sortedBy { it.id }
-
-            val matriculados  = alunos.filter { !it.entradaTardia }
-            val matHM = matriculados.size
-            val matM  = matriculados.count { ehMulher(it.genero) }
-
-            val entradas = alunos.filter { it.entradaTardia }
-            val entHM = entradas.size
-            val entM  = entradas.count { ehMulher(it.genero) }
-
-            val totalHM = matHM + entHM
-            val totalM  = matM  + entM
-
-            val saidas = alunos.filter { it.statusSaida == "saiu" }
-
-            fun motivoEh(motivo: String, vararg chaves: String) =
-                chaves.any { motivo.equals(it, ignoreCase = true) }
-
-            val desistencias   = saidas.filter { motivoEh(it.motivoSaida, "desistência", "desistencia") }
-            val transferencias = saidas.filter { motivoEh(it.motivoSaida, "transferência", "transferencia") }
-            val outrosSaida    = saidas.filter {
-                !motivoEh(it.motivoSaida, "desistência","desistencia","transferência","transferencia")
-            }
-
-            val desHM         = desistencias.size
-            val desM          = desistencias.count   { ehMulher(it.genero) }
-            val transHM       = transferencias.size
-            val transM        = transferencias.count { ehMulher(it.genero) }
-            val outHM         = outrosSaida.size
-            val outM          = outrosSaida.count    { ehMulher(it.genero) }
-            val totalSaidasHM = saidas.size
-            val totalSaidasM  = saidas.count { ehMulher(it.genero) }
-
-            val avaliados = alunos.filter { it.statusSaida != "saiu" }
-            val avalHM    = avaliados.size
-            val avalM     = avaliados.count { ehMulher(it.genero) }
-
-            fun notaGeralTrimestre(alunoId: Long): Float? {
-                val mtsAluno = todosMT.filter { it.alunoId == alunoId }
-                if (mtsAluno.isEmpty()) return null
-                val notas = mtsAluno.mapNotNull { mt ->
-                    when (trimestre) { 1 -> mt.mt1; 2 -> mt.mt2; 3 -> mt.mt3; else -> mt.mediaFinal }
-                }
-                return if (notas.isEmpty()) null else notas.average().toFloat()
-            }
-
-            val positivos = avaliados.filter { (notaGeralTrimestre(it.id) ?: 0f) >= 10f }
-            val posHM     = positivos.size
-            val posM      = positivos.count { ehMulher(it.genero) }
-
-            fun perc(n: Int, d: Int) =
-                if (d > 0) String.format("%.1f", n * 100.0 / d) else "0.0"
-
-            val classe = ClasseData(
-                nome          = turmaNome,
-                matM          = matM,         matHM         = matHM,
-                entM          = entM,         entHM         = entHM,
-                totalM        = totalM,       totalHM       = totalHM,
-                desM          = desM,         desHM         = desHM,
-                transM        = transM,       transHM       = transHM,
-                outrosM       = outM,         outrosHM      = outHM,
-                totalSaidasM  = totalSaidasM, totalSaidasHM = totalSaidasHM,
-                avalM         = avalM,        avalHM        = avalHM,
-                posM          = posM,         posHM         = posHM,
-                percRelM      = perc(avalM, matM),  percRelHM = perc(avalHM, matHM),
-                percFimM      = perc(posM, avalM),  percFimHM = perc(posHM, avalHM)
+            disciplinasCalculadas = ResultadoAvaliacao.calcular(
+                turmaId, trimestre, alunoHelper, notaRepository, disciplinaHelper
             )
 
-            val notasTrimestre = avaliados.mapNotNull { notaGeralTrimestre(it.id) }
-            val media          = if (notasTrimestre.isNotEmpty()) notasTrimestre.average() else 0.0
-            val taxaAprovacao  = if (avalHM > 0) posHM * 100.0 / avalHM else 0.0
-
-            val disciplinasResult = disciplinas.map { disc ->
-                val mtsDisciplina = todosMT.filter { it.disciplinaId == disc.id }
-
-                fun notaDisciplina(alunoId: Long): Float? {
-                    val mt = mtsDisciplina.firstOrNull { it.alunoId == alunoId } ?: return null
-                    return when (trimestre) { 1 -> mt.mt1; 2 -> mt.mt2; 3 -> mt.mt3; else -> mt.mediaFinal }
-                }
-
-                val alunosComNota  = avaliados.filter { notaDisciplina(it.id) != null }
-                val positivosDis   = alunosComNota.filter { (notaDisciplina(it.id) ?: 0f) >= 10f }
-
-                DisciplinaResultado(
-                    nome   = disc.nome,
-                    avalM  = alunosComNota.count { ehMulher(it.genero) },
-                    avalHM = alunosComNota.size,
-                    posM   = positivosDis.count { ehMulher(it.genero) },
-                    posHM  = positivosDis.size
-                )
-            }
-
-            dadosCalculados = DadosMapa(
-                turmaNome         = turmaNome,
-                trimestre         = trimestre,
-                classe            = classe,
-                totalAlunos       = totalHM,
-                totalMasculino    = alunos.count { ehHomem(it.genero) },
-                totalFeminino     = totalM,
-                aprovados         = posHM,
-                media             = media,
-                taxaAprovacao     = taxaAprovacao,
-                classificacao     = calcularClassificacao(taxaAprovacao, media),
-                disciplinasResult = disciplinasResult
+            classeCalculada = AproveitamentoPedagogico.calcular(
+                turmaId, trimestre, turmaNome, alunoHelper, disciplinasCalculadas!!
             )
 
             withContext(Dispatchers.Main) {
                 if (_binding == null) return@withContext
-                construirTabelaAproveitamento(dadosCalculados!!.classe)
-                construirTabelaResultado(dadosCalculados!!.disciplinasResult)
+                construirTabelaAproveitamento(classeCalculada!!)
+                construirTabelaResultado(disciplinasCalculadas!!)
             }
         }
     }
@@ -283,7 +155,6 @@ class MapaTrimestreFragment : Fragment() {
             textSize  = 9f
             gravity   = Gravity.CENTER
             setTypeface(null, if (negrito) Typeface.BOLD else Typeface.NORMAL)
-            // ── cores do tema ──────────────────────────────────────────────
             setTextColor(ContextCompat.getColor(ctx, R.color.celula_text))
             if (wrap) { maxLines = 2; setSingleLine(false) }
             background = android.graphics.drawable.GradientDrawable().apply {
@@ -294,7 +165,7 @@ class MapaTrimestreFragment : Fragment() {
         }
     }
 
-    // ─── UI: tabela Aproveitamento Pedagógico (dinâmica) ─────────────────────
+    // ─── UI: tabela Aproveitamento Pedagógico ─────────────────────────────────
     private fun construirTabelaAproveitamento(c: ClasseData) {
         val container = binding.layoutTabelaAproveitamento
         container.removeAllViews()
@@ -331,10 +202,8 @@ class MapaTrimestreFragment : Fragment() {
                 text      = texto
                 textSize  = 8f
                 gravity   = Gravity.CENTER
-                setSingleLine(false)
-                maxLines  = 3
+                setSingleLine(false); maxLines = 3
                 setTypeface(null, if (negrito) Typeface.BOLD else Typeface.NORMAL)
-                // ── cores do tema ──────────────────────────────────────────
                 setTextColor(ContextCompat.getColor(ctx, R.color.celula_text))
                 background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(ContextCompat.getColor(ctx, R.color.celula_bg))
@@ -348,15 +217,15 @@ class MapaTrimestreFragment : Fragment() {
 
         // ── Linha 1 ───────────────────────────────────────────────────────────
         val r1 = lin()
-        r1.addView(celulaFixa("CLASSE",                    0,  1, true,  alturaHeader1))
-        r1.addView(celulaFixa("MATRÍCULAS\naté 03/03",     1,  2, true,  alturaHeader1))
-        r1.addView(celulaFixa("ENTRADAS\ndepois 03/03",    3,  2, true,  alturaHeader1))
-        r1.addView(celulaFixa("TOTAL",                     5,  2, true,  alturaHeader1))
-        r1.addView(celulaFixa("SAÍDAS depois de 03/03",    7,  8, true,  alturaHeader1))
-        r1.addView(celulaFixa("AVALIADOS",                15,  2, true,  alturaHeader1))
-        r1.addView(celulaFixa("POSITIVOS",                17,  2, true,  alturaHeader1))
-        r1.addView(celulaFixa("% Rel.03/03\n(Aval/Mat)",  19,  2, true,  alturaHeader1))
-        r1.addView(celulaFixa("% Fim\n(Pos/Aval)",        21,  2, true,  alturaHeader1))
+        r1.addView(celulaFixa("CLASSE",                   0,  1, true,  alturaHeader1))
+        r1.addView(celulaFixa("MATRÍCULAS\naté 03/03",    1,  2, true,  alturaHeader1))
+        r1.addView(celulaFixa("ENTRADAS\ndepois 03/03",   3,  2, true,  alturaHeader1))
+        r1.addView(celulaFixa("TOTAL",                    5,  2, true,  alturaHeader1))
+        r1.addView(celulaFixa("SAÍDAS depois de 03/03",   7,  8, true,  alturaHeader1))
+        r1.addView(celulaFixa("AVALIADOS",               15,  2, true,  alturaHeader1))
+        r1.addView(celulaFixa("POSITIVOS",               17,  2, true,  alturaHeader1))
+        r1.addView(celulaFixa("% Rel.03/03\n(Aval/Mat)", 19,  2, true,  alturaHeader1))
+        r1.addView(celulaFixa("% Fim\n(Pos/Aval)",       21,  2, true,  alturaHeader1))
         container.addView(r1)
 
         // ── Linha 2 ───────────────────────────────────────────────────────────
@@ -417,13 +286,13 @@ class MapaTrimestreFragment : Fragment() {
         container.addView(linDados(c.copy(nome = "TOTAIS"), true))
     }
 
-    // ─── UI: tabela Resultado de Avaliação (dinâmica) ─────────────────────────
+    // ─── UI: tabela Resultado de Avaliação ────────────────────────────────────
     private fun construirTabelaResultado(disciplinas: List<DisciplinaResultado>) {
         val container = binding.layoutTabelaResultado
         container.removeAllViews()
         if (disciplinas.isEmpty()) return
 
-        val ctx = requireContext()
+        val ctx    = requireContext()
         val wNome  = 80
         val wSub   = 36
         val hCab   = 36
@@ -464,10 +333,14 @@ class MapaTrimestreFragment : Fragment() {
         }
         container.addView(r3)
 
-        // ── Linha dados ───────────────────────────────────────────────────────
-        fun linDados(nome: String, discs: List<DisciplinaResultado>,
-                     gAvalM: Int, gAvalHM: Int, gPosM: Int, gPosHM: Int,
-                     bold: Boolean) = lin().also { r ->
+        // ── Linhas de dados ───────────────────────────────────────────────────
+        fun linDados(
+            nome:   String,
+            discs:  List<DisciplinaResultado>,
+            gAvalM: Int, gAvalHM: Int,
+            gPosM:  Int, gPosHM:  Int,
+            bold:   Boolean
+        ) = lin().also { r ->
             r.addView(celulaUI(ctx, nome, wNome, hDados, bold))
             discs.forEach { d ->
                 r.addView(celulaUI(ctx, d.avalM.toString(),  wSub, hDados, bold))
@@ -489,7 +362,8 @@ class MapaTrimestreFragment : Fragment() {
 
     // ─── PDF ──────────────────────────────────────────────────────────────────
     private fun gerarPdfNoUri(uri: android.net.Uri) {
-        val dados = dadosCalculados ?: return
+        val c     = classeCalculada       ?: return
+        val discs = disciplinasCalculadas ?: return
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 requireContext().contentResolver.openOutputStream(uri)?.use { out ->
@@ -499,13 +373,14 @@ class MapaTrimestreFragment : Fragment() {
                     document.open()
 
                     val anoAtual      = Calendar.getInstance().get(Calendar.YEAR)
-                    val nomeTrimestre = when (dados.trimestre) {
+                    val nomeTrimestre = when (trimestre) {
                         1 -> "1º Trimestre"; 2 -> "2º Trimestre"
                         3 -> "3º Trimestre"; else -> "Avaliação Final"
                     }
                     val fTitulo = Font(Font.FontFamily.HELVETICA, 14f, Font.BOLD,   BaseColor.BLACK)
                     val fSub    = Font(Font.FontFamily.HELVETICA, 10f, Font.NORMAL, BaseColor.BLACK)
 
+                    // ── Tabela 1: Aproveitamento ──────────────────────────────
                     Paragraph("MAPA DE APROVEITAMENTO PEDAGÓGICO", fTitulo).apply {
                         alignment = Element.ALIGN_CENTER; spacingAfter = 4f
                         document.add(this)
@@ -526,11 +401,13 @@ class MapaTrimestreFragment : Fragment() {
                         ))
                     }
                     adicionarCabecalhoPDF(tbl1)
-                    adicionarLinhaDadosPDF(tbl1, dados.classe, false)
-                    adicionarLinhaDadosPDF(tbl1, dados.classe.copy(nome = "TOTAIS"), true)
+                    adicionarLinhaDadosPDF(tbl1, c, false)
+                    adicionarLinhaDadosPDF(tbl1, c.copy(nome = "TOTAIS"), true)
                     document.add(tbl1)
 
                     document.add(Paragraph("\n"))
+
+                    // ── Tabela 2: Resultado ───────────────────────────────────
                     Paragraph("RESULTADO DE AVALIAÇÃO", fTitulo).apply {
                         alignment = Element.ALIGN_CENTER; spacingAfter = 4f
                         document.add(this)
@@ -540,7 +417,6 @@ class MapaTrimestreFragment : Fragment() {
                         document.add(this)
                     }
 
-                    val discs    = dados.disciplinasResult
                     val numCols2 = 1 + discs.size * 4 + 4
                     val tbl2 = PdfPTable(numCols2).apply {
                         widthPercentage = 100f
@@ -660,13 +536,5 @@ class MapaTrimestreFragment : Fragment() {
         backgroundColor     = BaseColor.WHITE
         borderWidth         = 0.5f
         borderColor         = BaseColor.BLACK
-    }
-
-    // ─── classificação ────────────────────────────────────────────────────────
-    private fun calcularClassificacao(taxa: Double, media: Double) = when {
-        taxa >= 80 && media >= 14 -> "Muito Bom"
-        taxa >= 60 && media >= 10 -> "Bom"
-        taxa >= 40                -> "Regular"
-        else                      -> "Insuficiente"
     }
 }

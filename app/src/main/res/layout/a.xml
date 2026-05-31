@@ -350,6 +350,7 @@
         android:layout_marginBottom="80dp"
         android:orientation="vertical"
         android:gravity="end"
+        android:visibility="gone"
         >
 
         <!-- Opção 3: Entrar numa turma -->
@@ -380,7 +381,7 @@
             <com.google.android.material.floatingactionbutton.FloatingActionButton
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:src="@drawable/ic_sair"
+                android:src="@drawable/entrar"
                 app:fabSize="mini"
                 app:backgroundTint="@color/color_primary"
                 app:tint="@color/color_surface"

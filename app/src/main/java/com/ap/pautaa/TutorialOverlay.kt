@@ -128,7 +128,7 @@ class TutorialOverlay   (private val activity: Activity) {
             addView(Button(activity).apply {
                 text = "ENTENDI"
                 textSize = 16f
-                setTextColor(Color.WHITE)
+                setTextColor(ContextCompat.getColor(context, R.color.color_text))
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
 
                 layoutParams = LinearLayout.LayoutParams(
@@ -141,7 +141,7 @@ class TutorialOverlay   (private val activity: Activity) {
                 setPadding(100, 30, 100, 30)
 
                 // Estilo do botão
-                setBackgroundColor(ContextCompat.getColor(activity, R.color.color_primary))
+                background = ContextCompat.getDrawable(context, R.drawable.rounded_white_bg)
                 elevation = 8f
 
                 // Click avança para próximo passo

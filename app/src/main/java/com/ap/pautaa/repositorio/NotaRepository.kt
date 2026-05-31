@@ -46,7 +46,8 @@ interface NotaDao {
 
     @Query("DELETE FROM notas WHERE alunoId = :alunoId AND disciplinaId = :disciplinaId")
     suspend fun deleteTodasNotasAlunoDisciplina(alunoId: Long, disciplinaId: Long)
-
+    @Query("SELECT * FROM notas WHERE disciplinaId = :disciplinaId")
+    suspend fun getNotasByDisciplina(disciplinaId: Long): List<Nota>
     @Query("DELETE FROM notas WHERE disciplinaId = :disciplinaId")
     suspend fun deleteTodasNotasDisciplina(disciplinaId: Long)
 }
@@ -113,7 +114,13 @@ class NotaRepository(context: Context) {
             .getNotasByAlunoAndDisciplina(alunoId, disciplinaId)
             .associate { it.campoIndice to it.valor }
     }
-
+    suspend fun getNotasByDisciplina(disciplinaId: Long): Map<Long, Map<Int, String>> {
+        return notaDao.getNotasByDisciplina(disciplinaId)
+            .groupBy { it.alunoId }
+            .mapValues { (_, notas) ->
+                notas.associate { it.campoIndice to it.valor }
+            }
+    }
     /**
      * Apaga todas as notas de um aluno numa disciplina (ex.: ao remover aluno da turma).
      */
