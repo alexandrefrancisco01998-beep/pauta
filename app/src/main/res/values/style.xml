@@ -8,10 +8,10 @@
         <item name="colorOnPrimary">@color/color_divider</item>
         <item name="colorSecondary">@color/color_error</item>
         <item name="colorSecondaryVariant">@color/color_error</item>
-        <item name="colorOnSecondary">@color/color_divider</item>
+        <item name="colorOnSecondary">@color/color_text</item>
         <item name="android:colorBackground">@color/color_background</item>
         <item name="colorSurface">@color/color_divider</item>
-        <item name="colorOnSurface">@color/color_text_secondary</item>
+        <item name="colorOnSurface">@color/color_text</item>
         <item name="colorError">@color/color_error</item>
         <item name="android:statusBarColor">@color/color_surface</item>
         <item name="colorOnError">@color/color_divider</item>
@@ -151,8 +151,8 @@
         <item name="colorSurface">@color/color_text</item>
         <item name="colorOnSurface">@android:color/black</item>
         <item name="colorOutline">@color/color_text</item>
-        <item name="android:textColorPrimary">@android:color/black</item>
-        <item name="android:textColorSecondary">@android:color/black</item>
+        <item name="android:textColorPrimary">@color/color_text</item>
+        <item name="android:textColorSecondary">@color/color_text</item>
     </style>
 
     <!-- Estilo para campos de entrada -->

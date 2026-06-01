@@ -65,6 +65,7 @@
     </com.google.android.material.appbar.MaterialToolbar>
 
     <!-- ==================== USER BAR ==================== -->
+    <!-- ==================== USER BAR ==================== -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/userBar"
         android:layout_width="0dp"
@@ -93,47 +94,83 @@
             app:layout_constraintBottom_toBottomOf="parent"
             tools:src="@tools:sample/avatars" />
 
-        <!-- Ícone de Credenciais (Centro) -->
-        <ImageView
-            android:id="@+id/etComment"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:src="@drawable/membro"
-            android:contentDescription="@string/desc_credenciais"
-            android:padding="8dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
+        <!-- Estatística 1: Professores -->
+        <LinearLayout
+            android:id="@+id/statProfessores"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center"
             android:clickable="true"
             android:focusable="true"
-            app:tint="@color/color_text"
+            android:background="?attr/selectableItemBackgroundBorderless"
             app:layout_constraintStart_toEndOf="@id/ivUserAvatar"
-            app:layout_constraintEnd_toStartOf="@id/btnAdicionarProfessor"
+            app:layout_constraintEnd_toStartOf="@id/statAlunos"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintHorizontal_chainStyle="spread" />
+            app:layout_constraintHorizontal_chainStyle="spread">
 
-        <!-- Botão Adicionar Professor -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnAdicionarProfessor"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:text="@string/adicionar_professor"
-            android:textSize="12sp"
-            android:paddingHorizontal="16dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            app:cornerRadius="20dp"
-            app:strokeColor="@color/color_primary"
-            app:strokeWidth="1dp"
-            android:textColor="@color/color_text"
-            android:visibility="gone"
-            tools:visibility="visible"
+            <ImageView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:src="@drawable/addd"
+                android:contentDescription="@string/professores"
+                app:tint="@color/color_text" />
+
+
+        </LinearLayout>
+
+
+        <!-- Estatística 3: Alunos -->
+        <LinearLayout
+            android:id="@+id/statAlunos"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            app:layout_constraintStart_toEndOf="@id/statProfessores"
+            app:layout_constraintEnd_toStartOf="@id/statAulas"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="parent">
+
+            <ImageView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:src="@drawable/fim"
+                android:contentDescription="@string/alunos"
+                app:tint="@color/color_text" />
+
+
+        </LinearLayout>
+
+        <!-- Estatística 4: Aulas -->
+        <LinearLayout
+            android:id="@+id/statAulas"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            app:layout_constraintStart_toEndOf="@id/statAlunos"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent" />
+            app:layout_constraintBottom_toBottomOf="parent">
+
+            <ImageView
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:src="@drawable/estatistica__1_"
+                    app:tint="@color/color_text"
+                />
+
+                </LinearLayout>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
-
     <!-- ==================== STORIES (Professores) ==================== -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvStories"

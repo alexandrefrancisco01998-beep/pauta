@@ -44,7 +44,6 @@ class TodosProfessoresActivity : BaseActivity() {
     private lateinit var btnBack: ImageView
     private lateinit var btnClear: ImageView
     private lateinit var edtSearch: EditText
-    private lateinit var txtCount: TextView
 
     //  Firebase 
     private lateinit var auth: FirebaseAuth
@@ -150,7 +149,7 @@ class TodosProfessoresActivity : BaseActivity() {
         btnBack      = findViewById(R.id.btn_back)
         btnClear     = findViewById(R.id.btn_clear)
         edtSearch    = findViewById(R.id.edt_search)
-        txtCount     = findViewById(R.id.txt_count)
+
         shimmerLayout = findViewById(R.id.shimmerLayout)
     }
 
@@ -240,7 +239,6 @@ class TodosProfessoresActivity : BaseActivity() {
     }
 
     private fun updateUI(list: List<Professor>) {
-        updateCount(list.size)
 
         val lm          = recyclerView.layoutManager as? LinearLayoutManager
         val scrollState = lm?.onSaveInstanceState()
@@ -252,12 +250,7 @@ class TodosProfessoresActivity : BaseActivity() {
         showEmptyState(list.isEmpty() && edtSearch.text.isEmpty())
     }
 
-    private fun updateCount(count: Int) {
-        txtCount.apply {
-            visibility = if (count > 0) View.VISIBLE else View.INVISIBLE
-            text = count.toString()
-        }
-    }
+
 
     private fun showLoading(show: Boolean) {
         if (show) {

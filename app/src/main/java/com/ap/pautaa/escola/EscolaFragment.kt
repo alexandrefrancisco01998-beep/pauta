@@ -26,6 +26,7 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.ap.pautaa.R
+import com.ap.pautaa.databinding.ActivityEscolaBinding
 import com.ap.pautaa.escola.credenciacis.ListaCredenciaisFragment
 import com.ap.pautaa.escola.escola.Escola
 import com.ap.pautaa.escola.escola.EscolaManager
@@ -73,35 +74,22 @@ class EscolaFragment : BaseFragment(),
     private val mainHandler = Handler(Looper.getMainLooper())
     private val isFirstLoad = AtomicBoolean(true)
     private val isSyncing = AtomicBoolean(false)
-    private var listenerConfigurado = false // FIX: evitar múltiplos listeners
+    private var listenerConfigurado = false
 
     // ==================== CACHE ====================
 
     private lateinit var cachePrefs: SharedPreferences
     private val gson = Gson()
-    private val cacheExpirationTime: Long = TimeUnit.HOURS.toMillis(24) // 24 horas de cache
-    private val syncIntervalMs: Long = TimeUnit.MINUTES.toMillis(5)    // FIX: 5 minutos
+    private val cacheExpirationTime: Long = TimeUnit.HOURS.toMillis(24)
+    private val syncIntervalMs: Long = TimeUnit.MINUTES.toMillis(5)
 
     // ==================== MANAGERS ====================
 
     private lateinit var escolaManager: EscolaManager
 
-    // ==================== VIEWS ====================
+    // ==================== VIEW BINDING ====================
 
-    private lateinit var rootLayout: ViewGroup
-    private lateinit var rvStories: RecyclerView
-    private lateinit var rvTurmas: RecyclerView
-    private lateinit var btnNotification: ImageView
-    private lateinit var btnAdicionarProfessor: MaterialButton
-    private lateinit var tvNomeEscola: TextView
-    private lateinit var etComment: ImageView
-    private lateinit var ivUserAvatar: ShapeableImageView
-    private lateinit var layoutSemEscola: View
-    private lateinit var tabLayout: TabLayout
-    private lateinit var fabCriarTurma: ExtendedFloatingActionButton
-    private lateinit var progressBar: ProgressBar
-    private lateinit var shimmerStories: ShimmerFrameLayout
-    private lateinit var shimmerTurmas: ShimmerFrameLayout
+    private lateinit var binding: ActivityEscolaBinding
 
     // ==================== DADOS DO USUÁRIO ====================
 
@@ -152,7 +140,8 @@ class EscolaFragment : BaseFragment(),
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        return inflater.inflate(R.layout.activity_escola, container, false)
+        binding = ActivityEscolaBinding.inflate(inflater, container, false)
+        return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -160,14 +149,12 @@ class EscolaFragment : BaseFragment(),
 
         inicializarCache()
         inicializarManagers()
-        inicializarViews(view)
         configurarRecyclerViews()
         configurarListeners()
         configurarTabs()
 
         carregarDadosUsuario()
 
-        // Busca única em background (apenas na criação)
         if (isFirstLoad.compareAndSet(true, false)) {
             iniciarBuscaSecreta(force = false)
         } else {
@@ -177,8 +164,6 @@ class EscolaFragment : BaseFragment(),
 
     override fun onResume() {
         super.onResume()
-        // FIX: Ao retornar para o fragment, verifica se o cache está fresco.
-        // Se não estiver, sincroniza silenciosamente.
         if (userId.isNotEmpty() && !isCacheFresh()) {
             iniciarBuscaSecreta(force = false)
         }
@@ -209,25 +194,6 @@ class EscolaFragment : BaseFragment(),
         escolaManager = EscolaManager(requireContext())
     }
 
-    private fun inicializarViews(view: View) {
-        rootLayout              = view.findViewById(R.id.rootLayout)
-        rvStories               = view.findViewById(R.id.rvStories)
-        rvTurmas                = view.findViewById(R.id.rvTurmas)
-        btnNotification         = view.findViewById(R.id.btnNotification)
-        btnAdicionarProfessor   = view.findViewById(R.id.btnAdicionarProfessor)
-        tvNomeEscola            = view.findViewById(R.id.tvNomeEscola)
-        etComment               = view.findViewById(R.id.etComment)
-        ivUserAvatar            = view.findViewById(R.id.ivUserAvatar)
-        layoutSemEscola         = view.findViewById(R.id.layoutSemEscola)
-        tabLayout               = view.findViewById(R.id.tabLayout)
-        fabCriarTurma           = view.findViewById(R.id.fabCriarTurma)
-        progressBar             = view.findViewById(R.id.progressBar)
-        shimmerStories          = view.findViewById(R.id.shimmerStories)
-        shimmerTurmas           = view.findViewById(R.id.shimmerTurmas)
-
-        progressBar.isVisible = false
-    }
-
     // ==================== BUSCA SECRETA OTIMIZADA ====================
 
     private fun iniciarBuscaSecreta(force: Boolean = false) {
@@ -237,7 +203,6 @@ class EscolaFragment : BaseFragment(),
         }
 
         lifecycleScope.launch {
-            // Carrega cache rapidamente (já oculta shimmer se houver dados)
             val temCache = carregarDadosDoCacheRapido()
 
             if (force || !isCacheFresh()) {
@@ -259,15 +224,13 @@ class EscolaFragment : BaseFragment(),
 
         withContext(Dispatchers.Main) {
             try {
-                // Carrega escola
                 carregarEscolaDoCache()?.let { escola ->
                     escolaAtual = escola
-                    tvNomeEscola.text = escola.nome
-                    layoutSemEscola.isVisible = false
+                    binding.tvNomeEscola.text = escola.nome
+                    binding.layoutSemEscola.isVisible = false
                     hasData = true
                 }
 
-                // Carrega turmas
                 carregarTurmasDoCache()?.let { turmas ->
                     turmasListCompleta.clear()
                     turmasListCompleta.addAll(turmas)
@@ -276,7 +239,6 @@ class EscolaFragment : BaseFragment(),
                     hasData = true
                 }
 
-                // Carrega professores
                 carregarProfessoresDoCache()?.let { professores ->
                     professoresList.clear()
                     professoresList.addAll(professores)
@@ -284,7 +246,6 @@ class EscolaFragment : BaseFragment(),
                     hasData = true
                 }
 
-                // Carrega papéis
                 carregarPapeisDoCache()?.let { papeis ->
                     isPedagogico = papeis.first
                     isCoordenador = papeis.second
@@ -293,10 +254,9 @@ class EscolaFragment : BaseFragment(),
                 }
 
                 if (hasData) {
-                    // FIX: Oculta shimmer imediatamente ao mostrar dados do cache
                     ocultarShimmers()
-                    rvStories.isVisible = true
-                    rvTurmas.isVisible = true
+                    binding.rvStories.isVisible = true
+                    binding.rvTurmas.isVisible = true
                 } else {
                     mostrarSemEscola()
                 }
@@ -311,7 +271,6 @@ class EscolaFragment : BaseFragment(),
 
     private suspend fun buscarDadosEmBackground() {
         try {
-            // 1. Buscar escola do usuário (silencioso)
             val escolaResultado = withContext(Dispatchers.IO) {
                 runCatching {
                     functions
@@ -338,10 +297,9 @@ class EscolaFragment : BaseFragment(),
                         withContext(Dispatchers.Main) {
                             if (isAdded) {
                                 escolaAtual = escola
-                                tvNomeEscola.text = escola.nome
-                                layoutSemEscola.isVisible = false
+                                binding.tvNomeEscola.text = escola.nome
+                                binding.layoutSemEscola.isVisible = false
                                 atualizarVisibilidadeBotoes()
-                                // Já tem dados do cache, mas atualiza nome se necessário
                             }
                         }
 
@@ -350,7 +308,7 @@ class EscolaFragment : BaseFragment(),
 
                     } else {
                         withContext(Dispatchers.Main) {
-                            if (isAdded && layoutSemEscola.isVisible == false) {
+                            if (isAdded && binding.layoutSemEscola.isVisible == false) {
                                 mostrarSemEscola()
                             }
                         }
@@ -435,12 +393,12 @@ class EscolaFragment : BaseFragment(),
 
     private fun ocultarShimmers() {
         if (!isAdded) return
-        shimmerStories.stopShimmer()
-        shimmerStories.isVisible = false
-        shimmerTurmas.stopShimmer()
-        shimmerTurmas.isVisible = false
-        rvStories.isVisible = true
-        rvTurmas.isVisible = true
+        binding.shimmerStories.stopShimmer()
+        binding.shimmerStories.isVisible = false
+        binding.shimmerTurmas.stopShimmer()
+        binding.shimmerTurmas.isVisible = false
+        binding.rvStories.isVisible = true
+        binding.rvTurmas.isVisible = true
     }
 
     private fun carregarDadosDoCacheSilencioso() {
@@ -491,7 +449,6 @@ class EscolaFragment : BaseFragment(),
                 .apply()
         }.onFailure { Log.e(TAG, "Erro ao salvar professores no cache", it) }
     }
-
 
     private fun carregarProfessoresDoCache(): List<ProfessorStory>? = runCatching {
         val json = cachePrefs.getString("professores_$userId", null) ?: return null
@@ -570,9 +527,9 @@ class EscolaFragment : BaseFragment(),
             Picasso.get().load(userPhotoUrl)
                 .placeholder(R.drawable.user)
                 .error(R.drawable.user)
-                .into(ivUserAvatar)
+                .into(binding.ivUserAvatar)
         } else {
-            ivUserAvatar.setImageResource(R.drawable.user)
+            binding.ivUserAvatar.setImageResource(R.drawable.user)
         }
     }
 
@@ -580,7 +537,7 @@ class EscolaFragment : BaseFragment(),
 
     private fun configurarRecyclerViews() {
         storiesAdapter = StoriesAdapter(professoresList) { abrirPerfilProfessor(it) }
-        rvStories.apply {
+        binding.rvStories.apply {
             layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
             adapter = storiesAdapter
             setHasFixedSize(true)
@@ -588,7 +545,7 @@ class EscolaFragment : BaseFragment(),
         }
 
         turmasAdapter = TurmasAdapter(turmasListFiltrada) { selecionarTurma(it) }
-        rvTurmas.apply {
+        binding.rvTurmas.apply {
             layoutManager = GridLayoutManager(requireContext(), 2)
             adapter = turmasAdapter
             setHasFixedSize(true)
@@ -599,7 +556,7 @@ class EscolaFragment : BaseFragment(),
     // ==================== TABS ====================
 
     private fun configurarTabs() {
-        tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+        binding.tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab?) = filtrarTurmasPorClasse(tab?.tag as? Int)
             override fun onTabUnselected(tab: TabLayout.Tab?) {}
             override fun onTabReselected(tab: TabLayout.Tab?) {}
@@ -608,19 +565,19 @@ class EscolaFragment : BaseFragment(),
 
     private fun atualizarTabsVisiveis() {
         if (!isAdded) return
-        tabLayout.removeAllTabs()
+        binding.tabLayout.removeAllTabs()
         val classes = turmasListCompleta.mapNotNull { extrairClasseDaTurma(it) }.toSet().sorted()
         if (classes.isEmpty()) {
-            tabLayout.isVisible = false
+            binding.tabLayout.isVisible = false
             return
         }
-        tabLayout.isVisible = true
-        val tabTodas = tabLayout.newTab().apply { text = "Todas"; tag = null }
-        tabLayout.addTab(tabTodas)
+        binding.tabLayout.isVisible = true
+        val tabTodas = binding.tabLayout.newTab().apply { text = "Todas"; tag = null }
+        binding.tabLayout.addTab(tabTodas)
         classes.forEach {
-            tabLayout.addTab(tabLayout.newTab().apply { text = "${it}ª Classe"; tag = it })
+            binding.tabLayout.addTab(binding.tabLayout.newTab().apply { text = "${it}ª Classe"; tag = it })
         }
-        tabLayout.selectTab(tabTodas)
+        binding.tabLayout.selectTab(tabTodas)
     }
 
     private fun extrairClasseDaTurma(turma: Sala): Int? {
@@ -643,27 +600,52 @@ class EscolaFragment : BaseFragment(),
     // ==================== LISTENERS DE UI ====================
 
     private fun configurarListeners() {
-        btnAdicionarProfessor.setOnClickListener {
-            if (isPedagogico) abrirSeletorProfessores()
-            else mostrarToast("Apenas o criador da escola pode adicionar professores")
+        // Os quatro layouts de estatísticas agora mostram um diálogo informativo
+        binding.statProfessores.setOnClickListener {
+            mostrarDialogoListaProfessores()
         }
 
-        etComment.setOnClickListener {
-            if (isPedagogico) abrirListaCredenciais()
-            else mostrarToast("Apenas o criador da escola pode ver credenciais")
+        binding.statAlunos.setOnClickListener {
+            mostrarDialogoMapasEstatisticos()
+        }
+        binding.statAulas.setOnClickListener {
+            mostrarDialogoMapasGerais()
         }
 
 
-        ivUserAvatar.setOnClickListener {
+        binding.ivUserAvatar.setOnClickListener {
             startActivity(Intent(requireContext(), PerfilActivity::class.java))
         }
 
-        fabCriarTurma.setOnClickListener {
+        binding.fabCriarTurma.setOnClickListener {
             if (escolaAtual == null) mostrarBottomSheetCriarEscola()
             else mostrarBottomSheetCriarTurma()
         }
     }
 
+    private fun mostrarDialogoMapasGerais() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Mapas Gerais da Escola")
+            .setMessage("Os mapas do fim do trimestre estarão aqui.")
+            .setPositiveButton("Apoiar", null)
+            .show()
+    }
+
+    private fun mostrarDialogoListaProfessores() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Lista de Professores")
+            .setMessage("A lista de professores estará aqui.")
+            .setPositiveButton("Apoiar", null)
+            .show()
+    }
+
+    private fun mostrarDialogoMapasEstatisticos() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Mapas Estatísticos da Escola")
+            .setMessage("Os mapas estatísticos da escola estarão aqui.")
+            .setPositiveButton("Apoiar", null)
+            .show()
+    }
     private fun abrirListaCredenciais() {
         if (!isAdded) return
         val escola = escolaAtual ?: return
@@ -677,23 +659,21 @@ class EscolaFragment : BaseFragment(),
 
     private fun mostrarSemEscola() {
         if (!isAdded) return
-        ocultarShimmers() // FIX: esconde shimmer também neste estado
-        layoutSemEscola.isVisible = true
-        rvStories.isVisible = false
-        rvTurmas.isVisible = false
-        btnAdicionarProfessor.isVisible = false
-        etComment.isVisible = false
-        tabLayout.isVisible = false
-        fabCriarTurma.isVisible = true
-        tvNomeEscola.text = "Criar Minha Escola"
+        ocultarShimmers()
+        binding.layoutSemEscola.isVisible = true
+        binding.rvStories.isVisible = false
+        binding.rvTurmas.isVisible = false
+        binding.statProfessores.isVisible = false
+        binding.tabLayout.isVisible = false
+        binding.fabCriarTurma.isVisible = true
+        binding.tvNomeEscola.text = "Criar Minha Escola"
     }
 
     private fun atualizarVisibilidadeBotoes() {
         if (!isAdded) return
         val v = if (isPedagogico) View.VISIBLE else View.GONE
-        btnAdicionarProfessor.isVisible = (v == View.VISIBLE)
-        etComment.isVisible = (v == View.VISIBLE)
-        fabCriarTurma.isVisible = false
+        binding.statProfessores.isVisible = (v == View.VISIBLE)
+        binding.fabCriarTurma.isVisible = false
     }
 
     private fun mostrarBottomSheetCriarEscola() {
@@ -713,75 +693,6 @@ class EscolaFragment : BaseFragment(),
     }
 
     // ==================== NAVEGAÇÃO ====================
-
-    private fun abrirSeletorProfessores() {
-        if (!isAdded) return
-        val escola = escolaAtual ?: run {
-            mostrarToast("Escola ainda a carregar...")
-            return
-        }
-
-        val view = layoutInflater.inflate(R.layout.activity_seletor_professores, null)
-        val edtEmail = view.findViewById<EditText>(R.id.edt_search)
-        val progressBarDialog = view.findViewById<ProgressBar>(R.id.progressBar)
-
-        val dialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Adicionar Professor")
-            .setView(view)
-            .setPositiveButton("Adicionar", null)
-            .setNegativeButton("Cancelar", null)
-            .create()
-
-        dialog.setOnShowListener {
-            val btnAdicionar = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-
-            btnAdicionar.setOnClickListener {
-                val email = edtEmail.text.toString().trim()
-                if (email.isEmpty()) {
-                    edtEmail.error = "Digite um email"
-                    return@setOnClickListener
-                }
-
-                btnAdicionar.isEnabled = false
-                progressBarDialog.isVisible = true
-
-                lifecycleScope.launch {
-                    runCatching {
-                        val resultado = withContext(Dispatchers.IO) {
-                            functions
-                                .getHttpsCallable("adicionarProfessor")
-                                .call(mapOf(
-                                    "escolaId" to escola.id,
-                                    "email" to email
-                                ))
-                                .await()
-                        }
-
-                        val response = resultado.getData() as? Map<*, *>
-                        val mensagem = response?.get("message") as? String ?: "Professor adicionado!"
-
-                        withContext(Dispatchers.Main) {
-                            if (isAdded) {
-                                mostrarMensagemSucesso(mensagem)
-                                dialog.dismiss()
-                                iniciarBuscaSecreta(force = true)
-                            }
-                        }
-                    }.onFailure { e ->
-                        withContext(Dispatchers.Main) {
-                            if (isAdded) {
-                                mostrarErro(e.message ?: "Erro ao adicionar professor")
-                                btnAdicionar.isEnabled = true
-                                progressBarDialog.isVisible = false
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        dialog.show()
-    }
 
     private fun abrirPerfilProfessor(professor: ProfessorStory) {
         if (!isAdded) return
@@ -804,7 +715,7 @@ class EscolaFragment : BaseFragment(),
     // ==================== LISTENER FIRESTORE ====================
 
     private fun configurarListenerEscola(escolaId: String) {
-        if (listenerConfigurado) return // FIX: evita múltiplos listeners
+        if (listenerConfigurado) return
         escolaListener?.remove()
         escolaListener = db.collection("escolas").document(escolaId)
             .addSnapshotListener { snapshot, error ->
@@ -901,7 +812,7 @@ class EscolaFragment : BaseFragment(),
 
     private fun mostrarMensagemSucesso(mensagem: String) {
         if (!isAdded) return
-        Snackbar.make(rootLayout, mensagem, Snackbar.LENGTH_SHORT)
+        Snackbar.make(binding.root, mensagem, Snackbar.LENGTH_SHORT)
             .setBackgroundTint(resources.getColor(R.color.color_primary, null))
             .show()
     }
@@ -914,7 +825,7 @@ class EscolaFragment : BaseFragment(),
 
     private fun mostrarErro(mensagem: String) {
         if (!isAdded) return
-        Snackbar.make(rootLayout, mensagem, Snackbar.LENGTH_LONG)
+        Snackbar.make(binding.root, mensagem, Snackbar.LENGTH_LONG)
             .setBackgroundTint(resources.getColor(R.color.color_error, null))
             .show()
     }
@@ -942,5 +853,3 @@ class EscolaFragment : BaseFragment(),
         }
     }
 }
-
-

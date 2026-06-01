@@ -421,9 +421,8 @@ class AlunosListaFragment : BaseFragment(), DialogImportarFoto.ImportListener {
             .forEach { (idade, count) ->
                 val ageView  = layoutInflater.inflate(R.layout.item_idade, idadeContainer, false)
                 val txtIdade = ageView.findViewById<TextView>(R.id.txt_idade)
-                val txtCount = ageView.findViewById<TextView>(R.id.txt_count)
-                txtIdade.text = getString(R.string.age_format, idade)
-                txtCount.text = count.toString()
+                  txtIdade.text = getString(R.string.age_format, idade)
+
                 idadeContainer.addView(ageView)
             }
     }
@@ -443,10 +442,9 @@ class AlunosListaFragment : BaseFragment(), DialogImportarFoto.ImportListener {
         ageMap.forEach { (idade, count) ->
             val ageView     = layoutInflater.inflate(R.layout.item_idade, container, false)
             val txtIdade    = ageView.findViewById<TextView>(R.id.txt_idade)
-            val txtCount    = ageView.findViewById<TextView>(R.id.txt_count)
             val progressBar = ageView.findViewById<com.google.android.material.progressindicator.LinearProgressIndicator>(R.id.progress_idade)
             txtIdade.text        = getString(R.string.age_format, idade)
-            txtCount.text        = count.toString()
+
             progressBar.progress = ((count.toFloat() / maxCount) * 100).toInt()
             container.addView(ageView)
         }

@@ -132,7 +132,6 @@ class SalasDelegate(
 
         repeat(MAX_RETRIES) { tentativa ->
             try {
-                // Lê os dois índices em paralelo
                 val (criadorSnap, membroSnap) = coroutineScope {
                     val c = async {
                         firestore.collection("users").document(uid)
@@ -149,7 +148,6 @@ class SalasDelegate(
                 val membroIds  = membroSnap.documents.map { it.id }
                 val todoIds    = (criadorIds + membroIds).distinct()
 
-                // Busca os docs das salas em paralelo
                 val salasDocs = coroutineScope {
                     todoIds.map { salaId ->
                         async {
@@ -176,13 +174,15 @@ class SalasDelegate(
                                     )
                                 )
                             }
-                                .onFailure { Log.e(TAG, "Erro ao buscar sala $salaId", it) }
+                                .onFailure { e ->
+                                    if (e is CancellationException) throw e  // ← correção
+                                    Log.e(TAG, "Erro ao buscar sala $salaId", e)
+                                }
                                 .getOrNull()
                         }
                     }.map { it.await() }.filterNotNull().toMap()
                 }
 
-                // Monta as listas separadas — sem Triple, sem confusão
                 val minhas = criadorIds.mapNotNull { salasDocs[it] }
                 val membro = membroIds.mapNotNull  { salasDocs[it] }
 
@@ -207,13 +207,13 @@ class SalasDelegate(
             if (!isAdded()) return@withContext
             mostrarLoadingSalas(false)
             mostrarSalasNaUI(emptyList(), emptyList())
-            Snackbar.make(backgroundContainer,
+            Snackbar.make(
+                backgroundContainer,
                 "Sem conexão. Verifique a internet e tente novamente.",
                 Snackbar.LENGTH_LONG
             ).setAction("Tentar novamente") { carregarMinhasSalas() }.show()
         }
-    }
-    private fun mostrarSalasNaUI(minhas: List<Sala>, membro: List<Sala>) {
+    }  private fun mostrarSalasNaUI(minhas: List<Sala>, membro: List<Sala>) {
         salasMinhas.clear()
         salasMinhas.addAll(minhas)
         if (::salaAdapter.isInitialized) salaAdapter.notifyDataSetChanged()
