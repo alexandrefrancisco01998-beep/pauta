@@ -170,8 +170,6 @@ class HomeFragment : BaseFragment() {
 
         view.findViewById<RecyclerView>(R.id.rvSalas)?.let  { salasDelegate.setupRecyclerViewSalas(it) }
             ?: Log.w(TAG, "rvSalas não encontrado")
-        view.findViewById<RecyclerView>(R.id.rvSalas2)?.let { salasDelegate.setupRecyclerViewSalas2(it) }
-            ?: Log.w(TAG, "rvSalas2 não encontrado")
 
         // ── Speed Dial ────────────────────────────────────────────────────────────────────
 

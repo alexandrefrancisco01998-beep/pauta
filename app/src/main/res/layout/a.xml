@@ -197,7 +197,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:visibility="gone">
+                    android:visibility="visible">
 
                     <View
                         android:layout_width="match_parent"
@@ -208,35 +208,6 @@
                         android:background="@color/color_text_secondary"
                         android:alpha="0.3" />
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginEnd="16dp"
-                        android:layout_marginTop="12dp"
-                        android:layout_marginBottom="4dp">
-
-                        <View
-                            android:layout_width="8dp"
-                            android:layout_height="8dp"
-                            android:background="@drawable/ic_sta"
-                            android:backgroundTint="#10B981" />
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="8dp"
-                            android:text="Salas que participo"
-                            android:textColor="@color/color_text"
-                            android:textSize="13sp"
-                            android:textStyle="bold"
-                            android:alpha="0.6" />
-
-                    </LinearLayout>
-
                     <androidx.recyclerview.widget.RecyclerView
                         android:id="@+id/rvSalas"
                         android:layout_width="match_parent"
@@ -246,14 +217,19 @@
                         android:scrollbars="none"
                         android:background="@color/color_background" />
 
-                    <ProgressBar
+                             <com.airbnb.lottie.LottieAnimationView
                         android:id="@+id/progressSalas"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:layout_marginTop="16dp"
-                        android:layout_marginBottom="16dp"
-                        android:visibility="gone" />
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="8dp"
+                        android:visibility="gone"
+                        app:lottie_autoPlay="true"
+                        app:lottie_loop="true"
+                        android:tint="@color/color_text"
+                        app:lottie_rawRes="@raw/loading"
+                        app:layout_constraintTop_toBottomOf="@id/button_google_login"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"/>
 
                 </LinearLayout>
 
@@ -266,53 +242,6 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:visibility="gone">
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginEnd="16dp"
-                        android:layout_marginTop="12dp"
-                        android:background="@color/color_text_secondary"
-                        android:alpha="0.3" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginStart="16dp"
-                        android:layout_marginEnd="16dp"
-                        android:layout_marginTop="12dp"
-                        android:layout_marginBottom="4dp">
-
-                        <View
-                            android:layout_width="8dp"
-                            android:layout_height="8dp"
-                            android:background="@drawable/ic_sta"
-                            android:backgroundTint="#3B82F6" />
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="8dp"
-                            android:text="Minhas Salas"
-                            android:textColor="@color/color_text"
-                            android:textSize="13sp"
-                            android:textStyle="bold"
-                            android:alpha="0.6" />
-
-                    </LinearLayout>
-
-                    <androidx.recyclerview.widget.RecyclerView
-                        android:id="@+id/rvSalas2"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:clipToPadding="false"
-                        android:nestedScrollingEnabled="false"
-                        android:scrollbars="none"
-                        android:background="@color/color_background" />
 
                 </LinearLayout>
 

@@ -9,6 +9,7 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import com.google.firebase.functions.FirebaseFunctions
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.async
@@ -82,12 +83,11 @@ class SalaManager(private val context: Context) {
     // ─────────────────────────────────────────────────────────────────────────
 
     /**
-     * Creates a new room.
-     * Writes two documents atomically in a single batch:
-     *   1. salas/{salaId}                          — full room data
-     *   2. users/{uid}/minhasSalas/{salaId}        — lightweight ref
-     *
-     * O criador NÃO é adicionado como membro automaticamente.
+     * Joins a room by code.
+     * Atomically writes:
+     *   1. salas/{salaId}/membros/{uid}     — new member
+     *   2. users/{uid}/minhasSalas/{salaId} — lightweight ref
+     *   3. increments salas/{salaId}.totalMembros
      */
     suspend fun criarSala(
         nome: String,
@@ -97,166 +97,66 @@ class SalaManager(private val context: Context) {
         cor: String = "bottom_nav_glow",
         escolaId: String = ""
     ): Result<Sala> = runCatching {
+        val resultado = FirebaseFunctions.getInstance()
+            .getHttpsCallable("criarSala")
+            .call(mapOf(
+                "nome" to nome,
+                "classe" to classe,
+                "descricao" to descricao,
+                "categoria" to categoria,
+                "cor" to cor,
+                "escolaId" to escolaId
+            ))
+            .await()
 
-        require(nome.isNotBlank()) { "O nome da sala não pode estar vazio" }
-        require(classe.isNotBlank()) { "A classe não pode estar vazia" }
+        @Suppress("UNCHECKED_CAST")
+        val data = resultado.getData() as Map<String, Any>
+        val salaId = data["salaId"] as String
+        val codigo = data["codigo"] as String
 
-        val uid = requireUid()
-        val userInfo = fetchUserInfo(uid)
-        val codigo = gerarCodigoUnico()
+        invalidateCache(KEY_MINHAS_SALAS)
+        Log.d(TAG, "Sala criada via Function: $nome | $codigo")
 
-        val salaRef = firestore.collection(COL_SALAS).document()
-        val salaId = salaRef.id
-        val agora = Timestamp.now()
-
-        val sala = Sala(
+        Sala(
             id = salaId,
             codigo = codigo,
             nome = nome.trim(),
             classe = classe.trim(),
             descricao = descricao.trim(),
-            criadorId = uid,
-            criadorNome = userInfo.nome,
-            criadorFoto = userInfo.foto,
-            escolaId = escolaId,
-            totalMembros = 0, // Começa com 0, criador não conta
+            criadorId = requireUid(),
             categoria = categoria,
-            privacidade = "publica",
-            dataCriacao = agora,
-            ultimaAtividade = agora,
             cor = cor,
+            escolaId = escolaId,
             ativa = true
         )
-
-        val salaRefData = SalaRef(
-            salaId = salaId,
-            nome = sala.nome,
-            classe = sala.classe,
-            codigo = codigo,
-            cor = cor,
-            tipo = "criador",
-            ultimaAtividade = agora,
-            estaNaSala = false // Criador não está na sala ainda
-        )
-
-        // Atomic batch — apenas sala + ref do criador
-        firestore.batch().apply {
-            set(salaRef, sala)
-            set(salaRefDoc(uid, salaId), salaRefData)
-        }.commit().await()
-
-        invalidateCache(KEY_MINHAS_SALAS)
-        Log.d(TAG, "Sala criada: ${sala.nome} | código: $codigo | Criador não é membro")
-        sala
     }
 
-    /**
-     * Permite que o criador entre na própria sala como membro.
-     * Separa criação de participação.
-     */
-    suspend fun entrarNaPropriaSala(salaId: String): Result<Unit> = runCatching {
-        val uid = requireUid()
-
-        val sala = deserializarSala(salaDoc(salaId).get().await())
-            ?: error("Sala não encontrada")
-
-        check(sala.criadorId == uid) { "Apenas o criador pode usar esta função" }
-        check(!membroDoc(salaId, uid).get().await().exists()) { "Você já é membro desta sala" }
-
-        val userInfo = fetchUserInfo(uid)
-        val agora = Timestamp.now()
-
-        val membro = MembroSala(
-            userId = uid,
-            nome = userInfo.nome,
-            foto = userInfo.foto,
-            tipo = "criador",
-            dataEntrada = agora
-        )
-
-        firestore.batch().apply {
-            set(membroDoc(salaId, uid), membro)
-            update(salaRefDoc(uid, salaId), mapOf(
-                "estaNaSala" to true,
-                "ultimaAtividade" to agora
-            ))
-            update(salaDoc(salaId), mapOf(
-                "totalMembros" to FieldValue.increment(1),
-                "ultimaAtividade" to agora
-            ))
-        }.commit().await()
-
-        invalidateCache(KEY_MINHAS_SALAS)
-        Log.d(TAG, "Criador entrou na própria sala: ${sala.nome}")
-    }
-
-    /**
-     * Joins a room by code.
-     * Atomically writes:
-     *   1. salas/{salaId}/membros/{uid}     — new member
-     *   2. users/{uid}/minhasSalas/{salaId} — lightweight ref
-     *   3. increments salas/{salaId}.totalMembros
-     */
     suspend fun entrarNaSala(codigo: String): Result<Sala> = runCatching {
-        val uid = requireUid()
-        val codigoFormatado = codigo.uppercase().trim()
-        require(codigoFormatado.isNotBlank()) { "Código inválido" }
+        val resultado = FirebaseFunctions.getInstance()
+            .getHttpsCallable("entrarNaSala")
+            .call(mapOf("codigo" to codigo))
+            .await()
 
-        val query = firestore.collection(COL_SALAS)
-            .whereEqualTo("codigo", codigoFormatado)
-            .whereEqualTo("ativa", true)
-            .limit(1)
-            .get().await()
+        @Suppress("UNCHECKED_CAST")
+        val data = resultado.getData() as Map<String, Any>
 
-        check(!query.isEmpty) { "Sala não encontrada com este código" }
-
-        val salaDoc = query.documents[0]
-        val sala = deserializarSala(salaDoc)
-            ?: error("Erro ao processar dados da sala")
-
-        // Already a member? Return early — no writes needed
-        val jaEhMembro = membroDoc(sala.id, uid).get().await().exists()
-        if (jaEhMembro) {
-            Log.d(TAG, "Usuário já é membro de: ${sala.nome}")
-            return@runCatching sala
-        }
-
-        val userInfo = fetchUserInfo(uid)
-        val agora = Timestamp.now()
-
-        val membro = MembroSala(
-            userId = uid,
-            nome = userInfo.nome,
-            foto = userInfo.foto,
-            tipo = "membro",
-            dataEntrada = agora
-        )
-
-        val salaRefData = SalaRef(
-            salaId = sala.id,
-            nome = sala.nome,
-            classe = sala.classe,
-            codigo = sala.codigo,
-            cor = sala.cor,
-            tipo = "membro",
-            ultimaAtividade = agora,
-            estaNaSala = true
-        )
-
-        firestore.batch().apply {
-            set(membroDoc(sala.id, uid), membro)
-            set(salaRefDoc(uid, sala.id), salaRefData)
-            update(salaDoc.reference, mapOf(
-                "totalMembros" to FieldValue.increment(1),
-                "ultimaAtividade" to agora
-            ))
-        }.commit().await()
+        @Suppress("UNCHECKED_CAST")
+        val salaMap = data["sala"] as Map<String, Any>
 
         invalidateCache(KEY_MINHAS_SALAS)
-        Log.d(TAG, "Entrou na sala: ${sala.nome}")
-        sala
-    }
+        Log.d(TAG, "Entrou na sala via Function: ${salaMap["nome"]}")
 
+        Sala(
+            id = salaMap["id"] as String,
+            codigo = salaMap["codigo"] as String,
+            nome = salaMap["nome"] as String,
+            classe = salaMap["classe"] as String,
+            cor = salaMap["cor"] as? String ?: "bottom_nav_glow",
+            criadorId = salaMap["criadorId"] as? String ?: "",
+            totalMembros = (salaMap["totalMembros"] as? Number)?.toInt() ?: 0,
+            ativa = true
+        )
+    }
     /**
      * Fetches the current user's rooms.
      * Reads ONLY users/{uid}/minhasSalas — never scans the full "salas" collection.
@@ -349,37 +249,13 @@ class SalaManager(private val context: Context) {
     suspend fun sairDaSala(salaId: String): Result<Unit> = runCatching {
         val uid = requireUid()
 
-        val salaSnap = salaDoc(salaId).get().await()
-        val sala = deserializarSala(salaSnap) ?: error("Sala não encontrada")
+        FirebaseFunctions.getInstance()
+            .getHttpsCallable("sairDaSala")
+            .call(mapOf("salaId" to salaId))
+            .await()
 
-        check(membroDoc(salaId, uid).get().await().exists()) {
-            "Você não é membro desta sala"
-        }
-
-        val agora = Timestamp.now()
-        val batch = firestore.batch()
-
-        batch.delete(membroDoc(salaId, uid))
-        batch.update(salaDoc(salaId), mapOf(
-            "totalMembros" to FieldValue.increment(-1),
-            "ultimaAtividade" to agora
-        ))
-
-        // Se for criador, mantém a ref mas marca que saiu
-        if (sala.criadorId == uid) {
-            batch.update(salaRefDoc(uid, salaId), mapOf(
-                "estaNaSala" to false,
-                "ultimaAtividade" to agora
-            ))
-            Log.d(TAG, "Criador saiu da sala: ${sala.nome} mas mantém acesso")
-        } else {
-            // Se não for criador, remove a ref completa
-            batch.delete(salaRefDoc(uid, salaId))
-            Log.d(TAG, "Saiu da sala: ${sala.nome}")
-        }
-
-        batch.commit().await()
         invalidateCache(KEY_MINHAS_SALAS)
+        Log.d(TAG, "Saiu da sala $salaId via Cloud Function")
     }
 
     /**
@@ -392,38 +268,24 @@ class SalaManager(private val context: Context) {
      */
     suspend fun deletarSala(salaId: String): Result<Unit> = runCatching {
         val uid = requireUid()
-        val sala = deserializarSala(salaDoc(salaId).get().await())
-            ?: error("Sala não encontrada")
 
-        check(sala.criadorId == uid) { "Apenas o criador pode deletar a sala" }
-
-        // Marca sala como inativa
-        salaDoc(salaId).update("ativa", false).await()
-        salaRefDoc(uid, salaId).delete().await()
-
-        // NOVO — remove a sala da lista de turmas na escola
-        if (sala.escolaId.isNotEmpty()) {
-            firestore.collection("escolas")
-                .document(sala.escolaId)
-                .update("turmasIds", FieldValue.arrayRemove(salaId))
-                .await()
-
-        }
+        val result = FirebaseFunctions.getInstance()
+            .getHttpsCallable("deletarSala")
+            .call(mapOf("salaId" to salaId))
+            .await()
 
         invalidateCache(KEY_MINHAS_SALAS)
         invalidateCache(KEY_SALAS_PUBLICAS)
 
-        // Invalida cache da escola para forçar resync
-        if (sala.escolaId.isNotEmpty()) {
-            context.getSharedPreferences("escola_cache_secreto", Context.MODE_PRIVATE)
-                .edit()
-                .remove("turmas_$uid")
-                .remove("turmas_timestamp_$uid")
-                .remove("last_sync_$uid")
-                .apply()
-        }
+        // Invalida cache da escola
+        context.getSharedPreferences("escola_cache_secreto", Context.MODE_PRIVATE)
+            .edit()
+            .remove("turmas_$uid")
+            .remove("turmas_timestamp_$uid")
+            .remove("last_sync_$uid")
+            .apply()
 
-        Log.d(TAG, "Sala deletada e removida da escola: ${sala.nome}")
+        Log.d(TAG, "Sala $salaId apagada via Cloud Function")
     }
     /**
      * Edits room metadata. Only the creator can do this.

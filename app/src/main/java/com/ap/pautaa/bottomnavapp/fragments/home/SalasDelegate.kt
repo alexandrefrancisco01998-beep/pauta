@@ -14,8 +14,10 @@ import androidx.appcompat.app.AlertDialog
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.view.isVisible
 import androidx.lifecycle.LifecycleCoroutineScope
+import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.airbnb.lottie.LottieAnimationView
 import com.ap.pautaa.R
 import com.ap.pautaa.sala.AlunoActivity
 import com.ap.pautaa.sala.BackupSalaManager
@@ -26,6 +28,7 @@ import com.ap.pautaa.sala.Sala
 import com.ap.pautaa.sala.SalaAdapter
 import com.ap.pautaa.sala.SalaManager
 import com.ap.pautaa.sala.SalaRef
+import com.google.android.material.snackbar.Snackbar
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -57,55 +60,56 @@ class SalasDelegate(
         private const val MAX_RETRIES = 3
     }
 
-    var tambemMembroIds: Set<String>    = emptySet()
-    var tiposPorSala: Map<String, String> = emptyMap()
+
 
     val salasList   = mutableListOf<Sala>()
     val salasMinhas = mutableListOf<Sala>()
-
+    private val headerMinhas  = SalaHeaderAdapter("Minhas Salas")
+    private val headerEntrei  = SalaHeaderAdapter("Salas que participo")
     lateinit var salaAdapter:  SalaAdapter
-    lateinit var salaAdapter2: SalaAdapter
+    lateinit var salaAdapterMembro: SalaAdapter
 
     private var carregarSalasJob: Job? = null
 
     // -----------------------------------------------------------------------------------------
     // Setup RecyclerViews
     // -----------------------------------------------------------------------------------------
-
     fun setupRecyclerViewSalas(rvSalas: RecyclerView) {
-        val uid = auth.currentUser?.uid ?: ""
         salaAdapter = SalaAdapter(
-            salas              = salasList,
-            onSalaLongClick    = { sala -> mostrarOpcoesSalaMembro(sala) },
-            onMembrosClick     = { sala -> abrirMembrosActivity(sala) },
-            onAlunosClick      = { sala -> abrirAlunoActivity(sala) },
-            onDisciplinasClick = { sala -> abrirDisciplinaProf(sala) },
-            currentUid         = uid,
-            onBackupClick      = { sala -> fazerBackupManual(sala) },
-            onSairClick        = { sala -> sairDaSala(sala) },
-            onPautaClick       = { sala -> onPautaClick(sala) }
-        )
-        rvSalas.layoutManager = LinearLayoutManager(context)
-        rvSalas.adapter       = salaAdapter
-    }
-
-    fun setupRecyclerViewSalas2(rvSalas2: RecyclerView) {
-        val uid = auth.currentUser?.uid ?: ""
-        salaAdapter2 = SalaAdapter(
             salas              = salasMinhas,
+            viewType           = SalaAdapter.TYPE_CRIADOR,
             onSalaLongClick    = { sala -> mostrarOpcoesSalaCriador(sala) },
             onMembrosClick     = { sala -> abrirMembrosActivity(sala) },
             onAlunosClick      = { sala -> abrirAlunoActivity(sala) },
             onDisciplinasClick = { sala -> abrirDisciplinasActivity(sala) },
-            currentUid         = uid,
-            onBackupClick      = { sala -> fazerBackupManual(sala) },
-            onSairClick        = { sala -> sairDaSala(sala) },
-            onPautaClick       = { sala -> onPautaClick(sala) }
+            onPautaClick       = { sala -> onPautaClick(sala) },
+            onSairClick        = { },
+            onBackupClick      = { sala -> fazerBackupManual(sala) }
         )
-        rvSalas2.layoutManager = LinearLayoutManager(context)
-        rvSalas2.adapter       = salaAdapter2
-    }
 
+        salaAdapterMembro = SalaAdapter(
+            salas              = salasList,
+            viewType           = SalaAdapter.TYPE_MEMBRO,
+            onSalaLongClick    = { sala -> mostrarOpcoesSalaMembro(sala) },
+            onMembrosClick     = { sala -> abrirMembrosActivity(sala) },
+            onAlunosClick      = { sala -> abrirAlunoActivity(sala) },
+            onDisciplinasClick = { sala -> abrirDisciplinaProf(sala) },
+            onPautaClick       = { },
+            onSairClick        = { sala -> sairDaSala(sala) },
+            onBackupClick      = { }
+        )
+
+        rvSalas.layoutManager = LinearLayoutManager(context)
+        rvSalas.adapter = ConcatAdapter(
+            ConcatAdapter.Config.Builder()
+                .setIsolateViewTypes(true)
+                .build(),
+            headerMinhas,
+            salaAdapter,
+            headerEntrei,
+            salaAdapterMembro
+        )
+    }
     // -----------------------------------------------------------------------------------------
     // Carregamento
     // -----------------------------------------------------------------------------------------
@@ -128,68 +132,63 @@ class SalasDelegate(
 
         repeat(MAX_RETRIES) { tentativa ->
             try {
-                val refsSnapshot = firestore
-                    .collection("users").document(uid)
-                    .collection("minhasSalas")
-                    .get().await()
-
-                val refs = refsSnapshot.documents.mapNotNull { doc ->
-                    runCatching {
-                        SalaRef(
-                            salaId          = doc.id,
-                            nome            = doc.getString("nome") ?: "",
-                            classe          = doc.getString("classe") ?: "",
-                            codigo          = doc.getString("codigo") ?: "",
-                            cor             = doc.getString("cor") ?: "",
-                            tipo            = doc.getString("tipo") ?: "membro",
-                            tambemEMembro   = doc.getBoolean("tambemEMembro") ?: false,
-                            ultimaAtividade = doc.getTimestamp("ultimaAtividade") ?: Timestamp.now(),
-                            estaNaSala      = doc.getBoolean("estaNaSala") ?: true
-                        )
-                    }.getOrNull()
+                // Lê os dois índices em paralelo
+                val (criadorSnap, membroSnap) = coroutineScope {
+                    val c = async {
+                        firestore.collection("users").document(uid)
+                            .collection("minhasSalas").get().await()
+                    }
+                    val m = async {
+                        firestore.collection("users").document(uid)
+                            .collection("salasComoMembro").get().await()
+                    }
+                    Pair(c.await(), m.await())
                 }
 
-                tiposPorSala    = refs.associate { it.salaId to it.tipo }
-                tambemMembroIds = refs.filter { it.tambemEMembro }.map { it.salaId }.toSet()
+                val criadorIds = criadorSnap.documents.map { it.id }
+                val membroIds  = membroSnap.documents.map { it.id }
+                val todoIds    = (criadorIds + membroIds).distinct()
 
-                val salas = coroutineScope {
-                    refs.map { ref ->
+                // Busca os docs das salas em paralelo
+                val salasDocs = coroutineScope {
+                    todoIds.map { salaId ->
                         async {
                             runCatching {
-                                val doc = firestore
-                                    .collection("salas")
-                                    .document(ref.salaId)
-                                    .get().await()
-
+                                val doc = firestore.collection("salas").document(salaId).get().await()
                                 if (!doc.exists()) return@runCatching null
-                                val ativa = doc.getBoolean("ativa") ?: true
-                                if (!ativa) return@runCatching null
-
-                                Sala(
-                                    id              = doc.id,
-                                    codigo          = doc.getString("codigo") ?: ref.codigo,
-                                    nome            = doc.getString("nome") ?: ref.nome,
-                                    classe          = doc.getString("classe") ?: ref.classe,
-                                    descricao       = doc.getString("descricao") ?: "",
-                                    criadorId       = doc.getString("criadorId") ?: "",
-                                    criadorNome     = doc.getString("criadorNome") ?: "",
-                                    criadorFoto     = doc.getString("criadorFoto") ?: "",
-                                    totalMembros    = (doc.getLong("totalMembros") ?: 0L).toInt(),
-                                    categoria       = doc.getString("categoria") ?: "Geral",
-                                    ultimaAtividade = doc.getTimestamp("ultimaAtividade") ?: Timestamp.now(),
-                                    ativa           = true,
-                                    cor             = doc.getString("cor") ?: ref.cor
+                                if (doc.getBoolean("ativa") == false) return@runCatching null
+                                Pair(
+                                    salaId,
+                                    Sala(
+                                        id              = doc.id,
+                                        codigo          = doc.getString("codigo") ?: "",
+                                        nome            = doc.getString("nome") ?: "",
+                                        classe          = doc.getString("classe") ?: "",
+                                        descricao       = doc.getString("descricao") ?: "",
+                                        criadorId       = doc.getString("criadorId") ?: "",
+                                        criadorNome     = doc.getString("criadorNome") ?: "",
+                                        criadorFoto     = doc.getString("criadorFoto") ?: "",
+                                        totalMembros    = (doc.getLong("totalMembros") ?: 0L).toInt(),
+                                        categoria       = doc.getString("categoria") ?: "Geral",
+                                        ultimaAtividade = doc.getTimestamp("ultimaAtividade") ?: Timestamp.now(),
+                                        ativa           = true,
+                                        cor             = doc.getString("cor") ?: ""
+                                    )
                                 )
                             }
-                                .onFailure { Log.e(TAG, "Erro ao buscar sala ${ref.salaId}", it) }
+                                .onFailure { Log.e(TAG, "Erro ao buscar sala $salaId", it) }
                                 .getOrNull()
                         }
-                    }.map { it.await() }.filterNotNull()
+                    }.map { it.await() }.filterNotNull().toMap()
                 }
+
+                // Monta as listas separadas — sem Triple, sem confusão
+                val minhas = criadorIds.mapNotNull { salasDocs[it] }
+                val membro = membroIds.mapNotNull  { salasDocs[it] }
 
                 withContext(Dispatchers.Main) {
                     if (!isAdded()) return@withContext
-                    mostrarSalasNaUI(salas)
+                    mostrarSalasNaUI(minhas, membro)
                     mostrarLoadingSalas(false)
                 }
                 return
@@ -204,39 +203,29 @@ class SalasDelegate(
             }
         }
 
-        Log.e(TAG, "Todas as tentativas falharam", ultimoErro)
         withContext(Dispatchers.Main) {
             if (!isAdded()) return@withContext
             mostrarLoadingSalas(false)
-            mostrarSalasNaUI(emptyList())
-            com.google.android.material.snackbar.Snackbar.make(
-                backgroundContainer,
+            mostrarSalasNaUI(emptyList(), emptyList())
+            Snackbar.make(backgroundContainer,
                 "Sem conexão. Verifique a internet e tente novamente.",
-                com.google.android.material.snackbar.Snackbar.LENGTH_LONG
+                Snackbar.LENGTH_LONG
             ).setAction("Tentar novamente") { carregarMinhasSalas() }.show()
         }
     }
-
-    private fun mostrarSalasNaUI(salas: List<Sala>) {
-
-         val membro = salas.filter { tiposPorSala[it.id] == "membro" }
-
-        salasList.clear(); salasList.addAll(membro)
+    private fun mostrarSalasNaUI(minhas: List<Sala>, membro: List<Sala>) {
+        salasMinhas.clear()
+        salasMinhas.addAll(minhas)
         if (::salaAdapter.isInitialized) salaAdapter.notifyDataSetChanged()
-        view.findViewById<View>(R.id.sectionSalas)?.visibility =
-            if (membro.isEmpty()) View.GONE else View.VISIBLE
+        headerMinhas.setVisivel(minhas.isNotEmpty())
 
-
-        val minhas = salas.filter { tiposPorSala[it.id] == "criador" }
-
-        salasMinhas.clear(); salasMinhas.addAll(minhas)
-        if (::salaAdapter2.isInitialized) salaAdapter2.notifyDataSetChanged()
-        view.findViewById<View>(R.id.sectionSalas2)?.visibility =
-            if (minhas.isEmpty()) View.GONE else View.VISIBLE
+        salasList.clear()
+        salasList.addAll(membro)
+        if (::salaAdapterMembro.isInitialized) salaAdapterMembro.notifyDataSetChanged()
+        headerEntrei.setVisivel(membro.isNotEmpty())
     }
-
     private fun mostrarLoadingSalas(show: Boolean) {
-        val progress = view.findViewById<ProgressBar>(R.id.progressSalas)
+        val progress = view.findViewById<LottieAnimationView>(R.id.progressSalas)
         if (progress != null) {
             progress.isVisible = show
         } else if (show) {
@@ -561,3 +550,7 @@ class SalasDelegate(
         Toast.makeText(context, context.getString(R.string.codigo_copiado_3), Toast.LENGTH_SHORT).show()
     }
 }
+
+
+
+

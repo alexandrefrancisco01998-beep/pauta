@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import android.content.Intent
 import android.view.View
 import androidx.appcompat.widget.AppCompatButton
+import com.airbnb.lottie.LottieAnimationView
 import com.ap.pautaa.configuracoes.BaseActivity
 import com.ap.pautaa.main.MainActivity
 
@@ -38,7 +39,7 @@ class Main : BaseActivity() {
     private lateinit var auth: FirebaseAuth
     private lateinit var credentialManager: CredentialManager
     private lateinit var repository: SeguidoresRepository
-    private lateinit var progressGoogle: CircularProgressIndicator
+    private lateinit var progressGoogle: LottieAnimationView
 
     companion object {
         private const val TAG = "LoginActivity"

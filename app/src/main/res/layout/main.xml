@@ -53,19 +53,19 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent" />
             <!--  PROGRESS GOOGLE  -->
-            <com.google.android.material.progressindicator.CircularProgressIndicator
+            <com.airbnb.lottie.LottieAnimationView
                 android:id="@+id/progress_google"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:layout_marginTop="8dp"
                 android:visibility="gone"
-                app:indicatorSize="32dp"
-                app:trackThickness="3dp"
-                app:trackColor="@color/color_text"
+                app:lottie_autoPlay="true"
+                app:lottie_loop="true"
+                android:tint="@color/color_text"
+                app:lottie_rawRes="@raw/loading"
                 app:layout_constraintTop_toBottomOf="@id/button_google_login"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"/>
-
             <!--  DIVISOR "ou entrar com formulário"  -->
             <LinearLayout
                 android:id="@+id/divider_layout"

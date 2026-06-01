@@ -14,6 +14,7 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.lifecycle.lifecycleScope
+import com.airbnb.lottie.LottieAnimationView
 import com.ap.pautaa.R
 import com.ap.pautaa.TokenSyncWorker
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
@@ -55,7 +56,7 @@ class LoginBottomSheet : BottomSheetDialogFragment() {
         super.onViewCreated(view, savedInstanceState)
 
         val btnGoogle  = view.findViewById<MaterialButton>(R.id.btn_google_login)
-        val progress   = view.findViewById<CircularProgressIndicator>(R.id.progress_login)
+        val progress   = view.findViewById<LottieAnimationView>(R.id.progress_login)
         val btnClose   = view.findViewById<ImageButton>(R.id.btn_close)
 
         // Botão X — dispensa o sheet sem obrigar login

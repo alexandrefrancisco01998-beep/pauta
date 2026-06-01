@@ -9,3 +9,7 @@ export { removerProfessor } from "./functions/removerProfessor";
 export { buscarProfessoresDaEscola } from "./functions/buscarProfessoresDaEscola";
 export { vincularMembrosAuto } from "./functions/vincularMembrosAuto";
 export { processarNovaPedidoPermuta } from "./functions/processarNovaPedidoPermuta";
+export { deletarSala } from "./functions/deletarSala";
+export { sairDaSala } from "./functions/sairDaSala";
+export { criarSala } from "./functions/criarSala";
+export { entrarNaSala } from "./functions/entrarNaSala";
