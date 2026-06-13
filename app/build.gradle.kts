@@ -17,8 +17,8 @@ android {
         applicationId = "com.ap.pautaa"
         minSdk = 26
         targetSdk = 35
-        versionCode = 60
-        versionName = "7.3.0"
+        versionCode = 61
+        versionName = "7.3.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // 馃敼 Limitar idiomas (mantendo apenas pt)

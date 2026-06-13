@@ -8,7 +8,8 @@
 
     <!-- 1. Verde principal do app -->
     <color name="color_primary">#FFFFFF</color>
-
+    <color name="black">#000000</color>
+    <color name="branco">#FFFFFF</color>
     <!-- 2. Verde escuro -->
     <color name="color_primary_dark">#020D19</color>
 

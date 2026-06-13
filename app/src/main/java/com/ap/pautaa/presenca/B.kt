@@ -426,9 +426,18 @@ class B : BaseActivity() {
 
         private fun atualizarBotao(button: TextView, presente: Boolean?) {
             when (presente) {
-                null  -> { button.text = "Marcar";           button.setBackgroundColor(Color.parseColor("#9E9E9E")); button.setTextColor(Color.WHITE) }
-                true  -> { button.text = " Presente";  button.setBackgroundColor(Color.parseColor("#81C784")); button.setTextColor(Color.WHITE) }
-                false -> { button.text = " Faltou";    button.setBackgroundColor(Color.parseColor("#E57373")); button.setTextColor(Color.WHITE) }
+                null -> {
+                    button.text = "Marcar"
+                    button.setTextColor(Color.parseColor("#9E9E9E"))
+                }
+                true -> {
+                    button.text = "Presente"
+                    button.setTextColor(Color.parseColor("#81C784"))
+                }
+                false -> {
+                    button.text = "Faltou"
+                    button.setTextColor(Color.parseColor("#E57373"))
+                }
             }
         }
 

@@ -18,6 +18,8 @@ data class Sala(
 
     val membros: Map<String, MembroSala> = emptyMap(),
     val totalMembros: Int = 0,
+    val totalAlunos: Int = 0,
+
     val escolaId: String = "",
     val categoria: String = "Geral",
     val privacidade: String = "publica",

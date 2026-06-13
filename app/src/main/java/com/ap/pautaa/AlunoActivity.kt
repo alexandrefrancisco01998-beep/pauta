@@ -11,7 +11,6 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.widget.Toolbar
 import androidx.core.view.WindowInsetsControllerCompat
@@ -59,6 +58,11 @@ class AlunoActivity : BaseActivity(), AlunosListaFragment.OnTotalAlunosChangedLi
     private var turmaId: Long = 0
     private var modoExportacao = false
 
+    // Cache dos dados do AlunosListaFragment
+    private var cachedBundles: AlunosListaFragment.IdadesBundles? = null
+    private var cachedOrfaosHomensIds: ArrayList<Long> = arrayListOf()
+    private var cachedOrfaosMulheresIds: ArrayList<Long> = arrayListOf()
+
     companion object {
         const val EXTRA_TURMA_ID = "TURMA_ID"
         const val RESULT_TOTAL   = "TOTAL_ALUNOS"
@@ -71,7 +75,6 @@ class AlunoActivity : BaseActivity(), AlunosListaFragment.OnTotalAlunosChangedLi
 
         val controller = WindowInsetsControllerCompat(window, window.decorView)
         controller.isAppearanceLightStatusBars = isLightMode()
-
 
         turmaId = intent.getLongExtra(EXTRA_TURMA_ID, 0)
         if (turmaId == 0L) { finish(); return }
@@ -158,9 +161,18 @@ class AlunoActivity : BaseActivity(), AlunosListaFragment.OnTotalAlunosChangedLi
                         currentAlunosLista()?.filterTodos()
                     }
                 }
-                R.id.chip_idade      -> openTotals()
-                R.id.cb_deficiencia  -> openDeficiencia()
-                R.id.btn_show_orfaos -> openOrfaos()
+                R.id.chip_idade -> {
+                    if (supportFragmentManager.findFragmentById(R.id.fragment_container)
+                                !is TotalsFragment) openTotals()
+                }
+                R.id.cb_deficiencia -> {
+                    if (supportFragmentManager.findFragmentById(R.id.fragment_container)
+                                !is DeficienciaFragment) openDeficiencia()
+                }
+                R.id.btn_show_orfaos -> {
+                    if (supportFragmentManager.findFragmentById(R.id.fragment_container)
+                                !is OrfaosFragment) openOrfaos()
+                }
             }
         }
     }
@@ -242,6 +254,14 @@ class AlunoActivity : BaseActivity(), AlunosListaFragment.OnTotalAlunosChangedLi
         }
     }
 
+    // Cache dos dados enquanto AlunosListaFragment ainda está activo
+    private fun cacheDadosLista() {
+        val lista = currentAlunosLista() ?: return
+        cachedBundles           = lista.buildIdadesBundles()
+        cachedOrfaosHomensIds   = lista.getOrfaosHomensIds()
+        cachedOrfaosMulheresIds = lista.getOrfaosMulheresIds()
+    }
+
     fun showAlunosLista() {
         fab.visibility          = View.VISIBLE
         efab.visibility         = View.VISIBLE
@@ -251,8 +271,8 @@ class AlunoActivity : BaseActivity(), AlunosListaFragment.OnTotalAlunosChangedLi
     }
 
     fun openTotals() {
-        val lista   = currentAlunosLista() ?: return
-        val bundles = lista.buildIdadesBundles()
+        cacheDadosLista()
+        val bundles = cachedBundles ?: return
         setSubFragmentUiState(getString(R.string.statistics_title))
         hideBottomSheet()
         replaceFragment(
@@ -269,9 +289,9 @@ class AlunoActivity : BaseActivity(), AlunosListaFragment.OnTotalAlunosChangedLi
     }
 
     fun openOrfaos() {
-        val lista       = currentAlunosLista() ?: return
-        val homensIds   = lista.getOrfaosHomensIds()
-        val mulheresIds = lista.getOrfaosMulheresIds()
+        cacheDadosLista()
+        val homensIds   = cachedOrfaosHomensIds
+        val mulheresIds = cachedOrfaosMulheresIds
         setSubFragmentUiState(getString(R.string.orphans_button))
         hideBottomSheet()
         replaceFragment(
@@ -330,23 +350,35 @@ class AlunoActivity : BaseActivity(), AlunosListaFragment.OnTotalAlunosChangedLi
     }
 
     private fun replaceFragment(fragment: Fragment, addToBackStack: Boolean) {
+        val tag = fragment::class.java.simpleName
         supportFragmentManager.beginTransaction()
             .setCustomAnimations(
                 R.anim.slide_in_right, R.anim.slide_out_left,
                 R.anim.slide_in_left,  R.anim.slide_out_right
             )
-            .replace(R.id.fragment_container, fragment)
-            .apply { if (addToBackStack) addToBackStack(fragment::class.java.simpleName) }
+            .replace(R.id.fragment_container, fragment, tag)
+            .apply { if (addToBackStack) addToBackStack(tag) }
             .commit()
     }
 
-    private fun currentAlunosLista(): AlunosListaFragment? =
-        supportFragmentManager.findFragmentById(R.id.fragment_container) as? AlunosListaFragment
+    private fun currentAlunosLista(): AlunosListaFragment? {
+        val current = supportFragmentManager
+            .findFragmentById(R.id.fragment_container)
+        if (current is AlunosListaFragment) return current
+
+        for (i in 0 until supportFragmentManager.backStackEntryCount) {
+            val name = supportFragmentManager.getBackStackEntryAt(i).name
+            val frag = supportFragmentManager.findFragmentByTag(name)
+            if (frag is AlunosListaFragment) return frag
+        }
+        return null
+    }
 
     private fun isLightMode(): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val uiMode = resources.configuration.uiMode
-            (uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) != android.content.res.Configuration.UI_MODE_NIGHT_YES
+            (uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) !=
+                    android.content.res.Configuration.UI_MODE_NIGHT_YES
         } else {
             true
         }

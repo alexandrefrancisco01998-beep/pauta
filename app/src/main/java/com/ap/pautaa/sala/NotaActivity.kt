@@ -30,6 +30,7 @@ import android.widget.FrameLayout
 import androidx.appcompat.widget.Toolbar
 import android.content.res.Configuration
 import android.net.Uri
+import android.os.Build
 import android.text.InputFilter
 import android.text.TextUtils
 import androidx.appcompat.app.AppCompatActivity
@@ -49,6 +50,7 @@ import android.view.Window
 import android.widget.PopupMenu
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.ap.pautaa.CircularProgressView
 import com.ap.pautaa.F
 import com.ap.pautaa.MTHelper
@@ -116,7 +118,9 @@ class NotaActivity : BaseActivity() {
             montarLinhas(alunos)
             lifecycleScope.launch { carregarDadosSalvos(alunos) }
         }
+
     }
+
 
     // ========== FIRESTORE ==========
 
@@ -1005,8 +1009,13 @@ class NotaActivity : BaseActivity() {
     } // ========== ESTILOS ==========
 
     private fun isLightMode(): Boolean {
-        val flags = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        return flags != Configuration.UI_MODE_NIGHT_YES
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val uiMode = resources.configuration.uiMode
+            (uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) !=
+                    android.content.res.Configuration.UI_MODE_NIGHT_YES
+        } else {
+            true
+        }
     }
 
     private fun applyHeaderStyle(textView: TextView, isPrimary: Boolean) {

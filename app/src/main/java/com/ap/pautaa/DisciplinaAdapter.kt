@@ -82,9 +82,7 @@ class DisciplinaAdapter(
             iniciaisTextView.text = iniciais
             setCircleColor(disciplina.nome)
 
-            val isDarkMode = (itemView.context.resources.configuration.uiMode and
-                    Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_NO
-            updateThemeColors(isDarkMode)
+
         }
 
         private fun getIniciais(nome: String): String {
@@ -128,20 +126,6 @@ class DisciplinaAdapter(
             iniciaisTextView.background = gradient
         }
 
-        private fun updateThemeColors(isDarkMode: Boolean) {
-            if (isDarkMode) {
-                nomeTextView.setTextColor(Color.parseColor("#FFFFFF"))
-                professorTextView.setTextColor(Color.parseColor("#B0B0B0"))
-                cargaHorariaTextView.setTextColor(Color.parseColor("#B0B0B0"))
-                descricaoTextView.setTextColor(Color.parseColor("#B0B0B0"))
-                backgroundView.setBackgroundResource(R.drawable.bg_disciplina_dark)
-            } else {
-                nomeTextView.setTextColor(Color.parseColor("#233533"))
-                professorTextView.setTextColor(Color.parseColor("#666666"))
-                cargaHorariaTextView.setTextColor(Color.parseColor("#666666"))
-                descricaoTextView.setTextColor(Color.parseColor("#666666"))
-                backgroundView.setBackgroundResource(R.drawable.bg_disciplina_light)
-            }
-        }
+
     }
 }

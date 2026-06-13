@@ -85,7 +85,7 @@ class TurmaAdapter(
         val cardView: CardView = itemView.findViewById(R.id.card)
 
         // Views – botões principais
-        val btnAdicionarDisciplina: MaterialCardView = view.findViewById(R.id.btnAdicionarAluno)
+        val btnAdicionarDisciplina: LinearLayout = view.findViewById(R.id.btnAdicionarAluno)
         val btnSeta: ImageView = itemView.findViewById(R.id.btnSeta)
         val btnSetaMenos: ImageView = itemView.findViewById(R.id.btnSetaMenos)
 
@@ -93,9 +93,8 @@ class TurmaAdapter(
         val llPresenca: LinearLayout = itemView.findViewById(R.id.llPresenca)
         val presemca: ImageView = view.findViewById(R.id.presente)
         val llDisciplinas: LinearLayout = itemView.findViewById(R.id.llDisciplinas)
-        val llHorario: LinearLayout = itemView.findViewById(R.id.llHorario)
+        val tvHorario: TextView = view.findViewById(R.id.tvHorario)
         val disciplinass: ImageView = view.findViewById(R.id.disciplinass)
-        val calendarIcon: ImageView = view.findViewById(R.id.calendarIcon)
         val llPauta: LinearLayout = itemView.findViewById(R.id.llPauta)
         val llExames: LinearLayout = itemView.findViewById(R.id.llExames)
         val btnGerarPdf: ImageView = view.findViewById(R.id.btnGerarPdf)
@@ -123,17 +122,17 @@ class TurmaAdapter(
             if (resId != 0) cardView.setBackgroundResource(resId)
             else cardView.setBackgroundColor(ContextCompat.getColor(context, R.color.color_surface))
 
-            // Estado inicial: Disciplina, Horário, Pauta visíveis | Presença, Exames, Maps GONE
+            // Estado inicial
             estadoFechado()
 
             setupClickListeners(context, turma, onLongClick, appDatabase, alunoHelper, googleDriveHelper)
             setupTutorial(context, position)
+
         }
 
-        // Estado inicial: mostra 3 itens (Disciplina, Horário, Pauta)
         private fun estadoFechado() {
             llDisciplinas.visibility = View.VISIBLE
-            llHorario.visibility = View.VISIBLE
+            btnAdicionarDisciplina.visibility = View.VISIBLE
             llPauta.visibility = View.VISIBLE
             llPresenca.visibility = View.GONE
             llExames.visibility = View.GONE
@@ -142,10 +141,9 @@ class TurmaAdapter(
             btnSetaMenos.visibility = View.GONE
         }
 
-        // Estado expandido: mostra 3 itens (Presença, Exames, Maps)
         private fun estadoExpandido() {
             llDisciplinas.visibility = View.GONE
-            llHorario.visibility = View.GONE
+            btnAdicionarDisciplina.visibility = View.GONE
             llPauta.visibility = View.GONE
             llPresenca.visibility = View.VISIBLE
             llExames.visibility = View.VISIBLE
@@ -162,17 +160,10 @@ class TurmaAdapter(
             alunoHelper: AlunoHelper?,
             googleDriveHelper: GoogleDriveHelper
         ) {
-            // Alterna para estado expandido (mostra Presença, Exames e Maps)
-            btnSeta.setOnClickListener {
-                estadoExpandido()
-            }
+            btnSeta.setOnClickListener { estadoExpandido() }
+            btnSetaMenos.setOnClickListener { estadoFechado() }
 
-            // Volta para estado fechado (mostra Disciplina, Horário, Pauta)
-            btnSetaMenos.setOnClickListener {
-                estadoFechado()
-            }
-
-            // Backup - sem verificação de pagamento
+            // Backup
             imageView.setOnClickListener {
                 val email = FirebaseAuth.getInstance().currentUser?.email
                 if (email == null) {
@@ -205,7 +196,8 @@ class TurmaAdapter(
                 )
             }
 
-            llHorario.setOnClickListener {
+            // Horário agora no rodapé como TextView
+            tvHorario.setOnClickListener {
                 context.startActivity(
                     Intent(context, HorarioActivity::class.java)
                         .putExtra("TURMA_ID", turma.id)
@@ -256,7 +248,7 @@ class TurmaAdapter(
                 val steps = listOf(
                     TutorialOverlay.SpotlightStep(imageView, "BACKUP", "Faça backup dos dados no Google Drive"),
                     TutorialOverlay.SpotlightStep(llDisciplinas, "DISCIPLINAS", "Gerencie as disciplinas da turma"),
-                    TutorialOverlay.SpotlightStep(llHorario, "HORARIO", "Configure o horário das aulas"),
+                    TutorialOverlay.SpotlightStep(tvHorario, "HORARIO", "Configure o horário das aulas"),
                     TutorialOverlay.SpotlightStep(llPauta, "PAUTA", "Gere pautas em PDF com as notas"),
                     TutorialOverlay.SpotlightStep(llPresenca, "PRESENCA", "Registre a presença dos alunos"),
                     TutorialOverlay.SpotlightStep(llExames, "EXAMES", "Lance as notas dos exames"),
@@ -279,7 +271,6 @@ class TurmaAdapter(
                 .setTitle(context.getString(R.string.guardar_a_turma))
                 .setMessage(context.getString(R.string.selecione_onde_deseja_salvar_a_sua_turma))
                 .setNeutralButton(context.getString(R.string.na_caderneta)) { dialog, _ ->
-
                     if (appDatabase != null && alunoHelper != null) {
                         BackupManager(
                             context,
@@ -288,10 +279,12 @@ class TurmaAdapter(
                             googleDriveHelper
                         ).fazerBackupTurma(turma)
                     }
-
                     dialog.dismiss()
                 }
                 .show()
         }
+
+
+
     }
 }

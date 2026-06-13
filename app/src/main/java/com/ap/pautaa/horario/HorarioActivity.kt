@@ -97,8 +97,7 @@ class HorarioActivity : BaseActivity() {
 
         val isLightMode = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
                 Configuration.UI_MODE_NIGHT_NO
-        changeStatusBarColor(isLightMode)
-        changeBackground(isLightMode)
+
 
         rebuildHorarioTable()
         actualizarBotaoLembretes()
@@ -114,7 +113,15 @@ class HorarioActivity : BaseActivity() {
     // =========================================================================
     // LEMBRETES AUTOMÁTICOS
     // =========================================================================
-
+    private fun isLightMode(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val uiMode = resources.configuration.uiMode
+            (uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) !=
+                    android.content.res.Configuration.UI_MODE_NIGHT_YES
+        } else {
+            true
+        }
+    }
     private fun ativarLembretesAutomaticos() {
         LembretePrefs.setActivo(this, turmaId, true)
         LembreteDiarioScheduler.agendar(this, turmaId)
@@ -497,20 +504,11 @@ class HorarioActivity : BaseActivity() {
         return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
-    private fun changeStatusBarColor(isLightMode: Boolean) {
-        if (isLightMode) {
-            window.statusBarColor = ContextCompat.getColor(this, R.color.color_surface)
-            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-        } else {
-            window.statusBarColor = ContextCompat.getColor(this, R.color.color_primary_dark)
-            window.decorView.systemUiVisibility = 0
-            findViewById<TextView>(R.id.t).setTextColor(ContextCompat.getColor(this, R.color.color_surface))
-            findViewById<TextView>(R.id.ass).setTextColor(ContextCompat.getColor(this, R.color.color_surface))
-        }
-    }
 
-    private fun changeBackground(isLightMode: Boolean) {
-        findViewById<LinearLayout>(R.id.h).setBackgroundColor(
-            ContextCompat.getColor(this, if (isLightMode) R.color.color_surface else R.color.color_primary_dark))
-    }
+
 }
+
+
+
+
+

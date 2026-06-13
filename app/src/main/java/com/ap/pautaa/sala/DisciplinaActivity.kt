@@ -2,6 +2,7 @@ package com.ap.pautaa.sala
 
 import com.ap.pautaa.configuracoes.BaseActivity
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
@@ -11,6 +12,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.Toolbar
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -58,8 +60,20 @@ class DisciplinaActivity : BaseActivity() {
         initializeViews()
         setupRecyclerView()
         loadDisciplinas()
-    }
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        controller.isAppearanceLightStatusBars = isLightMode()
 
+
+    }
+    private fun isLightMode(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val uiMode = resources.configuration.uiMode
+            (uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) !=
+                    android.content.res.Configuration.UI_MODE_NIGHT_YES
+        } else {
+            true
+        }
+    }
     private fun loadViewModePreference() {
         val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
         isGridMode = prefs.getBoolean(KEY_VIEW_MODE, false)

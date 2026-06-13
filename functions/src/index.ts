@@ -13,3 +13,6 @@ export { deletarSala } from "./functions/deletarSala";
 export { sairDaSala } from "./functions/sairDaSala";
 export { criarSala } from "./functions/criarSala";
 export { entrarNaSala } from "./functions/entrarNaSala";
+export { criarPagamentoPro } from "./handlers/criarPagamentoPro";
+export { consultarEstadoPagamento } from "./handlers/consultarEstadoPagamento";
+export { debitoPayWebhook } from "./handlers/debitoPayWebhook";

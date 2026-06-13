@@ -14,10 +14,8 @@ data class Sala(
     val criadorNome: String = "",
     val criadorFoto: String = "",
     val criadorEmail: String = "",
-
     val membros: Map<String, MembroSala> = emptyMap(),
     val totalMembros: Int = 0,
-
     val categoria: String = "Geral",
     val privacidade: String = "publica",
 

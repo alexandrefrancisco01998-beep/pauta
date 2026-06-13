@@ -25,7 +25,9 @@ import com.ap.pautaa.repositorio.DisciplinaRepository
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import kotlinx.coroutines.launch
 import android.content.res.Configuration
+import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.view.WindowInsetsControllerCompat
 import com.ap.pautaa.configuracoes.BaseActivity
 import com.ap.pautaa.repositorio.ProfileRedirectHelper
 
@@ -65,8 +67,21 @@ class DisciplinaActivity : BaseActivity() {
 
         // Load data
         observeViewModel()
-    }
 
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        controller.isAppearanceLightStatusBars = isLightMode()
+
+
+    }
+    private fun isLightMode(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val uiMode = resources.configuration.uiMode
+            (uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) !=
+                    android.content.res.Configuration.UI_MODE_NIGHT_YES
+        } else {
+            true
+        }
+    }
     override fun onResume() {
         super.onResume()
         loadDisciplinas()

@@ -1,11 +1,13 @@
 package com.ap.pautaa.sala
 
+import android.os.Build
 import com.ap.pautaa.configuracoes.BaseActivity
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -56,8 +58,20 @@ class MembrosActivity : BaseActivity() {
         configurarToolbar()
         configurarRecyclerView()
         carregarSalaEMembros()
-    }
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        controller.isAppearanceLightStatusBars = isLightMode()
 
+
+    }
+    private fun isLightMode(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val uiMode = resources.configuration.uiMode
+            (uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) !=
+                    android.content.res.Configuration.UI_MODE_NIGHT_YES
+        } else {
+            true
+        }
+    }
     private fun inicializarViews() {
         toolbar = findViewById(R.id.toolbarMembros)
         recyclerView = findViewById(R.id.recyclerViewMembros)

@@ -19,7 +19,7 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
-        android:label="Heloísa"
+        android:label="@string/Caderneta"
         android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
         android:theme="@style/AppTheme"
@@ -40,11 +40,11 @@
             android:exported="false" />
 
         <activity
-            android:name=".pagamentos.PaymentCallbackActivity"
+            android:name=".payment.PaymentCallbackActivity"
             android:exported="false"
             android:screenOrientation="portrait" /> <!-- ========== SPLASH SCREEN (LAUNCHER) ========== -->
         <activity
-            android:name=".main.MainActivity"
+            android:name=".SplashScreen"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -53,7 +53,7 @@
             </intent-filter>
         </activity> <!-- ========== MAIN ACTIVITY COM DEEP LINKS ========== -->
         <activity
-            android:name=".SplashScreen"
+            android:name=".main.MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:screenOrientation="portrait">
@@ -83,10 +83,10 @@
             </intent-filter>
         </activity> <!-- ========== PAGAMENTOS: PAYMENT WEBVIEW COM DEEP LINK ========== -->
         <activity
-            android:name=".pagamentos.SubscriptionActivity"
+            android:name=".payment.SubscriptionActivity"
             android:exported="false" />
         <activity
-            android:name=".pagamentos.SuccessActivity"
+            android:name=".payment.SuccessActivity"
             android:exported="true"
             android:launchMode="singleTask">
             <intent-filter>
@@ -145,8 +145,7 @@
         <activity
             android:name=".repositorio.AmigoActivity"
             android:exported="false"
-            android:screenOrientation="portrait"
-            android:theme="@style/Theme.App.FullScreen" /> <!-- ========== NOTAS E BOLETIM ========== -->
+             />
         <activity
             android:name=".Boletin"
             android:exported="false" />

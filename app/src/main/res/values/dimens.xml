@@ -100,5 +100,16 @@
         <dimen name="text_grid_small">11sp</dimen>
 
         <dimen name="card_corner_radius_small">10dp</dimen>
+
+
+
+
+
+
+    <dimen name="action_btn_padding_vertical">12dp</dimen>
+    <dimen name="action_btn_gap">5dp</dimen>
+    <dimen name="action_icon_size">28dp</dimen>
+    <dimen name="action_label_size">12sp</dimen>
+    <dimen name="action_chevron_size">28dp</dimen>
 </resources>
 

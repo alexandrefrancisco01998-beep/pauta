@@ -289,7 +289,7 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:background="@drawable/btn_action_bg"
+            android:background="@drawable/ic_add_class"
 
             android:layout_marginBottom="12dp">
 
@@ -297,9 +297,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Entrar numa turma"
-                android:textColor="@color/color_text"
+                android:textColor="@color/black"
                 android:textSize="13sp"
-                   android:backgroundTint="@color/color_surface"
                 android:paddingStart="14dp"
                 android:paddingEnd="14dp"
                 android:paddingTop="8dp"
@@ -324,7 +323,7 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:background="@drawable/btn_action_bg"
+            android:background="@drawable/ic_add_class"
 
             android:layout_marginBottom="12dp">
 
@@ -332,9 +331,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Criar turma para escola"
-                android:textColor="@color/color_text"
+                android:textColor="@color/black"
                 android:textSize="13sp"
-                     android:backgroundTint="@color/color_surface"
                 android:paddingStart="14dp"
                 android:paddingEnd="14dp"
                 android:paddingTop="8dp"
@@ -359,18 +357,16 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:background="@drawable/btn_action_bg"
-
+            android:background="@drawable/ic_add_class"
             android:layout_marginBottom="12dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Criar turma pessoal"
-                android:textColor="@color/color_text"
+                android:textColor="@color/black"
                 android:textSize="13sp"
-                android:backgroundTint="@color/color_surface"
-                android:paddingStart="14dp"
+                  android:paddingStart="14dp"
                 android:paddingEnd="14dp"
                 android:paddingTop="8dp"
                 android:paddingBottom="8dp"

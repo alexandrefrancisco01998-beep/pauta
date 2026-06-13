@@ -10,7 +10,8 @@
     <color name="statusbar">#FFFFFF</color>
     <color name="text_light">#0D1717</color>
     <color name="bg_turma">#F2F2F2</color>
-
+    <color name="black">#000000</color>
+    <color name="branco">#FFFFFF</color>
     <!-- 1. Verde principal do app (botões, destaques) -->
     <color name="color_primary">#3498DB</color>
 

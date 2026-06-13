@@ -17,6 +17,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import android.content.res.Configuration
+import android.os.Build
+import androidx.core.view.WindowInsetsControllerCompat
 import com.ap.pautaa.R
 import com.ap.pautaa.sala.SQL.DisciplinaDatabaseHelper
 import com.google.firebase.firestore.FirebaseFirestore
@@ -60,12 +62,22 @@ class DisciplinaProf : BaseActivity() {
         initializeViews()
         setupRecyclerView()
 
-        // Apply theme styles
-        val isLightMode = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_NO
-        applyThemeStyles(isLightMode)
 
         // Load data
         loadDisciplinas()
+        val controller = WindowInsetsControllerCompat(window, window.decorView)
+        controller.isAppearanceLightStatusBars = isLightMode()
+
+
+    }
+    private fun isLightMode(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val uiMode = resources.configuration.uiMode
+            (uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) !=
+                    android.content.res.Configuration.UI_MODE_NIGHT_YES
+        } else {
+            true
+        }
     }
 
     override fun onResume() {
@@ -504,42 +516,6 @@ class DisciplinaProf : BaseActivity() {
             }
     }
 
-    // ========== THEME ==========
 
-    private fun applyThemeStyles(isLightMode: Boolean) {
-        changeStatusBarColor(isLightMode)
-        updateUIForTheme(isLightMode)
-    }
 
-    private fun updateUIForTheme(isLightMode: Boolean) {
-        val coordinatorLayout = findViewById<CoordinatorLayout>(R.id.coordinatorLayout)
-        val toolbar = findViewById<Toolbar>(R.id.toolbar)
-
-        val backgroundColor = if (isLightMode) {
-            ContextCompat.getColor(this, R.color.color_surface)
-        } else {
-            ContextCompat.getColor(this, R.color.color_surface)
-        }
-        coordinatorLayout.setBackgroundColor(backgroundColor)
-
-        toolbar.background = ColorDrawable(
-            if (isLightMode) {
-                ContextCompat.getColor(this, R.color.color_accent)
-            } else {
-                ContextCompat.getColor(this, R.color.color_primary_dark)
-            }
-        )
-    }
-
-    private fun changeStatusBarColor(isLightMode: Boolean) {
-        val window: Window = window
-
-        if (isLightMode) {
-            window.statusBarColor = ContextCompat.getColor(this, R.color.color_accent)
-            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-        } else {
-            window.statusBarColor = ContextCompat.getColor(this, R.color.color_primary_dark)
-            window.decorView.systemUiVisibility = 0
-        }
-    }
 }

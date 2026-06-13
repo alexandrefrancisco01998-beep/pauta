@@ -626,7 +626,7 @@ class EscolaFragment : BaseFragment(),
     private fun mostrarDialogoMapasGerais() {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("Mapas Gerais da Escola")
-            .setMessage("Os mapas do fim do trimestre estarão aqui.")
+            .setMessage("Só depois da escola apoiar o projeto.")
             .setPositiveButton("Apoiar", null)
             .show()
     }
@@ -634,16 +634,93 @@ class EscolaFragment : BaseFragment(),
     private fun mostrarDialogoListaProfessores() {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle("Lista de Professores")
-            .setMessage("A lista de professores estará aqui.")
+            .setMessage("Só depois da escola apoiar o projeto.")
             .setPositiveButton("Apoiar", null)
             .show()
     }
-
     private fun mostrarDialogoMapasEstatisticos() {
+        // Diálogo de loading com Lottie
+        val loadingView = LayoutInflater.from(requireContext())
+            .inflate(R.layout.dialog_lottie_loading, null)
+        val lottieView = loadingView.findViewById<com.airbnb.lottie.LottieAnimationView>(R.id.lottie_loading)
+        lottieView.setAnimation("loading.json")
+        lottieView.playAnimation()
+
+        val loadingDialog = MaterialAlertDialogBuilder(requireContext())
+            .setView(loadingView)
+            .setCancelable(false)
+            .create()
+        loadingDialog.show()
+
+        val totalSalas = turmasListCompleta.size
+        val totalProfessores = turmasListCompleta
+            .flatMap { it.membros.values }
+            .distinctBy { it.userId }
+            .size
+        val salaIds = turmasListCompleta.map { it.id }
+
+        if (salaIds.isEmpty()) {
+            loadingDialog.dismiss()
+            exibirDialogoEstatisticas(totalSalas, totalProfessores, 0, 0, 0)
+            return
+        }
+
+        var totalAlunos = 0
+        var homens = 0
+        var mulheres = 0
+        var pendentes = salaIds.size
+
+        salaIds.forEach { salaId ->
+            db.collection("salas")
+                .document(salaId)
+                .collection("alunos")
+                .get()
+                .addOnSuccessListener { snapshot ->
+                    totalAlunos += snapshot.size()
+                    homens      += snapshot.count { it.getString("genero") == "H" }
+                    mulheres    += snapshot.count { it.getString("genero") == "M" }
+                    pendentes--
+                    if (pendentes == 0) {
+                        loadingDialog.dismiss()
+                        exibirDialogoEstatisticas(totalSalas, totalProfessores, totalAlunos, homens, mulheres)
+                    }
+                }
+                .addOnFailureListener {
+                    pendentes--
+                    if (pendentes == 0) {
+                        loadingDialog.dismiss()
+                        exibirDialogoEstatisticas(totalSalas, totalProfessores, totalAlunos, homens, mulheres)
+                    }
+                }
+        }
+    }
+
+    private fun exibirDialogoEstatisticas(
+        totalSalas: Int,
+        totalProfessores: Int,
+        totalAlunos: Int,
+        homens: Int,
+        mulheres: Int
+    ) {
+        if (!isAdded) return
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Mapas Estatísticos da Escola")
-            .setMessage("Os mapas estatísticos da escola estarão aqui.")
-            .setPositiveButton("Apoiar", null)
+            .setTitle("Estatísticas da Escola")
+            .setMessage(buildString {
+                appendLine("Salas activas:   $totalSalas")
+                appendLine("Professores:     $totalProfessores")
+                appendLine()
+                appendLine("Total alunos:    $totalAlunos")
+                appendLine("  Homens:        $homens")
+                appendLine("  Mulheres:      $mulheres")
+            })
+            .setPositiveButton("OK", null)
+            .setNegativeButton("Baixar Mapa PDF") { _, _ ->
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle("Mapa Geral da escola")
+                    .setMessage("Só depois da escola apoiar o projeto")
+                    .setPositiveButton("OK", null)
+                    .show()
+            }
             .show()
     }
     private fun abrirListaCredenciais() {

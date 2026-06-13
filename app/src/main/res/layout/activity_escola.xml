@@ -65,8 +65,7 @@
     </com.google.android.material.appbar.MaterialToolbar>
 
     <!-- ==================== USER BAR ==================== -->
-    <!-- ==================== USER BAR ==================== -->
-    <androidx.constraintlayout.widget.ConstraintLayout
+      <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/userBar"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -94,82 +93,143 @@
             app:layout_constraintBottom_toBottomOf="parent"
             tools:src="@tools:sample/avatars" />
 
-        <!-- Estatística 1: Professores -->
-        <LinearLayout
-            android:id="@+id/statProfessores"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:gravity="center"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            app:layout_constraintStart_toEndOf="@id/ivUserAvatar"
-            app:layout_constraintEnd_toStartOf="@id/statAlunos"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintHorizontal_chainStyle="spread">
+          <!-- Estatística 1: Professores -->
+          <LinearLayout
+              android:id="@+id/statProfessores"
+              android:layout_width="0dp"
+              android:layout_height="wrap_content"
+              android:orientation="vertical"
+              android:gravity="center"
+              android:clickable="true"
+              android:focusable="true"
+              android:background="?attr/selectableItemBackgroundBorderless"
+              app:layout_constraintStart_toEndOf="@id/ivUserAvatar"
+              app:layout_constraintEnd_toStartOf="@id/statAlunos"
+              app:layout_constraintTop_toTopOf="parent"
+              app:layout_constraintBottom_toBottomOf="parent"
+              app:layout_constraintHorizontal_chainStyle="spread">
 
-            <ImageView
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:src="@drawable/addd"
-                android:contentDescription="@string/professores"
-                app:tint="@color/color_text" />
+              <FrameLayout
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content">
 
-
-        </LinearLayout>
-
-
-        <!-- Estatística 3: Alunos -->
-        <LinearLayout
-            android:id="@+id/statAlunos"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:gravity="center"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            app:layout_constraintStart_toEndOf="@id/statProfessores"
-            app:layout_constraintEnd_toStartOf="@id/statAulas"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent">
-
-            <ImageView
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:src="@drawable/fim"
-                android:contentDescription="@string/alunos"
-                app:tint="@color/color_text" />
+                  <ImageView
+                      android:layout_width="28dp"
+                      android:layout_height="28dp"
+                      android:src="@drawable/addd"
+                      android:contentDescription="@string/professores"
+                      app:tint="@color/color_text" />
 
 
-        </LinearLayout>
+                  <ImageView
+                      android:layout_width="14dp"
+                      android:layout_height="14dp"
+                      android:layout_gravity="bottom|end"
+                      android:src="@drawable/ic_lock"
+                      app:tint="@color/color_text_secondary" />
 
-        <!-- Estatística 4: Aulas -->
-        <LinearLayout
-            android:id="@+id/statAulas"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:gravity="center"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            app:layout_constraintStart_toEndOf="@id/statAlunos"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent">
+              </FrameLayout>
+              <TextView
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="6dp"
+                  android:text="Professores"
+                  android:fontFamily="@font/din_next_for_duolingo"
+                  android:textSize="10sp"
+                  android:textColor="@color/color_text_secondary"
+                  android:gravity="center" />
 
-            <ImageView
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:src="@drawable/estatistica__1_"
-                    app:tint="@color/color_text"
-                />
+          </LinearLayout>
 
-                </LinearLayout>
 
+          <!-- Estatística 3: Alunos -->
+          <LinearLayout
+              android:id="@+id/statAlunos"
+              android:layout_width="0dp"
+              android:layout_height="wrap_content"
+              android:orientation="vertical"
+              android:gravity="center"
+              android:clickable="true"
+              android:focusable="true"
+              android:background="?attr/selectableItemBackgroundBorderless"
+              app:layout_constraintStart_toEndOf="@id/statProfessores"
+              app:layout_constraintEnd_toStartOf="@id/statAulas"
+              app:layout_constraintTop_toTopOf="parent"
+              app:layout_constraintBottom_toBottomOf="parent">
+
+              <FrameLayout
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content">
+
+                  <ImageView
+                      android:layout_width="28dp"
+                      android:layout_height="28dp"
+                      android:src="@drawable/fim"
+                      android:contentDescription="@string/alunos"
+                      app:tint="@color/color_text"
+
+                      />
+
+
+              </FrameLayout>
+              <TextView
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="6dp"
+                  android:text="Mapas Estatistico"
+                  android:fontFamily="@font/din_next_for_duolingo"
+                  android:textSize="10sp"
+                  android:textColor="@color/color_text_secondary"
+                  android:gravity="center" />
+
+          </LinearLayout>
+
+          <!-- Estatística 4: Aulas -->
+          <LinearLayout
+              android:id="@+id/statAulas"
+              android:layout_width="0dp"
+              android:layout_height="wrap_content"
+              android:orientation="vertical"
+              android:gravity="center"
+              android:clickable="true"
+              android:focusable="true"
+              android:background="?attr/selectableItemBackgroundBorderless"
+              app:layout_constraintStart_toEndOf="@id/statAlunos"
+              app:layout_constraintEnd_toEndOf="parent"
+              app:layout_constraintTop_toTopOf="parent"
+              app:layout_constraintBottom_toBottomOf="parent">
+
+              <FrameLayout
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content">
+
+                  <ImageView
+                      android:layout_width="28dp"
+                      android:layout_height="28dp"
+                      android:src="@drawable/estatistica__1_"
+
+                      app:tint="@color/color_text" />
+
+                  <ImageView
+                      android:layout_width="14dp"
+                      android:layout_height="14dp"
+                      android:layout_gravity="bottom|end"
+                      android:src="@drawable/ic_lock"
+                      app:tint="@color/color_text_secondary" />
+
+              </FrameLayout>
+              <TextView
+                  android:id="@+id/txt_titulo"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="6dp"
+                  android:text="Mapas Trimestrais"
+                  android:fontFamily="@font/din_next_for_duolingo"
+                  android:textSize="10sp"
+                  android:textColor="@color/color_text_secondary"
+                  android:gravity="center" />
+
+          </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
     <!-- ==================== STORIES (Professores) ==================== -->
     <androidx.recyclerview.widget.RecyclerView

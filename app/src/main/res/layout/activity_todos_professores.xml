@@ -40,6 +40,7 @@
             android:textColorHint="@color/color_text"
             android:textColor="@color/color_text_secondary"
             android:textSize="14sp"
+            android:textStyle="italic"
             android:paddingStart="12dp"
             android:paddingEnd="36dp"
             android:inputType="text"

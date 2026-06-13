@@ -5,6 +5,7 @@
     android:id="@+id/h"
     android:orientation="vertical"
     android:layout_width="match_parent"
+    android:background="@color/color_background"
     android:layout_height="match_parent">
 
     <!-- Ttulo -->
@@ -52,7 +53,7 @@
                 android:text="@string/use_foto_2"
                 android:fontFamily="@font/din_next_for_duolingo_bold"
                 android:textSize="13sp"
-                android:textColor="#FFF"
+                android:textColor="@color/color_text"
                 android:textStyle="bold" />
         </LinearLayout>
 

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- res/values-sw320dp/dimens.xml  —  telas pequenas (<360dp) -->
+<resources>
+    <dimen name="action_btn_padding_vertical">8dp</dimen>
+    <dimen name="action_btn_gap">3dp</dimen>
+    <dimen name="action_icon_size">22dp</dimen>
+    <dimen name="action_label_size">10sp</dimen>
+    <dimen name="action_chevron_size">22dp</dimen>
+</resources>
