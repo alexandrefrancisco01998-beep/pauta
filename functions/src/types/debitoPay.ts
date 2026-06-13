@@ -75,8 +75,7 @@ export interface DebitoPayWebhookPayload {
   event:
     | "payment.completed"
     | "payment.failed"
-    | "payment.refunded"
-    | "payment.chargeback";
+    | "payment.refunded";
   data: {
     payment_id: string;
     merchant_id: string;
@@ -89,7 +88,6 @@ export interface DebitoPayWebhookPayload {
   };
   timestamp: string;
 }
-
 // Payload recebido do app Android para iniciar uma compra PRO
 export interface CreateProPaymentRequest {
   payment_method: PaymentMethod;

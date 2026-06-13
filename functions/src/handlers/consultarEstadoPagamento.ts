@@ -6,7 +6,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
 import { getFirestore } from "firebase-admin/firestore";
 import { checkPaymentStatus, DebitoPayError } from "../services/debitoPayService";
-import { DEBITO_PAY_API_KEY } from "../config/debitoPayConfig";
+import { DEBITO_PAY_API_KEY } from "../utils/config/debitoPayConfig";
 
 interface ConsultarPagamentoRequest {
   payment_id: string;

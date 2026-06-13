@@ -14,7 +14,7 @@
     <color name="branco">#FFFFFF</color>
     <!-- 1. Verde principal do app (botões, destaques) -->
     <color name="color_primary">#3498DB</color>
-
+    <color name="pro_selected">#2563EB</color>
     <!-- 2. Verde escuro (botão pressionado, cabeçalhos) -->
     <color name="color_primary_dark">#0D1717</color>
 

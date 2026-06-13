@@ -2,7 +2,7 @@
 // A API key vive em Secret Manager, nunca em código nem no app Android.
 
 import { defineSecret } from "firebase-functions/params";
-import { PaymentMethod } from "../types/debitoPay";
+import { PaymentMethod } from "../../types/debitoPay";
 
 /**
  * Secret configurado via:
@@ -31,16 +31,18 @@ export const DEBITO_PAY_BASE_URL =
 // (ver resposta de /wallet-balance). Por isso o mapeamento é por método,
 // não por moeda.
 export const DEBITO_PAY_CONFIG = {
-  merchantId: "MERCHANT_UUID_AQUI", // TODO: substituir pelo merchant_id real
+  merchantId: "4370cf3d-6405-48d4-9c04-c50375f3bf71", // TODO: substituir pelo merchant_id real
   walletCodes: {
-    mpesa: "TODO_WALLET_CODE_MPESA",
-    emola: "TODO_WALLET_CODE_EMOLA",
+    mpesa: "29053",
+    emola: "42038",
   } as Partial<Record<PaymentMethod, string>>,
 };
 
 // Valor da assinatura PRO mensal do Pautaa
-export const PAUTAA_PRO_PRICE_MZN = 150;
+export const PAUTAA_PRO_PRICE_MZN = 10;
 
 // URL de retorno usada pelo Hosted Checkout (Visa/MC e PayFast)
 export const PAUTAA_RETURN_URL =
   "https://pautaa.app/checkout/result"; // TODO: ajustar para domínio real
+
+

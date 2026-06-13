@@ -1,45 +1,42 @@
 {
   "project_info": {
-    "project_number": "921175634111",
-    "firebase_url": "https://beeeifp-default-rtdb.firebaseio.com",
-    "project_id": "beeeifp",
-    "storage_bucket": "beeeifp.firebasestorage.app"
+    "project_number": "1037826423700",
+    "firebase_url": "https://mapasepauta-default-rtdb.firebaseio.com",
+    "project_id": "mapasepauta",
+    "storage_bucket": "mapasepauta.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:921175634111:android:0b83aca3180339e1ee960a",
+        "mobilesdk_app_id": "1:1037826423700:android:d964be34220faf41dfed81",
         "android_client_info": {
-          "package_name": "com.app.beee"
+          "package_name": "com.ap.pauta"
         }
       },
       "oauth_client": [
         {
-          "client_id": "921175634111-eg7p3th4c7bn0kgnle4b4f4trpbvu3lt.apps.googleusercontent.com",
+          "client_id": "1037826423700-v6eicngtlfcjbaig5dvbi6ibl5jffm96.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "com.app.beee",
-            "certificate_hash": "2c412f8bf8172b0e917f839d4393ccf8bc8b3bb5"
+            "package_name": "com.ap.pauta",
+            "certificate_hash": "b9575f125142eacbb533e146003ba6e1c1777b2a"
           }
         },
         {
-          "client_id": "921175634111-pqmnolvfjfj1gj457m1j6880hm6gck1p.apps.googleusercontent.com",
+          "client_id": "1037826423700-6dci7unsbv9o6684g0dn09auel8fug4l.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyBPhD7bbgOGUxGeH1TzNL3mF8wJaSJ0a5I"
-        },
-        {
-          "current_key": "AIzaSyCApy1D53NV8E0hQOEhtqd9GOzo5SqvUs8"
+          "current_key": "AIzaSyDJVF8NdjR9LaKPx3YF4ETl0N16g_Tby1w"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "921175634111-pqmnolvfjfj1gj457m1j6880hm6gck1p.apps.googleusercontent.com",
+              "client_id": "1037826423700-6dci7unsbv9o6684g0dn09auel8fug4l.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
@@ -48,38 +45,43 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:921175634111:android:eacbb4f800ce022eee960a",
+        "mobilesdk_app_id": "1:1037826423700:android:b0416730745af11edfed81",
         "android_client_info": {
-          "package_name": "com.appvilavila"
+          "package_name": "com.ap.pautaa"
         }
       },
       "oauth_client": [
         {
-          "client_id": "921175634111-ughm36je19svauud32m3h6p98gfs5bqu.apps.googleusercontent.com",
+          "client_id": "1037826423700-dlio2u2b9mkdgil72a55ktof24brdvu4.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "com.appvilavila",
-            "certificate_hash": "2c412f8bf8172b0e917f839d4393ccf8bc8b3bb5"
+            "package_name": "com.ap.pautaa",
+            "certificate_hash": "b9575f125142eacbb533e146003ba6e1c1777b2a"
           }
         },
         {
-          "client_id": "921175634111-pqmnolvfjfj1gj457m1j6880hm6gck1p.apps.googleusercontent.com",
+          "client_id": "1037826423700-ge6qfnp4i71a2blf0hq1n407q0s21ctr.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ap.pautaa",
+            "certificate_hash": "07452c652fd0c791b9d09f1baaeec37339e3824a"
+          }
+        },
+        {
+          "client_id": "1037826423700-6dci7unsbv9o6684g0dn09auel8fug4l.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyBPhD7bbgOGUxGeH1TzNL3mF8wJaSJ0a5I"
-        },
-        {
-          "current_key": "AIzaSyCApy1D53NV8E0hQOEhtqd9GOzo5SqvUs8"
+          "current_key": "AIzaSyDJVF8NdjR9LaKPx3YF4ETl0N16g_Tby1w"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "921175634111-pqmnolvfjfj1gj457m1j6880hm6gck1p.apps.googleusercontent.com",
+              "client_id": "1037826423700-6dci7unsbv9o6684g0dn09auel8fug4l.apps.googleusercontent.com",
               "client_type": 3
             }
           ]

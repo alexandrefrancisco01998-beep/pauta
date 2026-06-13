@@ -3,7 +3,7 @@
 
 import {
   DEBITO_PAY_BASE_URL,
-} from "../config/debitoPayConfig";
+} from "../utils/config/debitoPayConfig";
 import {
   ProcessPaymentRequest,
   ProcessPaymentResponse,

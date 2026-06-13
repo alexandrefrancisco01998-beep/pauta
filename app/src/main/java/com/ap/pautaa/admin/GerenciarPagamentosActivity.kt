@@ -756,3 +756,7 @@ data class PagamentoModel(
     val dataValidacao: String = "",
     val motivoRejeicao: String = ""
 )
+
+
+
+

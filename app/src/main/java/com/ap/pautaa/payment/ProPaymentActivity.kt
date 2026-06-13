@@ -9,10 +9,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.textfield.TextInputEditText
-import com.google.android.material.textfield.TextInputLayout
-import com.google.firebase.auth.FirebaseAuth
 import com.ap.pautaa.databinding.ActivityProPaymentBinding
 
 /**
@@ -27,6 +23,11 @@ import com.ap.pautaa.databinding.ActivityProPaymentBinding
  * Ao final, se sucesso, fecha com RESULT_OK — a tela anterior deve
  * recarregar o estado PRO (ProStatusChecker já vai refletir o novo
  * valor em `pagantes_professores/{uid}`).
+ *
+ * IMPORTANTE: todas as chamadas ao [PaymentRepository] já vêm protegidas
+ * com try/catch e mensagens de erro traduzidas (ver [translateGatewayError]).
+ * Esta Activity nunca recebe uma exceção crua — apenas [PaymentResult]
+ * com `success = false` e `error` já em português.
  */
 class ProPaymentActivity : AppCompatActivity() {
 
@@ -157,19 +158,30 @@ class ProPaymentActivity : AppCompatActivity() {
         }
     }
 
-    /** Trata resposta de M-Pesa (síncrono) ou e-Mola/mKesh (após polling). */
+    /**
+     * Trata resposta de M-Pesa (síncrono) ou e-Mola/mKesh (após polling).
+     *
+     * Quando o gateway recusa o pagamento (PIN errado, saldo insuficiente,
+     * timeout, etc.), a Cloud Function devolve `status: "failed"` com uma
+     * mensagem já traduzida em [result.error] — usamos essa mensagem
+     * diretamente, sem texto genérico fixo.
+     */
     private fun tratarResultadoSincrono(result: PaymentResult) {
         when (result.paymentStatus) {
             PaymentStatus.SUCCESS -> mostrarSucesso()
+
             PaymentStatus.FAILED -> mostrarErro(
-                "Pagamento recusado. Verifique o saldo e tente novamente."
+                result.error ?: "Pagamento recusado. Verifique o saldo e tente novamente."
             )
+
             PaymentStatus.EXPIRED -> mostrarErro(
-                "Tempo esgotado. O pedido expirou, tente novamente."
+                result.error ?: "Tempo esgotado. O pedido expirou, tente novamente."
             )
+
             PaymentStatus.PENDING -> mostrarErro(
                 "Ainda a confirmar. Verifique novamente em alguns instantes."
             )
+
             PaymentStatus.UNKNOWN -> mostrarErro(
                 result.error ?: "Não foi possível confirmar o pagamento."
             )

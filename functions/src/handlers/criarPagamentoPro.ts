@@ -14,7 +14,7 @@ import {
   DEBITO_PAY_CONFIG,
   PAUTAA_PRO_PRICE_MZN,
   PAUTAA_RETURN_URL,
-} from "../config/debitoPayConfig";
+} from "../utils/config/debitoPayConfig";
 import {
   CreateProPaymentRequest,
   ProcessPaymentRequest,

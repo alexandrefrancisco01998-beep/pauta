@@ -79,14 +79,16 @@ class PaymentMethodAdapter(
         )
 
         holder.root.setOnClickListener {
+            val clickedPosition = holder.adapterPosition
+            if (clickedPosition == RecyclerView.NO_POSITION) return@setOnClickListener
+
             val previous = selectedPosition
-            selectedPosition = position
+            selectedPosition = clickedPosition
             notifyItemChanged(previous)
             notifyItemChanged(selectedPosition)
-            onSelected(option)
+            onSelected(options[clickedPosition])
         }
     }
-
     override fun getItemCount(): Int = options.size
 
     fun getSelected(): PaymentOption? =

@@ -38,13 +38,8 @@
         <activity
             android:name=".admin.GerenciarPagamentosActivity"
             android:exported="false" />
-
-        <activity
-            android:name=".payment.PaymentCallbackActivity"
-            android:exported="false"
-            android:screenOrientation="portrait" /> <!-- ========== SPLASH SCREEN (LAUNCHER) ========== -->
-        <activity
-            android:name=".SplashScreen"
+           <activity
+            android:name=".payment.ProPaymentActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

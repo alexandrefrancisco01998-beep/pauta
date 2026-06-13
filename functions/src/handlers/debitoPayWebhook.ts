@@ -1,35 +1,41 @@
 // Cloud Function HTTP (não-callable) que recebe os webhooks assinados
-// da Debito Pay e atualiza o estado da subscrição PRO do utilizador
-// em `pagantes_professores` (Realtime Database), seguindo o padrão
-// já usado pelo ProStatusChecker.
+// da Debito Pay e regista o pagamento já APROVADO em
+// `pagantes_professores`, no formato lido por GerenciarPagamentosActivity
+// (PagamentoModel), e adiciona o utilizador ao nó "vips" para liberar
+// o acesso PRO imediatamente (sem revisão manual).
+//
+// Formato gravado em pagantes_professores/{push_id}:
+//   email_usuario, codigo_transacao, tipo_pagamento, valor, plano,
+//   dias_validade, sms_completo, status, data_envio, data_expiracao,
+//   data_validacao, motivo_rejeicao
 //
 // Configure esta URL em: Debito Pay → Settings → Webhooks
-//   Produção: https://<region>-<project>.cloudfunctions.net/debitoPayWebhook
+//   Produção: https://us-central1-mapasepauta.cloudfunctions.net/debitoPayWebhook
 
 import { onRequest } from "firebase-functions/v2/https";
 import * as logger from "firebase-functions/logger";
 import { getFirestore } from "firebase-admin/firestore";
 import { getDatabase } from "firebase-admin/database";
+import { getAuth } from "firebase-admin/auth";
 import {
   DEBITO_PAY_WEBHOOK_SECRET,
-} from "../config/debitoPayConfig";
+  PAUTAA_PRO_PRICE_MZN,
+} from "../utils/config/debitoPayConfig";
 import { verifyDebitoPaySignature } from "../utils/webhookSignature";
 import { DebitoPayWebhookPayload } from "../types/debitoPay";
 
-// Validade da subscrição PRO em dias (1 mês)
-const PRO_DURATION_DAYS = 30;
+// Validade do plano PRO em dias (1 mês)
+const PRO_DIAS_VALIDADE = 30;
+const NOME_PLANO = "PRO";
 
 export const debitoPayWebhook = onRequest(
   { secrets: [DEBITO_PAY_WEBHOOK_SECRET] },
   async (req, res) => {
-    // 1. Apenas POST
     if (req.method !== "POST") {
       res.status(405).send("Method Not Allowed");
       return;
     }
 
-    // 2. Validar assinatura HMAC-SHA256
-    // IMPORTANTE: req.rawBody está disponível por padrão nas Cloud Functions v2.
     const signature = req.header("x-webhook-signature");
     const isValid = verifyDebitoPaySignature(
       req.rawBody,
@@ -38,16 +44,13 @@ export const debitoPayWebhook = onRequest(
     );
 
     if (!isValid) {
-      logger.warn("Webhook Debito Pay com assinatura inválida", {
-        signature,
-      });
+      logger.warn("Webhook Debito Pay com assinatura inválida", { signature });
       res.status(401).send("Invalid signature");
       return;
     }
 
     const payload = req.body as DebitoPayWebhookPayload;
 
-    // 3. Responder 200 rapidamente (boas práticas: <5s) e processar depois
     res.status(200).send("OK");
 
     try {
@@ -75,21 +78,21 @@ async function processWebhookEvent(
     amount: data.amount,
   });
 
-  // 4. Idempotência: verifica se este evento já foi processado
+  // Idempotência
   const eventRef = db
     .collection("webhook_events")
     .doc(`${data.payment_id}_${event}`);
 
   const existing = await eventRef.get();
   if (existing.exists) {
-    logger.info("Evento de webhook já processado, ignorando", {
+    logger.info("Evento já processado, ignorando", {
       payment_id: data.payment_id,
       event,
     });
     return;
   }
 
-  // 5. Buscar o pagamento pendente local (criado em criarPagamentoPro)
+  // Recupera o pagamento pendente local (criado em criarPagamentoPro)
   const pendingRef = db.collection("pagamentos_pendentes").doc(data.payment_id);
   const pendingDoc = await pendingRef.get();
   const uid = pendingDoc.data()?.uid as string | undefined;
@@ -99,7 +102,7 @@ async function processWebhookEvent(
       await pendingRef.set({ status: "success" }, { merge: true });
 
       if (uid) {
-        await activarPro(uid, data.paid_at);
+        await registarPagamentoAprovado(uid, data);
       } else {
         logger.warn("payment.completed sem uid associado", {
           payment_id: data.payment_id,
@@ -112,10 +115,9 @@ async function processWebhookEvent(
       break;
 
     case "payment.refunded":
-    case "payment.chargeback":
       await pendingRef.set({ status: event }, { merge: true });
       if (uid) {
-        await desactivarPro(uid);
+        await revogarPro(uid);
       }
       break;
 
@@ -123,7 +125,6 @@ async function processWebhookEvent(
       logger.warn("Evento de webhook desconhecido", { event });
   }
 
-  // 6. Marcar evento como processado (idempotência)
   await eventRef.set({
     processed_at: new Date().toISOString(),
     payment_id: data.payment_id,
@@ -132,25 +133,169 @@ async function processWebhookEvent(
 }
 
 /**
- * Ativa o estado PRO do utilizador em `pagantes_professores`,
- * consistente com ProStatusChecker.
+ * Cria um registo já APROVADO em `pagantes_professores` (formato
+ * PagamentoModel) e adiciona o utilizador ao nó "vips" — liberação
+ * automática e imediata do PRO, sem revisão manual.
  */
-async function activarPro(uid: string, paidAt: string): Promise<void> {
+async function registarPagamentoAprovado(
+  uid: string,
+  data: DebitoPayWebhookPayload["data"]
+): Promise<void> {
   const db = getDatabase();
-  const expiresAt =
-    new Date(paidAt).getTime() + PRO_DURATION_DAYS * 24 * 60 * 60 * 1000;
 
-  await db.ref(`pagantes_professores/${uid}`).set({
-    pro: true,
-    ativado_em: paidAt,
-    expira_em: new Date(expiresAt).toISOString(),
+  const userRecord = await getAuth().getUser(uid);
+  const email = userRecord.email;
+
+  if (!email) {
+    logger.warn("Utilizador sem e-mail associado, não foi possível ativar PRO", {
+      uid,
+    });
+    return;
+  }
+
+  const agora = new Date();
+  const dataEnvio = formatarData(agora);
+
+  const dataExpiracaoDate = new Date(agora);
+  dataExpiracaoDate.setDate(dataExpiracaoDate.getDate() + PRO_DIAS_VALIDADE);
+  const dataExpiracao = formatarData(dataExpiracaoDate);
+
+  const pagamento = {
+    email_usuario: email,
+    codigo_transacao: data.reference,
+    tipo_pagamento: data.method, // "mpesa" | "emola"
+    valor: data.amount || PAUTAA_PRO_PRICE_MZN,
+    plano: NOME_PLANO,
+    dias_validade: PRO_DIAS_VALIDADE,
+    sms_completo: `Pagamento confirmado via Debito Pay. Referência: ${data.reference}`,
+    status: "aprovado",
+    data_envio: dataEnvio,
+    data_expiracao: dataExpiracao,
+    data_validacao: dataEnvio,
+    motivo_rejeicao: "",
+  };
+
+  await db.ref("pagantes_professores").push(pagamento);
+
+  // Adiciona ao nó "vips" — liberação imediata do acesso PRO
+  await adicionarVip(email);
+
+  // Atualiza o perfil do utilizador (mesmo padrão de atualizarPerfilUsuario)
+  await atualizarPerfilUsuario(email, NOME_PLANO, dataExpiracao, true);
+
+  logger.info("Pagamento aprovado automaticamente e PRO ativado", {
+    uid,
+    email,
+    expira_em: dataExpiracao,
   });
-
-  logger.info("PRO ativado", { uid, expira_em: new Date(expiresAt).toISOString() });
 }
 
-async function desactivarPro(uid: string): Promise<void> {
+/**
+ * Marca os registos "aprovado" deste utilizador como "expirado" e
+ * remove do nó "vips" — usado em refund.
+ */
+async function revogarPro(uid: string): Promise<void> {
   const db = getDatabase();
-  await db.ref(`pagantes_professores/${uid}`).update({ pro: false });
-  logger.info("PRO desativado (refund/chargeback)", { uid });
+  const userRecord = await getAuth().getUser(uid);
+  const email = userRecord.email;
+
+  if (!email) {
+    logger.warn("Utilizador sem e-mail associado, não foi possível revogar PRO", {
+      uid,
+    });
+    return;
+  }
+
+  const ref = db.ref("pagantes_professores");
+  const snapshot = await ref
+    .orderByChild("email_usuario")
+    .equalTo(email)
+    .get();
+
+  if (snapshot.exists()) {
+    const updates: Record<string, unknown> = {};
+    snapshot.forEach((child) => {
+      if (child.child("status").val() === "aprovado") {
+        updates[`${child.key}/status`] = "expirado";
+      }
+    });
+    if (Object.keys(updates).length > 0) {
+      await ref.update(updates);
+    }
+  }
+
+  await removerVip(email);
+  await atualizarPerfilUsuario(email, "", "", false);
+
+  logger.info("PRO revogado (refund)", { uid, email });
+}
+
+/**
+ * Equivalente a VipsManager.sanitizarEmail() no Android.
+ * "prof.joao@escola.mz" → "prof_joao_escola_mz"
+ */
+function sanitizarEmail(email: string): string {
+  return email
+    .toLowerCase()
+    .replace(/@/g, "_")
+    .replace(/\./g, "_")
+    .replace(/#/g, "_")
+    .replace(/\$/g, "_")
+    .replace(/\[/g, "_")
+    .replace(/\]/g, "_");
+}
+
+async function adicionarVip(email: string): Promise<void> {
+  const db = getDatabase();
+  const emailKey = sanitizarEmail(email);
+  await db.ref("vips").child(emailKey).set(true);
+}
+
+async function removerVip(email: string): Promise<void> {
+  const db = getDatabase();
+  const emailKey = sanitizarEmail(email);
+  await db.ref("vips").child(emailKey).remove();
+}
+
+/**
+ * Equivalente a atualizarPerfilUsuario() no Android — atualiza
+ * plano_ativo / tipo_plano / data_expiracao_plano em "usuarios".
+ */
+async function atualizarPerfilUsuario(
+  email: string,
+  plano: string,
+  dataExpiracao: string,
+  ativo: boolean
+): Promise<void> {
+  const db = getDatabase();
+  const snapshot = await db
+    .ref("usuarios")
+    .orderByChild("email")
+    .equalTo(email)
+    .get();
+
+  if (!snapshot.exists()) return;
+
+  const updates: Record<string, unknown> = {};
+  snapshot.forEach((child) => {
+    const userId = child.key;
+    if (!userId) return;
+    updates[`${userId}/plano_ativo`] = ativo;
+    updates[`${userId}/tipo_plano`] = ativo ? plano : "";
+    updates[`${userId}/data_expiracao_plano`] = ativo ? dataExpiracao : "";
+  });
+
+  await db.ref("usuarios").update(updates);
+}
+
+/**
+ * Formata uma data no padrão "yyyy-MM-dd HH:mm:ss" (mesmo formato
+ * usado por SimpleDateFormat no app Android), em UTC.
+ */
+function formatarData(date: Date): string {
+  const pad = (n: number) => n.toString().padStart(2, "0");
+  return (
+    `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())} ` +
+    `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(date.getUTCSeconds())}`
+  );
 }

@@ -12,7 +12,7 @@
     <color name="branco">#FFFFFF</color>
     <!-- 2. Verde escuro -->
     <color name="color_primary_dark">#020D19</color>
-
+    <color name="pro_selected">#2563EB</color>
     <!-- 3. Verde claro -->
     <color name="color_primary_light">#1A2F1A</color>
     <color name="gold">#F0B840</color>
