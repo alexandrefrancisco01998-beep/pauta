@@ -1,3 +1,4 @@
+
 export { notificarNovoSeguidor } from "./functions/notificarNovoSeguidor";
 export { buscarNotificacoesPendentes } from "./functions/buscarNotificacoesPendentes";
 export { marcarNotificacoesLidas } from "./functions/marcarNotificacoesLidas";
