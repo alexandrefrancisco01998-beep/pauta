@@ -1,78 +1,67 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:background="@color/color_transparent"
-    android:layout_height="wrap_content">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:background="@drawable/rounded_white_bg"
+<com.google.android.material.card.MaterialCardView android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_margin="12dp"
+    app:cardCornerRadius="16dp"
+    app:cardElevation="6dp"
+    app:cardBackgroundColor="#E8E8E8"
+    xmlns:android="http://schemas.android.com/apk/res/android">
 
-        android:padding="24dp">
-
-        <!-- Título -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/seja_apoiante_deste_projeto"
-            android:textStyle="bold"
-            android:textSize="20sp"
-            android:fontFamily="@font/din_next_for_duolingo_bold"
-            android:textColor="@color/color_text"
-            android:gravity="center" />
-
-        <!-- Descrição simples -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/para_ter_acesso_a_esta_funcionalidade_precisa_doar"
-            android:gravity="center"
-            android:fontFamily="@font/din_next_for_duolingo"
-            android:textColor="@color/color_text"
-            android:textSize="14sp"
-            android:layout_marginTop="12dp" />
-
-        <!-- Número M-Pesa -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/m_pesa_e_mola_849431020"
-            android:textStyle="bold"
-            android:textSize="18sp"
-            android:gravity="center"
-            android:textColor="@color/color_primary"
-            android:fontFamily="@font/din_next_for_duolingo_bold"
-            android:layout_marginTop="16dp" />
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="14dp">
 
 
-        <!-- Campo para colar SMS -->
-        <EditText
-            android:id="@+id/edit_sms_texto"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/cole_aqui_a_mensagem_do_m_pesa_ou_e_mola"
-            android:minLines="3"
-            android:maxLines="6"
-            android:gravity="top"
-            android:inputType="textMultiLine"
-            android:background="@drawable/rounded_white_bg"
-            android:padding="12dp"
-            android:textSize="13sp"
-            android:fontFamily="@font/din_next_for_duolingo"
-            android:layout_marginTop="8dp" />
+                <ImageView
+                    android:id="@+id/iconStar"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:layout_centerVertical="true"
+                    android:src="@drawable/ic_star_filled" />
 
-        <!-- Botão Enviar -->
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btnSerPro"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_button_approve"
-            android:text="@string/enviar_e_activar"
-            android:fontFamily="@font/din_next_for_duolingo_bold"
-            android:textColor="#fff"
-            android:layout_marginTop="20dp" />
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:layout_toEndOf="@id/iconStar"
+                    android:layout_toStartOf="@id/btnUpgrade"
+                    android:layout_marginStart="10dp"
+                    android:orientation="vertical">
 
-    </LinearLayout>
-</ScrollView>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Upgrade para Premium!"
+                        android:textStyle="bold"
+                        android:textSize="15sp"
+                        android:textColor="#1A1A1A" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Acesso total aos recursos PRO!"
+                        android:textSize="12sp"
+                        android:textColor="#666666" />
+                </LinearLayout>
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnUpgrade"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:text="Upgrade"
+                    android:textColor="@color/color_text"
+                    android:fontFamily="@font/din_next_for_duolingo_bold"
+                    android:textAllCaps="false"
+                    android:background="@drawable/bg_card_dark_clickable"
+                    android:paddingStart="20dp"
+                    android:paddingEnd="20dp"
+                    android:minWidth="0dp" />
+
+            </RelativeLayout>
+        </com.google.android.material.card.MaterialCardView>
+

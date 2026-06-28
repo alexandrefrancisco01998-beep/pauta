@@ -20,6 +20,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import com.ap.pautaa.BuildConfig
 import com.ap.pautaa.R
+import com.ap.pautaa.payment.ui.PaymentActivity
 import com.ap.pautaa.pro.ProStatusChecker
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.button.MaterialButton
@@ -291,14 +292,8 @@ class DialogImportarFoto : BottomSheetDialogFragment() {
             startActivity(android.content.Intent(requireContext(), com.ap.pautaa.Main::class.java))
             return
         }
-        val email = user.email
-        if (email.isNullOrEmpty()) {
-            dismiss()
-            startActivity(android.content.Intent(requireContext(), com.ap.pautaa.Main::class.java))
-            return
-        }
 
-        ProStatusChecker.isPro(email) { isPro ->
+        ProStatusChecker.isPro(user.uid) { isPro ->
             if (!isAdded) return@isPro
             if (isPro) executarImportacao(selecionados)
             else mostrarDialogoPro()
@@ -307,145 +302,20 @@ class DialogImportarFoto : BottomSheetDialogFragment() {
 
     //  Diálogo PRO 
     private fun mostrarDialogoPro() {
-        val view         = layoutInflater.inflate(R.layout.dialog_pro, null)
-        val btnSerPro    = view.findViewById<AppCompatButton>(R.id.btnSerPro) ?: return
-        val editSmsTexto = view.findViewById<android.widget.EditText>(R.id.edit_sms_texto) ?: return
+        val view = layoutInflater.inflate(R.layout.dialog_pro, null)
+        val btnUpgrade = view.findViewById<AppCompatButton>(R.id.btnUpgrade)
 
         val dialog = AlertDialog.Builder(requireContext())
             .setView(view)
-            .setCancelable(true)
             .create()
 
-        btnSerPro.setOnClickListener {
-            val smsTexto = editSmsTexto.text.toString().trim()
-
-            if (smsTexto.isEmpty()) {
-                Toast.makeText(requireContext(), getString(R.string.cole_a_mensagem_do_m_pesa_ou_e_mola), Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            btnSerPro.isEnabled = false
-            btnSerPro.text = "Enviando..."
-
-            val user = FirebaseAuth.getInstance().currentUser
-            if (user == null) {
-                Toast.makeText(requireContext(), getString(R.string.precisa_estar_autenticado), Toast.LENGTH_SHORT).show()
-                btnSerPro.isEnabled = true
-                btnSerPro.text = "Enviar e Activar"
-                return@setOnClickListener
-            }
-
-            val tipoPagamento = when {
-                smsTexto.contains("ID da transacao", ignoreCase = true) -> "emola"
-                smsTexto.contains("Confirmado", ignoreCase = true)       -> "mpesa"
-                else -> {
-                    Toast.makeText(requireContext(), getString(R.string.mensagem_invalida_use_m_pesa_ou_e_mola), Toast.LENGTH_LONG).show()
-                    btnSerPro.isEnabled = true
-                    btnSerPro.text = "Enviar e Activar"
-                    return@setOnClickListener
-                }
-            }
-
-            val valorRegex = Regex("""(\d+(?:\.\d+)?)MT""")
-            val valor = valorRegex.findAll(smsTexto)
-                .map { it.groupValues[1].toDoubleOrNull() ?: 0.0 }
-                .filter { it > 1.0 }
-                .firstOrNull()
-
-            if (valor == null) {
-                Toast.makeText(requireContext(), getString(R.string.nao_foi_possivel_extrair_o_valor_verifique_a_mensa), Toast.LENGTH_LONG).show()
-                btnSerPro.isEnabled = true
-                btnSerPro.text = "Enviar e Activar"
-                return@setOnClickListener
-            }
-
-            val (plano, _) = when {
-                valor in 24.0..26.0     -> Pair("Mensal", 5)
-                valor in 199.0..201.0   -> Pair("Mensal", 20)
-                valor in 249.0..251.0   -> Pair("Anual", 5)
-                valor in 1999.0..2001.0 -> Pair("Anual", 20)
-                else -> {
-                    Toast.makeText(requireContext(), getString(R.string.valor_invalido_use_25mt_200mt_250mt_ou_2000mt), Toast.LENGTH_LONG).show()
-                    btnSerPro.isEnabled = true
-                    btnSerPro.text = "Enviar e Activar"
-                    return@setOnClickListener
-                }
-            }
-
-            val codigoTransacao =
-                Regex("""Confirmado\s+([A-Z0-9]+)""").find(smsTexto)?.groupValues?.get(1)
-                    ?: Regex("""ID da transacao\s+([A-Z0-9.]+)""").find(smsTexto)?.groupValues?.get(1)
-
-            if (codigoTransacao == null) {
-                Toast.makeText(requireContext(), getString(R.string.nao_foi_possivel_extrair_o_codigo_verifique_a_mens), Toast.LENGTH_LONG).show()
-                btnSerPro.isEnabled = true
-                btnSerPro.text = "Enviar e Activar"
-                return@setOnClickListener
-            }
-
-            val ref = FirebaseDatabase.getInstance().getReference("pagantes_professores")
-
-            ref.orderByChild("codigo_transacao").equalTo(codigoTransacao)
-                .addListenerForSingleValueEvent(object : ValueEventListener {
-                    override fun onDataChange(snapshot: DataSnapshot) {
-                        if (snapshot.exists()) {
-                            Toast.makeText(requireContext(), getString(R.string.este_codigo_ja_foi_utilizado), Toast.LENGTH_LONG).show()
-                            btnSerPro.isEnabled = true
-                            btnSerPro.text = "Enviar e Activar"
-                            return
-                        }
-
-                        val calendar           = Calendar.getInstance()
-                        val sdf                = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
-                        val dataEnvio          = sdf.format(calendar.time)
-                        val timestampEnvio     = calendar.timeInMillis
-                        val diasExpiracao      = if (plano == "Anual") 365 else 30
-                        calendar.add(Calendar.DAY_OF_YEAR, diasExpiracao)
-                        val dataExpiracao      = sdf.format(calendar.time)
-                        val timestampExpiracao = calendar.timeInMillis
-
-                        val dadosPagamento = hashMapOf(
-                            "email_usuario"       to (user.email ?: ""),
-                            "codigo_transacao"    to codigoTransacao,
-                            "tipo_pagamento"      to tipoPagamento,
-                            "valor"               to valor,
-                            "plano"               to plano,
-                            "uid_usuario"         to user.uid,
-                            "status"              to "pendente",
-                            "data_envio"          to dataEnvio,
-                            "data_expiracao"      to dataExpiracao,
-                            "timestamp_envio"     to timestampEnvio,
-                            "timestamp_expiracao" to timestampExpiracao,
-                            "data_validacao"      to "",
-                            "timestamp_validacao" to 0
-                        )
-
-                        ref.push().setValue(dadosPagamento)
-                            .addOnSuccessListener {
-                                if (!isAdded) return@addOnSuccessListener
-                                dialog.dismiss()
-                                Toast.makeText(requireContext(), getString(R.string.enviado_com_sucesso_aguarde_a_validacao), Toast.LENGTH_LONG).show()
-                            }
-                            .addOnFailureListener { e ->
-                                if (!isAdded) return@addOnFailureListener
-                                Toast.makeText(requireContext(), "Erro ao enviar: ${e.message}", Toast.LENGTH_LONG).show()
-                                btnSerPro.isEnabled = true
-                                btnSerPro.text = "Enviar e Activar"
-                            }
-                    }
-
-                    override fun onCancelled(error: DatabaseError) {
-                        if (!isAdded) return
-                        Toast.makeText(requireContext(), "Erro: ${error.message}", Toast.LENGTH_SHORT).show()
-                        btnSerPro.isEnabled = true
-                        btnSerPro.text = "Enviar e Activar"
-                    }
-                })
+        btnUpgrade.setOnClickListener {
+            startActivity(android.content.Intent(requireContext(), PaymentActivity::class.java))
+            dialog.dismiss()
         }
 
         dialog.show()
     }
-
     //  Executa a importação efectiva 
     private fun executarImportacao(selecionados: List<Pair<String, String>>) {
         importListener?.onNomesComGeneroImportados(selecionados)
@@ -874,3 +744,6 @@ class DialogImportarFoto : BottomSheetDialogFragment() {
     }
 
 }
+
+
+

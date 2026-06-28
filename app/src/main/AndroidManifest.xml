@@ -22,8 +22,13 @@
         android:label="@string/Caderneta"
         android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
-        android:theme="@style/AppTheme"
+        android:theme="@style/Theme.Pauta"
         tools:targetApi="33">
+
+        <activity
+            android:name=".payment.ui.PaymentActivity"
+            android:exported="false" />
+
         <activity
             android:name=".mapas.MapaTrimestreActivity"
             android:exported="false" />
@@ -38,8 +43,8 @@
         <activity
             android:name=".admin.GerenciarPagamentosActivity"
             android:exported="false" />
-           <activity
-            android:name=".payment.ProPaymentActivity"
+        <activity
+            android:name=".SplashScreen"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -77,32 +82,13 @@
                     android:scheme="https" />
             </intent-filter>
         </activity> <!-- ========== PAGAMENTOS: PAYMENT WEBVIEW COM DEEP LINK ========== -->
-        <activity
-            android:name=".payment.SubscriptionActivity"
-            android:exported="false" />
-        <activity
-            android:name=".payment.SuccessActivity"
-            android:exported="true"
-            android:launchMode="singleTask">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data
-                    android:host="payment-return"
-                    android:scheme="myapp" />
-            </intent-filter>
-        </activity> <!-- ========== ESCOLA ========== -->
         <service
             android:name=".seguir.PautaaFirebaseMessagingService"
             android:exported="false">
             <intent-filter>
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
-        </service>
-
+        </service> <!-- ========== SALA DE AULA ========== -->
         <activity
             android:name=".tutoriais.NavigationActivity"
             android:exported="false" /> <!-- ========== SALA DE AULA ========== -->
@@ -112,7 +98,6 @@
         <activity
             android:name=".sala.Pautas"
             android:exported="false" />
-
         <activity
             android:name=".sala.AlunoActivity"
             android:exported="false" />
@@ -139,8 +124,7 @@
             android:exported="false" />
         <activity
             android:name=".repositorio.AmigoActivity"
-            android:exported="false"
-             />
+            android:exported="false" />
         <activity
             android:name=".Boletin"
             android:exported="false" />
@@ -155,6 +139,9 @@
             android:exported="false" />
         <activity
             android:name=".NotaActivity"
+            android:exported="false" />
+        <activity
+            android:name=".notas.NotaActivity"
             android:exported="false" />
         <activity
             android:name=".Resultadosdeavaliacao"
@@ -182,7 +169,8 @@
             android:exported="false" />
         <activity
             android:name=".Feed"
-            android:exported="false" /> <!-- ========== RECURSOS DIVERSOS ========== -->
+            android:exported="false"
+            android:windowSoftInputMode="adjustNothing" /><!-- ========== RECURSOS DIVERSOS ========== -->
         <activity
             android:name=".F"
             android:exported="false" />

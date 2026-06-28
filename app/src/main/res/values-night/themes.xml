@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- =========================================================
+         DARK THEME — res/values-night/themes.xml
+         ========================================================= -->
+
+    <style name="Base.Theme.Pauta" parent="Theme.Material3.DayNight.NoActionBar">
+
+        <!-- Cores primárias (coral claro sobre fundo escuro) -->
+        <item name="colorPrimary">@color/md_coral_80</item>
+        <item name="colorOnPrimary">@color/md_coral_20</item>
+        <item name="colorPrimaryContainer">@color/md_coral_30</item>
+        <item name="colorOnPrimaryContainer">@color/md_coral_90</item>
+
+        <!-- Cores secundárias -->
+        <item name="colorSecondary">@color/md_teal_80</item>
+        <item name="colorOnSecondary">@color/md_teal_20</item>
+        <item name="colorSecondaryContainer">@color/md_teal_30</item>
+        <item name="colorOnSecondaryContainer">@color/md_teal_90</item>
+
+        <!-- Tertiary -->
+        <item name="colorTertiary">@color/md_peach_80</item>
+        <item name="colorOnTertiary">@color/md_peach_20</item>
+        <item name="colorTertiaryContainer">@color/md_peach_30</item>
+        <item name="colorOnTertiaryContainer">@color/md_peach_90</item>
+
+        <!-- Erro -->
+        <item name="colorError">@color/md_marsala_80</item>
+        <item name="colorOnError">@color/md_marsala_20</item>
+        <item name="colorErrorContainer">@color/md_marsala_30</item>
+        <item name="colorOnErrorContainer">@color/md_marsala_90</item>
+
+        <!-- Background e Surface -->
+        <item name="android:colorBackground">@color/md_neutral_10</item>
+        <item name="colorOnBackground">@color/md_neutral_90</item>
+        <item name="colorSurface">@color/md_neutral_10</item>
+        <item name="colorOnSurface">@color/md_neutral_90</item>
+        <item name="colorSurfaceVariant">@color/md_neutral_30</item>
+        <item name="colorOnSurfaceVariant">@color/md_neutral_80</item>
+
+        <!-- Outline -->
+        <item name="colorOutline">@color/md_neutral_60</item>
+        <item name="colorOutlineVariant">@color/md_neutral_30</item>
+
+        <!-- Tipografia global -->
+        <item name="android:textColor">@color/md_neutral_90</item>
+        <item name="android:fontFamily">@font/din_next_for_duolingo_bold</item>
+
+        <!-- EditText padrão -->
+        <item name="android:editTextStyle">@style/AppEditTextStyle</item>
+
+        <!-- PopupMenu -->
+        <item name="popupMenuBackground">@color/md_neutral_20</item>
+        <item name="android:textColorPrimary">@color/md_neutral_90</item>
+
+    </style>
+
+    <style name="Theme.Pauta" parent="Base.Theme.Pauta">
+        <item name="android:statusBarColor">@color/md_neutral_10</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.App.NoActionBar" parent="Base.Theme.Pauta">
+        <item name="android:windowTranslucentStatus">true</item>
+        <item name="android:windowTranslucentNavigation">false</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="ThemeOverlay.App.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="AppEditTextStyle" parent="Widget.Material3.TextInputEditText.FilledBox">
+        <item name="android:textColor">@color/md_neutral_90</item>
+    </style>
+
+    <style name="TabTextStyle">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+
+</resources>

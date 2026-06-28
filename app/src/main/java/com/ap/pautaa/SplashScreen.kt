@@ -9,12 +9,14 @@ import android.view.View
 import android.view.animation.AnimationUtils
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.ap.pautaa.grid.DiasConsecutivosManager
 import com.ap.pautaa.main.MainActivity
 import com.ap.pautaa.tutoriais.NavigationActivity
+import com.ap.pautaa.utils.applySystemBarsPadding
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -27,9 +29,11 @@ class SplashScreen : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
         setContentView(R.layout.activity_splash_screen)
-
+        findViewById<View>(R.id.totalContainer)
+            .applySystemBarsPadding()
         imageView = findViewById(R.id.imageView4)
         tvVersion = findViewById(R.id.b)
         diasConsecutivosManager = DiasConsecutivosManager(this)
@@ -39,7 +43,7 @@ class SplashScreen : BaseActivity() {
         imageView.startAnimation(AnimationUtils.loadAnimation(this, R.anim.slide_down))
 
         lifecycleScope.launch {
-            delay(2500L)
+            delay(5000L)
             diasConsecutivosManager.verificarEAtualizarDias()
             diasConsecutivosManager.sincronizarComFirebase()
             irParaProximaTela()
@@ -71,8 +75,11 @@ class SplashScreen : BaseActivity() {
 
     private fun adjustTheme() {
         val isLight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_NO
-        window.statusBarColor = ContextCompat.getColor(this, R.color.color_accent)
         @Suppress("DEPRECATION")
         window.decorView.systemUiVisibility = if (isLight) View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR else 0
     }
 }
+
+
+
+

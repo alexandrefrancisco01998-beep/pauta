@@ -79,7 +79,7 @@
                     android:layout_height="68dp"
                     android:scaleType="centerCrop"
                     android:src="@drawable/ic_person"
-                    app:shapeAppearanceOverlay="@style/CircleImageStyle"
+                    app:shapeAppearanceOverlay="@style/CircleImageView"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:foreground="?attr/selectableItemBackgroundBorderless" />
 

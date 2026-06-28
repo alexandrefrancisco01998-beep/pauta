@@ -76,26 +76,13 @@
         app:layout_constraintEnd_toEndOf="parent">
 
         <!-- Avatar do Usuário -->
-        <com.google.android.material.imageview.ShapeableImageView
-            android:id="@+id/ivUserAvatar"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
-            android:contentDescription="@string/desc_avatar_usuario"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:scaleType="centerCrop"
-            app:shapeAppearanceOverlay="@style/CircleImageView"
-            app:strokeColor="@color/color_text_secondary"
-            app:strokeWidth="2dp"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintBottom_toBottomOf="parent"
-            tools:src="@tools:sample/avatars" />
+
+
+
 
           <!-- Estatística 1: Professores -->
           <LinearLayout
-              android:id="@+id/statProfessores"
+              android:id="@+id/addprofessor"
               android:layout_width="0dp"
               android:layout_height="wrap_content"
               android:orientation="vertical"
@@ -103,8 +90,8 @@
               android:clickable="true"
               android:focusable="true"
               android:background="?attr/selectableItemBackgroundBorderless"
-              app:layout_constraintStart_toEndOf="@id/ivUserAvatar"
-              app:layout_constraintEnd_toStartOf="@id/statAlunos"
+
+              app:layout_constraintStart_toStartOf="parent"
               app:layout_constraintTop_toTopOf="parent"
               app:layout_constraintBottom_toBottomOf="parent"
               app:layout_constraintHorizontal_chainStyle="spread">
@@ -133,7 +120,57 @@
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
                   android:layout_marginTop="6dp"
-                  android:text="Professores"
+                  android:text="add Prof"
+                  android:fontFamily="@font/din_next_for_duolingo"
+                  android:textSize="10sp"
+                  android:textColor="@color/color_text_secondary"
+                  android:gravity="center" />
+
+          </LinearLayout>
+
+
+
+          <!-- Estatística 1: Professores -->
+          <LinearLayout
+              android:id="@+id/statProfessores"
+              android:layout_width="0dp"
+              android:layout_height="wrap_content"
+              android:orientation="vertical"
+              android:gravity="center"
+              android:clickable="true"
+              android:focusable="true"
+              android:background="?attr/selectableItemBackgroundBorderless"
+              app:layout_constraintStart_toEndOf="@id/addprofessor"
+              app:layout_constraintEnd_toStartOf="@id/statAlunos"
+              app:layout_constraintTop_toTopOf="parent"
+              app:layout_constraintBottom_toBottomOf="parent"
+              app:layout_constraintHorizontal_chainStyle="spread">
+
+              <FrameLayout
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content">
+
+                  <ImageView
+                      android:layout_width="28dp"
+                      android:layout_height="28dp"
+                      android:src="@drawable/teacher_avatar"
+                      android:contentDescription="@string/professores"
+                      app:tint="@color/color_text" />
+
+
+                  <ImageView
+                      android:layout_width="14dp"
+                      android:layout_height="14dp"
+                      android:layout_gravity="bottom|end"
+                      android:src="@drawable/ic_lock"
+                      app:tint="@color/color_text_secondary" />
+
+              </FrameLayout>
+              <TextView
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="6dp"
+                  android:text="Profs"
                   android:fontFamily="@font/din_next_for_duolingo"
                   android:textSize="10sp"
                   android:textColor="@color/color_text_secondary"
@@ -440,7 +477,7 @@
             android:layout_height="96dp"
             android:src="@drawable/ic_school"
             app:tint="#ffffff"
-            app:shapeAppearanceOverlay="@style/RoundedImageView" />
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.App.Circle" />
 
         <TextView
             android:layout_width="wrap_content"

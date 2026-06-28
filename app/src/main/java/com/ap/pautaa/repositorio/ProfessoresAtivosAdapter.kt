@@ -88,9 +88,16 @@ class ProfessoresAtivosAdapter(
                 showInitialAvatar(professor)
             }
 
-            // Background PRO
-            if (professor.email.isNotBlank()) {
-                ProStatusChecker.isPro(professor.email) { isPro ->
+            // Background PRO — usa UID em vez de email
+            if (ProStatusChecker.isLoaded) {
+                // Instantâneo — sem rede
+                imgAtivo.setBackgroundResource(
+                    if (ProStatusChecker.isPro(professor.id)) R.drawable.border_gradient
+                    else R.drawable.profile_border
+                )
+            } else {
+                // Fallback enquanto carrega
+                ProStatusChecker.isPro(professor.id) { isPro ->
                     itemView.post {
                         imgAtivo.setBackgroundResource(
                             if (isPro) R.drawable.border_gradient
@@ -98,10 +105,10 @@ class ProfessoresAtivosAdapter(
                         )
                     }
                 }
-            } else {
-                imgAtivo.setBackgroundResource(R.drawable.profile_border)
             }
         }
+
+
         private fun showInitialAvatar(professor: Professor) {
             val inicial = professor.name.trim().firstOrNull()?.uppercaseChar() ?: '?'
             val cor = getAvatarColor(professor.name)

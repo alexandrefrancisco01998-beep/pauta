@@ -12,20 +12,15 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
-import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.ProgressBar
-import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
-import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import com.ap.pautaa.R
+import com.ap.pautaa.bottomnavapp.fragments.home.ProDelegate
 import com.ap.pautaa.databinding.ActivityEscolaBinding
 import com.ap.pautaa.escola.credenciacis.ListaCredenciaisFragment
 import com.ap.pautaa.escola.escola.Escola
@@ -36,10 +31,7 @@ import com.ap.pautaa.sala.DisciplinaActivity
 import com.ap.pautaa.sala.Sala
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.tabs.TabLayout
 import com.google.firebase.auth.FirebaseAuth
@@ -57,15 +49,6 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
-/**
- * EscolaFragment — dados carregados exclusivamente via Firebase Functions.
- *
- * Otimizações:
- * - Busca secreta em background sem bloquear UI
- * - Cache persistente de 24 horas
- * - Busca única por sessão (com intervalo mínimo de 5 minutos)
- * - Sincronização silenciosa
- */
 class EscolaFragment : BaseFragment(),
     CriarEscolaBottomSheet.OnEscolaCriadaListener {
 
@@ -86,6 +69,7 @@ class EscolaFragment : BaseFragment(),
     // ==================== MANAGERS ====================
 
     private lateinit var escolaManager: EscolaManager
+    private lateinit var proDelegate: ProDelegate
 
     // ==================== VIEW BINDING ====================
 
@@ -123,15 +107,6 @@ class EscolaFragment : BaseFragment(),
     private val functions = FirebaseFunctions.getInstance()
 
     private var escolaListener: ListenerRegistration? = null
-
-    // ==================== LAUNCHER ====================
-
-    private val seletorProfessoresLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            if (result.resultCode == android.app.Activity.RESULT_OK) {
-                iniciarBuscaSecreta()
-            }
-        }
 
     // ==================== LIFECYCLE ====================
 
@@ -192,6 +167,7 @@ class EscolaFragment : BaseFragment(),
 
     private fun inicializarManagers() {
         escolaManager = EscolaManager(requireContext())
+        proDelegate = ProDelegate(requireContext()) { isAdded }
     }
 
     // ==================== BUSCA SECRETA OTIMIZADA ====================
@@ -203,7 +179,7 @@ class EscolaFragment : BaseFragment(),
         }
 
         lifecycleScope.launch {
-            val temCache = carregarDadosDoCacheRapido()
+            carregarDadosDoCacheRapido()
 
             if (force || !isCacheFresh()) {
                 if (!isSyncing.get()) {
@@ -308,7 +284,7 @@ class EscolaFragment : BaseFragment(),
 
                     } else {
                         withContext(Dispatchers.Main) {
-                            if (isAdded && binding.layoutSemEscola.isVisible == false) {
+                            if (isAdded && !binding.layoutSemEscola.isVisible) {
                                 mostrarSemEscola()
                             }
                         }
@@ -367,7 +343,6 @@ class EscolaFragment : BaseFragment(),
                             atualizarTabsVisiveis()
                             filtrarTurmasPorClasse(classeAtualSelecionada)
                             atualizarVisibilidadeBotoes()
-
                             ocultarShimmers()
                         }
                     }
@@ -378,16 +353,12 @@ class EscolaFragment : BaseFragment(),
 
             resultado.onFailure { e ->
                 Log.w(TAG, "Erro ao buscar dados da escola em background: ${e.message}")
-                withContext(Dispatchers.Main) {
-                    ocultarShimmers()
-                }
+                withContext(Dispatchers.Main) { ocultarShimmers() }
             }
 
         } catch (e: Exception) {
             Log.e(TAG, "Erro ao buscar dados escola", e)
-            withContext(Dispatchers.Main) {
-                ocultarShimmers()
-            }
+            withContext(Dispatchers.Main) { ocultarShimmers() }
         }
     }
 
@@ -507,7 +478,7 @@ class EscolaFragment : BaseFragment(),
         userId = currentUser.uid
         userName = currentUser.displayName ?: "Usuário"
         userPhotoUrl = currentUser.photoUrl?.toString() ?: ""
-        carregarFotoUsuario()
+
 
         lifecycleScope.launch {
             runCatching {
@@ -516,22 +487,11 @@ class EscolaFragment : BaseFragment(),
                 }
                 userName = userDoc.getString("nome") ?: currentUser.displayName ?: "Usuário"
                 userPhotoUrl = userDoc.getString("foto") ?: currentUser.photoUrl?.toString() ?: ""
-                withContext(Dispatchers.Main) { carregarFotoUsuario() }
+
             }
         }
     }
 
-    private fun carregarFotoUsuario() {
-        if (!isAdded) return
-        if (userPhotoUrl.isNotEmpty()) {
-            Picasso.get().load(userPhotoUrl)
-                .placeholder(R.drawable.user)
-                .error(R.drawable.user)
-                .into(binding.ivUserAvatar)
-        } else {
-            binding.ivUserAvatar.setImageResource(R.drawable.user)
-        }
-    }
 
     // ==================== RECYCLERVIEW ====================
 
@@ -600,22 +560,30 @@ class EscolaFragment : BaseFragment(),
     // ==================== LISTENERS DE UI ====================
 
     private fun configurarListeners() {
-        // Os quatro layouts de estatísticas agora mostram um diálogo informativo
+        // Botão de adicionar professor — só visível para isPedagogico
+        binding.addprofessor.setOnClickListener {
+            abrirSeletorProfessores()
+        }
+
+        // statProfessores continua a abrir lista de credenciais (PRO)
         binding.statProfessores.setOnClickListener {
-            mostrarDialogoListaProfessores()
+            proDelegate.verificarStatusProEExecutar {
+                mostrarDialogoListaProfessores()
+            }
         }
 
         binding.statAlunos.setOnClickListener {
-            mostrarDialogoMapasEstatisticos()
+            proDelegate.verificarStatusProEExecutar {
+                mostrarDialogoMapasEstatisticos()
+            }
         }
+
         binding.statAulas.setOnClickListener {
-            mostrarDialogoMapasGerais()
+            proDelegate.verificarStatusProEExecutar {
+                mostrarDialogoMapasGerais()
+            }
         }
 
-
-        binding.ivUserAvatar.setOnClickListener {
-            startActivity(Intent(requireContext(), PerfilActivity::class.java))
-        }
 
         binding.fabCriarTurma.setOnClickListener {
             if (escolaAtual == null) mostrarBottomSheetCriarEscola()
@@ -623,106 +591,99 @@ class EscolaFragment : BaseFragment(),
         }
     }
 
-    private fun mostrarDialogoMapasGerais() {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Mapas Gerais da Escola")
-            .setMessage("Só depois da escola apoiar o projeto.")
-            .setPositiveButton("Apoiar", null)
-            .show()
-    }
+    // ==================== ADICIONAR PROFESSOR ====================
 
-    private fun mostrarDialogoListaProfessores() {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Lista de Professores")
-            .setMessage("Só depois da escola apoiar o projeto.")
-            .setPositiveButton("Apoiar", null)
-            .show()
-    }
-    private fun mostrarDialogoMapasEstatisticos() {
-        // Diálogo de loading com Lottie
-        val loadingView = LayoutInflater.from(requireContext())
-            .inflate(R.layout.dialog_lottie_loading, null)
-        val lottieView = loadingView.findViewById<com.airbnb.lottie.LottieAnimationView>(R.id.lottie_loading)
-        lottieView.setAnimation("loading.json")
-        lottieView.playAnimation()
-
-        val loadingDialog = MaterialAlertDialogBuilder(requireContext())
-            .setView(loadingView)
-            .setCancelable(false)
-            .create()
-        loadingDialog.show()
-
-        val totalSalas = turmasListCompleta.size
-        val totalProfessores = turmasListCompleta
-            .flatMap { it.membros.values }
-            .distinctBy { it.userId }
-            .size
-        val salaIds = turmasListCompleta.map { it.id }
-
-        if (salaIds.isEmpty()) {
-            loadingDialog.dismiss()
-            exibirDialogoEstatisticas(totalSalas, totalProfessores, 0, 0, 0)
+    private fun abrirSeletorProfessores() {
+        if (!isAdded) return
+        val escola = escolaAtual ?: run {
+            mostrarToast("Escola ainda a carregar...")
             return
         }
 
-        var totalAlunos = 0
-        var homens = 0
-        var mulheres = 0
-        var pendentes = salaIds.size
+        val view = layoutInflater.inflate(R.layout.dialog_adicionar_professor, null)
+        val edtEmail = view.findViewById<EditText>(R.id.edtEmail)
+        val progressBarDialog = view.findViewById<ProgressBar>(R.id.progressBar)
 
-        salaIds.forEach { salaId ->
-            db.collection("salas")
-                .document(salaId)
-                .collection("alunos")
-                .get()
-                .addOnSuccessListener { snapshot ->
-                    totalAlunos += snapshot.size()
-                    homens      += snapshot.count { it.getString("genero") == "H" }
-                    mulheres    += snapshot.count { it.getString("genero") == "M" }
-                    pendentes--
-                    if (pendentes == 0) {
-                        loadingDialog.dismiss()
-                        exibirDialogoEstatisticas(totalSalas, totalProfessores, totalAlunos, homens, mulheres)
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Adicionar Professor")
+            .setView(view)
+            .setPositiveButton("Adicionar", null)
+            .setNegativeButton("Cancelar", null)
+            .create()
+
+        dialog.setOnShowListener {
+            val btnAdicionar = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+
+            btnAdicionar.setOnClickListener {
+                val email = edtEmail.text.toString().trim()
+                if (email.isEmpty()) {
+                    edtEmail.error = "Digite um email"
+                    return@setOnClickListener
+                }
+
+                btnAdicionar.isEnabled = false
+                progressBarDialog.isVisible = true
+
+                lifecycleScope.launch {
+                    runCatching {
+                        val resultado = withContext(Dispatchers.IO) {
+                            functions
+                                .getHttpsCallable("adicionarProfessor")
+                                .call(mapOf(
+                                    "escolaId" to escola.id,
+                                    "email" to email
+                                ))
+                                .await()
+                        }
+                        val response = resultado.getData() as? Map<*, *>
+                        val mensagem = response?.get("message") as? String ?: "Professor adicionado!"
+
+                        withContext(Dispatchers.Main) {
+                            if (isAdded) {
+                                mostrarMensagemSucesso(mensagem)
+                                dialog.dismiss()
+                                limparCache()
+                                iniciarBuscaSecreta(force = true)
+                            }
+                        }
+                    }.onFailure { e ->
+                        withContext(Dispatchers.Main) {
+                            if (isAdded) {
+                                mostrarErro(e.message ?: "Erro ao adicionar professor")
+                                btnAdicionar.isEnabled = true
+                                progressBarDialog.isVisible = false
+                            }
+                        }
                     }
                 }
-                .addOnFailureListener {
-                    pendentes--
-                    if (pendentes == 0) {
-                        loadingDialog.dismiss()
-                        exibirDialogoEstatisticas(totalSalas, totalProfessores, totalAlunos, homens, mulheres)
-                    }
-                }
+            }
         }
+
+        dialog.show()
     }
 
-    private fun exibirDialogoEstatisticas(
-        totalSalas: Int,
-        totalProfessores: Int,
-        totalAlunos: Int,
-        homens: Int,
-        mulheres: Int
-    ) {
-        if (!isAdded) return
+    // ==================== DIÁLOGOS PRO ====================
+
+    private fun mostrarDialogoListaProfessores() {
+        abrirListaCredenciais()
+    }
+
+    private fun mostrarDialogoMapasGerais() {
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Estatísticas da Escola")
-            .setMessage(buildString {
-                appendLine("Salas activas:   $totalSalas")
-                appendLine("Professores:     $totalProfessores")
-                appendLine()
-                appendLine("Total alunos:    $totalAlunos")
-                appendLine("  Homens:        $homens")
-                appendLine("  Mulheres:      $mulheres")
-            })
-            .setPositiveButton("OK", null)
-            .setNegativeButton("Baixar Mapa PDF") { _, _ ->
-                MaterialAlertDialogBuilder(requireContext())
-                    .setTitle("Mapa Geral da escola")
-                    .setMessage("Só depois da escola apoiar o projeto")
-                    .setPositiveButton("OK", null)
-                    .show()
-            }
+            .setTitle("Mapas Gerais da Escola")
+            .setMessage("Os mapas do fim do trimestre estarão aqui.")
+            .setPositiveButton("Apoiar") { _, _ -> proDelegate.mostrarDialogoPro() }
             .show()
     }
+
+    private fun mostrarDialogoMapasEstatisticos() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Mapas Estatísticos da Escola")
+            .setMessage("Os mapas estatísticos da escola estarão aqui.")
+            .setPositiveButton("Apoiar") { _, _ -> proDelegate.mostrarDialogoPro() }
+            .show()
+    }
+
     private fun abrirListaCredenciais() {
         if (!isAdded) return
         val escola = escolaAtual ?: return
@@ -732,7 +693,7 @@ class EscolaFragment : BaseFragment(),
         ).show(childFragmentManager, "lista_credenciais")
     }
 
-    // ==================== ESCOLA SEM CADASTRO ====================
+    // ==================== ESTADO VAZIO ====================
 
     private fun mostrarSemEscola() {
         if (!isAdded) return
@@ -741,6 +702,7 @@ class EscolaFragment : BaseFragment(),
         binding.rvStories.isVisible = false
         binding.rvTurmas.isVisible = false
         binding.statProfessores.isVisible = false
+        binding.addprofessor.isVisible = false       // oculto sem escola
         binding.tabLayout.isVisible = false
         binding.fabCriarTurma.isVisible = true
         binding.tvNomeEscola.text = "Criar Minha Escola"
@@ -748,8 +710,8 @@ class EscolaFragment : BaseFragment(),
 
     private fun atualizarVisibilidadeBotoes() {
         if (!isAdded) return
-        val v = if (isPedagogico) View.VISIBLE else View.GONE
-        binding.statProfessores.isVisible = (v == View.VISIBLE)
+        binding.statProfessores.isVisible = isPedagogico
+        binding.addprofessor.isVisible = isPedagogico  // só visível para pedagógico
         binding.fabCriarTurma.isVisible = false
     }
 
@@ -797,9 +759,7 @@ class EscolaFragment : BaseFragment(),
         escolaListener = db.collection("escolas").document(escolaId)
             .addSnapshotListener { snapshot, error ->
                 if (error != null || snapshot == null || !snapshot.exists()) return@addSnapshotListener
-
                 val escola = snapshot.toObject(Escola::class.java)?.copy(id = snapshot.id) ?: return@addSnapshotListener
-
                 lifecycleScope.launch {
                     salvarEscolaNoCache(escola)
                     if (escolaAtual?.professoresIds != escola.professoresIds) {
@@ -833,13 +793,10 @@ class EscolaFragment : BaseFragment(),
     @Suppress("UNCHECKED_CAST")
     private fun parseTurmasList(data: Map<String, Any>): List<Sala> {
         val rawList = data["turmas"] as? List<*> ?: return emptyList()
-        val turmasMap = rawList.mapNotNull { it as? Map<String, Any> }
-
-        return turmasMap.mapNotNull { map ->
+        return rawList.mapNotNull { it as? Map<String, Any> }.mapNotNull { map ->
             try {
                 val id = map["id"] as? String
                 if (id.isNullOrEmpty()) return@mapNotNull null
-
                 Sala(
                     id = id,
                     nome = map["nome"] as? String ?: "",
@@ -895,9 +852,7 @@ class EscolaFragment : BaseFragment(),
     }
 
     private fun mostrarToast(mensagem: String) {
-        if (context != null) {
-            Toast.makeText(requireContext(), mensagem, Toast.LENGTH_SHORT).show()
-        }
+        if (context != null) Toast.makeText(requireContext(), mensagem, Toast.LENGTH_SHORT).show()
     }
 
     private fun mostrarErro(mensagem: String) {

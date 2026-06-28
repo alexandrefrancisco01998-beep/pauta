@@ -8,6 +8,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import com.ap.pautaa.backupautmatico.BackupAgendador
 import com.ap.pautaa.configuracoes.AppSettings
+import com.ap.pautaa.pro.ProStatusChecker
 import com.ap.pautaa.repositorio.PresenceManager
 import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.FirebaseAppCheck
@@ -85,6 +86,8 @@ class MyApp : Application() {
                 lastKnownUid = null
             }
         }
+
+ProStatusChecker.init()
     }
 
     // ── PRIVADO ───────────────────────────────────────────────────────────────

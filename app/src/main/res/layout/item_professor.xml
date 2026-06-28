@@ -13,9 +13,15 @@
     android:padding="12dp"
     android:focusable="true"
     android:background="@drawable/rounded_white_bg">
+    <FrameLayout
+        android:id="@+id/img_professor"
+        android:layout_width="120dp"
+        android:layout_height="120dp">
+
+
 
     <com.google.android.material.imageview.ShapeableImageView
-        android:id="@+id/img_professor"
+        android:id="@+id/img_professo"
         android:layout_width="120dp"
         android:layout_height="120dp"
         android:scaleType="centerCrop"
@@ -24,7 +30,7 @@
         app:strokeColor="@color/color_text_secondary"
         android:padding="3dp"
         app:strokeWidth="3dp" />
-
+    </FrameLayout>
     <TextView
         android:id="@+id/txt_professor_name"
         android:layout_width="120dp"

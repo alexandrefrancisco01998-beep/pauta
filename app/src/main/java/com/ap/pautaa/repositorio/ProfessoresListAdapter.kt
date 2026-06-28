@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.lifecycle.LifecycleCoroutineScope
@@ -87,7 +88,7 @@ class ProfessoresListAdapter(
             bindProfessorInfo(professor)
             bindProfileImage(professor)
             bindFollowButton(professor)
-            bindBorderColor(professor.id, professor.email)
+            bindBorderColor(professor.id)
 
             itemView.setOnClickListener {
                 if (!isDestroyed.get()) {
@@ -215,23 +216,19 @@ class ProfessoresListAdapter(
         }
 
         // Agora recebe também o email do professor para consultar o ProStatusChecker
-        private fun bindBorderColor(professorId: String, email: String) {
-            if (email.isBlank()) {
-                imgProfile.setBackgroundResource(R.drawable.profile_border)
-                return
-            }
+        private fun bindBorderColor(professorId: String) {
+            val frameBorder = itemView.findViewById<FrameLayout>(R.id.frame_professor_border)
 
-            ProStatusChecker.isPro(email) { isPro ->
+            ProStatusChecker.isPro(professorId) { isPro ->
                 itemView.post {
                     if (currentProfessorId != professorId) return@post
-                    imgProfile.setBackgroundResource(
+                    frameBorder?.setBackgroundResource(
                         if (isPro) R.drawable.border_gradient
                         else R.drawable.profile_border
                     )
                 }
             }
-        }
-        private suspend fun getColorWithCache(userId: String, email: String): Int =
+        }       private suspend fun getColorWithCache(userId: String, email: String): Int =
             withContext(Dispatchers.IO) {
                 // 1. Verifica cache em memória
                 synchronized(cacheLock) {
@@ -290,42 +287,26 @@ class ProfessoresListAdapter(
                         return@suspendCancellableCoroutine
                     }
 
-                    ProStatusChecker.isPro(email) { isPro ->
+                    // Usa userId (UID) em vez de email
+                    ProStatusChecker.isPro(userId) { isPro ->
                         try {
                             if (!continuation.isActive) return@isPro
-
-                            val color = if (isPro) {
-                                parseColorSafe(COLOR_PRO)
-                            } else {
-                                parseColorSafe(COLOR_DEFAULT)
-                            }
-
+                            val color = if (isPro) parseColorSafe(COLOR_PRO)
+                            else parseColorSafe(COLOR_DEFAULT)
                             val cachedColor = CachedColor(color)
-                            synchronized(cacheLock) {
-                                borderColorCache[userId] = cachedColor
-                            }
-
+                            synchronized(cacheLock) { borderColorCache[userId] = cachedColor }
                             saveColorToPrefs(userId, color)
-
                             continuation.resume(color) {}
                         } catch (e: Exception) {
-                            if (continuation.isActive) {
+                            if (continuation.isActive)
                                 continuation.resume(parseColorSafe(COLOR_DEFAULT)) {}
-                            }
                         }
                     }
-
-                    continuation.invokeOnCancellation {
-                        // Cleanup se necessário
-                    }
-
                 } catch (e: Exception) {
-                    if (continuation.isActive) {
+                    if (continuation.isActive)
                         continuation.resume(parseColorSafe(COLOR_DEFAULT)) {}
-                    }
                 }
             }
-
         private fun saveColorToPrefs(userId: String, color: Int) {
             try {
                 prefs?.let { preferences ->

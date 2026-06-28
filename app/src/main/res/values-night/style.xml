@@ -1,21 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="AppDialog.Dark" parent="ThemeOverlay.MaterialComponents.MaterialAlertDialog">
-        <item name="background">@color/color_background</item>
 
+    <!-- App Theme: Material 3 DayNight, no action bar -->
+    <style name="AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:statusBarColor">@color/color_surface</item>
+    </style>
 
+    <!-- Dialog theme using Material 3 overlay -->
+    <style name="AppDialog.Dark" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="android:background">@color/color_background</item>
         <item name="titleTextColor">@color/text_light</item>
-
-
         <item name="buttonBarPositiveButtonStyle">@style/DialogButton.Dark</item>
         <item name="buttonBarNegativeButtonStyle">@style/DialogButton.Dark</item>
     </style>
 
-    <style name="DialogButton.Dark" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+    <!-- Dialog button using Material 3 text button style -->
+    <style name="DialogButton.Dark" parent="Widget.Material3.Button.TextButton.Dialog">
         <item name="android:textColor">@color/color_text</item>
-    </style>
-    <style name="AppTheme" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <item name="android:statusBarColor">@color/color_surface</item>
     </style>
 
 </resources>

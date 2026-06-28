@@ -17,7 +17,7 @@
             android:gravity="center"
             android:text="1"
             android:textColor="@color/color_accent"
-            android:textSize="26sp"
+            android:textSize="16sp"
             android:textStyle="bold" />
 
         <!-- Nome do Aluno -->

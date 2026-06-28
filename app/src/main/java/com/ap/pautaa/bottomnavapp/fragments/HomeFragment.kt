@@ -26,6 +26,7 @@ import com.ap.pautaa.sala.BackupSalaManager
 import com.ap.pautaa.sala.Sala
 import com.ap.pautaa.sala.SalaManager
 import com.ap.pautaa.sala.SalaPdfGenerator
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -58,7 +59,7 @@ class HomeFragment : BaseFragment() {
 
     private lateinit var backgroundContainer: CoordinatorLayout
     private lateinit var textEscola:          TextView
-    private lateinit var fabAddTurma:         FloatingActionButton
+    private lateinit var fabAddTurma: ExtendedFloatingActionButton
 
     /** Contentor das opções do Speed Dial (deve existir no layout com id speedDialMenu) */
     private lateinit var speedDialMenu: View

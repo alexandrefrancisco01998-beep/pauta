@@ -29,6 +29,7 @@ import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.view.WindowInsetsControllerCompat
 import com.ap.pautaa.configuracoes.BaseActivity
+import com.ap.pautaa.notas.NotaActivity
 import com.ap.pautaa.repositorio.ProfileRedirectHelper
 
 class DisciplinaActivity : BaseActivity() {

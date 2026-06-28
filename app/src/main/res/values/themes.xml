@@ -1,59 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- =========================================================
+         TEMA BASE — herança de cores e tipografia globais
+         ========================================================= -->
 
-        <!-- Tema sem ActionBar para Activities edge-to-edge -->
-        <style name="Theme.App.NoActionBar" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-            <item name="android:windowTranslucentStatus">true</item>
-            <item name="android:windowTranslucentNavigation">false</item>
-            <item name="android:statusBarColor">@android:color/transparent</item>
-            <item name="android:windowLightStatusBar">false</item>
-        </style>
+    <style name="Base.Theme.Pauta" parent="Theme.Material3.DayNight.NoActionBar">
 
-    <style name="ThemeOverlay_App_BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <!-- Cores primárias -->
+        <item name="colorPrimary">@color/color_primary</item>
+        <item name="colorOnPrimary">@color/branco</item>
+        <item name="colorPrimaryContainer">@color/color_primary_light</item>
+        <item name="colorOnPrimaryContainer">@color/md_coral_10</item>
+
+        <!-- Cores secundárias -->
+        <item name="colorSecondary">@color/color_accent</item>
+        <item name="colorOnSecondary">@color/branco</item>
+        <item name="colorSecondaryContainer">@color/md_teal_90</item>
+        <item name="colorOnSecondaryContainer">@color/md_teal_10</item>
+
+        <!-- Tertiary (pêssego) -->
+        <item name="colorTertiary">@color/md_peach_40</item>
+        <item name="colorOnTertiary">@color/branco</item>
+        <item name="colorTertiaryContainer">@color/md_peach_90</item>
+        <item name="colorOnTertiaryContainer">@color/md_peach_10</item>
+
+        <!-- Erro -->
+        <item name="colorError">@color/color_error</item>
+        <item name="colorOnError">@color/branco</item>
+        <item name="colorErrorContainer">@color/md_marsala_90</item>
+        <item name="colorOnErrorContainer">@color/md_marsala_10</item>
+
+        <!-- Background e Surface -->
+        <item name="android:colorBackground">@color/color_background</item>
+        <item name="colorOnBackground">@color/color_text</item>
+        <item name="colorSurface">@color/color_surface</item>
+        <item name="colorOnSurface">@color/colorOnSurface</item>
+        <item name="colorSurfaceVariant">@color/md_neutral_90</item>
+        <item name="colorOnSurfaceVariant">@color/colorOnSurfaceVariant</item>
+
+        <!-- Outline -->
+        <item name="colorOutline">@color/md_neutral_50</item>
+        <item name="colorOutlineVariant">@color/color_divider</item>
+
+        <!-- Tipografia global -->
+        <item name="android:textColor">@color/color_text</item>
+        <item name="android:fontFamily">@font/din_next_for_duolingo_bold</item>
+
+        <!-- EditText padrão -->
+        <item name="android:editTextStyle">@style/AppEditTextStyle</item>
+
+        <!-- PopupMenu -->
+        <item name="popupMenuBackground">@color/color_background</item>
+        <item name="android:textColorPrimary">@color/color_text</item>
+
+    </style>
+
+
+    <!-- =========================================================
+         TEMA PRINCIPAL
+         ========================================================= -->
+
+    <style name="Theme.Pauta" parent="Base.Theme.Pauta">
+        <item name="android:statusBarColor">@color/color_surface</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+
+    <!-- =========================================================
+         TEMA EDGE-TO-EDGE (status bar transparente)
+         ========================================================= -->
+
+    <style name="Theme.App.NoActionBar" parent="Base.Theme.Pauta">
+        <item name="android:windowTranslucentStatus">true</item>
+        <item name="android:windowTranslucentNavigation">false</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+
+    <!-- =========================================================
+         THEME OVERLAY — BottomSheetDialog edge-to-edge
+         ========================================================= -->
+
+    <style name="ThemeOverlay.App.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
         <item name="android:windowIsFloating">false</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
     </style>
+
+
+    <!-- =========================================================
+         COMPONENTES
+         ========================================================= -->
+
+    <!-- EditText padrão do app -->
+    <style name="AppEditTextStyle" parent="Widget.Material3.TextInputEditText.FilledBox">
+        <item name="android:textColor">@color/color_text</item>
+    </style>
+
+    <!-- Texto das abas (TabLayout) -->
     <style name="TabTextStyle">
         <item name="android:textSize">14sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textAllCaps">false</item>
-        Widget.MaterialComponents.TextInputLayout.OutlinedBox
     </style>
-    <!-- Base application theme -->
-    <style name="Base.Theme.Pauta" parent="Theme.MaterialComponents.DayNight.NoActionBar">
-        <!-- Primary brand color -->
-        <item name="colorPrimary">@color/color_primary_light</item>
-        <item name="colorPrimaryVariant">@color/color_primary_light</item>
-        <item name="colorOnPrimary">@color/color_text</item>
-
-        <!-- Secondary brand color -->
-        <item name="colorSecondary">@color/color_accent</item>
-        <item name="colorSecondaryVariant">@color/color_accent</item>
-        <item name="colorOnSecondary">@color/color_text</item>
-
-        <!-- Status bar color -->
-        <item name="android:statusBarColor">@color/color_text</item>
-
-        <!-- Cor do texto padrão -->
-        <item name="android:textColor">@color/color_text</item>
-        <item name="android:fontFamily">@font/din_next_for_duolingo_bold</item>
-        <!-- Aplica estilo padrão aos EditTexts -->
-        <item name="android:editTextStyle">@style/AppEditTextStyle</item>
-
-        <!-- Configuração do PopupMenu -->
-        <item name="popupMenuBackground">@color/color_background</item>
-        <item name="android:textColorPrimary">@color/color_text</item>
-    </style>
-
-    <style name="Theme.Pauta" parent="Base.Theme.Pauta" />
-
-    <!-- Estilo personalizado para EditText -->
-    <style name="AppEditTextStyle" parent="Widget.MaterialComponents.TextInputEditText.FilledBox">
-        <item name="android:textColor">@color/color_text</item>
-    </style>
-
-
-
-
 
 </resources>

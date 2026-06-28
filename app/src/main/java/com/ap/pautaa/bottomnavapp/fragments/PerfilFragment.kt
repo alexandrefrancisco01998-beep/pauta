@@ -267,7 +267,7 @@ class PerfilFragment : BaseFragment() {
                 .commit()
         }
 
-        val email = FirebaseAuth.getInstance().currentUser?.email
+        val email = FirebaseAuth.getInstance().currentUser?.uid
         if (email != null) {
             ProStatusChecker.isPro(email) { isPro ->
                 if (!isViewAvailable()) return@isPro

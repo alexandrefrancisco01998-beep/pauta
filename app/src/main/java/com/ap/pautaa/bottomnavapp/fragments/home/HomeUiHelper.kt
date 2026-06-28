@@ -12,6 +12,7 @@ import android.widget.TextView
 import androidx.fragment.app.FragmentActivity
 import com.ap.pautaa.R
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.card.MaterialCardView
 import uk.co.samuelwall.materialtaptargetprompt.MaterialTapTargetPrompt
 import java.util.Calendar
 
@@ -62,7 +63,7 @@ object HomeUiHelper {
 
     fun configurarBanner(view: View, context: Context) {
         val prefs     = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val banner    = view.findViewById<LinearLayout>(R.id.bannerDicas)
+        val banner    = view.findViewById<MaterialCardView>(R.id.bannerDicas)
         val btnFechar = view.findViewById<ImageView>(R.id.btnFecharBanner)
         if (prefs.getBoolean(KEY_BANNER_VISTO, false)) { banner.visibility = View.GONE; return }
         banner.visibility = View.VISIBLE

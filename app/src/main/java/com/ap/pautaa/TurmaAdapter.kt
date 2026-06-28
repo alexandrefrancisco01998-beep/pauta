@@ -4,21 +4,13 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
-import android.net.Uri
-import android.text.Spannable
-import android.text.SpannableString
-import android.text.style.ForegroundColorSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.widget.AppCompatButton
-import androidx.cardview.widget.CardView
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.ap.pautaa.entity.Turma
@@ -26,10 +18,7 @@ import com.ap.pautaa.horario.HorarioActivity
 import com.ap.pautaa.mapas.MapaTrimestreActivity
 import com.ap.pautaa.pauta.Pautas
 import com.ap.pautaa.presenca.B
-import com.google.android.material.card.MaterialCardView
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.database.FirebaseDatabase
-import java.text.SimpleDateFormat
 import java.util.*
 
 class TurmaAdapter(
@@ -82,7 +71,7 @@ class TurmaAdapter(
         val tvalunos: TextView = view.findViewById(R.id.total_alunos)
         val tvdir: TextView = view.findViewById(R.id.diretor)
         val imageView: ImageView = view.findViewById(R.id.animationView)
-        val cardView: CardView = itemView.findViewById(R.id.card)
+        val backgroundView: LinearLayout = itemView.findViewById(R.id.card)
 
         // Views – botões principais
         val btnAdicionarDisciplina: LinearLayout = view.findViewById(R.id.btnAdicionarAluno)
@@ -117,10 +106,18 @@ class TurmaAdapter(
             tvalunos.text = turma.classe
             tvdir.text = turma.diretor
 
-            // Cor do card
+            // Cor do background
             val resId = context.resources.getIdentifier(turma.cor, "drawable", context.packageName)
-            if (resId != 0) cardView.setBackgroundResource(resId)
-            else cardView.setBackgroundColor(ContextCompat.getColor(context, R.color.color_surface))
+
+            val paddingLeft = backgroundView.paddingLeft
+            val paddingTop = backgroundView.paddingTop
+            val paddingRight = backgroundView.paddingRight
+            val paddingBottom = backgroundView.paddingBottom
+
+            if (resId != 0) backgroundView.setBackgroundResource(resId)
+            else backgroundView.setBackgroundColor(ContextCompat.getColor(context, R.color.color_surface))
+
+            backgroundView.setPadding(paddingLeft, paddingTop, paddingRight, paddingBottom)
 
             // Estado inicial
             estadoFechado()
@@ -283,8 +280,6 @@ class TurmaAdapter(
                 }
                 .show()
         }
-
-
 
     }
 }

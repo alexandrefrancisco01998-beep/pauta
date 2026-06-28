@@ -25,6 +25,7 @@ import com.ap.pautaa.TurmaAdapter
 import com.ap.pautaa.TurmaOnlineManager
 import com.ap.pautaa.entity.Turma
 import com.ap.pautaa.repositorio.TurmaRepository
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.TextInputEditText
@@ -44,7 +45,7 @@ class TurmasDelegate(
     private val context: Context,
     private val lifecycleScope: LifecycleCoroutineScope,
     private val turmaRepository: TurmaRepository,
-    private val fabAddTurma: FloatingActionButton,
+    private val fabAddTurma: ExtendedFloatingActionButton,
     private val rvTurmas: RecyclerView,
     private val backgroundContainer: CoordinatorLayout,
     /** Callback chamado depois de cada operação que muda a lista */

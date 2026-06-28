@@ -1,6 +1,5 @@
 package com.ap.pautaa
 
-
 import android.app.Dialog
 import android.content.Context
 import android.graphics.Typeface
@@ -8,22 +7,11 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup
 import android.view.Window
-import android.widget.LinearLayout
-import android.widget.TableLayout
-import android.widget.TableRow
-import android.widget.TextView
+import android.widget.*
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import java.text.DecimalFormat
 
-/**
- * Dialog de resumo individual do aluno.
- * Exibe uma tabela simples: NOME | 1ºTri | 2ºTri | 3ºTri | MÉDIA
- * conforme o esboço desenhado.
- *
- * Não depende de layout XML separado — construído programaticamente
- * para manter consistência com o restante da tela.
- */
 class NotaResumoDialog(
     context: Context,
     private val aluno: Aluno,
@@ -35,12 +23,9 @@ class NotaResumoDialog(
         super.onCreate(savedInstanceState)
         requestWindowFeature(Window.FEATURE_NO_TITLE)
         window?.setBackgroundDrawableResource(R.color.color_transparent)
-
-        val root = buildView()
-        setContentView(root)
-
+        setContentView(buildView())
         window?.setLayout(
-            (context.resources.displayMetrics.widthPixels * 0.92).toInt(),
+            (context.resources.displayMetrics.widthPixels * 0.95).toInt(),
             ViewGroup.LayoutParams.WRAP_CONTENT
         )
     }
@@ -48,124 +33,149 @@ class NotaResumoDialog(
     private fun buildView(): LinearLayout {
         val dp = { v: Int -> (v * context.resources.displayMetrics.density + 0.5f).toInt() }
 
-        // Container principal com fundo do drawable digas (o mesmo banner)
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(16), dp(16), dp(20))
+            setPadding(dp(12), dp(14), dp(12), dp(16))
             setBackgroundResource(R.drawable.rounded_white_bg)
         }
 
-        //  Título: nome do aluno 
-        val titulo = TextView(context).apply {
+        // Título
+        root.addView(TextView(context).apply {
             text = aluno.nome ?: "—"
             gravity = Gravity.CENTER
-            setTypeface(
-                ResourcesCompat.getFont(context, R.font.din_next_for_duolingo_bold),
-                Typeface.BOLD
-            )
+            setTypeface(ResourcesCompat.getFont(context, R.font.din_next_for_duolingo_bold), Typeface.BOLD)
             setTextColor(ContextCompat.getColor(context, R.color.color_text))
             textSize = 15f
-            setPadding(0, 0, 0, dp(14))
+            setPadding(0, 0, 0, dp(12))
             maxLines = 2
-        }
-        root.addView(titulo)
+        })
 
-        //  Tabela 
-        val tabela = TableLayout(context).apply {
+        // ScrollView horizontal para a tabela não sair do ecrã
+        val hsv = HorizontalScrollView(context).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
-            isStretchAllColumns = true
+            isHorizontalScrollBarEnabled = false
         }
 
-        // Cabeçalho
-        val cabRow = TableRow(context)
-        listOf("", "1º Tri", "2º Tri", "3º Tri", "Média").forEachIndexed { idx, label ->
-            cabRow.addView(cabecalhoCell(label, dp, idx == 0))
+        val tabela = TableLayout(context).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            // NÃO usar isStretchAllColumns — colunas têm largura fixa
         }
+
+        // ── Cabeçalho ────────────────────────────────────────────────
+        val cabRow = TableRow(context)
+        cabRow.addView(cab("Campo",  dp, dp(80)))
+        cabRow.addView(cab("1º Tri", dp, dp(65)))
+        cabRow.addView(cab("2º Tri", dp, dp(65)))
+        cabRow.addView(cab("3º Tri", dp, dp(65)))
+        cabRow.addView(cab("Média",  dp, dp(65)))
         tabela.addView(cabRow)
 
-        // Linha MT
-        val mtRow = TableRow(context)
-        val mt1 = notasMap[5] ?: "—"
-        val mt2 = notasMap[11] ?: "—"
-        val mt3 = notasMap[17] ?: "—"
-        mtRow.addView(rotuloCells("MT", dp))
-        listOf(mt1, mt2, mt3).forEach { mtRow.addView(valorCell(it, dp)) }
-        mtRow.addView(valorCell(mediaDe(mt1, mt2, mt3), dp, bold = true))
-        tabela.addView(mtRow)
+        // ── Dados por campo ──────────────────────────────────────────
+        // Índices: trimestre 1 → 0-5, trimestre 2 → 6-11, trimestre 3 → 12-17
+        // 0,1,2=ACS  3=MACS  4=AT  5=MT  (por trimestre)
+        val linhas = listOf(
+            Triple("1ºACS", listOf(0,  6,  12), false),
+            Triple("2ºACS", listOf(1,  7,  13), false),
+            Triple("3ºACS", listOf(2,  8,  14), false),
+            Triple("MACS",  listOf(3,  9,  15), true),
+            Triple("AT",    listOf(4,  10, 16), false),
+            Triple("MT",    listOf(5,  11, 17), true),
+        )
 
-        root.addView(tabela)
+        linhas.forEachIndexed { rowIdx, (label, indices, negrito) ->
+            val row = TableRow(context)
+            val isAlternado = rowIdx % 2 == 0
 
-        //  Botão fechar 
-        val btnFechar = TextView(context).apply {
+            row.addView(rotulo(label, dp, dp(80), negrito))
+
+            val v1 = notasMap[indices[0]] ?: ""
+            val v2 = notasMap[indices[1]] ?: ""
+            val v3 = notasMap[indices[2]] ?: ""
+
+            listOf(v1, v2, v3).forEach { v ->
+                row.addView(valor(v, dp, dp(65), negrito, isAlternado))
+            }
+
+            // Média da linha (só para MACS e MT faz sentido mostrar)
+            val media = mediaDe(v1, v2, v3)
+            row.addView(valor(media, dp, dp(65), bold = true, alternado = isAlternado))
+
+            tabela.addView(row)
+        }
+
+        hsv.addView(tabela)
+        root.addView(hsv)
+
+        // Botão fechar
+        root.addView(TextView(context).apply {
             text = "Fechar"
             gravity = Gravity.CENTER
             setTypeface(null, Typeface.BOLD)
             setTextColor(ContextCompat.getColor(context, R.color.color_text_secondary))
             textSize = 14f
-            setPadding(0, dp(18), 0, dp(4))
+            setPadding(0, dp(16), 0, dp(2))
             setOnClickListener { dismiss() }
-        }
-        root.addView(btnFechar)
+        })
 
         return root
     }
 
-    //  Helpers de célula 
+    // ── Células ──────────────────────────────────────────────────────
 
-    private fun cabecalhoCell(texto: String, dp: (Int) -> Int, isFirst: Boolean): TextView {
-        return TextView(context).apply {
+    private fun cab(texto: String, dp: (Int) -> Int, largura: Int): TextView =
+        TextView(context).apply {
             text = texto
             gravity = Gravity.CENTER
-            setTypeface(
-                ResourcesCompat.getFont(context, R.font.din_next_for_duolingo_bold),
-                Typeface.BOLD
-            )
+            setTypeface(ResourcesCompat.getFont(context, R.font.din_next_for_duolingo_bold), Typeface.BOLD)
             setTextColor(ContextCompat.getColor(context, R.color.color_text))
-            textSize = 12f
-            setPadding(dp(4), dp(10), dp(4), dp(10))
-            setBackgroundResource(if (isFirst) R.drawable.top else R.drawable.top)
+            textSize = 11f
+            setPadding(dp(4), dp(8), dp(4), dp(8))
+            setBackgroundResource(R.drawable.top)
+            layoutParams = TableRow.LayoutParams(largura, TableRow.LayoutParams.WRAP_CONTENT)
         }
-    }
 
-    private fun rotuloCells(texto: String, dp: (Int) -> Int): TextView {
-        return TextView(context).apply {
+    private fun rotulo(texto: String, dp: (Int) -> Int, largura: Int, bold: Boolean): TextView =
+        TextView(context).apply {
             text = texto
             gravity = Gravity.CENTER_VERTICAL
             setTypeface(
                 ResourcesCompat.getFont(context, R.font.din_next_for_duolingo_bold),
-                Typeface.BOLD
+                if (bold) Typeface.BOLD else Typeface.NORMAL
             )
             setTextColor(ContextCompat.getColor(context, R.color.color_text))
-            textSize = 13f
-            setPadding(dp(8), dp(12), dp(8), dp(12))
+            textSize = 12f
+            setPadding(dp(8), dp(10), dp(8), dp(10))
             setBackgroundResource(R.drawable.pottom)
+            layoutParams = TableRow.LayoutParams(largura, TableRow.LayoutParams.WRAP_CONTENT)
         }
-    }
 
-    private fun valorCell(valor: String, dp: (Int) -> Int, bold: Boolean = false): TextView {
-        return TextView(context).apply {
-            text = if (valor.isEmpty()) "—" else valor
+    private fun valor(
+        valor: String, dp: (Int) -> Int, largura: Int,
+        bold: Boolean = false, alternado: Boolean = false
+    ): TextView =
+        TextView(context).apply {
+            text = valor.ifEmpty { "—" }
             gravity = Gravity.CENTER
             setTypeface(
                 ResourcesCompat.getFont(context, R.font.din_next_for_duolingo_bold),
                 if (bold) Typeface.BOLD else Typeface.NORMAL
             )
             setTextColor(ContextCompat.getColor(context, R.color.color_text))
-            textSize = 13f
-            setPadding(dp(4), dp(12), dp(4), dp(12))
-            setBackgroundResource(R.drawable.border)
+            textSize = 12f
+            setPadding(dp(4), dp(10), dp(4), dp(10))
+            setBackgroundResource(if (bold) R.drawable.mediasbgborder else R.drawable.border)
+            layoutParams = TableRow.LayoutParams(largura, TableRow.LayoutParams.WRAP_CONTENT)
         }
-    }
 
-    //  Cálculo de média entre os trimestres preenchidos 
+    // ── Cálculo ──────────────────────────────────────────────────────
     private fun mediaDe(v1: String, v2: String, v3: String): String {
-        var soma = 0f; var cnt = 0
-        listOf(v1, v2, v3).forEach { v ->
-            v.replace(",", ".").toFloatOrNull()?.let { soma += it; cnt++ }
-        }
-        return if (cnt > 0) mediaFormatada.format(soma / cnt) else "—"
+        val vals = listOf(v1, v2, v3).mapNotNull { it.replace(",", ".").toFloatOrNull() }
+        return if (vals.isNotEmpty()) mediaFormatada.format(vals.average()) else "—"
     }
 }

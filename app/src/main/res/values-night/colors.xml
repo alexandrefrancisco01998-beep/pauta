@@ -2,52 +2,96 @@
 <resources>
 
     <!-- ═══════════════════════════════════════════════════════
-         PALETA DE CORES — edite apenas aqui para mudar o tema
-         Modo ESCURO  (values-night/colors.xml)
+         PALETA DE CORES — Modo ESCURO (values-night/colors.xml)
+         Paleta M3 DMY College — dark tokens
          ═══════════════════════════════════════════════════════ -->
 
-    <!-- 1. Verde principal do app -->
-    <color name="color_primary">#FFFFFF</color>
+    <!-- Splash (mantidos — identidade própria) -->
+    <color name="splash_bg_start">#020617</color>
+    <color name="splash_bg_end">#0F172A</color>
+    <color name="splash_title">#FFFFFF</color>
+    <color name="splash_subtitle">#94A3B8</color>
+
+    <!-- Accent de marca (era azul sky → teal) -->
+    <color name="brand_accent">#9FF4ED</color>
+
+    <!-- 1. Primária (coral claro sobre fundo escuro) -->
+    <color name="color_primary">#FFCFC3</color>
+
+    <!-- Utilitários fixos -->
     <color name="black">#000000</color>
     <color name="branco">#FFFFFF</color>
-    <!-- 2. Verde escuro -->
-    <color name="color_primary_dark">#020D19</color>
-    <color name="pro_selected">#2563EB</color>
-    <!-- 3. Verde claro -->
-    <color name="color_primary_light">#1A2F1A</color>
+
+    <!-- 2. Primária escura (sombra/container) -->
+    <color name="color_primary_dark">#96270F</color>
+
+    <!-- pro_selected (teal escuro) -->
+    <color name="pro_selected">#004F4D</color>
+
+    <!-- 3. Primária clara (container) -->
+    <color name="color_primary_light">#96270F</color>
+
+    <!-- Gold PRO (mantido) -->
     <color name="gold">#F0B840</color>
-    <!-- 4. Azul destaque -->
-    <color name="color_accent">#5DADE2</color>
-    <color name="background">#131720</color>
-    <color name="cardes">#111D2E</color>
-    <color name="statusbar">#0B0F19</color>
+
+    <!-- 4. Accent (teal claro no dark) -->
+    <color name="color_accent">#9FF4ED</color>
+
+    <!-- Fundo e superfícies -->
+    <color name="background">#1A1C1E</color>
+    <color name="cardes">#3B474E</color>
+    <color name="statusbar">#1A1C1E</color>
     <color name="bg_turma">#33FFFFFF</color>
 
-
     <!-- 5. Fundo geral -->
-    <color name="color_background">#1C1C1E</color>
+    <color name="color_background">#1A1C1E</color>
 
     <!-- 6. Superfície de cards e diálogos -->
-    <color name="color_surface">#111111</color>
+    <color name="color_surface">#1A1C1E</color>
 
     <!-- 7. Texto principal -->
-    <color name="color_text">#F5F5F5</color>
+    <color name="color_text">#DFE8F0</color>
 
     <!-- 8. Texto secundário e hints -->
-    <color name="color_text_secondary">#6C6C70</color>
+    <color name="color_text_secondary">#8D9DAB</color>
 
-    <!-- 9. Erro, perigo e avisos -->
-    <color name="color_error">#EC7063</color>
+    <!-- 9. Erro (marsala claro no dark) -->
+    <color name="color_error">#FFDAD6</color>
 
-    <!-- 10. Divisores, bordas e sombras -->
-    <color name="color_divider">#38383A</color>
+    <!-- 10. Divisores e bordas -->
+    <color name="color_divider">#3B474E</color>
 
-    <!-- Transparente puro -->
+    <!-- Transparente -->
     <color name="color_transparent">#00000000</color>
 
-
-
+    <!-- Células de tabela -->
     <color name="celula_bg">#1E1E1E</color>
     <color name="celula_stroke">#FFFFFF</color>
     <color name="celula_text">#FFFFFF</color>
+
+    <!-- Brand (coral claro no dark) -->
+    <color name="colorPrimary">#FFCFC3</color>
+    <color name="colorPrimaryVariant">#96270F</color>
+
+    <!-- Secundária (teal claro no dark) -->
+    <color name="colorSecondary">#9FF4ED</color>
+
+    <!-- Backgrounds -->
+    <color name="colorBackground">#1A1C1E</color>
+    <color name="colorSurface">#1A1C1E</color>
+
+    <!-- Text on surface -->
+    <color name="colorOnSurface">#DFE8F0</color>
+    <color name="colorOnSurfaceVariant">#C3D2E1</color>
+
+    <!-- Semantic -->
+    <color name="colorSuccess">#2E7D32</color>
+    <color name="colorWarning">#E65100</color>
+    <color name="colorError">#FFDAD6</color>
+
+    <!-- Métodos de pagamento (cores de marca fixas) -->
+    <color name="mpesaRed">#E30613</color>
+    <color name="emolaGreen">#009639</color>
+
+
 </resources>

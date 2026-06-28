@@ -200,7 +200,6 @@ class AmigoActivity : BaseActivity() {
                     val specialty = document.getString("specialty") ?: "Especialidade não definida"
                     val about = document.getString("about") ?: "Nenhuma informação disponível"
                     val photoUrl = document.getString("photoUrl") ?: ""
-                    val email = document.getString("email") ?: ""
 
                     countFollowersAndFollowing()
 
@@ -226,25 +225,18 @@ class AmigoActivity : BaseActivity() {
                         imgHeaderProfile.setImageResource(R.drawable.ic_person)
                     }
 
-                    // Verifica estado PRO
-                    if (email.isNotBlank()) {
-                        ProStatusChecker.isPro(email) { isPro ->
-                            runOnUiThread {
-                                val proBadge    = findViewById<TextView>(R.id.pro_badge)
-                                val frameBorder = findViewById<FrameLayout>(R.id.frame_profile_border)
-                                proBadge?.visibility = if (isPro) View.VISIBLE else View.GONE
-                                if (isPro) {
-                                    frameBorder?.setBackgroundResource(R.drawable.border_gradient)
-                                } else {
-                                    frameBorder?.setBackgroundResource(android.R.color.transparent)
-                                }
+                    // Verifica estado PRO pelo UID
+                    ProStatusChecker.isPro(amigoId!!) { isPro ->
+                        runOnUiThread {
+                            val proBadge    = findViewById<TextView>(R.id.pro_badge)
+                            val frameBorder = findViewById<FrameLayout>(R.id.frame_profile_border)
+                            proBadge?.visibility = if (isPro) View.VISIBLE else View.GONE
+                            if (isPro) {
+                                frameBorder?.setBackgroundResource(R.drawable.border_gradient)
+                            } else {
+                                frameBorder?.setBackgroundResource(android.R.color.transparent)
                             }
                         }
-                    } else {
-                        // Sem email → sem PRO
-                        findViewById<TextView>(R.id.pro_badge)?.visibility = View.GONE
-                        findViewById<FrameLayout>(R.id.frame_profile_border)
-                            ?.setBackgroundResource(android.R.color.transparent)
                     }
 
                     android.util.Log.d("AmigoActivity", "Perfil carregado do ${if (fonte == Source.CACHE) "cache" else "servidor"}")
