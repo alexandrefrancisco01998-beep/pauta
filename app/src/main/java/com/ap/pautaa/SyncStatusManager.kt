@@ -5,6 +5,8 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.os.Handler
+import android.os.Looper
 
 /**
  * Monitoriza o estado da ligacao a internet e notifica a UI.
@@ -42,6 +44,11 @@ class SyncStatusManager(
     private val connectivityManager =
         context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
 
+    // Handler ligado a main thread. Passado ao registerNetworkCallback para que
+    // onAvailable/onLost rodem na UI thread — por padrao correm numa HandlerThread
+    // interna do sistema, e mexer em Views nessa thread causa CalledFromWrongThreadException.
+    private val mainHandler = Handler(Looper.getMainLooper())
+
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
 
         override fun onAvailable(network: Network) {
@@ -62,7 +69,8 @@ class SyncStatusManager(
         val request = NetworkRequest.Builder()
             .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
             .build()
-        connectivityManager.registerNetworkCallback(request, networkCallback)
+        // O 3º parametro garante que as callbacks rodam na main thread
+        connectivityManager.registerNetworkCallback(request, networkCallback, mainHandler)
 
         // Verifica o estado actual no momento em que inicia
         val temInternet = connectivityManager.activeNetwork?.let { network ->

@@ -8,7 +8,6 @@
         android:title="@string/restaurar_de_caderneta"
         />
 
-
     <item
         android:id="@+id/menu_mudar_foto"
         android:title="@string/doar_livros"

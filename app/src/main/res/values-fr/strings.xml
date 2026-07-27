@@ -994,7 +994,6 @@
     <string name="menu">Menu</string>
     <string name="editar">Modifier</string>
     <string name="partager">Partager</string>
-    <string name="tendances">Tendances</string>
     <string name="xp_semanal">XP Hebdomadaire</string>
     <string name="xp_total">XP Total</string>
     <string name="sequencia_2">Séquence</string>
@@ -1363,7 +1362,7 @@
     <string name="aceitar_texto_livre">Accepter Texte Libre</string>
     <string name="estatisticas">Statistiques</string>
     <string name="restaurar_de_caderneta">Restaurer depuis Caderneta</string>
-      <string name="restaurar_de_drive">Rejoindre une classe</string>
+    <string name="restaurar_de_drive">Rejoindre une classe</string>
     <string name="doar_livros">Faire don de Livres</string>
     <string name="criar_plano_de_aulas">Créer un Plan de Cours</string>
     <string name="apoio_tecnico">Support Technique</string>
@@ -1826,4 +1825,168 @@
     <string name="bilhetinho_final_ano">Fin d Année</string>
     <string name="bilhetinho_media">Moyenne</string>
     <string name="bilhetinho_personalizado">Personnalisé</string>
+
+
+    <string name="perfil_resumo_profissional_titulo">Résumé professionnel</string>
+    <string name="perfil_resumo_placeholder">—</string>
+
+    <!-- Libellés des cartes -->
+    <string name="perfil_card_ultima_avaliacao">Dernière évaluation</string>
+    <string name="perfil_card_certificados">Certificats</string>
+    <string name="perfil_card_minha_zip">Ma ZIP</string>
+    <string name="perfil_card_categoria">Catégorie</string>
+    <string name="perfil_card_anos_servico">Années de service</string>
+    <string name="perfil_card_especialidade">Spécialité</string>
+
+    <!-- Actions génériques -->
+    <string name="acao_fechar">Fermer</string>
+    <string name="acao_mais_opcoes">Plus d\'options</string>
+    <string name="acao_editar">Modifier</string>
+    <string name="acao_apagar">Supprimer</string>
+    <string name="acao_cancelar">Annuler</string>
+    <string name="acao_salvar">Enregistrer</string>
+    <string name="acao_anexar_pdf">Joindre un PDF</string>
+    <string name="acao_anexar_comprovativo">Joindre un justificatif</string>
+    <string name="acao_enviar_documento">Envoyer le document</string>
+    <string name="acao_salvar_ano_inicio">Enregistrer l\'année de début</string>
+    <string name="acao_salvar_especialidade">Enregistrer la spécialité</string>
+    <string name="estado_a_salvar">Enregistrement…</string>
+    <string name="estado_a_enviar">Envoi…</string>
+
+    <!-- Boîte de dialogue de confirmation de suppression -->
+    <string name="dialogo_apagar_titulo">Supprimer l\'enregistrement ?</string>
+    <string name="dialogo_apagar_mensagem">Cette action est irréversible.</string>
+
+    <!-- Champs de formulaire -->
+    <string name="campo_nota">Note</string>
+    <string name="campo_ano">Année</string>
+    <string name="campo_curso">Cours</string>
+    <string name="campo_nome_zip">Nom de la ZIP</string>
+    <string name="campo_escola">École</string>
+    <string name="campo_duracao">Durée</string>
+    <string name="campo_duracao_exemplo">ex. : 2 ans</string>
+    <string name="campo_ano_inicio_atividades">Année de début d\'activité</string>
+    <string name="campo_nova_categoria">Nouvelle catégorie (ex. : Niveau 2 (B))</string>
+    <string name="campo_data_exemplo">Date (ex. : Janvier 2026)</string>
+    <string name="campo_observacao_opcional">Remarque (facultatif)</string>
+
+    <!-- Erreurs -->
+    <string name="erro_preencher_campos_pdf">Remplissez tous les champs et joignez le PDF</string>
+    <string name="erro_preencher_campos">Remplissez tous les champs</string>
+    <string name="erro_generico_salvar">Erreur lors de l\'enregistrement</string>
+    <string name="erro_enviar_documento">Erreur lors de l\'envoi du document</string>
+    <string name="erro_salvar_especialidade">Erreur lors de l\'enregistrement de la spécialité</string>
+
+    <!-- Messages de succès -->
+    <string name="msg_ano_inicio_atualizado">Année de début mise à jour</string>
+    <string name="msg_documento_enviado">Document envoyé</string>
+
+    <!-- Dernière évaluation -->
+    <string name="avaliacao_nova_titulo">Nouvelle évaluation</string>
+    <string name="lista_vazia_avaliacoes">Aucune évaluation disponible</string>
+    <string name="arquivo_generico_pdf">fichier.pdf</string>
+
+    <!-- Certificats -->
+    <string name="certificado_novo_titulo">Nouveau certificat</string>
+    <string name="lista_vazia_certificados">Aucun certificat disponible</string>
+
+    <!-- ZIP (Zone d\'Influence Pédagogique) -->
+    <string name="zip_nova_titulo">Nouvelle ZIP</string>
+    <string name="zip_editar_titulo">Modifier la ZIP</string>
+    <string name="zip_historico_titulo">Historique des ZIP</string>
+    <string name="zip_lista_vazia">Aucune ZIP enregistrée pour l\'instant.</string>
+
+    <!-- Catégorie (Escalão) -->
+    <string name="escalao_trajetoria_titulo">Trajectoire</string>
+    <string name="escalao_registar_mudanca">Enregistrer un changement</string>
+    <string name="escalao_sem_registos">Aucun changement de catégorie enregistré pour l\'instant.</string>
+
+    <!-- Années de service -->
+    <string name="anos_servico_subtitulo">Expérience active dans l\'enseignement</string>
+    <string name="anos_servico_documentos_titulo">Documents justificatifs</string>
+    <string name="anos_servico_sem_documentos">Aucun document joint</string>
+    <string name="arquivo_generico_documento">document</string>
+    <string name="sufixo_anos">Ans</string>
+
+    <!-- Spécialité -->
+    <string name="especialidade_mudar_titulo">Changer de spécialité</string>
+    <string name="especialidade_matematica">Mathématiques</string>
+    <string name="especialidade_portugues">Portugais</string>
+    <string name="especialidade_ciencias_naturais">Sciences naturelles</string>
+    <string name="especialidade_fisica">Physique</string>
+    <string name="especialidade_quimica">Chimie</string>
+    <string name="especialidade_biologia">Biologie</string>
+    <string name="especialidade_historia">Histoire</string>
+    <string name="especialidade_geografia">Géographie</string>
+    <string name="especialidade_ingles">Anglais</string>
+    <string name="especialidade_frances">Français</string>
+    <string name="especialidade_educacao_fisica">Éducation physique</string>
+    <string name="especialidade_outra">Autre</string>
+
+
+    <string name="privacidade_titulo">Type de données</string>
+    <string name="privacidade_particular_titulo">Privé</string>
+    <string name="privacidade_particular_descricao">Vous seul pouvez voir et modifier</string>
+    <string name="privacidade_compartilhado_titulo">Partagé</string>
+    <string name="privacidade_compartilhado_descricao">Toute personne ayant le lien peut voir</string>
+
+
+        <string name="carregando">Chargement...</string>
+        <string name="carregando_info">Chargement des informations...</string>
+        <string name="nao_disponivel_nome">Nom non disponible</string>
+        <string name="especialidade_nao_definida">Spécialité non définie</string>
+        <string name="nenhuma_info_disponivel">Aucune information disponible</string>
+        <string name="erro_generico">Erreur : %1$s</string>
+        <string name="erro_criar_perfil">Erreur lors de la création du profil : %1$s</string>
+
+        <string name="seguindo_toast">Vous suivez maintenant %1$s</string>
+        <string name="erro_ao_seguir">Erreur lors du suivi : %1$s</string>
+        <string name="erro_ao_deixar_seguir">Erreur : %1$s</string>
+        <string name="btn_seguindo">Abonné</string>
+        <string name="btn_seguir">Suivre</string>
+        <string name="followers_million">%1$.1fM abonnés</string>
+        <string name="followers_thousand">%1$.1fK abonnés</string>
+        <string name="following_million">%1$.1fM abonnements</string>
+        <string name="following_thousand">%1$.1fK abonnements</string>
+
+        <string name="opcoes">Options</string>
+        <string name="menu_opcao_editar_perfil">Modifier le profil</string>
+        <string name="menu_configuracoes">Paramètres</string>
+        <string name="menu_compartilhar_perfil">Partager le profil</string>
+        <string name="menu_reportar">Signaler</string>
+        <string name="menu_bloquear">Bloquer</string>
+        <string name="compartilhar_texto">Découvrez le profil de %1$s sur Caderneta !</string>
+        <string name="compartilhar_titulo">Partager le profil</string>
+        <string name="dialog_sim">Oui</string>
+        <string name="dialog_cancelar">Annuler</string>
+        <string name="confirmar_bloqueio">Voulez-vous vraiment bloquer %1$s ?</string>
+        <string name="usuario_bloqueado">%1$s a été bloqué</string>
+
+        <string name="permissao_negada">Autorisation refusée. Impossible de télécharger des fichiers.</string>
+
+        <string name="tab_destaques">À la une</string>
+        <string name="tab_aulas">Cours</string>
+        <string name="tab_materiais">Matériaux</string>
+
+        <string name="colegas_recomendados">Collègues recommandés</string>
+        <string name="materiais_recentes">Matériaux récents</string>
+        <string name="clicou_em">Cliqué : %1$s</string>
+
+        <string name="nenhuma_publicacao">Aucune publication disponible</string>
+
+        <string name="grid_mapa_aproveitamento">Carte de progrès pédagogique</string>
+        <string name="grid_mapa_nivel">Carte du niveau d\'accomplissement du programme</string>
+        <string name="grid_mapa_avaliacao">Carte des résultats d\'évaluation</string>
+        <string name="grid_criar_horario">Créer un horaire</string>
+        <string name="grid_criar_provas">Créer des examens et tests</string>
+        <string name="grid_subtitle_mapa">Carte</string>
+        <string name="grid_subtitle_horario">Horaire</string>
+        <string name="grid_subtitle_prova">Examen</string>
+
+
+    <!-- Specialty -->
+
+
+
+
 </resources>

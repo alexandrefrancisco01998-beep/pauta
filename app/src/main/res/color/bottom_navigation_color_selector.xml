@@ -6,5 +6,5 @@
     <item android:color="@color/color_accent" android:state_checked="true" />
 
     <!-- Item não selecionado/inativo -->
-    <item android:color="#757575" />
+    <item android:color="@color/color_primary" />
 </selector>

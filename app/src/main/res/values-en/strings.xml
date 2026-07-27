@@ -9,6 +9,65 @@
     <string name="adicionar_professor">Add Teacher</string>
     <string name="titulo_turmas">CLASSES</string>
     <string name="nova_escola">New School</string>
+    <string name="colegas_recomendados">Recommended colleagues</string>
+    <string name="clicou_em">Clicked: %1$s</string>
+
+
+    <string name="carregando">Loading...</string>
+    <string name="carregando_info">Loading information...</string>
+    <string name="nao_disponivel_nome">Name not available</string>
+    <string name="especialidade_nao_definida">Specialty not defined</string>
+    <string name="nenhuma_info_disponivel">No information available</string>
+    <string name="erro_generico">Error: %1$s</string>
+    <string name="erro_criar_perfil">Error creating profile: %1$s</string>
+
+    <string name="seguindo_toast">You are now following %1$s</string>
+    <string name="erro_ao_seguir">Error following: %1$s</string>
+    <string name="deixou_de_seguir">You unfollowed %1$s</string>
+    <string name="erro_ao_deixar_seguir">Error unfollowing: %1$s</string>
+    <string name="btn_seguindo">Following</string>
+    <string name="btn_seguir">Follow</string>
+    <string name="followers_million">%1$.1fM followers</string>
+    <string name="followers_thousand">%1$.1fK followers</string>
+    <string name="following_million">%1$.1fM following</string>
+    <string name="following_thousand">%1$.1fK following</string>
+
+    <string name="opcoes">Options</string>
+    <string name="menu_opcao_editar_perfil">Edit Profile</string>
+    <string name="menu_configuracoes">Settings</string>
+    <string name="menu_compartilhar_perfil">Share Profile</string>
+    <string name="menu_reportar">Report</string>
+    <string name="menu_bloquear">Block</string>
+    <string name="compartilhar_texto">Check out %1$s\'s profile on Caderneta!</string>
+    <string name="compartilhar_titulo">Share profile</string>
+    <string name="dialog_sim">Yes</string>
+    <string name="dialog_cancelar">Cancel</string>
+    <string name="confirmar_bloqueio">Are you sure you want to block %1$s?</string>
+    <string name="usuario_bloqueado">%1$s has been blocked</string>
+
+    <string name="permissao_concedida">Permission granted</string>
+    <string name="permissao_negada">Permission denied. You won\'t be able to download files.</string>
+
+    <string name="tab_destaques">Highlights</string>
+    <string name="tab_aulas">Lessons</string>
+    <string name="tab_materiais">Materials</string>
+
+    <string name="ver_todos">See all</string>
+    <string name="materiais_recentes">Recent materials</string>
+
+    <string name="nenhuma_publicacao">No publications available</string>
+
+    <string name="grid_mapa_aproveitamento">Academic Progress Map</string>
+    <string name="grid_mapa_nivel">Curriculum Completion Level Map</string>
+    <string name="grid_mapa_avaliacao">Assessment Results Map</string>
+    <string name="grid_criar_horario">Create Schedule</string>
+    <string name="grid_criar_provas">Create Tests and Exams</string>
+    <string name="grid_subtitle_mapa">Map</string>
+    <string name="grid_subtitle_horario">Schedule</string>
+    <string name="grid_subtitle_prova">Test</string>
+
+
+
 
     <!-- Accessibility Descriptions -->
     <string name="desc_home">Go to home page</string>
@@ -993,7 +1052,6 @@
     <string name="crie_seus_docs">Create Your DOCs</string>
     <string name="minhas_doacoes">My Donations</string>
     <string name="outros_professores">Other Teachers</string>
-    <string name="ver_todos">See all</string>
     <string name="escola_primaria_de_ramiqu">Ramiqu Primary School</string>
     <string name="ainda_nao_pertence_a_nenhuma_escola">Not yet part of any school</string>
     <string name="menu">Menu</string>
@@ -1481,7 +1539,6 @@
 
     <!-- ==================== INFORMATION MESSAGES ==================== -->
     <string name="modo_offline">Offline mode</string>
-    <string name="deixou_de_seguir">Unfollowed</string>
 
     <!-- ==================== DEFAULT VALUES ==================== -->
     <string name="usuario_padrao">User</string>
@@ -1749,7 +1806,6 @@
     <string name="perfil_nao_encontrado">Profile not found</string>
     <string name="perfil_reportado">Profile reported</string>
     <string name="periodo_de_graca">Grace Period</string>
-    <string name="permissao_concedida">Permission granted</string>
     <string name="permissao_negada_nao_sera_possivel_baixar_arquivos">Permission denied. It will not be possible to download files.</string>
     <string name="por_favor_cole_o_texto_do_sms">Please paste the SMS text</string>
     <string name="por_favor_confirme_sua_senha">Please confirm your password</string>
@@ -1836,4 +1892,111 @@
     <string name="bilhetinho_final_ano">End of Year</string>
     <string name="bilhetinho_media">Average</string>
     <string name="bilhetinho_personalizado">Custom</string>
+
+
+    <!-- Professional Summary -->
+    <string name="perfil_resumo_profissional_titulo">Professional Summary</string>
+    <string name="perfil_resumo_placeholder">—</string>
+
+    <!-- Card labels -->
+    <string name="perfil_card_ultima_avaliacao">Latest Evaluation</string>
+    <string name="perfil_card_certificados">Certificates</string>
+    <string name="perfil_card_minha_zip">My ZIP</string>
+    <string name="perfil_card_categoria">Category</string>
+    <string name="perfil_card_anos_servico">Years of Service</string>
+    <string name="perfil_card_especialidade">Specialty</string>
+
+    <!-- Generic actions -->
+    <string name="acao_fechar">Close</string>
+    <string name="acao_mais_opcoes">More options</string>
+    <string name="acao_editar">Edit</string>
+    <string name="acao_apagar">Delete</string>
+    <string name="acao_cancelar">Cancel</string>
+    <string name="acao_salvar">Save</string>
+    <string name="acao_anexar_pdf">Attach PDF</string>
+    <string name="acao_anexar_comprovativo">Attach proof</string>
+    <string name="acao_enviar_documento">Send document</string>
+    <string name="acao_salvar_ano_inicio">Save start year</string>
+    <string name="acao_salvar_especialidade">Save specialty</string>
+    <string name="estado_a_salvar">Saving…</string>
+    <string name="estado_a_enviar">Sending…</string>
+
+    <!-- Delete confirmation dialog -->
+    <string name="dialogo_apagar_titulo">Delete record?</string>
+    <string name="dialogo_apagar_mensagem">This action cannot be undone.</string>
+
+    <!-- Form fields -->
+    <string name="campo_nota">Score</string>
+    <string name="campo_ano">Year</string>
+    <string name="campo_curso">Course</string>
+    <string name="campo_nome_zip">ZIP name</string>
+    <string name="campo_escola">School</string>
+    <string name="campo_duracao">Duration</string>
+    <string name="campo_duracao_exemplo">e.g. 2 years</string>
+    <string name="campo_ano_inicio_atividades">Year activities started</string>
+    <string name="campo_nova_categoria">New category (e.g. Level 2 (B))</string>
+    <string name="campo_data_exemplo">Date (e.g. January 2026)</string>
+    <string name="campo_observacao_opcional">Note (optional)</string>
+
+    <!-- Errors -->
+    <string name="erro_preencher_campos_pdf">Fill in all fields and attach the PDF</string>
+    <string name="erro_preencher_campos">Fill in all fields</string>
+    <string name="erro_generico_salvar">Error saving</string>
+    <string name="erro_enviar_documento">Error sending document</string>
+    <string name="erro_salvar_especialidade">Error saving specialty</string>
+
+    <!-- Success messages -->
+    <string name="msg_ano_inicio_atualizado">Start year updated</string>
+    <string name="msg_documento_enviado">Document sent</string>
+
+    <!-- Latest Evaluation -->
+    <string name="avaliacao_nova_titulo">New evaluation</string>
+    <string name="lista_vazia_avaliacoes">No evaluations available</string>
+    <string name="arquivo_generico_pdf">file.pdf</string>
+
+    <!-- Certificates -->
+    <string name="certificado_novo_titulo">New certificate</string>
+    <string name="lista_vazia_certificados">No certificates available</string>
+
+    <!-- ZIP (Pedagogical Influence Zone) -->
+    <string name="zip_nova_titulo">New ZIP</string>
+    <string name="zip_editar_titulo">Edit ZIP</string>
+    <string name="zip_historico_titulo">ZIP history</string>
+    <string name="zip_lista_vazia">No ZIPs registered yet.</string>
+
+    <!-- Category (Escalão) -->
+    <string name="escalao_trajetoria_titulo">Trajectory</string>
+    <string name="escalao_registar_mudanca">Record change</string>
+    <string name="escalao_sem_registos">No category change recorded yet.</string>
+
+    <!-- Years of Service -->
+    <string name="anos_servico_subtitulo">Active teaching experience</string>
+    <string name="anos_servico_documentos_titulo">Supporting documents</string>
+    <string name="anos_servico_sem_documentos">No documents attached</string>
+    <string name="arquivo_generico_documento">document</string>
+    <string name="sufixo_anos">Years</string>
+
+    <!-- Specialty -->
+    <string name="especialidade_mudar_titulo">Change specialty</string>
+    <string name="especialidade_matematica">Mathematics</string>
+    <string name="especialidade_portugues">Portuguese</string>
+    <string name="especialidade_ciencias_naturais">Natural Sciences</string>
+    <string name="especialidade_fisica">Physics</string>
+    <string name="especialidade_quimica">Chemistry</string>
+    <string name="especialidade_biologia">Biology</string>
+    <string name="especialidade_historia">History</string>
+    <string name="especialidade_geografia">Geography</string>
+    <string name="especialidade_ingles">English</string>
+    <string name="especialidade_frances">French</string>
+    <string name="especialidade_educacao_fisica">Physical Education</string>
+    <string name="especialidade_outra">Other</string>
+
+
+
+    <string name="privacidade_titulo">Data type</string>
+    <string name="privacidade_particular_titulo">Private</string>
+    <string name="privacidade_particular_descricao">Only you can view and edit</string>
+    <string name="privacidade_compartilhado_titulo">Shared</string>
+    <string name="privacidade_compartilhado_descricao">Anyone with the link can view</string>
+
 </resources>

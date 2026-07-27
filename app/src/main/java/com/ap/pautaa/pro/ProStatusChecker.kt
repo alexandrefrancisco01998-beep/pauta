@@ -9,6 +9,11 @@ import com.google.firebase.functions.FirebaseFunctionsException
 import java.util.concurrent.ConcurrentHashMap
 object ProStatusChecker {
 
+
+
+
+
+
     private val functions = FirebaseFunctions.getInstance("us-central1")
     private val proUids = ConcurrentHashMap<String, Boolean>()
     private val memoryCache = ConcurrentHashMap<String, Pair<Boolean, Long>>()

@@ -5,8 +5,8 @@ import android.os.Bundle
 import androidx.fragment.app.Fragment
 import com.ap.pautaa.R
 import com.ap.pautaa.bottomnavapp.fragments.HomeFragment
-
 import com.ap.pautaa.bottomnavapp.fragments.PerfilFragment
+
 import com.google.android.material.bottomnavigation.BottomNavigationView
 
 class MainActivity : BaseActivity() {

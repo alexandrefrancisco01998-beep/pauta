@@ -151,7 +151,7 @@ class PaymentFragment : Fragment() {
     private fun applyCardSelected(card: MaterialCardView, check: ImageView, selected: Boolean) {
         card.strokeWidth   = if (selected) 3 else 0
         card.strokeColor   = ContextCompat.getColor(
-            requireContext(), if (selected) R.color.colorPrimary else android.R.color.transparent
+            requireContext(), if (selected) R.color.color_primary else android.R.color.transparent
         )
         check.visibility   = if (selected) View.VISIBLE else View.GONE
         card.cardElevation = if (selected) 8f else 2f
@@ -224,7 +224,7 @@ class PaymentFragment : Fragment() {
                         btnReset.visibility = View.VISIBLE
                         showResult(
                             icon       = R.drawable.ic_check_circle,
-                            iconTint   = R.color.colorSuccess,
+                            iconTint   = R.color.color_success,
                             title      = "Pagamento confirmado!",
                             ref        = "Ref: ${state.response.reference ?: state.response.transactionId ?: "-"}",
                             statusText = "Estado: Pago"
@@ -237,7 +237,7 @@ class PaymentFragment : Fragment() {
                         btnReset.visibility   = View.GONE
                         cardResult.visibility = View.GONE
                         Snackbar.make(btnPay, state.message, Snackbar.LENGTH_LONG)
-                            .setBackgroundTint(ContextCompat.getColor(requireContext(), R.color.colorError))
+                            .setBackgroundTint(ContextCompat.getColor(requireContext(), R.color.color_error))
                             .show()
                     }
                     is PaymentUiState.Timeout -> {
@@ -247,7 +247,7 @@ class PaymentFragment : Fragment() {
                         btnReset.visibility   = View.GONE
                         cardResult.visibility = View.GONE
                         Snackbar.make(btnPay, "Tempo esgotado. Tente novamente.", Snackbar.LENGTH_LONG)
-                            .setBackgroundTint(ContextCompat.getColor(requireContext(), R.color.colorError))
+                            .setBackgroundTint(ContextCompat.getColor(requireContext(), R.color.color_error))
                             .show()
                     }
                 }

@@ -39,7 +39,6 @@ class NotificationsFragment : BaseFragment() {
 
         // FIX: usar nullable — não crasha se o ID não existir no layout
 
-        btnDownload = view.findViewById(R.id.btn_download)
         btnAttach   = view.findViewById(R.id.fab_novo_mapa)
 
         btnNewChat?.setOnClickListener {

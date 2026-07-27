@@ -46,6 +46,8 @@ import com.ap.pautaa.Resultadosdeavaliacao
 import com.ap.pautaa.configuracoes.ConfiguracoesFragment
 import com.ap.pautaa.dao.DisciplinaDao
 import com.ap.pautaa.dao.TurmaDao
+import com.ap.pautaa.perfil.bottomsheets.InteracaoCard
+import com.ap.pautaa.perfil.bottomsheets.abrirCardInteracaoExemplo
 import com.ap.pautaa.pro.ProStatusChecker
 import com.ap.pautaa.repositorio.Professor
 import com.ap.pautaa.repositorio.Publicacao
@@ -232,9 +234,7 @@ class PerfilFragment : BaseFragment() {
         view.findViewById<TextView>(R.id.btn_ver_todos_professores).setOnClickListener {
             startActivity(Intent(requireContext(), TodosProfessoresActivity::class.java))
         }
-        view.findViewById<LinearLayout>(R.id.temContaCardLayout).setOnClickListener {
 
-        }
         view.findViewById<LinearLayout>(R.id.seguidiress).setOnClickListener {
             startActivity(Intent(requireContext(), VerSeguidoresActivity::class.java).apply {
                 putExtra("USER_ID", userId)
@@ -274,7 +274,20 @@ class PerfilFragment : BaseFragment() {
                 aplicarEstadoPro(isPro)
             }
         }
-
+        view.findViewById<androidx.compose.ui.platform.ComposeView>(R.id.composeInteracaoCard)
+            .setContent {
+                InteracaoCard(userId = userId ?: "") { card, perfilData ->
+                    val ehDono = auth.currentUser?.uid == userId
+                    abrirCardInteracaoExemplo(
+                        card = card,
+                        userId = userId,
+                        ehDono = ehDono,
+                        escalaoAtual = perfilData.escalaoAtual,
+                        anoInicioServico = perfilData.anoInicioServico,
+                        especialidadeAtual = perfilData.especialidade.ifBlank { teacherSpecialty }
+                    )
+                }
+            }
     }
 
     override fun onResume() {

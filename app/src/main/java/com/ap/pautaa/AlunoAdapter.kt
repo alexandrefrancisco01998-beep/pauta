@@ -131,7 +131,7 @@ class AlunoAdapter(
                 R.id.action_edit      -> { onAlunoEdit(aluno); true }
                 R.id.action_delete    -> { showDeleteDialog(aluno); true }
                 R.id.action_print     -> { exportToPdfWithSAF(aluno); true }
-                R.id.saida            -> { showSaidaDialog(aluno); true }
+
                 else -> false
             }
         }

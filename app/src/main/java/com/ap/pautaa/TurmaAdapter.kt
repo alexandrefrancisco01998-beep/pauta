@@ -82,7 +82,8 @@ class TurmaAdapter(
         val llPresenca: LinearLayout = itemView.findViewById(R.id.llPresenca)
         val presemca: ImageView = view.findViewById(R.id.presente)
         val llDisciplinas: LinearLayout = itemView.findViewById(R.id.llDisciplinas)
-        val tvHorario: TextView = view.findViewById(R.id.tvHorario)
+        val tvHorario: LinearLayout = view.findViewById(R.id.tvHorario)
+        val tvHorario1: TextView = view.findViewById(R.id.tvHorario1)
         val disciplinass: ImageView = view.findViewById(R.id.disciplinass)
         val llPauta: LinearLayout = itemView.findViewById(R.id.llPauta)
         val llExames: LinearLayout = itemView.findViewById(R.id.llExames)
@@ -195,6 +196,13 @@ class TurmaAdapter(
 
             // Horário agora no rodapé como TextView
             tvHorario.setOnClickListener {
+                context.startActivity(
+                    Intent(context, HorarioActivity::class.java)
+                        .putExtra("TURMA_ID", turma.id)
+                        .putExtra("alunonome", turma.diretor)
+                )
+            }
+            tvHorario1.setOnClickListener {
                 context.startActivity(
                     Intent(context, HorarioActivity::class.java)
                         .putExtra("TURMA_ID", turma.id)

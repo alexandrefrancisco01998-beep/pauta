@@ -15,11 +15,12 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.widget.AppCompatButton
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.doOnPreDraw
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -27,9 +28,9 @@ import com.ap.pautaa.GridAdapter
 import com.ap.pautaa.MainActivityHelper
 import com.ap.pautaa.R
 import com.ap.pautaa.configuracoes.BaseActivity
-import com.ap.pautaa.grid.DiasConsecutivosManager
 import com.ap.pautaa.grid.ProfileLinkManager
-import com.ap.pautaa.grid.PublicacaoManager
+
+import com.ap.pautaa.perfil.bottomsheets.InteracaoCard
 import com.ap.pautaa.pro.ProStatusChecker
 import com.ap.pautaa.seguir.VerSeguidoresActivity
 import com.google.android.material.imageview.ShapeableImageView
@@ -41,7 +42,7 @@ import com.google.firebase.database.ValueEventListener
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Source
 import com.squareup.picasso.Picasso
-
+import com.ap.pautaa.perfil.bottomsheets.abrirCardInteracaoExemplo
 class AmigoActivity : BaseActivity() {
 
     // ========== VIEWS ==========
@@ -50,8 +51,6 @@ class AmigoActivity : BaseActivity() {
     private lateinit var txtTeacherName: TextView
     private lateinit var txtSpecialty: TextView
     private lateinit var txtAbout: TextView
-    private lateinit var diasManager: DiasConsecutivosManager
-    private lateinit var publicacaoManager: PublicacaoManager
     private lateinit var txtFollowers: TextView
     private lateinit var txtSeguindo: TextView
     private var teacherName = ""
@@ -91,6 +90,8 @@ class AmigoActivity : BaseActivity() {
     private val publicacoesList = mutableListOf<Publicacao>()
     private var publicacoesListener: ValueEventListener? = null
     private var followingListener: ValueEventListener? = null
+    private var sharedTransitionName: String? = null
+    private val transitionResumed = java.util.concurrent.atomic.AtomicBoolean(false)
 
     enum class TabType {
         DESTAQUES, AULAS, MATERIAIS
@@ -101,6 +102,15 @@ class AmigoActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.amigo)
 
+        // Shared element transition: se veio da lista com uma foto pra "voar",
+        // adia a entrada até a imagem real carregar (evita piscar no lugar errado)
+        sharedTransitionName = intent.getStringExtra("TRANSITION_NAME")
+        if (sharedTransitionName != null) {
+            postponeEnterTransition()
+            // Timeout de segurança — se o Picasso travar/falhar sem disparar callback
+            android.os.Handler(mainLooper).postDelayed({ resumeTransitionIfNeeded() }, 400)
+        }
+
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
         val controller = WindowInsetsControllerCompat(window, window.decorView)
         controller.isAppearanceLightStatusBars = isLightMode()
@@ -110,7 +120,7 @@ class AmigoActivity : BaseActivity() {
         auth = FirebaseAuth.getInstance()
         database = FirebaseDatabase.getInstance()
         firestore = FirebaseFirestore.getInstance()
-        publicacaoManager = PublicacaoManager(this)
+
 
         amigoId = intent.getStringExtra("AMIGO_ID")
         if (amigoId == null) {
@@ -123,6 +133,30 @@ class AmigoActivity : BaseActivity() {
 
         // Setup
         initViews()
+        sharedTransitionName?.let { ViewCompat.setTransitionName(imgTeacher, it) }
+
+        // ADICIONAR AQUI ”9Ð5
+        setExitSharedElementCallback(object : android.app.SharedElementCallback() {
+            override fun onMapSharedElements(
+                names: MutableList<String>,
+                sharedElements: MutableMap<String, View>
+            ) {
+                if (names.isEmpty()) return
+                val name = names[0]
+
+                if (isHeaderCollapsed) {
+                    // Header colapsado ¡ú a foto pequena ¨¦ quem est¨¢ vis¨ªvel de verdade
+                    ViewCompat.setTransitionName(imgHeaderProfile, name)
+                    ViewCompat.setTransitionName(imgTeacher, null)
+                    sharedElements[name] = imgHeaderProfile
+                } else {
+                    ViewCompat.setTransitionName(imgTeacher, name)
+                    ViewCompat.setTransitionName(imgHeaderProfile, null)
+                    sharedElements[name] = imgTeacher
+                }
+            }
+        })
+
         setupClickListeners()
         setupTabs()
         setupScrollListener()
@@ -154,26 +188,17 @@ class AmigoActivity : BaseActivity() {
             mostrarOpcoesCompartilhamento()
         }
 
-        diasManager = DiasConsecutivosManager(this)
-        val userName = intent.getStringExtra("USER_NAME")
-        val cardLayout = findViewById<LinearLayout>(R.id.cardSequencia)
-        val iconImageView = findViewById<ImageView>(R.id.ivIconSequencia)
-        val valueTextView = findViewById<TextView>(R.id.tvValueSequencia)
-        val labelTextView = findViewById<TextView>(R.id.tvLabelSequencia)
 
-        diasManager.setupSequenciaCard(
-            cardLayout = cardLayout,
-            iconImageView = iconImageView,
-            valueTextView = valueTextView,
-            labelTextView = labelTextView,
-            userId = amigoId!!,
-            userName = userName,
-            isOwnProfile = false
-        )
 
     }
 
     // ========== VERIFICAÇÃO DE INTERNET ==========
+    private fun resumeTransitionIfNeeded() {
+        if (transitionResumed.compareAndSet(false, true)) {
+            startPostponedEnterTransition()
+        }
+    }
+
     private fun temInternet(): Boolean {
         val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val network = cm.activeNetwork ?: return false
@@ -183,6 +208,7 @@ class AmigoActivity : BaseActivity() {
     }
 
     // ========== CARREGAMENTO DE DADOS ==========
+
     private fun loadAmigoData() {
         showLoading(true)
 
@@ -196,9 +222,9 @@ class AmigoActivity : BaseActivity() {
                 showLoading(false)
 
                 if (document.exists()) {
-                    teacherName = document.getString("name") ?: "Nome não disponível"
-                    val specialty = document.getString("specialty") ?: "Especialidade não definida"
-                    val about = document.getString("about") ?: "Nenhuma informação disponível"
+                    teacherName = document.getString("name") ?: "Nome n0Š0o dispon¨ªvel"
+                    val specialty = document.getString("specialty") ?: "Especialidade n0Š0o definida"
+                    val about = document.getString("about") ?: "Nenhuma informa0Š40Š0o dispon¨ªvel"
                     val photoUrl = document.getString("photoUrl") ?: ""
 
                     countFollowersAndFollowing()
@@ -213,7 +239,14 @@ class AmigoActivity : BaseActivity() {
                             .load(photoUrl)
                             .placeholder(R.drawable.ic_person)
                             .error(R.drawable.ic_person)
-                            .into(imgTeacher)
+                            .into(imgTeacher, object : com.squareup.picasso.Callback {
+                                override fun onSuccess() {
+                                    imgTeacher.doOnPreDraw { resumeTransitionIfNeeded() }
+                                }
+                                override fun onError(e: Exception?) {
+                                    imgTeacher.doOnPreDraw { resumeTransitionIfNeeded() }
+                                }
+                            })
 
                         Picasso.get()
                             .load(photoUrl)
@@ -223,6 +256,7 @@ class AmigoActivity : BaseActivity() {
                     } else {
                         imgTeacher.setImageResource(R.drawable.ic_person)
                         imgHeaderProfile.setImageResource(R.drawable.ic_person)
+                        imgTeacher.doOnPreDraw { resumeTransitionIfNeeded() }
                     }
 
                     // Verifica estado PRO pelo UID
@@ -263,9 +297,9 @@ class AmigoActivity : BaseActivity() {
             .get(Source.CACHE)
             .addOnSuccessListener { document ->
                 if (document.exists()) {
-                    teacherName = document.getString("name") ?: "Nome não disponível"
-                    val specialty = document.getString("specialty") ?: "Especialidade não definida"
-                    val about = document.getString("about") ?: "Nenhuma informação disponível"
+                    teacherName = document.getString("name") ?: "Nome n0Š0o dispon¨ªvel"
+                    val specialty = document.getString("specialty") ?: "Especialidade n0Š0o definida"
+                    val about = document.getString("about") ?: "Nenhuma informa0Š40Š0o dispon¨ªvel"
                     val photoUrl = document.getString("photoUrl") ?: ""
 
                     txtTeacherName.text = teacherName
@@ -278,7 +312,14 @@ class AmigoActivity : BaseActivity() {
                             .load(photoUrl)
                             .placeholder(R.drawable.ic_person)
                             .error(R.drawable.ic_person)
-                            .into(imgTeacher)
+                            .into(imgTeacher, object : com.squareup.picasso.Callback {
+                                override fun onSuccess() {
+                                    imgTeacher.doOnPreDraw { resumeTransitionIfNeeded() }
+                                }
+                                override fun onError(e: Exception?) {
+                                    imgTeacher.doOnPreDraw { resumeTransitionIfNeeded() }
+                                }
+                            })
 
                         Picasso.get()
                             .load(photoUrl)
@@ -288,9 +329,10 @@ class AmigoActivity : BaseActivity() {
                     } else {
                         imgTeacher.setImageResource(R.drawable.ic_person)
                         imgHeaderProfile.setImageResource(R.drawable.ic_person)
+                        imgTeacher.doOnPreDraw { resumeTransitionIfNeeded() }
                     }
 
-                    // Sem email no cache → sem PRO
+                    // Sem email no cache ¡ú sem PRO
                     findViewById<TextView>(R.id.pro_badge)?.visibility = View.GONE
                     findViewById<FrameLayout>(R.id.frame_profile_border)
                         ?.setBackgroundResource(android.R.color.transparent)
@@ -304,6 +346,7 @@ class AmigoActivity : BaseActivity() {
                 finish()
             }
     }
+
     private fun countFollowersAndFollowing() {
         val userRef = database.getReference("users").child(amigoId!!)
 
@@ -326,6 +369,26 @@ class AmigoActivity : BaseActivity() {
             if (temInternet()) {
                 firestore.collection("users").document(amigoId!!)
                     .update("followingCount", realFollowingCount)
+            }
+        }
+
+        // Dentro de loadAmigoData(), após confirmar que o documento existe e temos o amigoId:
+        amigoId?.let { id ->
+            val composeView = findViewById<androidx.compose.ui.platform.ComposeView>(R.id.composeInteracaoCard)
+            composeView.setContent {
+                InteracaoCard(userId = id) { card, perfilData ->
+                    val ehDono = false
+                    val espAtual = txtSpecialty.text.toString()
+
+                    abrirCardInteracaoExemplo(
+                        card = card,
+                        userId = id,
+                        ehDono = ehDono,
+                        escalaoAtual = perfilData.escalaoAtual,
+                        anoInicioServico = perfilData.anoInicioServico,
+                        especialidadeAtual = perfilData.especialidade.ifBlank { espAtual }
+                    )
+                }
             }
         }
     }
@@ -894,7 +957,6 @@ class AmigoActivity : BaseActivity() {
     override fun onResume() {
         super.onResume()
         reloadFollowCounts()
-        diasManager.sincronizarComFirebase()
     }
 
     private fun reloadFollowCounts() {
@@ -948,3 +1010,4 @@ class AmigoActivity : BaseActivity() {
         }
     }
 }
+

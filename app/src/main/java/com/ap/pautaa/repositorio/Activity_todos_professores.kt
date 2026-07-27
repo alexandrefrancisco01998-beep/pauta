@@ -4,16 +4,18 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
 import android.view.View
-import android.widget.EditText
 import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.core.app.ActivityOptionsCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.ConcatAdapter
@@ -23,6 +25,7 @@ import com.ap.pautaa.MainActivityHelper
 import com.ap.pautaa.R
 import com.ap.pautaa.configuracoes.BaseActivity
 import com.facebook.shimmer.ShimmerFrameLayout
+import com.google.android.material.imageview.ShapeableImageView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
@@ -36,43 +39,46 @@ import kotlin.coroutines.resumeWithException
 
 class TodosProfessoresActivity : BaseActivity() {
 
-    //  Views principais 
+    //  Views principais
     private lateinit var recyclerView: RecyclerView
     private lateinit var progressBar: ProgressBar
     private lateinit var shimmerLayout: ShimmerFrameLayout
-    private lateinit var emptyState: LinearLayout
     private lateinit var btnBack: ImageView
-    private lateinit var btnClear: ImageView
-    private lateinit var edtSearch: EditText
+    private lateinit var composeSearch: ComposeView
 
-    //  Firebase 
+    // Query atual da pesquisa (substitui edtSearch.text)
+    private var searchQuery: String = ""
+    private var isSearchFocused: Boolean = false
+    private val clearFocusTrigger = mutableStateOf(0)
+
+    //  Firebase
     private lateinit var auth: FirebaseAuth
     private lateinit var database: FirebaseDatabase
     private lateinit var firestore: FirebaseFirestore
 
-    //  Dados 
+    //  Dados
     private val professoresList = mutableListOf<Professor>()
     private val followingIds    = mutableSetOf<String>()
 
-    //  Presença online (lista principal) 
+    //  Presença online (lista principal)
     private val onlineStatusMap = mutableMapOf<String, Boolean>()
     private val statusListeners = mutableMapOf<String, ValueEventListener>()
 
-    //  Presença online (carrossel de ativos) 
+    //  Presença online (carrossel de ativos)
     private var ativosStatusListener: ValueEventListener? = null
 
-    //  Adapters 
+    //  Adapters
     private lateinit var adapter: ProfessoresListAdapter
     private lateinit var ativosAdapter: ProfessoresAtivosAdapter
     private lateinit var headerAdapter: HeaderCarrosselAdapter
 
     private lateinit var mainActivityHelper: MainActivityHelper
 
-    //  Jobs 
+    //  Jobs
     private var loadJob: Job? = null
     private var searchJob: Job? = null
 
-    //  Constantes 
+    //  Constantes
     companion object {
         private const val PREFS_NAME           = "professores_cache"
         private const val KEY_PROFESSORES      = "todos_professores"
@@ -145,10 +151,8 @@ class TodosProfessoresActivity : BaseActivity() {
     private fun initializeViews() {
         recyclerView = findViewById(R.id.recycler_professores)
         progressBar  = findViewById(R.id.progress_bar)
-        emptyState   = findViewById(R.id.empty_state)
-        btnBack      = findViewById(R.id.btn_back)
-        btnClear     = findViewById(R.id.btn_clear)
-        edtSearch    = findViewById(R.id.edt_search)
+        btnBack       = findViewById(R.id.btn_back)
+        composeSearch = findViewById(R.id.compose_search)
 
         shimmerLayout = findViewById(R.id.shimmerLayout)
     }
@@ -189,32 +193,66 @@ class TodosProfessoresActivity : BaseActivity() {
     // =========================================================================
 
     private fun setupListeners() {
-        btnBack.setOnClickListener { finish() }
-        btnClear.setOnClickListener { edtSearch.text.clear() }
-
-        findViewById<ImageView>(R.id.btnShare)?.setOnClickListener {
-            mainActivityHelper.mostrarModalNome()
+        btnBack.setOnClickListener {
+            if (isSearchFocused) clearFocusTrigger.value++ else finish()
         }
 
         setupSearch()
     }
 
     private fun setupSearch() {
-        edtSearch.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun afterTextChanged(s: Editable?) {}
+        composeSearch.setContent {
+            var query by mutableStateOf(searchQuery)
 
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                val query = s.toString().trim()
-                btnClear.visibility = if (query.isNotEmpty()) View.VISIBLE else View.GONE
+            SearchBarGoogleStyle(
+                query = query,
+                onQueryChange = { newQuery ->
+                    query = newQuery
+                    onSearchQueryChanged(newQuery)
+                },
+                onClear = {
+                    query = ""
+                    onSearchQueryChanged("")
+                },
+                onShareClick = { mainActivityHelper.mostrarModalNome() },
+                onFocusChanged = { focused -> onSearchFocusChanged(focused) },
+                clearFocusSignal = clearFocusTrigger.value,
+                placeholder = getString(R.string.encontre_seu_colega)
+            )
+        }
+    }
 
-                searchJob?.cancel()
-                searchJob = lifecycleScope.launch {
-                    delay(SEARCH_DEBOUNCE)
-                    filterProfessores(query)
-                }
+    private fun onSearchFocusChanged(focused: Boolean) {
+        isSearchFocused = focused
+        btnBack.visibility = if (focused) View.VISIBLE else View.GONE
+
+        if (focused && searchQuery.isEmpty()) {
+            showFollowingShortcut()
+        } else if (!focused) {
+            filterProfessores(searchQuery)
+        }
+    }
+
+    private fun showFollowingShortcut() {
+        val seguindo = professoresList
+            .filter { it.isFollowing }
+            .take(MAX_LIST_SIZE)
+        updateUI(seguindo)
+    }
+
+    private fun onSearchQueryChanged(rawQuery: String) {
+        val query = rawQuery.trim()
+        searchQuery = query
+
+        searchJob?.cancel()
+        searchJob = lifecycleScope.launch {
+            delay(SEARCH_DEBOUNCE)
+            if (query.isEmpty() && isSearchFocused) {
+                showFollowingShortcut()
+            } else {
+                filterProfessores(query)
             }
-        })
+        }
     }
 
     // =========================================================================
@@ -246,8 +284,6 @@ class TodosProfessoresActivity : BaseActivity() {
         adapter.submitList(list.map { it.copy() }) {
             scrollState?.let { lm.onRestoreInstanceState(it) }
         }
-
-        showEmptyState(list.isEmpty() && edtSearch.text.isEmpty())
     }
 
 
@@ -263,11 +299,6 @@ class TodosProfessoresActivity : BaseActivity() {
             recyclerView.visibility  = View.VISIBLE
         }
         progressBar.visibility = View.GONE // já não precisas do ProgressBar
-    }
-
-    private fun showEmptyState(show: Boolean) {
-        emptyState.visibility   = if (show) View.VISIBLE else View.GONE
-        recyclerView.visibility = if (show) View.GONE else View.VISIBLE
     }
 
     private fun showAtivos(lista: List<Professor>) {
@@ -415,7 +446,8 @@ class TodosProfessoresActivity : BaseActivity() {
             updateUI(professoresList)
             Toast.makeText(this, getString(R.string.modo_offline), Toast.LENGTH_SHORT).show()
         } else {
-            showEmptyState(true)
+            showLoading(false)
+            updateUI(emptyList())
             Toast.makeText(this, getString(R.string.erro_carregar_professores), Toast.LENGTH_SHORT).show()
         }
     }
@@ -620,13 +652,29 @@ class TodosProfessoresActivity : BaseActivity() {
     // CLICK NO PROFESSOR
     // =========================================================================
 
-    private fun onProfessorClick(professor: Professor) {
-        val intent = if (professor.id == auth.currentUser?.uid) {
-            Intent(this, PerfilActivity::class.java).apply { putExtra("USER_ID", professor.id) }
-        } else {
-            Intent(this, AmigoActivity::class.java).apply { putExtra("AMIGO_ID", professor.id) }
+    private fun onProfessorClick(professor: Professor, sharedImage: ShapeableImageView) {
+        // Próprio perfil: sem transição de imagem, é outra tela
+        if (professor.id == auth.currentUser?.uid) {
+            startActivity(Intent(this, AmigoActivity::class.java).apply {
+                putExtra("USER_ID", professor.id)
+            })
+            return
         }
-        startActivity(intent)
+
+        // Nome único para a View — evita colidir com o mesmo professor
+        // aparecendo simultaneamente no carrossel e na lista
+        val transitionName = "foto_${professor.id}_${System.identityHashCode(sharedImage)}"
+        ViewCompat.setTransitionName(sharedImage, transitionName)
+
+        val intent = Intent(this, AmigoActivity::class.java).apply {
+            putExtra("AMIGO_ID", professor.id)
+            putExtra("TRANSITION_NAME", transitionName)
+        }
+
+        val options = ActivityOptionsCompat.makeSceneTransitionAnimation(
+            this, sharedImage, transitionName
+        )
+        startActivity(intent, options.toBundle())
     }
 
     // =========================================================================
@@ -706,7 +754,7 @@ class TodosProfessoresActivity : BaseActivity() {
                         professor.specialty      = doc.getString("specialty") ?: professor.specialty
                         professor.photoUrl       = doc.getString("photoUrl")  ?: professor.photoUrl
                         professor.followersCount = doc.getLong("followersCount")?.toInt() ?: professor.followersCount
-                        filterProfessores(edtSearch.text.toString().trim())
+                        filterProfessores(searchQuery)
                         adapter.invalidateCache(userId)
                     }
                 }

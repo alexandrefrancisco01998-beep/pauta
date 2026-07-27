@@ -9,6 +9,7 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.coordinatorlayout.widget.CoordinatorLayout
@@ -16,6 +17,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.RecyclerView
 import com.ap.pautaa.Feed
 import com.ap.pautaa.R
+import com.ap.pautaa.SyncStatusManager
 import com.ap.pautaa.bottomnavapp.fragments.home.HomeUiHelper
 import com.ap.pautaa.bottomnavapp.fragments.home.ProDelegate
 import com.ap.pautaa.bottomnavapp.fragments.home.SalasDelegate
@@ -30,6 +32,8 @@ import com.google.android.material.floatingactionbutton.ExtendedFloatingActionBu
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import androidx.transition.Fade
+import androidx.transition.TransitionManager
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
@@ -60,9 +64,18 @@ class HomeFragment : BaseFragment() {
     private lateinit var backgroundContainer: CoordinatorLayout
     private lateinit var textEscola:          TextView
     private lateinit var fabAddTurma: ExtendedFloatingActionButton
+    private lateinit var bannerSyncPendente: View
+    /** Pai direto do <include> do banner — usado como root das transições animadas */
+    private lateinit var conteudoScroll: LinearLayout
 
     /** Contentor das opções do Speed Dial (deve existir no layout com id speedDialMenu) */
     private lateinit var speedDialMenu: View
+
+    // -----------------------------------------------------------------------------------------
+    // Sync status (banner de internet)
+    // -----------------------------------------------------------------------------------------
+
+    private lateinit var syncStatus: SyncStatusManager
 
     // -----------------------------------------------------------------------------------------
     // Speed Dial state
@@ -117,6 +130,8 @@ class HomeFragment : BaseFragment() {
         fabAddTurma         = view.findViewById(R.id.fabAddTurma)
         textEscola          = view.findViewById(R.id.trendsTitle)
         speedDialMenu       = view.findViewById(R.id.speedDialMenu)
+        bannerSyncPendente  = view.findViewById(R.id.bannerSyncPendente)
+        conteudoScroll      = view.findViewById(R.id.conteudoScroll)
 
         val rvTurmas = view.findViewById<RecyclerView>(R.id.rvTurmas)
         if (rvTurmas == null) {
@@ -203,6 +218,14 @@ class HomeFragment : BaseFragment() {
         turmasDelegate.loadTurmas()
         salasDelegate.carregarMinhasSalas()
         HomeUiHelper.configurarBanner(view, requireContext())
+
+        // ── Banner de sincronização pendente ─────────────────────────────────────────────
+        syncStatus = SyncStatusManager(
+            context        = requireContext(),
+            onPendente     = { mostrarBannerSync() },
+            onSincronizado = { esconderBannerSync() }
+        )
+        syncStatus.iniciar()
     }
 
     override fun onResume() {
@@ -227,6 +250,7 @@ class HomeFragment : BaseFragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         if (::salasDelegate.isInitialized) salasDelegate.cancelarCarregamento()
+        if (::syncStatus.isInitialized) syncStatus.parar()
     }
 
     // -----------------------------------------------------------------------------------------
@@ -346,6 +370,28 @@ class HomeFragment : BaseFragment() {
     private fun temInternet(): Boolean {
         val cm = requireContext().getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
         return cm.activeNetworkInfo?.isConnected == true
+    }
+
+    // -----------------------------------------------------------------------------------------
+    // Banner de sincronização pendente (animação)
+    // -----------------------------------------------------------------------------------------
+
+    private fun mostrarBannerSync() {
+        if (!isAdded || bannerSyncPendente.visibility == View.VISIBLE) return
+        TransitionManager.beginDelayedTransition(
+            conteudoScroll,
+            Fade().setDuration(250)
+        )
+        bannerSyncPendente.visibility = View.VISIBLE
+    }
+
+    private fun esconderBannerSync() {
+        if (!isAdded || bannerSyncPendente.visibility == View.GONE) return
+        TransitionManager.beginDelayedTransition(
+            conteudoScroll,
+            Fade().setDuration(200)
+        )
+        bannerSyncPendente.visibility = View.GONE
     }
 }
 

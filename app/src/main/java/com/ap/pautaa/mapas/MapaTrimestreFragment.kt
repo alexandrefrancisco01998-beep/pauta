@@ -155,11 +155,11 @@ class MapaTrimestreFragment : Fragment() {
             textSize  = 9f
             gravity   = Gravity.CENTER
             setTypeface(null, if (negrito) Typeface.BOLD else Typeface.NORMAL)
-            setTextColor(ContextCompat.getColor(ctx, R.color.celula_text))
+            setTextColor(ContextCompat.getColor(ctx, R.color.color_text))
             if (wrap) { maxLines = 2; setSingleLine(false) }
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(ContextCompat.getColor(ctx, R.color.celula_bg))
-                setStroke(1, ContextCompat.getColor(ctx, R.color.celula_stroke))
+                setColor(ContextCompat.getColor(ctx, R.color.color_text_secondary))
+                setStroke(1, ContextCompat.getColor(ctx, R.color.color_text_secondary))
             }
             setPadding(2, 2, 2, 2)
         }
@@ -204,10 +204,11 @@ class MapaTrimestreFragment : Fragment() {
                 gravity   = Gravity.CENTER
                 setSingleLine(false); maxLines = 3
                 setTypeface(null, if (negrito) Typeface.BOLD else Typeface.NORMAL)
-                setTextColor(ContextCompat.getColor(ctx, R.color.celula_text))
+                setTextColor(ContextCompat.getColor(ctx, R.color.color_text))
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(ContextCompat.getColor(ctx, R.color.celula_bg))
-                    setStroke(1, ContextCompat.getColor(ctx, R.color.celula_stroke))
+                    setColor(ContextCompat.getColor(ctx, R.color.color_text_secondary))
+                    setStroke(1, ContextCompat.getColor(ctx, R.color.color_text_secondary
+                    ))
                 }
                 setPadding(2, 2, 2, 2)
             }

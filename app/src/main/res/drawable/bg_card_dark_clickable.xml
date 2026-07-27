@@ -4,11 +4,10 @@
     android:color="@color/color_primary">
 
     <item>
-        <shape android:shape="rectangle">
-            <solid android:color="@color/color_surface" />
+        <shape android:shape="rectangle">[<solid android:color="@color/color_surface" />
 
             <stroke
-                android:width="2dp"
+                android:width="1dp"
                 android:color="@color/color_divider" />
 
             <corners android:radius="12dp" />

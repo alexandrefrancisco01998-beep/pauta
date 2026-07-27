@@ -23,10 +23,9 @@ import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.ap.pautaa.admin.GerenciarPagamentosActivity
+
 import com.ap.pautaa.entity.PublicacaoEntity
 import com.ap.pautaa.repositorio.AmigoActivity
-import com.ap.pautaa.repositorio.PerfilActivity
 import com.facebook.shimmer.ShimmerFrameLayout
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
@@ -376,7 +375,7 @@ class Feed : BaseActivity() {
         if (autorId.isBlank()) return
         val currentUserId = FirebaseAuth.getInstance().currentUser?.uid ?: return
         if (autorId == currentUserId) {
-            startActivity(Intent(this, PerfilActivity::class.java))
+            startActivity(Intent(this, AmigoActivity::class.java))
         } else {
             startActivity(
                 Intent(this, AmigoActivity::class.java).putExtra("AMIGO_ID", autorId)

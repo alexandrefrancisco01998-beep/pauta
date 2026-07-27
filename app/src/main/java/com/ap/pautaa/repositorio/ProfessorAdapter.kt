@@ -18,16 +18,15 @@ class ProfessorAdapter(
 
     inner class ProfessorViewHolder(view: View) : RecyclerView.ViewHolder(view) {
 
-        val frameProfessor: FrameLayout = view.findViewById(R.id.img_professor)
-        val imgProfessor: ShapeableImageView = view.findViewById(R.id.img_professo)
+          val imgProfessor: ShapeableImageView = view.findViewById(R.id.img_professo)
         val txtName: TextView = view.findViewById(R.id.txt_professor_name)
         val txtSpecialty: TextView = view.findViewById(R.id.txt_professor_specialty)
 
         fun bind(professor: Professor) {
-            txtName.text = if (professor.name.startsWith("@")) {
+            txtName.text = if (professor.name.startsWith("")) {
                 professor.name
             } else {
-                "@${professor.name}"
+                "${professor.name}"
             }
 
             txtSpecialty.text = professor.specialty.ifEmpty { "Professor" }
@@ -42,22 +41,6 @@ class ProfessorAdapter(
                 imgProfessor.setImageResource(R.drawable.ic_person)
             }
 
-            // Border PRO no FrameLayout
-            if (ProStatusChecker.isLoaded) {
-                frameProfessor.setBackgroundResource(
-                    if (ProStatusChecker.isPro(professor.id)) R.drawable.border_gradient
-                    else R.drawable.profile_border
-                )
-            } else {
-                ProStatusChecker.isPro(professor.id) { isPro ->
-                    itemView.post {
-                        frameProfessor.setBackgroundResource(
-                            if (isPro) R.drawable.border_gradient
-                            else R.drawable.profile_border
-                        )
-                    }
-                }
-            }
 
             itemView.setOnClickListener { onProfessorClick(professor) }
         }

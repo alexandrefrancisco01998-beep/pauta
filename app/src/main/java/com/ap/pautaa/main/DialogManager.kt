@@ -74,9 +74,7 @@ class DialogManager(
         }
 
         private fun setupUI(dialog: AlertDialog) {
-            binding.btnCancelar.setOnClickListener {
-                dismiss()
-            }
+
 
             binding.btnAdicionar.setOnClickListener {
                 val nome = binding.etDialogNome.text.toString().trim()

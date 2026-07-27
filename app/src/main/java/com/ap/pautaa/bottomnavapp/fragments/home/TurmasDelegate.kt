@@ -1,19 +1,19 @@
 package com.ap.pautaa.bottomnavapp.fragments.home
 
 import android.content.Context
-import android.content.res.ColorStateList
 import android.os.Build
 import android.content.res.Configuration
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
-import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.coordinatorlayout.widget.CoordinatorLayout
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleCoroutineScope
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -204,15 +204,42 @@ class TurmasDelegate(
         val etDescricao  = dialogView.findViewById<TextInputEditText>(R.id.etDialogDescricao)
         val etClasse     = dialogView.findViewById<TextInputEditText>(R.id.etDialogClasse)
         val etDiretor    = dialogView.findViewById<TextInputEditText>(R.id.etDialogDiretor)
-        val btnCancelar  = dialogView.findViewById<Button>(R.id.btnCancelar)
-        val btnAdicionar = dialogView.findViewById<TextView>(R.id.btnAdicionar)
+        val toolbarDialog = dialogView.findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.toolbarDialog)
+        val btnAdicionar = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnAdicionar)
 
-        val dialog = AlertDialog.Builder(context)
-            .setView(dialogView)
-            .setCancelable(false)
-            .create()
+        // Bottom sheet M3 — fundo transparente na janela para os cantos
+        // arredondados do drawable (bg_bottom_sheet_top_rounded) aparecerem.
+        val dialog = BottomSheetDialog(context)
+        dialog.setContentView(dialogView)
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.setCancelable(true)
 
-        btnCancelar.setOnClickListener { dialog.dismiss() }
+        // Expandido logo ao abrir + permite arrastar para fechar
+        (dialogView.parent as? View)?.let { sheet ->
+            val behavior = BottomSheetBehavior.from(sheet)
+            behavior.state = BottomSheetBehavior.STATE_EXPANDED
+            behavior.skipCollapsed = true
+        }
+
+        // Ação de fechar vive no menu da MaterialToolbar (componente M3), não num ImageView customizado
+        toolbarDialog.setOnMenuItemClickListener { item ->
+            if (item.itemId == R.id.action_fechar_dialog) {
+                dialog.dismiss()
+                true
+            } else false
+        }
+
+        // Botão nasce desabilitado e só habilita com Nome preenchido. A cor de
+        // fundo/texto é resolvida sozinha pelo ColorStateList (selector_btn_adicionar_bg
+        // / selector_btn_adicionar_text) a partir do estado enabled — não trocamos
+        // cor manualmente aqui.
+        etNome.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                btnAdicionar.isEnabled = s?.toString()?.trim()?.isNotEmpty() == true
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
 
         btnAdicionar.setOnClickListener {
             val nome      = etNome.text.toString().trim()
@@ -224,8 +251,6 @@ class TurmasDelegate(
             if (classe.isEmpty()) { etClasse.error = "Informe a classe";   return@setOnClickListener }
 
             btnAdicionar.isEnabled = false
-            btnAdicionar.backgroundTintList = ColorStateList.valueOf(
-                ContextCompat.getColor(context, R.color.color_divider))
             btnAdicionar.text = "Adicionando..."
 
             addTurma(nome, descricao, classe, diretor) { success ->
@@ -233,8 +258,6 @@ class TurmasDelegate(
                     dialog.dismiss()
                 } else {
                     btnAdicionar.isEnabled = true
-                    btnAdicionar.backgroundTintList = ColorStateList.valueOf(
-                        ContextCompat.getColor(context, R.color.color_primary))
                     btnAdicionar.text = "Adicionar"
                 }
             }

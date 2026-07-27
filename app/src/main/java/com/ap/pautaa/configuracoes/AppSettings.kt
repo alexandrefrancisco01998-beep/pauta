@@ -1,8 +1,11 @@
 package com.ap.pautaa.configuracoes
 
+import android.app.LocaleManager
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.Configuration
+import android.os.Build
+import android.os.LocaleList
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import kotlinx.coroutines.flow.Flow
@@ -23,22 +26,50 @@ object AppSettings {
 
     // ── IDIOMA ─────────────────────────────────────────────────────────────
 
-    fun getLanguage(context: Context): String =
-        prefs(context).getString(KEY_LANGUAGE, "pt") ?: "pt"
+    fun getLanguage(context: Context): String {
+        // Em API 33+, o sistema (Definições → Idiomas → Apps) pode ter
+        // alterado o locale fora do app — LocaleManager é a fonte de
+        // verdade nesse caso. Abaixo de 33, ou se ainda não houver locale
+        // aplicado pelo sistema, cai para o valor guardado localmente.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val localeManager = context.getSystemService(LocaleManager::class.java)
+            val current = localeManager.applicationLocales
+            if (!current.isEmpty) {
+                return current[0]?.language ?: prefs(context).getString(KEY_LANGUAGE, "pt") ?: "pt"
+            }
+        }
+        return prefs(context).getString(KEY_LANGUAGE, "pt") ?: "pt"
+    }
 
     fun saveLanguage(context: Context, lang: String) {
         prefs(context).edit().putString(KEY_LANGUAGE, lang).apply()
-
-        // Método oficial AndroidX — sem recreate(), sem updateConfiguration()
-        val localeList = LocaleListCompat.forLanguageTags(lang)
-        AppCompatDelegate.setApplicationLocales(localeList)
+        applyApplicationLocale(context, lang)
     }
 
     fun initLanguage(context: Context) {
         // Chamado no Application.onCreate() para restaurar o locale salvo
-        val lang = getLanguage(context)
-        val localeList = LocaleListCompat.forLanguageTags(lang)
-        AppCompatDelegate.setApplicationLocales(localeList)
+        applyApplicationLocale(context, getLanguage(context))
+    }
+
+    /**
+     * Aplica o locale da app via API do sistema (Android 13+) ou via o
+     * backport do AppCompat (< 13). Ambos os caminhos disparam a recriação
+     * da Activity automaticamente e de forma gerida pelo sistema — não
+     * chamar recreate() manualmente aqui, isso causaria dupla recriação.
+     *
+     * Em API 33+ usamos LocaleManager diretamente em vez de confiar só no
+     * AppCompatDelegate: em alguns builds OEM o backport pode falhar
+     * silenciosamente em persistir a escolha após a morte do processo.
+     * LocaleManager é gerido pelo próprio sistema, então não tem esse risco.
+     */
+    private fun applyApplicationLocale(context: Context, lang: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val localeManager = context.getSystemService(LocaleManager::class.java)
+            localeManager.applicationLocales = LocaleList.forLanguageTags(lang)
+        } else {
+            val localeList = LocaleListCompat.forLanguageTags(lang)
+            AppCompatDelegate.setApplicationLocales(localeList)
+        }
     }
 
     private val languageListeners = mutableMapOf<Context, MutableStateFlow<String>>()

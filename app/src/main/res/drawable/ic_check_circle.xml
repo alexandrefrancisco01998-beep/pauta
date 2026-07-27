@@ -8,21 +8,21 @@
       android:strokeLineJoin="round"
       android:strokeWidth="2.6"
       android:fillColor="#00000000"
-      android:strokeColor="@color/colorPrimary"
+      android:strokeColor="@color/color_primary"
       android:strokeLineCap="round"/>
   <path
       android:pathData="M25,64L28,58L30,62L33,67L35,63L38,70L41,75L44,72L47,79L50,83L53,87L55,83L58,80L61,75L65,68L69,61L72,55L76,49L79,44L83,38L86,33L89,28L92,24L95,30"
       android:strokeLineJoin="round"
       android:strokeWidth="3.5"
       android:fillColor="#00000000"
-      android:strokeColor="@color/colorPrimary"
+      android:strokeColor="@color/color_primary"
       android:strokeLineCap="round"/>
   <path
       android:pathData="M23,66L25,64L24,62"
       android:strokeAlpha="0.5"
       android:strokeWidth="2"
       android:fillColor="#00000000"
-      android:strokeColor="@color/colorPrimary"
+      android:strokeColor="@color/color_primary"
       android:fillAlpha="0.5"
       android:strokeLineCap="round"/>
 </vector>

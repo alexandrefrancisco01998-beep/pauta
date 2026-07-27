@@ -1,188 +1,108 @@
 package com.ap.pautaa.configuracoes
 
-import com.ap.pautaa.configuracoes.BaseFragment
 import android.os.Bundle
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import android.widget.ImageButton
-import android.widget.LinearLayout
-import android.widget.ScrollView
-import android.widget.TextView
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.content.ContextCompat
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
 import com.ap.pautaa.R
-import java.util.Locale
 
+/**
+ * ConfiguracoesFragment — agora hospeda a tela em Compose (ConfiguracoesScreen)
+ * em vez de inflar fragment_configuracoes.xml.
+ *
+ * Sobre o "piscar": o ComposeView por padrão só define o
+ * ViewCompositionStrategy quando é anexado à janela, o que pode gerar um
+ * frame em branco/com a cor errada entre o Fragment aparecer e a primeira
+ * composição correr — mais visível em modo escuro, porque o fundo branco
+ * por defeito pisca antes das cores de @color/color_background (night)
+ * entrarem. Duas coisas resolvem isso:
+ *
+ * 1. setViewCompositionStrategy(DisposeOnViewTreeLifecycleDestroyed) —
+ *    garante que a composição corre e é descartada em sincronia com o
+ *    ciclo de vida da View do Fragment, e não fica "pendurada" entre
+ *    navegações do FragmentManager.
+ * 2. O ComposeView já nasce com o background definido a partir do
+ *    @color/color_background do tema atual (setBackgroundColor via
+ *    android:windowBackground do tema, herdado da Activity) — não
+ *    dependemos de recreate() para isso, ver ThemeController.kt.
+ *
+ * Sub-fragments (PerfilPublicoFragment, etc.) continuam como estavam —
+ * a navegação entre eles usa o mesmo childFragmentManager de sempre.
+ */
 class ConfiguracoesFragment : BaseFragment() {
 
     companion object {
         fun newInstance() = ConfiguracoesFragment()
     }
 
-    // ── VIEWS ────────────────────────────────────────────────────────────────
-
-    private lateinit var btnBack          : ImageButton
-    private lateinit var btnLangPt        : TextView
-    private lateinit var btnLangEn        : TextView
-    private lateinit var btnLangFr        : TextView
-    private lateinit var btnThemeSystem   : TextView
-    private lateinit var btnThemeLight    : TextView
-    private lateinit var btnThemeDark     : TextView
-    private lateinit var itemPublicProfile: LinearLayout
-    private lateinit var itemContactInfo  : LinearLayout
-    private lateinit var itemPersonalData : LinearLayout
-    private lateinit var itemSchoolWork   : LinearLayout
-    private lateinit var itemAccount      : LinearLayout
-    private lateinit var settingsScroll   : ScrollView
-    private lateinit var subContainer     : FrameLayout
-
-    // ── LIFECYCLE ────────────────────────────────────────────────────────────
+    private lateinit var composeView: ComposeView
+    private lateinit var subContainer: FrameLayout
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
-    ): View = inflater.inflate(R.layout.fragment_configuracoes, container, false)
+    ): View {
+        val root = FrameLayout(requireContext()).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+
+        composeView = ComposeView(requireContext()).apply {
+            id = View.generateViewId()
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                ConfiguracoesScreen(
+                    onBack = { handleBack() },
+                    onOpenPublicProfile = { openSubFragment(PerfilPublicoFragment.newInstance()) },
+                    onOpenContactInfo = { openSubFragment(InfoContactoFragment.newInstance()) },
+                    onOpenPersonalData = { openSubFragment(DadosPessoaisFragment.newInstance()) },
+                    onOpenSchoolWork = { openSubFragment(EscolaTrabalhoFragment.newInstance()) },
+                    onOpenAccount = { openSubFragment(ContaFragment.newInstance()) }
+                )
+            }
+        }
+
+        // Container real para os sub-fragments existentes (PerfilPublicoFragment,
+        // InfoContactoFragment, etc.) — precisam de um id fixo de View, tal como
+        // configuracoes_container tinha no XML antigo. Fica oculto até haver
+        // algo na back stack.
+        subContainer = FrameLayout(requireContext()).apply {
+            id = R.id.configuracoes_container
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            visibility = View.GONE
+        }
+
+        root.addView(composeView)
+        root.addView(subContainer)
+        return root
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        Log.d("LANG", "Locale atual: ${Locale.getDefault().language}")
-        Log.d("LANG", "Texto traduzido: ${getString(R.string.criar_escola)}")
-        bindViews(view)
-        setupBackButton()
-        setupLanguageToggle()
-        setupThemeToggle()
-        setupMenuItems()
-        observeBackStack()
-    }
-
-    // ── BIND ─────────────────────────────────────────────────────────────────
-
-    private fun bindViews(view: View) {
-        btnBack           = view.findViewById(R.id.btn_back)
-        btnLangPt         = view.findViewById(R.id.btn_lang_pt)
-        btnLangEn         = view.findViewById(R.id.btn_lang_en)
-        btnLangFr         = view.findViewById(R.id.btn_lang_fr)
-        btnThemeSystem    = view.findViewById(R.id.btn_theme_system)
-        btnThemeLight     = view.findViewById(R.id.btn_theme_light)
-        btnThemeDark      = view.findViewById(R.id.btn_theme_dark)
-        itemPublicProfile = view.findViewById(R.id.item_public_profile)
-        itemContactInfo   = view.findViewById(R.id.item_contact_information)
-        itemPersonalData  = view.findViewById(R.id.item_personal_data)
-        itemSchoolWork    = view.findViewById(R.id.item_school_work)
-        itemAccount       = view.findViewById(R.id.item_account)
-        settingsScroll    = view.findViewById(R.id.settings_scroll)
-        subContainer      = view.findViewById(R.id.configuracoes_container)
-    }
-
-    // ── BACK ─────────────────────────────────────────────────────────────────
-
-    private fun setupBackButton() {
-        btnBack.setOnClickListener {
-            if (childFragmentManager.backStackEntryCount > 0) {
-                childFragmentManager.popBackStack()
-            } else {
-                parentFragmentManager.popBackStack()
-            }
+        childFragmentManager.addOnBackStackChangedListener {
+            val hasSubFragment = childFragmentManager.backStackEntryCount > 0
+            subContainer.visibility = if (hasSubFragment) View.VISIBLE else View.GONE
+            composeView.visibility = if (hasSubFragment) View.GONE else View.VISIBLE
         }
     }
 
-    // ── IDIOMA ───────────────────────────────────────────────────────────────
-
-    private fun setupLanguageToggle() {
-        renderLanguageButtons(AppSettings.getLanguage(requireContext()))
-
-        btnLangPt.setOnClickListener { applyLanguage("pt") }
-        btnLangEn.setOnClickListener { applyLanguage("en") }
-        btnLangFr.setOnClickListener { applyLanguage("fr") }
-    }
-
-    private fun renderLanguageButtons(currentLang: String) {
-        val buttons = mapOf(
-            "pt" to btnLangPt,
-            "en" to btnLangEn,
-            "fr" to btnLangFr
-        )
-        buttons.forEach { (lang, btn) ->
-            val selected = lang == currentLang
-            btn.setBackgroundResource(
-                if (selected) R.drawable.bg_toggle_selected
-                else android.R.color.transparent
-            )
-            btn.setTextColor(
-                ContextCompat.getColor(
-                    requireContext(),
-                    if (selected) R.color.color_text else R.color.color_text_secondary
-                )
-            )
+    private fun handleBack() {
+        if (childFragmentManager.backStackEntryCount > 0) {
+            childFragmentManager.popBackStack()
+        } else {
+            parentFragmentManager.popBackStack()
         }
-    }
-
-    private fun applyLanguage(lang: String) {
-        if (lang == AppSettings.getLanguage(requireContext())) return
-        AppSettings.saveLanguage(requireContext(), lang)
-        // Sem recreate() — AppCompatDelegate reinicia a Activity automaticamente
-    }
-
-    // ── TEMA ─────────────────────────────────────────────────────────────────
-
-    private fun setupThemeToggle() {
-        val current = AppSettings.getThemeMode(requireContext())
-        renderThemeButtons(current)
-
-        btnThemeSystem.setOnClickListener { applyTheme("system") }
-        btnThemeLight.setOnClickListener  { applyTheme("light")  }
-        btnThemeDark.setOnClickListener   { applyTheme("dark")   }
-    }
-
-    private fun renderThemeButtons(current: String) {
-        val buttons = mapOf(
-            "system" to btnThemeSystem,
-            "light"  to btnThemeLight,
-            "dark"   to btnThemeDark
-        )
-        buttons.forEach { (mode, btn) ->
-            val selected = mode == current
-            btn.setBackgroundResource(
-                if (selected) R.drawable.bg_toggle_selected
-                else android.R.color.transparent
-            )
-            btn.setTextColor(
-                ContextCompat.getColor(
-                    requireContext(),
-                    if (selected) R.color.color_text else R.color.color_text_secondary
-                )
-            )
-        }
-    }
-
-    private fun applyTheme(mode: String) {
-        if (mode == AppSettings.getThemeMode(requireContext())) return
-        AppSettings.saveThemeMode(requireContext(), mode)
-        val nightMode = when (mode) {
-            "dark"  -> AppCompatDelegate.MODE_NIGHT_YES
-            "light" -> AppCompatDelegate.MODE_NIGHT_NO
-            else    -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-        }
-        AppCompatDelegate.setDefaultNightMode(nightMode)
-        requireActivity().recreate()
-    }
-
-    // ── MENU ITEMS ───────────────────────────────────────────────────────────
-
-    private fun setupMenuItems() {
-        itemPublicProfile.setOnClickListener { openSubFragment(PerfilPublicoFragment.newInstance()) }
-        itemContactInfo.setOnClickListener   { openSubFragment(InfoContactoFragment.newInstance()) }
-        itemPersonalData.setOnClickListener  { openSubFragment(DadosPessoaisFragment.newInstance()) }
-        itemSchoolWork.setOnClickListener    { openSubFragment(EscolaTrabalhoFragment.newInstance()) }
-        itemAccount.setOnClickListener       { openSubFragment(ContaFragment.newInstance()) }
     }
 
     private fun openSubFragment(fragment: Fragment) {
-        settingsScroll.visibility = View.GONE
-        subContainer.visibility   = View.VISIBLE
         childFragmentManager.beginTransaction()
             .setCustomAnimations(
                 android.R.anim.slide_in_left,
@@ -193,14 +113,5 @@ class ConfiguracoesFragment : BaseFragment() {
             .replace(R.id.configuracoes_container, fragment)
             .addToBackStack(null)
             .commit()
-    }
-
-    private fun observeBackStack() {
-        childFragmentManager.addOnBackStackChangedListener {
-            if (childFragmentManager.backStackEntryCount == 0) {
-                subContainer.visibility   = View.GONE
-                settingsScroll.visibility = View.VISIBLE
-            }
-        }
     }
 }

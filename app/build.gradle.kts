@@ -1,41 +1,30 @@
-
 import java.util.Properties
 
-        plugins {
-            alias(libs.plugins.android.application)
-            alias(libs.plugins.jetbrains.kotlin.android)
-            id("com.google.gms.google-services")
-            id("kotlin-kapt")
-            id("kotlin-parcelize")
-            id("com.google.firebase.crashlytics")
-        }
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.jetbrains.kotlin.android)
+    alias(libs.plugins.kotlin.compose)  // ← AGORA FUNCIONA!
+    id("com.google.gms.google-services")
+    id("kotlin-kapt")
+    id("kotlin-parcelize")
+    id("com.google.firebase.crashlytics")
+}
 
 android {
     namespace = "com.ap.pautaa"
     compileSdk = 36
 
-    androidResources {
-        localeFilters += listOf("pt", "en", "fr")
-    }
-
-    buildFeatures {
-        buildConfig = true
-        viewBinding = true
-    }
 
     defaultConfig {
         applicationId = "com.ap.pautaa"
         minSdk = 26
         targetSdk = 35
-
-        versionCode = 62
-        versionName = "7.3.2"
-
+        versionCode = 63
+        versionName = "7.3.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         val localProperties = Properties()
         val localPropertiesFile = rootProject.file("local.properties")
-
         if (localPropertiesFile.exists()) {
             localProperties.load(localPropertiesFile.inputStream())
         }
@@ -43,27 +32,13 @@ android {
         val geminiKey = project.findProperty("GEMINI_API_KEY") as String? ?: ""
         buildConfigField("String", "GEMINI_API_KEY", "\"$geminiKey\"")
 
-        val visionKey =
-            localProperties.getProperty("GOOGLE_CLOUD_VISION_API_KEY") ?: ""
-        buildConfigField(
-            "String",
-            "GOOGLE_CLOUD_VISION_API_KEY",
-            "\"$visionKey\""
-        )
+        val visionKey = localProperties.getProperty("GOOGLE_CLOUD_VISION_API_KEY") ?: ""
+        buildConfigField("String", "GOOGLE_CLOUD_VISION_API_KEY", "\"$visionKey\"")
 
-        val geminiKey1 =
-            localProperties.getProperty("GEMINI_KEY_1") ?: ""
-        val geminiKey2 =
-            localProperties.getProperty("GEMINI_KEY_2") ?: ""
-        val geminiKey3 =
-            localProperties.getProperty("GEMINI_KEY_3") ?: ""
-        val geminiKey4 =
-            localProperties.getProperty("GEMINI_KEY_4") ?: ""
-
-        buildConfigField("String", "GEMINI_KEY_1", "\"$geminiKey1\"")
-        buildConfigField("String", "GEMINI_KEY_2", "\"$geminiKey2\"")
-        buildConfigField("String", "GEMINI_KEY_3", "\"$geminiKey3\"")
-        buildConfigField("String", "GEMINI_KEY_4", "\"$geminiKey4\"")
+        buildConfigField("String", "GEMINI_KEY_1", "\"${localProperties.getProperty("GEMINI_KEY_1") ?: ""}\"")
+        buildConfigField("String", "GEMINI_KEY_2", "\"${localProperties.getProperty("GEMINI_KEY_2") ?: ""}\"")
+        buildConfigField("String", "GEMINI_KEY_3", "\"${localProperties.getProperty("GEMINI_KEY_3") ?: ""}\"")
+        buildConfigField("String", "GEMINI_KEY_4", "\"${localProperties.getProperty("GEMINI_KEY_4") ?: ""}\"")
     }
 
     signingConfigs {
@@ -79,15 +54,12 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-
             signingConfig = signingConfigs.getByName("release")
         }
-
         debug {
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
@@ -112,30 +84,56 @@ android {
             )
         }
     }
-}
 
-kapt {
-    arguments {
-        arg("room.schemaLocation", "$projectDir/schemas")
+    buildFeatures {
+        buildConfig = true
+        viewBinding = true
+        compose = true
     }
+
+    // ❌ REMOVIDO: composeOptions — não precisa mais com Kotlin 2.0+
 }
 
 dependencies {
-
     // AndroidX
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.swiperefreshlayout)
     implementation(libs.androidx.gridlayout)
-    implementation("androidx.activity:activity:1.8.1")
-    implementation("androidx.fragment:fragment-ktx:1.6.2")
     implementation(libs.androidx.navigation.ui.ktx)
+    implementation(libs.androidx.navigation.fragment.ktx)
+    implementation("androidx.activity:activity:1.10.1")
+    implementation("androidx.fragment:fragment-ktx:1.8.6")
 
-    // Material Design
+    // Compose BOM
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.firebase.storage.ktx)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+
+    // Compose
+    implementation("androidx.compose.ui:ui")
+    implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("androidx.compose.ui:ui-graphics")
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.runtime:runtime")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.activity:activity-compose:1.10.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
+    implementation("androidx.navigation:navigation-compose:2.9.8")
+
+    // Tooling
+    debugImplementation("androidx.compose.ui:ui-tooling")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+
+    // Material 2 (XML)
     implementation(libs.material)
 
-    // UI
+    // UI / Animações
     implementation("com.airbnb.android:lottie:6.4.0")
     implementation("com.facebook.shimmer:shimmer:0.5.0")
     implementation("uk.co.samuelwall:material-tap-target-prompt:3.3.2")
@@ -150,6 +148,7 @@ dependencies {
     implementation("com.google.firebase:firebase-messaging-ktx")
     implementation("com.google.firebase:firebase-analytics")
     implementation("com.google.firebase:firebase-appcheck-playintegrity")
+    implementation("com.google.firebase:firebase-storage-ktx") // ← ADICIONE ESTA LINHA
 
     // Google Sign-In
     implementation("com.google.android.gms:play-services-auth:20.7.0")
@@ -165,32 +164,36 @@ dependencies {
     // Room
     implementation("androidx.room:room-runtime:2.7.1")
     implementation("androidx.room:room-ktx:2.7.1")
-    implementation(libs.androidx.navigation.fragment.ktx)
     kapt("androidx.room:room-compiler:2.7.1")
 
     // Lifecycle
-    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.9.4")
 
     // WorkManager
-    implementation("androidx.work:work-runtime-ktx:2.8.1")
+    implementation("androidx.work:work-runtime-ktx:2.10.1")
 
     // Coroutines
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
 
     // Network
-    implementation("com.squareup.okhttp3:okhttp:4.10.0")
-    implementation("com.squareup.okhttp3:logging-interceptor:4.10.0")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
 
     // JSON / CSV
-    implementation("com.google.code.gson:gson:2.11.0")
-    implementation("com.opencsv:opencsv:5.9")
+    implementation("com.google.code.gson:gson:2.12.1")
+    implementation("com.opencsv:opencsv:5.10")
 
     // PDF
-    implementation("com.itextpdf:itextpdf:5.5.13.3")
+    implementation("com.itextpdf:itextpdf:5.5.13.4")
 
     // Play Core
     implementation("com.google.android.play:app-update:2.1.0")
     implementation("com.android.installreferrer:installreferrer:2.2")
+
+
+    // Hilt (opcional, mas recomendado para injeção)
+    implementation("com.google.dagger:hilt-android:2.48")
+    kapt("com.google.dagger:hilt-compiler:2.48")
     // Tests
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

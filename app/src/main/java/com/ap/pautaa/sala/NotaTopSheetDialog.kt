@@ -61,13 +61,13 @@ class NotaTopSheetDialog(
         requestWindowFeature(Window.FEATURE_NO_TITLE)
 
         // Cores personalizadas
-        val colorBackground = ContextCompat.getColor(context, R.color.background)
-        val colorPrimaryText = ContextCompat.getColor(context, R.color.text_light)
-        val colorSecondaryText = ContextCompat.getColor(context, R.color.text_light)
+        val colorBackground = ContextCompat.getColor(context, R.color.color_background)
+        val colorPrimaryText = ContextCompat.getColor(context, R.color.color_text)
+        val colorSecondaryText = ContextCompat.getColor(context, R.color.color_text)
         val colorButtonBg = ContextCompat.getColor(context, R.color.color_primary)
-        val colorButtonText = ContextCompat.getColor(context, R.color.text_light)
-        val colorIconTint = ContextCompat.getColor(context, R.color.text_light)
-        val colorCloseButton = ContextCompat.getColor(context, R.color.text_light)
+        val colorButtonText = ContextCompat.getColor(context, R.color.color_text)
+        val colorIconTint = ContextCompat.getColor(context, R.color.color_text)
+        val colorCloseButton = ContextCompat.getColor(context, R.color.color_text)
 
         containerLayout = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL

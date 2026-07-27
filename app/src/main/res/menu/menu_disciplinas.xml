@@ -24,9 +24,4 @@
         android:title="@string/ficha_do_aluno_pdf"
         android:icon="@drawable/ic_export_pdf"
         android:iconTint="@color/color_text"/>
-    <item
-        android:id="@+id/saida"
-        android:title="Entrou ou Saiu"
-        android:icon="@drawable/ic_export_pdf"
-        android:iconTint="@color/color_text"/>
 </menu>

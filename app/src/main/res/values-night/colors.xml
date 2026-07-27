@@ -1,97 +1,72 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- ═══════════════════════════════════════════════════════
-         PALETA DE CORES — Modo ESCURO (values-night/colors.xml)
-         Paleta M3 DMY College — dark tokens
-         ═══════════════════════════════════════════════════════ -->
+    <!-- =====================================================
+         SEÇÃO 1 - PALETA CAPULANA (COMENTADA) - Modo Escuro
+         ===================================================== -->
+    <!--
+    <color name="color_primary">#991B1B</color>
+    <color name="color_primary_dark">#7F1D1D</color>
+    <color name="color_primary_light">#B91C1C</color>
+    <color name="color_accent">#B45309</color>
+    <color name="brand_accent">#B45309</color>
+    <color name="color_secondary">#1A5E35</color>
+    <color name="color_background">#1C1C1E</color>
+    <color name="color_surface">#292524</color>
+    <color name="colorSurface">#292524</color>
+    <color name="color_text">#FEF3C7</color>
+    <color name="color_text_secondary">#A8A29E</color>
+    <color name="colorOnSurfaceVariant">#A8A29E</color>
+    <color name="colorOnSurface">#FEF3C7</color>
+    <color name="color_divider">#44403C</color>
+    <color name="color_error">#7F1D1D</color>
+    <color name="color_success">#3F6212</color>
+    <color name="color_info">#92400E</color>
+    <color name="color_transparent">#00000000</color>
+    <color name="white">#FFFFFF</color>
+    -->
 
-    <!-- Splash (mantidos — identidade própria) -->
-    <color name="splash_bg_start">#020617</color>
-    <color name="splash_bg_end">#0F172A</color>
-    <color name="splash_title">#FFFFFF</color>
-    <color name="splash_subtitle">#94A3B8</color>
-
-    <!-- Accent de marca (era azul sky → teal) -->
-    <color name="brand_accent">#9FF4ED</color>
-
-    <!-- 1. Primária (coral claro sobre fundo escuro) -->
-    <color name="color_primary">#FFCFC3</color>
-
-    <!-- Utilitários fixos -->
+    <!-- =====================================================
+         SEÇÃO 2 - PALETA AZUL/VERDE (ATIVA) - Modo Escuro
+         ===================================================== -->
     <color name="black">#000000</color>
     <color name="branco">#FFFFFF</color>
-
-    <!-- 2. Primária escura (sombra/container) -->
-    <color name="color_primary_dark">#96270F</color>
-
-    <!-- pro_selected (teal escuro) -->
-    <color name="pro_selected">#004F4D</color>
-
-    <!-- 3. Primária clara (container) -->
-    <color name="color_primary_light">#96270F</color>
-
-    <!-- Gold PRO (mantido) -->
+    <!-- <color name="color_primary">#FFFFFF</color> --> <!-- comentado original -->
+    <color name="pro_selected">#2563EB</color>
+    <color name="color_primary_dark">#020D19</color>
+    <color name="color_primary_light">#1A2F1A</color>
     <color name="gold">#F0B840</color>
-
-    <!-- 4. Accent (teal claro no dark) -->
-    <color name="color_accent">#9FF4ED</color>
-
-    <!-- Fundo e superfícies -->
-    <color name="background">#1A1C1E</color>
-    <color name="cardes">#3B474E</color>
-    <color name="statusbar">#1A1C1E</color>
+    <color name="color_accent">#5DADE2</color>
+    <color name="background">#131720</color>
+    <color name="cardes">#111D2E</color>
+    <color name="statusbar">#0B0F19</color>
     <color name="bg_turma">#33FFFFFF</color>
 
-    <!-- 5. Fundo geral -->
-    <color name="color_background">#1A1C1E</color>
-
-    <!-- 6. Superfície de cards e diálogos -->
-    <color name="color_surface">#1A1C1E</color>
-
-    <!-- 7. Texto principal -->
-    <color name="color_text">#DFE8F0</color>
-
-    <!-- 8. Texto secundário e hints -->
-    <color name="color_text_secondary">#8D9DAB</color>
-
-    <!-- 9. Erro (marsala claro no dark) -->
-    <color name="color_error">#FFDAD6</color>
-
-    <!-- 10. Divisores e bordas -->
-    <color name="color_divider">#3B474E</color>
-
-    <!-- Transparente -->
+    <color name="color_background">#1C1C1E</color>
+    <color name="color_surface">#111111</color>
+    <color name="color_text">#F5F5F5</color>
+    <color name="color_text_secondary">#ABABAF</color>
+    <color name="color_error">#EC7063</color>
+    <color name="color_divider">#38383A</color>
     <color name="color_transparent">#00000000</color>
 
-    <!-- Células de tabela -->
     <color name="celula_bg">#1E1E1E</color>
     <color name="celula_stroke">#FFFFFF</color>
     <color name="celula_text">#FFFFFF</color>
 
-    <!-- Brand (coral claro no dark) -->
-    <color name="colorPrimary">#FFCFC3</color>
-    <color name="colorPrimaryVariant">#96270F</color>
-
-    <!-- Secundária (teal claro no dark) -->
-    <color name="colorSecondary">#9FF4ED</color>
-
-    <!-- Backgrounds -->
-    <color name="colorBackground">#1A1C1E</color>
-    <color name="colorSurface">#1A1C1E</color>
-
-    <!-- Text on surface -->
-    <color name="colorOnSurface">#DFE8F0</color>
-    <color name="colorOnSurfaceVariant">#C3D2E1</color>
-
-    <!-- Semantic -->
-    <color name="colorSuccess">#2E7D32</color>
+    <!-- =====================================================
+         SEÇÃO 3 - BRAND (Material Design) - ATIVA
+         ===================================================== -->
+    <color name="color_primary">#1CB0F6</color>
+    <color name="colorPrimaryVariant">#FEF1DE</color>
+    <color name="color_secondary">#03DAC6</color>
+    <color name="colorBackground">#F5F7FA</color>
+    <color name="colorOnSurface">#1C1B1F</color>
+    <color name="colorOnSurfaceVariant">#6E6E78</color>
+    <color name="color_success">#2E7D32</color>
     <color name="colorWarning">#E65100</color>
-    <color name="colorError">#FFDAD6</color>
-
-    <!-- Métodos de pagamento (cores de marca fixas) -->
+    <color name="colorError">#B3261E</color>
     <color name="mpesaRed">#E30613</color>
     <color name="emolaGreen">#009639</color>
-
 
 </resources>

@@ -9,7 +9,7 @@
     <!-- Dialog theme using Material 3 overlay -->
     <style name="AppDialog.Dark" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="android:background">@color/color_background</item>
-        <item name="titleTextColor">@color/text_light</item>
+        <item name="titleTextColor">@color/color_text</item>
         <item name="buttonBarPositiveButtonStyle">@style/DialogButton.Dark</item>
         <item name="buttonBarNegativeButtonStyle">@style/DialogButton.Dark</item>
     </style>

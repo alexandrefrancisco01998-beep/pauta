@@ -5,6 +5,9 @@
     <string name="french">Francês</string>
     <string name="portuguese">Português</string>
     <!-- Escola Fragment -->
+    <string name="colegas_recomendados">Colegas recomendados</string>
+
+    <string name="materiais_recentes">Materiais recentes</string>
     <string name="criar_escola">Criar Escola</string>
     <string name="adicionar_professor">Adicionar Professor</string>
     <string name="titulo_turmas">TURMAS</string>
@@ -23,7 +26,73 @@
     <string name="permuta_contactar">Contactar</string>
     <!-- Card pedido activo -->
     <!-- tvPedidoRota e tvPedidoStatus são preenchidos por código -->
+    <string name="clicou_em">Clicou em: %1$s</string>
 
+
+        <!-- Estados de carregamento -->
+        <string name="carregando">Carregando...</string>
+        <string name="carregando_info">Carregando informações...</string>
+        <string name="nao_disponivel_nome">Nome não disponível</string>
+        <string name="especialidade_nao_definida">Especialidade não definida</string>
+        <string name="nenhuma_info_disponivel">Nenhuma informação disponível</string>
+        <string name="erro_generico">Erro: %1$s</string>
+        <string name="erro_criar_perfil">Erro ao criar perfil: %1$s</string>
+
+        <!-- Seguir / deixar de seguir -->
+        <string name="seguindo_toast">Você está seguindo %1$s</string>
+        <string name="erro_ao_seguir">Erro ao seguir: %1$s</string>
+        <string name="deixou_de_seguir">Você deixou de seguir %1$s</string>
+        <string name="erro_ao_deixar_seguir">Erro ao deixar de seguir: %1$s</string>
+        <string name="btn_seguindo">Seguindo</string>
+        <string name="btn_seguir">Seguir</string>
+        <string name="followers_million">%1$.1fM seguidores</string>
+        <string name="followers_thousand">%1$.1fK seguidores</string>
+        <string name="following_million">%1$.1fM seguindo</string>
+        <string name="following_thousand">%1$.1fK seguindo</string>
+
+        <!-- Menu de opções -->
+        <string name="opcoes">Opções</string>
+        <string name="menu_opcao_editar_perfil">Editar Perfil</string>
+        <string name="menu_configuracoes">Configurações</string>
+        <string name="menu_compartilhar_perfil">Compartilhar Perfil</string>
+        <string name="menu_reportar">Reportar</string>
+        <string name="menu_bloquear">Bloquear</string>
+        <string name="compartilhar_texto">Confira o perfil de %1$s no Caderneta!</string>
+        <string name="compartilhar_titulo">Compartilhar perfil</string>
+        <string name="dialog_sim">Sim</string>
+        <string name="dialog_cancelar">Cancelar</string>
+        <string name="confirmar_bloqueio">Tem certeza que deseja bloquear %1$s?</string>
+        <string name="usuario_bloqueado">%1$s foi bloqueado</string>
+
+        <!-- Permissões -->
+        <string name="permissao_concedida">Permissão concedida</string>
+        <string name="permissao_negada">Permissão negada. Não será possível baixar arquivos.</string>
+
+        <!-- Abas (TabLayout) -->
+        <string name="tab_destaques">Destaques</string>
+        <string name="tab_aulas">Aulas</string>
+        <string name="tab_materiais">Materiais</string>
+
+        <!-- Aba Destaques -->
+        <string name="ver_todos">Ver todos</string>
+
+        <!-- Aba Materiais -->
+        <string name="nenhuma_publicacao">Nenhuma publicação disponível</string>
+
+        <!-- Aba Aulas (grid de atalhos) -->
+        <string name="grid_mapa_aproveitamento">Mapa de Aproveitamento Pedagógico</string>
+        <string name="grid_mapa_nivel">Mapa de Nível de Cumprimento do Programa</string>
+        <string name="grid_mapa_avaliacao">Mapa de Resultados de Avaliação</string>
+        <string name="grid_criar_horario">Criar Horario</string>
+        <string name="grid_criar_provas">Criar Provas e Testes</string>
+        <string name="grid_subtitle_mapa">Mapa</string>
+        <string name="grid_subtitle_horario">Horario</string>
+        <string name="grid_subtitle_prova">Prova</string>
+
+
+    <!-- Aba Materiais -->
+
+    <!-- Aba Aulas (grid de atalhos) -->
     <!-- Drawer de candidatos -->
     <string name="permuta_parceiros_titulo">Parceiros</string>
     <string name="permuta_parceiros_sub">Possíveis permutas encontradas</string>
@@ -994,7 +1063,6 @@
     <string name="crie_seus_docs">Crie Seus DOCs</string>
     <string name="minhas_doacoes">Minhas Doacoes</string>
     <string name="outros_professores">Outros Professores</string>
-    <string name="ver_todos">Ver todos</string>
     <string name="escola_primaria_de_ramiqu">Escola Primária de Ramiqu</string>
     <string name="ainda_nao_pertence_a_nenhuma_escola">Ainda não pertence a nenhuma escola</string>
     <string name="menu">Menu</string>
@@ -1244,7 +1312,7 @@
     <string name="lp">LP</string>
     <string name="carga_horaria_60h">Carga Horária: 60h</string>
     <string name="notas_guardadas_localmente">Notas guardadas localmente</string>
-    <string name="aguardo_internet_para_atulizar_os_alunos">aguardo internet, para atulizar os alunos .</string>
+    <string name="aguardo_internet_para_atulizar_os_alunos">aguardo internet, para atualizar os dados .</string>
     <string name="sem_internet">Sem internet</string>
     <string name="seja_apoiante_deste_projeto">Seja Apoiante deste projeto</string>
     <string name="para_ter_acesso_a_esta_funcionalidade_precisa_doar">Para ter acesso a esta funcionalidade, precisa doar qualquer valor para o número abaixo.</string>
@@ -1480,7 +1548,6 @@
 
     <!-- ==================== MENSAGENS DE INFORMAÇÃO ==================== -->
     <string name="modo_offline">Modo offline</string>
-    <string name="deixou_de_seguir">Deixou de seguir</string>
 
     <!-- ==================== VALORES PADRÃO ==================== -->
     <string name="usuario_padrao">Usuário</string>
@@ -1748,7 +1815,6 @@
     <string name="perfil_nao_encontrado">Perfil não encontrado</string>
     <string name="perfil_reportado">Perfil reportado</string>
     <string name="periodo_de_graca">Período de Graça</string>
-    <string name="permissao_concedida">Permissão concedida</string>
     <string name="permissao_negada_nao_sera_possivel_baixar_arquivos">Permissão negada. Não será possível baixar arquivos.</string>
     <string name="por_favor_cole_o_texto_do_sms">Por favor, cole o texto do SMS</string>
     <string name="por_favor_confirme_sua_senha">Por favor, confirme sua senha</string>
@@ -1835,46 +1901,109 @@
     <string name="bilhetinho_final_ano">Bonito</string>
     <string name="bilhetinho_media">Laranja</string>
     <string name="bilhetinho_personalizado">Ideal</string>
-    <!-- Strings used for fragments for navigation -->
-    <string name="first_fragment_label">First Fragment</string>
-    <string name="second_fragment_label">Second Fragment</string>
-    <string name="next">Next</string>
-    <string name="previous">Previous</string>
 
-    <string name="lorem_ipsum">
-        Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nam in scelerisque sem. Mauris
-        volutpat, dolor id interdum ullamcorper, risus dolor egestas lectus, sit amet mattis purus
-        dui nec risus. Maecenas non sodales nisi, vel dictum dolor. Class aptent taciti sociosqu ad
-        litora torquent per conubia nostra, per inceptos himenaeos. Suspendisse blandit eleifend
-        diam, vel rutrum tellus vulputate quis. Aliquam eget libero aliquet, imperdiet nisl a,
-        ornare ex. Sed rhoncus est ut libero porta lobortis. Fusce in dictum tellus.\n\n
-        Suspendisse interdum ornare ante. Aliquam nec cursus lorem. Morbi id magna felis. Vivamus
-        egestas, est a condimentum egestas, turpis nisl iaculis ipsum, in dictum tellus dolor sed
-        neque. Morbi tellus erat, dapibus ut sem a, iaculis tincidunt dui. Interdum et malesuada
-        fames ac ante ipsum primis in faucibus. Curabitur et eros porttitor, ultricies urna vitae,
-        molestie nibh. Phasellus at commodo eros, non aliquet metus. Sed maximus nisl nec dolor
-        bibendum, vel congue leo egestas.\n\n
-        Sed interdum tortor nibh, in sagittis risus mollis quis. Curabitur mi odio, condimentum sit
-        amet auctor at, mollis non turpis. Nullam pretium libero vestibulum, finibus orci vel,
-        molestie quam. Fusce blandit tincidunt nulla, quis sollicitudin libero facilisis et. Integer
-        interdum nunc ligula, et fermentum metus hendrerit id. Vestibulum lectus felis, dictum at
-        lacinia sit amet, tristique id quam. Cras eu consequat dui. Suspendisse sodales nunc ligula,
-        in lobortis sem porta sed. Integer id ultrices magna, in luctus elit. Sed a pellentesque
-        est.\n\n
-        Aenean nunc velit, lacinia sed dolor sed, ultrices viverra nulla. Etiam a venenatis nibh.
-        Morbi laoreet, tortor sed facilisis varius, nibh orci rhoncus nulla, id elementum leo dui
-        non lorem. Nam mollis ipsum quis auctor varius. Quisque elementum eu libero sed commodo. In
-        eros nisl, imperdiet vel imperdiet et, scelerisque a mauris. Pellentesque varius ex nunc,
-        quis imperdiet eros placerat ac. Duis finibus orci et est auctor tincidunt. Sed non viverra
-        ipsum. Nunc quis augue egestas, cursus lorem at, molestie sem. Morbi a consectetur ipsum, a
-        placerat diam. Etiam vulputate dignissim convallis. Integer faucibus mauris sit amet finibus
-        convallis.\n\n
-        Phasellus in aliquet mi. Pellentesque habitant morbi tristique senectus et netus et
-        malesuada fames ac turpis egestas. In volutpat arcu ut felis sagittis, in finibus massa
-        gravida. Pellentesque id tellus orci. Integer dictum, lorem sed efficitur ullamcorper,
-        libero justo consectetur ipsum, in mollis nisl ex sed nisl. Donec maximus ullamcorper
-        sodales. Praesent bibendum rhoncus tellus nec feugiat. In a ornare nulla. Donec rhoncus
-        libero vel nunc consequat, quis tincidunt nisl eleifend. Cras bibendum enim a justo luctus
-        vestibulum. Fusce dictum libero quis erat maximus, vitae volutpat diam dignissim.
-    </string>
+
+    <!-- Resumo Profissional -->
+    <string name="perfil_resumo_profissional_titulo">Resumo Profissional</string>
+    <string name="perfil_resumo_placeholder">—</string>
+
+    <!-- Legendas dos cards -->
+    <string name="perfil_card_ultima_avaliacao">Última Avaliação</string>
+    <string name="perfil_card_certificados">Certificados</string>
+    <string name="perfil_card_minha_zip">Minha ZIP</string>
+    <string name="perfil_card_categoria">Categoria</string>
+    <string name="perfil_card_anos_servico">Anos de Serviço</string>
+    <string name="perfil_card_especialidade">Especialidade</string>
+
+    <!-- Ações genéricas -->
+    <string name="acao_fechar">Fechar</string>
+    <string name="acao_mais_opcoes">Mais opções</string>
+    <string name="acao_editar">Editar</string>
+    <string name="acao_apagar">Apagar</string>
+    <string name="acao_cancelar">Cancelar</string>
+    <string name="acao_salvar">Salvar</string>
+    <string name="acao_anexar_pdf">Anexar PDF</string>
+    <string name="acao_anexar_comprovativo">Anexar comprovativo</string>
+    <string name="acao_enviar_documento">Enviar documento</string>
+    <string name="acao_salvar_ano_inicio">Salvar ano de início</string>
+    <string name="acao_salvar_especialidade">Salvar especialidade</string>
+    <string name="estado_a_salvar">A salvar…</string>
+    <string name="estado_a_enviar">A enviar…</string>
+
+    <!-- Diálogo de confirmação de remoção -->
+    <string name="dialogo_apagar_titulo">Apagar registo?</string>
+    <string name="dialogo_apagar_mensagem">Esta ação não pode ser desfeita.</string>
+
+    <!-- Campos de formulário -->
+    <string name="campo_nota">Nota</string>
+    <string name="campo_ano">Ano</string>
+    <string name="campo_curso">Curso</string>
+    <string name="campo_nome_zip">Nome da ZIP</string>
+    <string name="campo_escola">Escola</string>
+    <string name="campo_duracao">Duração</string>
+    <string name="campo_duracao_exemplo">ex: 2 anos</string>
+    <string name="campo_ano_inicio_atividades">Ano de início de atividades</string>
+    <string name="campo_nova_categoria">Nova categoria (ex: Nível 2 (B))</string>
+    <string name="campo_data_exemplo">Data (ex: Janeiro 2026)</string>
+    <string name="campo_observacao_opcional">Observação (opcional)</string>
+
+    <!-- Erros -->
+    <string name="erro_preencher_campos_pdf">Preenche todos os campos e anexa o PDF</string>
+    <string name="erro_preencher_campos">Preenche todos os campos</string>
+    <string name="erro_generico_salvar">Erro ao salvar</string>
+    <string name="erro_enviar_documento">Erro ao enviar documento</string>
+    <string name="erro_salvar_especialidade">Erro ao salvar especialidade</string>
+
+    <!-- Mensagens de sucesso -->
+    <string name="msg_ano_inicio_atualizado">Ano de início atualizado</string>
+    <string name="msg_documento_enviado">Documento enviado</string>
+
+    <!-- Última Avaliação -->
+    <string name="avaliacao_nova_titulo">Nova avaliação</string>
+    <string name="lista_vazia_avaliacoes">Nenhuma avaliação disponível</string>
+    <string name="arquivo_generico_pdf">arquivo.pdf</string>
+
+    <!-- Certificados -->
+    <string name="certificado_novo_titulo">Novo certificado</string>
+    <string name="lista_vazia_certificados">Nenhum certificado disponível</string>
+
+    <!-- ZIP (Zona de Influência Pedagógica) -->
+    <string name="zip_nova_titulo">Nova ZIP</string>
+    <string name="zip_editar_titulo">Editar ZIP</string>
+    <string name="zip_historico_titulo">Histórico de ZIPs</string>
+    <string name="zip_lista_vazia">Nenhuma ZIP registada ainda.</string>
+
+    <!-- Escalão -->
+    <string name="escalao_trajetoria_titulo">Trajetória</string>
+    <string name="escalao_registar_mudanca">Registar mudança</string>
+    <string name="escalao_sem_registos">Nenhum registo de mudança de escalão ainda.</string>
+
+    <!-- Anos de Serviço -->
+    <string name="anos_servico_subtitulo">Experiência ativa na docência</string>
+    <string name="anos_servico_documentos_titulo">Documentos comprovativos</string>
+    <string name="anos_servico_sem_documentos">Nenhum documento anexado</string>
+    <string name="arquivo_generico_documento">documento</string>
+    <string name="sufixo_anos">Anos</string>
+
+
+    <string name="privacidade_titulo">Tipo de dado</string>
+    <string name="privacidade_particular_titulo">Particular</string>
+    <string name="privacidade_particular_descricao">Só você pode ver e editar</string>
+    <string name="privacidade_compartilhado_titulo">Compartilhado</string>
+    <string name="privacidade_compartilhado_descricao">Qualquer pessoa poderá ver</string>
+    <!-- Especialidade -->
+    <string name="especialidade_mudar_titulo">Mudar especialidade</string>
+    <string name="especialidade_matematica">Matemática</string>
+    <string name="especialidade_portugues">Português</string>
+    <string name="especialidade_ciencias_naturais">Ciências Naturais</string>
+    <string name="especialidade_fisica">Física</string>
+    <string name="especialidade_quimica">Química</string>
+    <string name="especialidade_biologia">Biologia</string>
+    <string name="especialidade_historia">História</string>
+    <string name="especialidade_geografia">Geografia</string>
+    <string name="especialidade_ingles">Inglês</string>
+    <string name="especialidade_frances">Francês</string>
+    <string name="especialidade_educacao_fisica">Educação Física</string>
+    <string name="especialidade_outra">Outra</string>
+
 </resources>

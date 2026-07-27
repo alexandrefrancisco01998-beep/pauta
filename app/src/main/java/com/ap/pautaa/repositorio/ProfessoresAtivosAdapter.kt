@@ -18,7 +18,7 @@ import kotlin.math.abs
 
 class ProfessoresAtivosAdapter(
     private val currentUserId: String?,
-    private val onProfessorClick: (Professor) -> Unit,
+    private val onProfessorClick: (Professor, ShapeableImageView) -> Unit,
     private val onConectarClick: (Professor) -> Unit
 ) : ListAdapter<Professor, ProfessoresAtivosAdapter.AtivoViewHolder>(AtivosDiffCallback()) {
 
@@ -67,7 +67,7 @@ class ProfessoresAtivosAdapter(
             bindClicks(professor)
         }
 
-        //  Avatar 
+        //  Avatar
         private fun bindAvatar(professor: Professor) {
             val photoUrl = professor.photoUrl.trim()
             if (photoUrl.isNotEmpty() && isValidUrl(photoUrl)) {
@@ -139,7 +139,7 @@ class ProfessoresAtivosAdapter(
             return colors[index]
         }
 
-        //  Estado online 
+        //  Estado online
 
         fun bindOnlineState(professor: Professor) {
             val lastActiveMs = lastActiveCache[professor.id] ?: professor.lastActive
@@ -160,14 +160,14 @@ class ProfessoresAtivosAdapter(
             }
         }
 
-        //  Textos 
+        //  Textos
 
         private fun bindTexts(professor: Professor) {
             txtName.text = professor.name.trim().take(30)
             txtRole.text = professor.role.ifEmpty { "Professor" }
         }
 
-        //  Badge 
+        //  Badge
 
         private fun bindBadge(professor: Professor) {
             // Oculta o badge inicialmente enquanto carrega
@@ -200,7 +200,7 @@ class ProfessoresAtivosAdapter(
                 })
         }
 
-        //  Botão SEGUIR / SEGUINDO 
+        //  Botão SEGUIR / SEGUINDO
 
         fun bindConectarButton(professor: Professor) {
             val isOwnProfile = professor.id == currentUserId
@@ -227,10 +227,10 @@ class ProfessoresAtivosAdapter(
             }
         }
 
-        //  Cliques 
+        //  Cliques
 
         private fun bindClicks(professor: Professor) {
-            itemView.setOnClickListener { onProfessorClick(professor) }
+            itemView.setOnClickListener { onProfessorClick(professor, imgAtivo) }
             btnConectar.setOnClickListener {
                 // FIX: verifica estado real (modelo + set local)
                 val isFollowing = professor.isFollowing || professor.id in localFollowing

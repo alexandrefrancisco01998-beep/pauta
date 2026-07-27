@@ -3,22 +3,22 @@
 
     <item
         android:id="@+id/nav_home"
-        android:icon="@drawable/home"
+        android:icon="@drawable/home_selector"
         android:title="@string/classes_title" />
 
     <item
         android:id="@+id/nav_search"
-        android:icon="@drawable/render"
+        android:icon="@drawable/render_selector"
         android:title="@string/escola" />
 
     <item
         android:id="@+id/nav_notifications"
-        android:icon="@android:drawable/ic_menu_info_details"
+        android:icon="@drawable/info_selector"
         android:title="@string/mapas" />
 
     <item
         android:id="@+id/nav_profile"
-        android:icon="@drawable/perfil"
+        android:icon="@drawable/perfil_selector"
         android:title="@string/perfil" />
 
 </menu>

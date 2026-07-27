@@ -8,6 +8,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import com.ap.pautaa.backupautmatico.BackupAgendador
 import com.ap.pautaa.configuracoes.AppSettings
+import com.ap.pautaa.configuracoes.ThemeController
 import com.ap.pautaa.pro.ProStatusChecker
 import com.ap.pautaa.repositorio.PresenceManager
 import com.google.firebase.FirebaseApp
@@ -36,6 +37,11 @@ class MyApp : Application() {
         val savedLang = AppSettings.getLanguage(this) ?: "pt"
         AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(savedLang))
 
+        // ── TEMA — restaura o tema salvo (system/light/dark) ──────────────────
+        // Sem isto, o AppCompatDelegate volta ao modo padrão (system) toda vez
+        // que o processo reinicia ou a Activity é recriada — é isso que fazia
+        // o modo escuro "não pegar" ao sair e voltar do ecrã de Configurações.
+        ThemeController.applyTheme(AppSettings.getThemeMode(this))
 
         // ── FIREBASE ──────────────────────────────────────────────────────────
         FirebaseApp.initializeApp(this)
@@ -87,7 +93,7 @@ class MyApp : Application() {
             }
         }
 
-ProStatusChecker.init()
+        ProStatusChecker.init()
     }
 
     // ── PRIVADO ───────────────────────────────────────────────────────────────

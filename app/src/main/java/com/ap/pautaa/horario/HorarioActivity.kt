@@ -189,7 +189,7 @@ class HorarioActivity : BaseActivity() {
     private fun abrirCamera() {
         val fotoFile = File(cacheDir, "horario_${System.currentTimeMillis()}.jpg")
         fotoUri = FileProvider.getUriForFile(this, "${packageName}.fileprovider", fotoFile)
-        cameraLauncher.launch(fotoUri)
+
     }
 
     private fun processarHorarioComGemini(uri: Uri) {

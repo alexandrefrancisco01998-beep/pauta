@@ -225,7 +225,7 @@ class NotaActivity : AppCompatActivity() {
                 setPadding(0, 0, 0, 0)
                 setBackgroundColor(
                     if (index % 2 == 0)
-                        ContextCompat.getColor(this@NotaActivity, R.color.mpesaRed)
+                        ContextCompat.getColor(this@NotaActivity, R.color.color_primary_light)
                     else
                         ContextCompat.getColor(this@NotaActivity, R.color.color_primary)
                 )
@@ -841,10 +841,10 @@ class NotaActivity : AppCompatActivity() {
         val verticalScrollView = findViewById<NestedScrollView>(R.id.verticalScrollView)
         val contentTable = findViewById<TableLayout>(R.id.contentTable)
 
-        val backgroundColor = ContextCompat.getColor(this, if (isLightMode) R.color.branco else R.color.black)
-        val toolbarColor = ContextCompat.getColor(this, if (isLightMode) R.color.color_primary else R.color.black)
-        val headerBgColor = ContextCompat.getColor(this, if (isLightMode) R.color.branco else R.color.black)
-        val textColor = ContextCompat.getColor(this, if (isLightMode) R.color.black else R.color.branco)
+        val backgroundColor = ContextCompat.getColor(this, R.color.color_text)
+        val toolbarColor = ContextCompat.getColor(this, R.color.color_primary)
+        val headerBgColor = ContextCompat.getColor(this, R.color.color_text)
+        val textColor = ContextCompat.getColor(this, R.color.color_text)
 
         rootLayout.setBackgroundColor(backgroundColor)
         toolbar.setBackgroundColor(toolbarColor)
@@ -878,7 +878,7 @@ class NotaActivity : AppCompatActivity() {
             window.statusBarColor = ContextCompat.getColor(this, R.color.color_primary)
             window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
         } else {
-            window.statusBarColor = ContextCompat.getColor(this, R.color.black)
+            window.statusBarColor = ContextCompat.getColor(this, R.color.color_text)
             window.decorView.systemUiVisibility = 0
         }
     }

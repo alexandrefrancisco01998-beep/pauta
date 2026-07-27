@@ -9,7 +9,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.widget.AppCompatButton
 import androidx.core.content.ContextCompat
-import com.ap.pautaa.repositorio.PerfilActivity
 import com.google.android.material.button.MaterialButton
 
 class Pergunta : BaseActivity() {

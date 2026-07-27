@@ -14,12 +14,13 @@ import com.google.android.material.imageview.ShapeableImageView
 import com.squareup.picasso.Picasso
 
 class SeguidoresAdapter(
-    private val seguidoresList: MutableList<Seguidor>,
-    private val onSeguidorClick: (Seguidor) -> Unit,
-    private val onFollowClick: ((Seguidor) -> Unit)? = null,
-    private val showFollowButton: Boolean = false,
-    private val currentUserId: String? = null
-) : RecyclerView.Adapter<SeguidoresAdapter.SeguidorViewHolder>() {
+
+private val seguidoresList: MutableList<Seguidor>,
+private val onSeguidorClick: (Seguidor, ShapeableImageView) -> Unit,   // ANTES: (Seguidor) -> Unit
+private val onFollowClick: ((Seguidor) -> Unit)? = null,
+private val showFollowButton: Boolean = false,
+private val currentUserId: String? = null
+) : RecyclerView.Adapter<SeguidoresAdapter.SeguidorViewHolder>(){
 
     inner class SeguidorViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val imgProfile: ShapeableImageView = itemView.findViewById(R.id.img_profile)
@@ -67,7 +68,7 @@ class SeguidoresAdapter(
             }
 
             bindFollowButton(seguidor)
-            itemView.setOnClickListener { onSeguidorClick(seguidor) }
+            itemView.setOnClickListener { onSeguidorClick(seguidor, imgProfile) }   // ANTES: onSeguidorClick(seguidor)
         }
 
         private fun bindFollowButton(seguidor: Seguidor) {

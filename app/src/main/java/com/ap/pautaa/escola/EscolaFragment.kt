@@ -26,7 +26,6 @@ import com.ap.pautaa.escola.credenciacis.ListaCredenciaisFragment
 import com.ap.pautaa.escola.escola.Escola
 import com.ap.pautaa.escola.escola.EscolaManager
 import com.ap.pautaa.repositorio.AmigoActivity
-import com.ap.pautaa.repositorio.PerfilActivity
 import com.ap.pautaa.sala.DisciplinaActivity
 import com.ap.pautaa.sala.Sala
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -736,7 +735,7 @@ class EscolaFragment : BaseFragment(),
     private fun abrirPerfilProfessor(professor: ProfessorStory) {
         if (!isAdded) return
         val intent = if (professor.id == userId)
-            Intent(requireContext(), PerfilActivity::class.java).apply { putExtra("USER_ID", professor.id) }
+            Intent(requireContext(), AmigoActivity::class.java).apply { putExtra("USER_ID", professor.id) }
         else
             Intent(requireContext(), AmigoActivity::class.java).apply { putExtra("AMIGO_ID", professor.id) }
         startActivity(intent)

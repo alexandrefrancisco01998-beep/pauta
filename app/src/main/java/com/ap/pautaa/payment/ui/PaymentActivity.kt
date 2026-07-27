@@ -25,7 +25,7 @@ class PaymentActivity : AppCompatActivity() {
         }
 
         findViewById<MaterialButton>(R.id.btnSuperTurma).setOnClickListener {
-            openPayment("Super Turma", 197.00)
+            openPayment("Super Turma", 147.30)
         }
 
         findViewById<MaterialButton>(R.id.btnSuperEscola).setOnClickListener {

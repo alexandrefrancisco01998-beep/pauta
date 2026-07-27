@@ -24,7 +24,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 class ProfessoresListAdapter(
-    private val onProfessorClick: (Professor) -> Unit,
+    private val onProfessorClick: (Professor, ShapeableImageView) -> Unit,
     private val onFollowClick: ((Professor) -> Unit)? = null,
     private val showFollowButton: Boolean = false,
     private val currentUserId: String? = null,
@@ -92,7 +92,7 @@ class ProfessoresListAdapter(
 
             itemView.setOnClickListener {
                 if (!isDestroyed.get()) {
-                    onProfessorClick(professor)
+                    onProfessorClick(professor, imgProfile)
                 }
             }
         }
@@ -102,7 +102,7 @@ class ProfessoresListAdapter(
             txtName.text = if (sanitizedName.startsWith("")) {
                 sanitizedName
             } else {
-                "@$sanitizedName"
+                "$sanitizedName"
             }
 
             txtSpecialty.text = professor.specialty.trim()

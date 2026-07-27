@@ -11,12 +11,14 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.app.ActivityOptionsCompat
+import androidx.core.view.ViewCompat
+import com.google.android.material.imageview.ShapeableImageView
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.ap.pautaa.R
 import com.ap.pautaa.repositorio.AmigoActivity
-import com.ap.pautaa.repositorio.PerfilActivity
 import com.google.firebase.auth.FirebaseAuth
 import androidx.fragment.app.activityViewModels  // ← Para ViewModel compartilhado
 abstract class BaseSeguidoresFragment : BaseFragment() {
@@ -55,12 +57,13 @@ abstract class BaseSeguidoresFragment : BaseFragment() {
         txtEmpty = view.findViewById(R.id.txt_empty)
     }
 
+
     private fun setupRecyclerView() {
         recyclerView.layoutManager = LinearLayoutManager(requireContext())
 
         adapter = SeguidoresAdapter(
             seguidoresList = mutableListOf(),
-            onSeguidorClick = { seguidor -> onSeguidorClick(seguidor) },
+            onSeguidorClick = { seguidor, sharedImage -> onSeguidorClick(seguidor, sharedImage) },
             onFollowClick = if (showFollowButton()) {
                 { seguidor -> onFollowButtonClick(seguidor) }
             } else null,
@@ -81,13 +84,14 @@ abstract class BaseSeguidoresFragment : BaseFragment() {
         }
     }
 
-    protected fun onSeguidorClick(seguidor: Seguidor) {
+
+    protected fun onSeguidorClick(seguidor: Seguidor, sharedImage: ShapeableImageView) {
         val currentUserId = auth.currentUser?.uid
 
         when {
             seguidor.id == currentUserId -> {
-                // Abre próprio perfil
-                val intent = Intent(requireContext(), PerfilActivity::class.java)
+                // Pr¨®prio perfil: sem transi0Š40Š0o, ¨¦ outra tela
+                val intent = Intent(requireContext(), AmigoActivity::class.java)
                 intent.putExtra("USER_ID", seguidor.id)
                 startActivity(intent)
             }
@@ -95,10 +99,19 @@ abstract class BaseSeguidoresFragment : BaseFragment() {
                 Toast.makeText(requireContext(), getString(R.string.este_e_o_perfil_atual), Toast.LENGTH_SHORT).show()
             }
             else -> {
-                // Abre perfil de amigo
-                val intent = Intent(requireContext(), AmigoActivity::class.java)
-                intent.putExtra("AMIGO_ID", seguidor.id)
-                startActivity(intent)
+                // Nome est¨¢vel (sem identityHashCode) ¡ª mesmo padr0Š0o do TodosProfessoresActivity
+                val transitionName = "foto_${seguidor.id}"
+                ViewCompat.setTransitionName(sharedImage, transitionName)
+
+                val intent = Intent(requireContext(), AmigoActivity::class.java).apply {
+                    putExtra("AMIGO_ID", seguidor.id)
+                    putExtra("TRANSITION_NAME", transitionName)
+                }
+
+                val options = ActivityOptionsCompat.makeSceneTransitionAnimation(
+                    requireActivity(), sharedImage, transitionName
+                )
+                startActivity(intent, options.toBundle())
             }
         }
     }
