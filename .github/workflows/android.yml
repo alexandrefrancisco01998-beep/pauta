@@ -46,11 +46,10 @@ jobs:
           echo "RELEASE_KEY_PASSWORD=${{ secrets.RELEASE_KEY_PASSWORD }}" >> "$GITHUB_WORKSPACE/gradle.properties"
 
       - name: Compilar APK Release
-  run: ./gradlew assembleRelease --stacktrace --no-daemon
-
+        run: ./gradlew assembleRelease --stacktrace --no-daemon
 
       - name: Guardar APK
         uses: actions/upload-artifact@v4
         with:
           name: app-release
-          path: app/build/outputs/apk/release/*.apk 
+          path: app/build/outputs/apk/release/*.apk
