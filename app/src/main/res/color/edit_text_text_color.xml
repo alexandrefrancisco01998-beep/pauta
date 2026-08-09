@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Modo claro: texto preto -->
-    <item android:color="@color/color_surface" android:state_enabled="true" />
+    <item android:color="?attr/colorSurface" android:state_enabled="true" />
     <!-- Modo escuro: texto branco -->
-    <item android:color="@color/color_surface" android:state_enabled="true" />
+    <item android:color="?attr/colorSurface" android:state_enabled="true" />
 </selector>

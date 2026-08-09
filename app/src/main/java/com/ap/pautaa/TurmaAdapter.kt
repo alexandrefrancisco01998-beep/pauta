@@ -281,7 +281,7 @@ class TurmaAdapter(
                             context,
                             appDatabase,
                             alunoHelper,
-                            googleDriveHelper
+
                         ).fazerBackupTurma(turma)
                     }
                     dialog.dismiss()

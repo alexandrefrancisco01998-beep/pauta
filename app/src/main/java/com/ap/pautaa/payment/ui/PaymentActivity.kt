@@ -3,12 +3,12 @@ package com.ap.pautaa.payment.ui
 import android.os.Bundle
 import android.view.View
 import android.widget.FrameLayout
-import androidx.appcompat.app.AppCompatActivity
 import com.ap.pautaa.R
+import com.ap.pautaa.configuracoes.BaseActivity
 import com.google.android.material.button.MaterialButton
 import com.google.firebase.auth.FirebaseAuth
 
-class PaymentActivity : AppCompatActivity() {
+class PaymentActivity : BaseActivity() {
 
     private lateinit var fragmentContainer: FrameLayout
     private lateinit var scrollSubscription: View

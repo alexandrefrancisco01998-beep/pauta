@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/nav_home">
+
+    <fragment
+        android:id="@+id/nav_home"
+        android:name="com.ap.pautaa.bottomnavapp.fragments.HomeFragment"
+        android:label="Home"
+        tools:layout="@layout/a" />
+
+    <fragment
+        android:id="@+id/nav_search"
+        android:name="com.ap.pautaa.escola.EscolaFragment"
+        android:label="Escola"
+        tools:layout="@layout/activity_escola" />
+
+    <fragment
+        android:id="@+id/nav_notifications"
+        android:name="com.ap.pautaa.bottomnavapp.fragments.NotificationsFragment"
+        android:label="Notifications"
+        tools:layout="@layout/fragment_notifications" />
+
+    <fragment
+        android:id="@+id/nav_profile"
+        android:name="com.ap.pautaa.bottomnavapp.fragments.PerfilFragment"
+        android:label="Perfil"
+        tools:layout="@layout/activity_perfil">
+        <action
+            android:id="@+id/action_perfil_to_configuracoes"
+            app:destination="@id/nav_configuracoes"
+            app:enterAnim="@android:anim/slide_in_left"
+            app:exitAnim="@android:anim/fade_out"
+            app:popEnterAnim="@android:anim/fade_in"
+            app:popExitAnim="@android:anim/slide_out_right" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_configuracoes"
+        android:name="com.ap.pautaa.configuracoes.ConfiguracoesFragment"
+        android:label="Configurações" />
+
+</navigation>

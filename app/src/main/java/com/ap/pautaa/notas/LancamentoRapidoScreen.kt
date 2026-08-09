@@ -238,7 +238,7 @@ private fun LinhaLancamentoRapido(
             NotaCell(
                 valor = store.valor(aluno.id, campoReal),
                 onValorChange = { novo ->
-                    store.editar(aluno.id, campoReal, novo)
+                    store.editar(aluno.id, aluno.nome ?: "", campoReal, novo)
                     store.recalcularTrimestre(aluno.id, aluno.nome ?: "", trimestre, onMTAtualizada)
                 }
             )

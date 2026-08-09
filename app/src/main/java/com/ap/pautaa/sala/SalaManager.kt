@@ -95,8 +95,22 @@ class SalaManager(private val context: Context) {
         descricao: String,
         categoria: String = "Geral",
         cor: String = "bottom_nav_glow",
+        /**
+         * ID da escola a vincular. Se deixado vazio, é resolvido automaticamente
+         * a partir de users/{uid}.escolaVinculadaId — assim toda sala criada
+         * por um professor vinculado a uma escola já nasce ligada a ela,
+         * sem cada tela ter de passar o valor manualmente.
+         * Passa um valor explícito só quando quiseres uma sala SEM escola
+         * mesmo o professor tendo uma vinculada (caso raro).
+         */
         escolaId: String = ""
     ): Result<Sala> = runCatching {
+        val escolaIdResolvido = if (escolaId.isNotEmpty()) {
+            escolaId
+        } else {
+            buscarEscolaVinculadaDoProfessor()
+        }
+
         val resultado = FirebaseFunctions.getInstance()
             .getHttpsCallable("criarSala")
             .call(mapOf(
@@ -105,7 +119,7 @@ class SalaManager(private val context: Context) {
                 "descricao" to descricao,
                 "categoria" to categoria,
                 "cor" to cor,
-                "escolaId" to escolaId
+                "escolaId" to escolaIdResolvido
             ))
             .await()
 
@@ -115,7 +129,7 @@ class SalaManager(private val context: Context) {
         val codigo = data["codigo"] as String
 
         invalidateCache(KEY_MINHAS_SALAS)
-        Log.d(TAG, "Sala criada via Function: $nome | $codigo")
+        Log.d(TAG, "Sala criada via Function: $nome | $codigo | escola: ${escolaIdResolvido.ifEmpty { "nenhuma" }}")
 
         Sala(
             id = salaId,
@@ -126,9 +140,25 @@ class SalaManager(private val context: Context) {
             criadorId = requireUid(),
             categoria = categoria,
             cor = cor,
-            escolaId = escolaId,
+            escolaId = escolaIdResolvido,
             ativa = true
         )
+    }
+
+    /**
+     * Lê users/{uid}.escolaVinculadaId — a escola do professor (um professor
+     * pertence no máximo a uma escola). Retorna "" se não estiver vinculado
+     * ou em caso de erro de leitura (nunca lança, para não bloquear criarSala).
+     */
+    private suspend fun buscarEscolaVinculadaDoProfessor(): String {
+        return try {
+            val uid = auth.currentUser?.uid ?: return ""
+            firestore.collection(COL_USERS).document(uid).get().await()
+                .getString("escolaVinculadaId") ?: ""
+        } catch (e: Exception) {
+            Log.w(TAG, "Não foi possível obter escolaVinculadaId: ${e.message}")
+            ""
+        }
     }
 
     suspend fun entrarNaSala(codigo: String): Result<Sala> = runCatching {

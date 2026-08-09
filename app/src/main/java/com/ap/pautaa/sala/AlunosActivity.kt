@@ -231,7 +231,7 @@ class AlunoActivity : BaseActivity(),
         setSubFragmentUiState(getString(R.string.statistics_title))
         hideBottomSheet()
         replaceFragment(
-            SalaTotaisFragment.newInstance(salaId),
+            SalaTotaisComposeFragment.newInstance(salaId),
             addToBackStack = true
         )
     }

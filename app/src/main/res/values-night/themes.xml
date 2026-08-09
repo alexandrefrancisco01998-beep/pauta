@@ -1,203 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources>
 
-    <!--
-    ╔══════════════════════════════════════════════════════════════╗
-    ║   PALETA "CAPULANA"  —  Modo Escuro                          ║
-    ║   Arquivo: res/values-night/themes.xml                       ║
-    ║                                                              ║
-    ║   Fundo      #1C1917  Café noturno                           ║
-    ║   Superfície #292524  Café médio                             ║
-    ║   Texto      #FEF3C7  Marfim                                 ║
-    ║   Texto sec  #A8A29E  Bege-cinza                             ║
-    ║   Divisor    #44403C  Cinza escuro quente                    ║
-    ╚══════════════════════════════════════════════════════════════╝
-    -->
+<!-- App Theme: Material 3 DayNight, no action bar -->
+<style name="AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
+    <item name="android:statusBarColor">@color/color_surface</item>
+</style>
 
-    <!-- =========================================================
-         TEMA BASE NOTURNO
-         ========================================================= -->
+<!-- Dialog theme using Material 3 overlay -->
+<style name="AppDialog.Dark" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+    <item name="android:background">@color/color_background</item>
+    <item name="titleTextColor">@color/color_text</item>
+    <item name="buttonBarPositiveButtonStyle">@style/DialogButton.Dark</item>
+    <item name="buttonBarNegativeButtonStyle">@style/DialogButton.Dark</item>
+</style>
 
-    <style name="Base.Theme.Pauta" parent="Theme.Material3.DayNight.NoActionBar">
-
-        <!-- ── Primária: Vermelho Capulana (igual no dark) ── -->
-        <item name="colorPrimary">@color/color_primary</item>           <!-- #991B1B -->
-        <item name="colorOnPrimary">@color/color_text</item>            <!-- marfim sobre vermelho -->
-        <item name="colorPrimaryContainer">@color/color_primary_dark</item>  <!-- #7F1D1D -->
-        <item name="colorOnPrimaryContainer">@color/color_text</item>   <!-- marfim -->
-
-        <!-- ── Secundária: Âmbar/Ocre ── -->
-        <item name="colorSecondary">@color/color_accent</item>          <!-- #B45309 -->
-        <item name="colorOnSecondary">@color/color_text</item>          <!-- marfim -->
-        <item name="colorSecondaryContainer">@color/color_surface</item><!-- café médio como container -->
-        <item name="colorOnSecondaryContainer">@color/color_text</item> <!-- marfim -->
-
-        <!-- ── Terciária: Verde Capulana ── -->
-        <item name="colorTertiary">@color/color_secondary</item>        <!-- #1A5E35 -->
-        <item name="colorOnTertiary">@color/color_text</item>           <!-- marfim -->
-        <item name="colorTertiaryContainer">@color/color_success</item> <!-- #3F6212 -->
-        <item name="colorOnTertiaryContainer">@color/color_text</item>  <!-- marfim -->
-
-        <!-- ── Erro ── -->
-        <item name="colorError">@color/color_error</item>               <!-- #7F1D1D -->
-        <item name="colorOnError">@color/color_text</item>              <!-- marfim -->
-        <item name="colorErrorContainer">@color/color_primary_dark</item>
-        <item name="colorOnErrorContainer">@color/color_text</item>
-
-        <!-- ── Background e Surface ── -->
-        <item name="android:colorBackground">@color/color_background</item>  <!-- #1C1917 -->
-        <item name="colorOnBackground">@color/color_text</item>         <!-- #FEF3C7 -->
-        <item name="colorSurface">@color/color_surface</item>           <!-- #292524 -->
-        <item name="colorOnSurface">@color/color_text</item>            <!-- #FEF3C7 -->
-        <item name="colorSurfaceVariant">@color/color_surface</item>    <!-- café médio -->
-        <item name="colorOnSurfaceVariant">@color/color_text_secondary</item> <!-- #A8A29E -->
-
-        <!-- ── Outline / Divisor ── -->
-        <item name="colorOutline">@color/color_text_secondary</item>    <!-- #A8A29E -->
-        <item name="colorOutlineVariant">@color/color_divider</item>    <!-- #44403C -->
-
-        <!-- ── Tipografia global ── -->
-        <item name="android:textColor">@color/color_text</item>
-        <item name="android:textColorPrimary">@color/color_text</item>
-        <item name="android:textColorSecondary">@color/color_text_secondary</item>
-        <item name="android:fontFamily">@font/din_next_for_duolingo_bold</item>
-
-        <!-- ── EditText padrão ── -->
-        <item name="android:editTextStyle">@style/AppEditTextStyle</item>
-
-        <!-- ── PopupMenu ── -->
-        <item name="popupMenuBackground">@color/color_surface</item>
-
-    </style>
-
-
-    <!-- =========================================================
-         TEMA PRINCIPAL NOTURNO
-         ========================================================= -->
-
-    <style name="Theme.Pauta" parent="Base.Theme.Pauta">
-        <item name="android:statusBarColor">@color/color_surface</item>
-        <item name="android:windowLightStatusBar">false</item>
-    </style>
-
-
-    <!-- =========================================================
-         TEMA EDGE-TO-EDGE NOTURNO
-         ========================================================= -->
-
-    <style name="Theme.App.NoActionBar" parent="Base.Theme.Pauta">
-        <item name="android:windowTranslucentStatus">true</item>
-        <item name="android:windowTranslucentNavigation">false</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">false</item>
-    </style>
-
-
-    <!-- =========================================================
-         THEME OVERLAY — BottomSheetDialog edge-to-edge
-         ========================================================= -->
-
-    <style name="ThemeOverlay.App.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
-        <item name="android:windowIsFloating">false</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="colorSurface">@color/color_surface</item>
-        <item name="colorOnSurface">@color/color_text</item>
-    </style>
-
-
-    <!-- =========================================================
-         COMPONENTES
-         ========================================================= -->
-
-    <!-- EditText / TextInputEditText -->
-    <style name="AppEditTextStyle" parent="Widget.Material3.TextInputEditText.FilledBox">
-        <item name="android:textColor">@color/color_text</item>
-        <item name="android:textColorHint">@color/color_text_secondary</item>
-        <item name="boxBackgroundColor">@color/color_surface</item>
-        <item name="boxStrokeColor">@color/color_divider</item>
-        <item name="boxStrokeErrorColor">@color/color_error</item>
-        <item name="hintTextColor">@color/color_accent</item>
-    </style>
-
-    <!-- Texto das abas (TabLayout) -->
-    <style name="TabTextStyle">
-        <item name="android:textSize">14sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textAllCaps">false</item>
-        <item name="android:textColor">@color/color_text_secondary</item>
-    </style>
-
-    <!-- Botão primário -->
-    <style name="Widget.Pauta.Button.Primary" parent="Widget.Material3.Button">
-        <item name="backgroundTint">@color/color_primary</item>
-        <item name="android:textColor">@color/color_text</item>
-        <item name="rippleColor">@color/color_primary_dark</item>
-    </style>
-
-    <!-- Botão acento/âmbar -->
-    <style name="Widget.Pauta.Button.Accent" parent="Widget.Material3.Button">
-        <item name="backgroundTint">@color/color_accent</item>
-        <item name="android:textColor">@color/color_text</item>
-        <item name="rippleColor">@color/color_primary</item>
-    </style>
-
-    <!-- Botão outline -->
-    <style name="Widget.Pauta.Button.Outline" parent="Widget.Material3.Button.OutlinedButton">
-        <item name="strokeColor">@color/color_accent</item>
-        <item name="android:textColor">@color/color_accent</item>
-        <item name="rippleColor">@color/color_surface</item>
-    </style>
-
-    <!-- Botão destrutivo / erro -->
-    <style name="Widget.Pauta.Button.Danger" parent="Widget.Material3.Button">
-        <item name="backgroundTint">@color/color_error</item>
-        <item name="android:textColor">@color/color_text</item>
-        <item name="rippleColor">@color/color_primary_dark</item>
-    </style>
-
-    <!-- Card padrão -->
-    <style name="Widget.Pauta.CardView" parent="Widget.Material3.CardView.Elevated">
-        <item name="cardBackgroundColor">@color/color_surface</item>
-        <item name="strokeColor">@color/color_divider</item>
-        <item name="cardElevation">2dp</item>
-        <item name="cardCornerRadius">12dp</item>
-    </style>
-
-    <!-- Chip padrão -->
-    <style name="Widget.Pauta.Chip" parent="Widget.Material3.Chip.Filter">
-        <item name="chipBackgroundColor">@color/color_surface</item>
-        <item name="chipStrokeColor">@color/color_divider</item>
-        <item name="android:textColor">@color/color_text</item>
-        <item name="chipIconTint">@color/color_accent</item>
-    </style>
-
-    <!-- Chip selecionado -->
-    <style name="Widget.Pauta.Chip.Selected" parent="Widget.Pauta.Chip">
-        <item name="chipBackgroundColor">@color/color_primary</item>
-        <item name="chipStrokeColor">@color/color_primary_dark</item>
-        <item name="android:textColor">@color/color_text</item>
-    </style>
-
-    <!-- BottomNavigationView -->
-    <style name="Widget.Pauta.BottomNavigation" parent="Widget.Material3.BottomNavigationView">
-        <item name="backgroundTint">@color/color_surface</item>
-        <item name="itemIconTint">@color/bottom_nav_icon_color</item>
-        <item name="itemTextColor">@color/bottom_navigation_color_selector</item>
-        <item name="itemActiveIndicatorStyle">@style/Widget.Material3.BottomNavigationView.ActiveIndicator</item>
-    </style>
-
-    <!-- Toolbar -->
-    <style name="Widget.Pauta.Toolbar" parent="Widget.Material3.Toolbar">
-        <item name="android:background">@color/color_surface</item>
-        <item name="titleTextColor">@color/color_text</item>
-        <item name="subtitleTextColor">@color/color_text_secondary</item>
-    </style>
-
-    <!-- SearchBar M3 -->
-    <style name="Widget.Pauta.SearchBar" parent="Widget.Material3.SearchBar">
-        <item name="android:textColor">@color/color_text</item>
-        <item name="android:textColorHint">@color/color_text_secondary</item>
-        <item name="backgroundTint">@color/color_surface</item>
-    </style>
+<!-- Dialog button using Material 3 text button style -->
+<style name="DialogButton.Dark" parent="Widget.Material3.Button.TextButton.Dialog">
+    <item name="android:textColor">@color/color_text</item>
+</style>
 
 </resources>

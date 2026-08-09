@@ -18,7 +18,6 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.AppCompatButton
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
-import com.ap.pautaa.BuildConfig
 import com.ap.pautaa.R
 import com.ap.pautaa.payment.ui.PaymentActivity
 import com.ap.pautaa.pro.ProStatusChecker
@@ -26,35 +25,31 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-import java.util.concurrent.TimeUnit
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ValueEventListener
+import com.google.firebase.functions.FirebaseFunctions
+import com.google.firebase.functions.FirebaseFunctionsException
 
 class DialogImportarFoto : BottomSheetDialogFragment() {
 
-    //  Interface 
+    //  Interface
     interface ImportListener {
         fun onNomesImportados(nomes: List<String>)
         fun onNomesComGeneroImportados(nomes: List<Pair<String, String>>) {}
     }
 
-    //  Estado 
+    //  Estado
     private var importListener: ImportListener? = null
     private var disciplinaId: Long = 0
     private var fotoUri: Uri? = null
@@ -65,7 +60,7 @@ class DialogImportarFoto : BottomSheetDialogFragment() {
     var abrirCameraDirectamente  = false
     var abrirGaleriaDirectamente = false
 
-    //  Views 
+    //  Views
     private lateinit var btnTirarFoto:   LinearLayout
     private lateinit var btnGaleria:     LinearLayout
     private lateinit var btnMetodoLocal: LinearLayout
@@ -78,7 +73,7 @@ class DialogImportarFoto : BottomSheetDialogFragment() {
     private lateinit var txtTitulo:      TextView
     private lateinit var txtSubtitulo:   TextView
 
-    //  Textos por fase 
+    //  Textos por fase
     private object Fase {
         const val ANTECIPACAO_TITULO    = "Reconhecimento inteligente"
         const val ANTECIPACAO_SUBTITULO = "Extrai a identidade da tua turma a partir de uma foto"
@@ -121,20 +116,9 @@ class DialogImportarFoto : BottomSheetDialogFragment() {
         const val ERRO_VAZIO     = "Nenhuma identidade detetada. Verifica a qualidade da foto."
     }
 
-    //  Companion 
+    //  Companion
     companion object {
         private const val ARG_DISCIPLINA_ID = "disciplina_id"
-        private const val GEMINI_API_URL    =
-            "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key="
-
-        private const val GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
-        private const val GROQ_KEY     = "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"
-        private const val GROQ_MODEL   = "llama-3.3-70b-versatile"
-
-        private const val PREFS_NAME      = "importar_foto_prefs"
-        private const val KEY_DATA_ULTIMO = "data_ultimo_uso"
-        private const val KEY_USOS_HOJE   = "usos_hoje"
-        private const val LIMITE_DIARIO   = 20
 
         fun newInstance(disciplinaId: Long, listener: ImportListener): DialogImportarFoto {
             return DialogImportarFoto().apply {
@@ -142,47 +126,23 @@ class DialogImportarFoto : BottomSheetDialogFragment() {
                 this.importListener = listener
             }
         }
-
-        private fun dataHoje(): String =
-            SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-
-        fun podeusar(context: Context): Boolean {
-            val prefs     = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val dataGuard = prefs.getString(KEY_DATA_ULTIMO, "") ?: ""
-            val hoje      = dataHoje()
-            return if (dataGuard != hoje) true
-            else prefs.getInt(KEY_USOS_HOJE, 0) < LIMITE_DIARIO
-        }
-
-        private fun registarUso(context: Context) {
-            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val hoje  = dataHoje()
-            val usos  = if (prefs.getString(KEY_DATA_ULTIMO, "") == hoje)
-                prefs.getInt(KEY_USOS_HOJE, 0) + 1
-            else 1
-            prefs.edit()
-                .putString(KEY_DATA_ULTIMO, hoje)
-                .putInt(KEY_USOS_HOJE, usos)
-                .apply()
-        }
     }
 
-    //  HTTP Client 
-    private val httpClient by lazy {
-        OkHttpClient.Builder()
-            .connectTimeout(30, TimeUnit.SECONDS)
-            .readTimeout(60, TimeUnit.SECONDS)
-            .build()
-    }
+    //  Firebase Functions
+    // O OCR (Gemini) e a identificação de género (Groq) correm agora no
+    // backend, dentro da Cloud Function "extrairNomesFoto". As API keys
+    // já não existem no cliente, e o acesso é limitado a utilizadores PRO
+    // e ao limite diário, ambos validados no servidor.
+    private val functions by lazy { FirebaseFunctions.getInstance("us-central1") }
 
     private val handler = Handler(Looper.getMainLooper())
     private var estadoRunnable: Runnable? = null
 
-    //  Launchers 
+    //  Launchers
     private val cameraLauncher = registerForActivityResult(
         ActivityResultContracts.TakePicture()
     ) { success ->
-        if (success) fotoUri?.let { processarComGeminiComLimite(it) }
+        if (success) verificarProEProcessar()
         else resetarParaInicio()
     }
 
@@ -191,13 +151,13 @@ class DialogImportarFoto : BottomSheetDialogFragment() {
     ) { uri ->
         if (uri != null) {
             fotoUri = uri
-            processarComGeminiComLimite(uri)
+            verificarProEProcessar()
         } else {
             resetarParaInicio()
         }
     }
 
-    //  Ciclo de vida 
+    //  Ciclo de vida
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         disciplinaId = arguments?.getLong(ARG_DISCIPLINA_ID) ?: 0
@@ -232,7 +192,7 @@ class DialogImportarFoto : BottomSheetDialogFragment() {
         importListener = null
     }
 
-    //  Inicialização 
+    //  Inicialização
     private fun initializeViews(view: View) {
         btnTirarFoto         = view.findViewById(R.id.btn_tirar_foto)
         btnGaleria           = view.findViewById(R.id.btn_galeria)
@@ -265,8 +225,7 @@ class DialogImportarFoto : BottomSheetDialogFragment() {
                 mostrarErroFinal(Fase.ERRO_INTERNET)
                 return@setOnClickListener
             }
-            layoutMetodos.visibility = View.GONE
-            fotoUri?.let { processarComGeminiComLimite(it) }
+            verificarProEProcessar()
         }
 
         btnImportar.setOnClickListener {
@@ -280,12 +239,12 @@ class DialogImportarFoto : BottomSheetDialogFragment() {
                 return@setOnClickListener
             }
 
-            verificarStatusProEIntegrar(selecionados)
+            executarImportacao(selecionados)
         }
     }
 
-    //  Verificação PRO 
-    private fun verificarStatusProEIntegrar(selecionados: List<Pair<String, String>>) {
+    //  Verificação PRO (antes de gastar OCR)
+    private fun verificarProEProcessar() {
         val user = FirebaseAuth.getInstance().currentUser
         if (user == null) {
             dismiss()
@@ -293,14 +252,26 @@ class DialogImportarFoto : BottomSheetDialogFragment() {
             return
         }
 
+        val uri = fotoUri
+        if (uri == null) {
+            resetarParaInicio()
+            return
+        }
+
+        layoutMetodos.visibility = View.GONE
+
         ProStatusChecker.isPro(user.uid) { isPro ->
             if (!isAdded) return@isPro
-            if (isPro) executarImportacao(selecionados)
-            else mostrarDialogoPro()
+            if (isPro) {
+                processarComGemini(uri)
+            } else {
+                resetarParaInicio()
+                mostrarDialogoPro()
+            }
         }
     }
 
-    //  Diálogo PRO 
+    //  Diálogo PRO
     private fun mostrarDialogoPro() {
         val view = layoutInflater.inflate(R.layout.dialog_pro, null)
         val btnUpgrade = view.findViewById<AppCompatButton>(R.id.btnUpgrade)
@@ -316,25 +287,14 @@ class DialogImportarFoto : BottomSheetDialogFragment() {
 
         dialog.show()
     }
-    //  Executa a importação efectiva 
+    //  Executa a importação efectiva
     private fun executarImportacao(selecionados: List<Pair<String, String>>) {
         importListener?.onNomesComGeneroImportados(selecionados)
         importListener?.onNomesImportados(selecionados.map { it.first })
         dismiss()
     }
 
-    //  Controlo de limite diário 
-    private fun processarComGeminiComLimite(uri: Uri) {
-        val ctx = requireContext()
-        if (!podeusar(ctx)) {
-            mostrarErroFinal(Fase.ERRO_LIMITE)
-            return
-        }
-        registarUso(ctx)
-        processarComGemini(uri)
-    }
-
-    //  Processamento principal 
+    //  Processamento principal (via Cloud Function)
     private fun processarComGemini(uri: Uri) {
         ocultarTudoExceptoProgresso()
         definirLegendaFase(Fase.IA_TITULO, Fase.IA_SUBTITULO)
@@ -343,19 +303,15 @@ class DialogImportarFoto : BottomSheetDialogFragment() {
         lifecycleScope.launch {
             try {
                 val base64 = withContext(Dispatchers.IO) { uriParaBase64(requireContext(), uri) }
-                val nomes  = withContext(Dispatchers.IO) { chamarGemini(base64) }
+                val nomesComGenero = withContext(Dispatchers.IO) { chamarExtrairNomesFoto(base64) }
 
-                if (nomes.isEmpty()) {
+                if (nomesComGenero.isEmpty()) {
                     withContext(Dispatchers.Main) {
                         pararCicloEstados()
                         progressBar.visibility = View.GONE
                         mostrarErroFinal(Fase.ERRO_VAZIO)
                     }
                     return@launch
-                }
-
-                val nomesComGenero = withContext(Dispatchers.IO) {
-                    identificarGeneroGroq(nomes)
                 }
 
                 withContext(Dispatchers.Main) {
@@ -374,108 +330,57 @@ class DialogImportarFoto : BottomSheetDialogFragment() {
         }
     }
 
-    //  Groq: identifica género de todos os nomes de uma vez 
-    private fun identificarGeneroGroq(nomes: List<String>): List<Pair<String, String>> {
-        val listaFormatada = nomes.mapIndexed { i, nome -> "${i + 1}. $nome" }.joinToString("\n")
+    //  Chama a Cloud Function que faz OCR + identificação de género
+    private suspend fun chamarExtrairNomesFoto(base64Image: String): List<Pair<String, String>> {
+        val data = hashMapOf("base64Image" to base64Image)
 
-        val prompt = """
-            Analisa os seguintes nomes de alunos moçambicanos e determina o género de cada um.
-            Responde APENAS em JSON válido, sem explicações, sem markdown, neste formato exacto:
-            {"nomes":[{"nome":"João Silva","genero":"H"},{"nome":"Fátima Mussa","genero":"M"}]}
-            
-            Usa "H" para masculino e "M" para feminino.
-            Considera nomes moçambicanos comuns como Custódio, Cremildo, Salomão (H) e Deolinda, Florência, Inocência (M).
-            
-            Nomes:
-            $listaFormatada
-        """.trimIndent()
+        val result = functions.getHttpsCallable("extrairNomesFoto")
+            .call(data)
+            .await()
 
-        val bodyJson = JSONObject().apply {
-            put("model", GROQ_MODEL)
-            put("max_tokens", 2000)
-            put("temperature", 0.1)
-            put("messages", JSONArray().apply {
-                put(JSONObject().apply {
-                    put("role", "system")
-                    put("content", "És um especialista em nomes moçambicanos. Respondes APENAS em JSON válido, sem texto adicional.")
-                })
-                put(JSONObject().apply {
-                    put("role", "user")
-                    put("content", prompt)
-                })
-            })
-        }.toString()
+        @Suppress("UNCHECKED_CAST")
+        val response = result.getData() as? Map<String, Any?>
+            ?: throw Exception("Resposta vazia")
 
-        val request = Request.Builder()
-            .url(GROQ_API_URL)
-            .addHeader("Content-Type", "application/json")
-            .addHeader("Authorization", "Bearer $GROQ_KEY")
-            .post(bodyJson.toRequestBody("application/json".toMediaType()))
-            .build()
+        @Suppress("UNCHECKED_CAST")
+        val nomes = response["nomes"] as? List<Map<String, Any?>> ?: emptyList()
 
-        val response = httpClient.newCall(request).execute()
-
-        if (!response.isSuccessful) {
-            response.body?.close()
-            return nomes.map { Pair(it, "") }
-        }
-
-        val responseBody = response.body?.string() ?: return nomes.map { Pair(it, "") }
-
-        return try {
-            val content = JSONObject(responseBody)
-                .getJSONArray("choices")
-                .getJSONObject(0)
-                .getJSONObject("message")
-                .getString("content")
-                .trim()
-                .replace(Regex("```json|```"), "")
-                .trim()
-
-            val array     = JSONObject(content).getJSONArray("nomes")
-            val resultado = mutableListOf<Pair<String, String>>()
-
-            for (i in 0 until array.length()) {
-                val obj    = array.getJSONObject(i)
-                val nome   = obj.getString("nome")
-                val genero = obj.optString("genero", "").uppercase()
-                    .let { if (it == "H" || it == "M") it else "" }
-                resultado.add(Pair(nome, genero))
-            }
-
-            nomes.map { nomeOriginal ->
-                resultado.find { it.first.equals(nomeOriginal, ignoreCase = true) }
-                    ?: Pair(nomeOriginal, "")
-            }
-
-        } catch (e: Exception) {
-            nomes.map { Pair(it, "") }
+        return nomes.map { item ->
+            val nome   = item["nome"] as? String ?: ""
+            val genero = item["genero"] as? String ?: ""
+            Pair(nome, genero)
         }
     }
 
-    //  Traduz erros 
+    //  Traduz erros (agora vindos da Cloud Function)
     private fun traduzirErro(e: Exception): String {
+        if (e is FirebaseFunctionsException) {
+            return when (e.code) {
+                FirebaseFunctionsException.Code.PERMISSION_DENIED -> {
+                    // A sessão local dizia PRO mas o backend recusou —
+                    // reabre o convite de upgrade em vez de um erro genérico.
+                    mostrarDialogoPro()
+                    Fase.ERRO_TITULO
+                }
+                FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED -> Fase.ERRO_LIMITE
+                FirebaseFunctionsException.Code.UNAUTHENTICATED    -> Fase.ERRO_AGENTE
+                FirebaseFunctionsException.Code.DEADLINE_EXCEEDED,
+                FirebaseFunctionsException.Code.UNAVAILABLE        ->
+                    "Sem resposta do servidor. Verifica a tua ligação e tenta novamente."
+                else -> Fase.ERRO_AGENTE
+            }
+        }
+
         val msg = e.message ?: ""
         return when {
-            msg.contains("503") || msg.contains("UNAVAILABLE") ||
-                    msg.contains("high demand") || msg.contains("overloaded") ->
-                Fase.ERRO_AGENTE
-            msg.contains("429") || msg.contains("RESOURCE_EXHAUSTED") ->
-                Fase.ERRO_AGENTE
-            msg.contains("401") || msg.contains("403") ||
-                    msg.contains("API_KEY") ->
-                Fase.ERRO_AGENTE
             msg.contains("timeout") || msg.contains("SocketTimeout") ||
                     msg.contains("connect") ->
                 "Sem resposta do servidor. Verifica a tua ligação e tenta novamente."
-            msg.contains("Resposta vazia") ->
-                Fase.ERRO_AGENTE
-            else ->
-                Fase.ERRO_AGENTE
+            else -> Fase.ERRO_AGENTE
         }
     }
 
-    //  Mostra erro final 
+    //  Mostra erro final
     private fun mostrarErroFinal(mensagem: String) {
         pararCicloEstados()
         progressBar.visibility          = View.GONE
@@ -493,7 +398,7 @@ class DialogImportarFoto : BottomSheetDialogFragment() {
         btnGaleria.visibility   = View.VISIBLE
     }
 
-    //  Recompensa 
+    //  Recompensa
     private fun exibirRecompensa(nomes: List<Pair<String, String>>) {
         ocultarTudoExceptoNomes()
         definirLegendaFase(
@@ -505,7 +410,7 @@ class DialogImportarFoto : BottomSheetDialogFragment() {
         btnImportar.visibility = View.VISIBLE
     }
 
-    //  Helpers de estado de UI 
+    //  Helpers de estado de UI
     private fun ocultarTudoExceptoBotoesFonte() {
         progressBar.visibility          = View.GONE
         layoutMetodos.visibility        = View.GONE
@@ -571,7 +476,7 @@ class DialogImportarFoto : BottomSheetDialogFragment() {
         estadoRunnable = null
     }
 
-    //  Camera 
+    //  Camera
     private fun abrirCamera() {
         val fotoFile = File(requireContext().cacheDir, "lista_${System.currentTimeMillis()}.jpg")
         fotoUri = FileProvider.getUriForFile(
@@ -580,85 +485,6 @@ class DialogImportarFoto : BottomSheetDialogFragment() {
             fotoFile
         )
         cameraLauncher.launch(fotoUri)
-    }
-
-    //  Gemini OCR 
-    private fun chamarGemini(base64Image: String): List<String> {
-        val apiKey = BuildConfig.GOOGLE_CLOUD_VISION_API_KEY
-
-        val prompt = """
-            Esta imagem contém uma lista de alunos numa tabela manuscrita.
-            Extrai APENAS os nomes completos dos alunos, um por linha.
-            Regras:
-            - Não incluas números de ordem (01, 02, 03...)
-            - Não incluas notas nem valores numéricos
-            - Não incluas cabeçalhos como "Nome", "N°", "ACS"
-            - Cada linha deve conter apenas o nome completo do aluno
-            - Junta o primeiro nome e o apelido mesmo que estejam separados por espaço largo
-            - Responde APENAS com os nomes, um por linha, sem mais nada
-        """.trimIndent()
-
-        val requestJson = JSONObject().apply {
-            put("contents", JSONArray().apply {
-                put(JSONObject().apply {
-                    put("parts", JSONArray().apply {
-                        put(JSONObject().apply { put("text", prompt) })
-                        put(JSONObject().apply {
-                            put("inline_data", JSONObject().apply {
-                                put("mime_type", "image/jpeg")
-                                put("data", base64Image)
-                            })
-                        })
-                    })
-                })
-            })
-            put("generationConfig", JSONObject().apply {
-                put("temperature", 0.1)
-                put("maxOutputTokens", 8192)
-            })
-        }.toString()
-
-        val request = Request.Builder()
-            .url("$GEMINI_API_URL$apiKey")
-            .addHeader("Content-Type", "application/json")
-            .post(requestJson.toRequestBody("application/json".toMediaType()))
-            .build()
-
-        val response = httpClient.newCall(request).execute()
-
-        if (!response.isSuccessful) {
-            val code = response.code
-            response.body?.close()
-            throw Exception("HTTP_$code")
-        }
-
-        val responseBody = response.body?.string()
-            ?: throw Exception("Resposta vazia")
-
-        val json  = JSONObject(responseBody)
-        val texto = json
-            .getJSONArray("candidates")
-            .getJSONObject(0)
-            .getJSONObject("content")
-            .getJSONArray("parts")
-            .getJSONObject(0)
-            .getString("text")
-
-        return texto.lines()
-            .map    { it.trim() }
-            .filter { it.isNotBlank() }
-            .filter { isProvavelmenteNome(it) }
-            .distinct()
-    }
-
-    private fun isProvavelmenteNome(linha: String): Boolean {
-        if (linha.length < 3 || linha.length > 80) return false
-        if (linha.matches(Regex("^[\\d\\s.,]+$")))  return false
-        if (linha.matches(Regex(".*[@#%&*=].*")))   return false
-        if (linha.matches(Regex(".*\\d{4,}.*")))    return false
-        val palavras     = linha.split(" ").filter { it.length > 1 }
-        val comMaiuscula = palavras.count { it.first().isUpperCase() }
-        return palavras.isNotEmpty() && comMaiuscula >= 1
     }
 
     private fun temInternet(): Boolean {

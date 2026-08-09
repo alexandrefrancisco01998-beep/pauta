@@ -25,6 +25,7 @@ import com.ap.pautaa.databinding.ActivityEscolaBinding
 import com.ap.pautaa.escola.credenciacis.ListaCredenciaisFragment
 import com.ap.pautaa.escola.escola.Escola
 import com.ap.pautaa.escola.escola.EscolaManager
+import com.ap.pautaa.escola.mapas.MapaEscolaActivity
 import com.ap.pautaa.repositorio.AmigoActivity
 import com.ap.pautaa.sala.DisciplinaActivity
 import com.ap.pautaa.sala.Sala
@@ -668,19 +669,21 @@ class EscolaFragment : BaseFragment(),
     }
 
     private fun mostrarDialogoMapasGerais() {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Mapas Gerais da Escola")
-            .setMessage("Os mapas do fim do trimestre estarão aqui.")
-            .setPositiveButton("Apoiar") { _, _ -> proDelegate.mostrarDialogoPro() }
-            .show()
+        if (!isAdded) return
+        val escola = escolaAtual ?: run {
+            mostrarToast("Escola ainda a carregar...")
+            return
+        }
+        MapaEscolaActivity.abrirMapaAproveitamento(requireContext(), escola.id)
     }
 
     private fun mostrarDialogoMapasEstatisticos() {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Mapas Estatísticos da Escola")
-            .setMessage("Os mapas estatísticos da escola estarão aqui.")
-            .setPositiveButton("Apoiar") { _, _ -> proDelegate.mostrarDialogoPro() }
-            .show()
+        if (!isAdded) return
+        val escola = escolaAtual ?: run {
+            mostrarToast("Escola ainda a carregar...")
+            return
+        }
+        MapaEscolaActivity.abrirMapaEstatistico(requireContext(), escola.id)
     }
 
     private fun abrirListaCredenciais() {

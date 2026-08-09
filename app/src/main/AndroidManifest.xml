@@ -24,7 +24,7 @@
         android:label="@string/Caderneta"
         android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Pauta"
+        android:theme="@style/Base.Theme.Pauta"
         tools:targetApi="33">
 
         <activity
@@ -124,8 +124,10 @@
             android:name=".Boletin"
             android:exported="false" />
         <activity
-            android:name=".ConsultaNotasEncarregadoActivity"
-            android:exported="false" />
+            android:name="com.ap.pautaa.escola.mapas.MapaEscolaActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Pauta"
+            />
         <activity
             android:name=".DetalhesNotaEncarregadoActivity"
             android:exported="false" />

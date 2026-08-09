@@ -3,8 +3,6 @@ package com.ap.pautaa.mapas.mapas
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.repositorio.NotaRepository
 
-
-
 // ─── Data class ───────────────────────────────────────────────────────────────
 data class ClasseData(
     var nome:          String = "",
@@ -20,6 +18,7 @@ data class ClasseData(
     var percRelM:      String = "0.0", var percRelHM: String = "0.0",
     var percFimM:      String = "0.0", var percFimHM: String = "0.0"
 )
+
 object AproveitamentoPedagogico {
 
     private fun ehMulher(genero: String) = genero != "H"
@@ -35,7 +34,8 @@ object AproveitamentoPedagogico {
         trimestre:    Int,
         turmaNome:    String,
         alunoHelper:  AlunoHelper,
-        disciplinas:  List<DisciplinaResultado>  // ← vem do ResultadoAvaliacao
+        disciplinas:  List<DisciplinaResultado>,  // ← vem do ResultadoAvaliacao
+        regras:       RegrasAvaliacaoTurma = RegrasAvaliacaoTurma()
     ): ClasseData {
 
         val alunos = alunoHelper.getAlunosByTurma(turmaId)

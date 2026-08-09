@@ -3,65 +3,64 @@
 
     <!--
     ╔══════════════════════════════════════════════════════════════╗
-    ║   PALETA "CAPULANA"  —  Pautaa Themes                       ║
-    ║   Inspirada nos tecidos tradicionais moçambicanos            ║
+    ║   PALETA "CAPULANA"  —  Modo Escuro                          ║
+    ║   Arquivo: res/values-night/themes.xml                       ║
     ║                                                              ║
-    ║   Primária   #991B1B  Vermelho capulana                      ║
-    ║   Acento     #B45309  Âmbar/ocre                             ║
-    ║   Secundária #1A5E35  Verde capulana                         ║
-    ║   Fundo      #FEF3C7  Baunilha quente (light)                ║
-    ║   Superfície #FFFBEB  Marfim (light)                         ║
-    ║   Texto      #292524  Café escuro (light)                    ║
+    ║   Fundo      #1C1917  Café noturno                           ║
+    ║   Superfície #292524  Café médio                             ║
+    ║   Texto      #FEF3C7  Marfim                                 ║
+    ║   Texto sec  #A8A29E  Bege-cinza                             ║
+    ║   Divisor    #44403C  Cinza escuro quente                    ║
     ╚══════════════════════════════════════════════════════════════╝
     -->
 
     <!-- =========================================================
-         TEMA BASE — herança de cores e tipografia globais
+         TEMA BASE NOTURNO
          ========================================================= -->
 
     <style name="Base.Theme.Pauta" parent="Theme.Material3.DayNight.NoActionBar">
 
-        <!-- ── Primária: Vermelho Capulana ── -->
+        <!-- ── Primária: Vermelho Capulana (igual no dark) ── -->
         <item name="colorPrimary">@color/color_primary</item>           <!-- #991B1B -->
-        <item name="colorOnPrimary">@color/color_surface</item>         <!-- marfim sobre vermelho -->
-        <item name="colorPrimaryContainer">@color/color_primary_light</item> <!-- #B91C1C -->
-        <item name="colorOnPrimaryContainer">@color/color_background</item>  <!-- baunilha sobre container -->
+        <item name="colorOnPrimary">@color/color_text</item>            <!-- marfim sobre vermelho -->
+        <item name="colorPrimaryContainer">@color/color_primary_dark</item>  <!-- #7F1D1D -->
+        <item name="colorOnPrimaryContainer">@color/color_text</item>   <!-- marfim -->
 
-        <!-- ── Secundária: Âmbar/Ocre (acento) ── -->
+        <!-- ── Secundária: Âmbar/Ocre ── -->
         <item name="colorSecondary">@color/color_accent</item>          <!-- #B45309 -->
-        <item name="colorOnSecondary">@color/color_surface</item>       <!-- marfim sobre âmbar -->
-        <item name="colorSecondaryContainer">@color/color_background</item>  <!-- baunilha como container -->
-        <item name="colorOnSecondaryContainer">@color/color_text</item> <!-- café escuro sobre container -->
+        <item name="colorOnSecondary">@color/color_text</item>          <!-- marfim -->
+        <item name="colorSecondaryContainer">@color/color_surface</item><!-- café médio como container -->
+        <item name="colorOnSecondaryContainer">@color/color_text</item> <!-- marfim -->
 
         <!-- ── Terciária: Verde Capulana ── -->
         <item name="colorTertiary">@color/color_secondary</item>        <!-- #1A5E35 -->
-        <item name="colorOnTertiary">@color/color_surface</item>        <!-- marfim sobre verde -->
-        <item name="colorTertiaryContainer">@color/color_success</item> <!-- #3F6212 como container -->
-        <item name="colorOnTertiaryContainer">@color/color_surface</item>
+        <item name="colorOnTertiary">@color/color_text</item>           <!-- marfim -->
+        <item name="colorTertiaryContainer">@color/color_success</item> <!-- #3F6212 -->
+        <item name="colorOnTertiaryContainer">@color/color_text</item>  <!-- marfim -->
 
         <!-- ── Erro ── -->
         <item name="colorError">@color/color_error</item>               <!-- #7F1D1D -->
-        <item name="colorOnError">@color/color_surface</item>           <!-- marfim sobre erro -->
-        <item name="colorErrorContainer">@color/color_primary_dark</item>    <!-- #7F1D1D escuro -->
-        <item name="colorOnErrorContainer">@color/color_background</item>
+        <item name="colorOnError">@color/color_text</item>              <!-- marfim -->
+        <item name="colorErrorContainer">@color/color_primary_dark</item>
+        <item name="colorOnErrorContainer">@color/color_text</item>
 
         <!-- ── Background e Surface ── -->
-        <item name="android:colorBackground">@color/color_background</item>  <!-- #FEF3C7 -->
-        <item name="colorOnBackground">@color/color_text</item>         <!-- #292524 -->
-        <item name="colorSurface">@color/color_surface</item>           <!-- #FFFBEB -->
-        <item name="colorOnSurface">@color/color_text</item>            <!-- #292524 -->
-        <item name="colorSurfaceVariant">@color/color_background</item> <!-- baunilha como variante -->
-        <item name="colorOnSurfaceVariant">@color/color_text_secondary</item> <!-- #78716C -->
+        <item name="android:colorBackground">@color/color_background</item>  <!-- #1C1917 -->
+        <item name="colorOnBackground">@color/color_text</item>         <!-- #FEF3C7 -->
+        <item name="colorSurface">@color/color_surface</item>           <!-- #292524 -->
+        <item name="colorOnSurface">@color/color_text</item>            <!-- #FEF3C7 -->
+        <item name="colorSurfaceVariant">@color/color_surface</item>    <!-- café médio -->
+        <item name="colorOnSurfaceVariant">@color/color_text_secondary</item> <!-- #A8A29E -->
 
         <!-- ── Outline / Divisor ── -->
-        <item name="colorOutline">@color/color_text_secondary</item>    <!-- #78716C -->
-        <item name="colorOutlineVariant">@color/color_divider</item>    <!-- #D6D3D1 -->
+        <item name="colorOutline">@color/color_text_secondary</item>    <!-- #A8A29E -->
+        <item name="colorOutlineVariant">@color/color_divider</item>    <!-- #44403C -->
 
         <!-- ── Tipografia global ── -->
         <item name="android:textColor">@color/color_text</item>
         <item name="android:textColorPrimary">@color/color_text</item>
         <item name="android:textColorSecondary">@color/color_text_secondary</item>
-        <item name="android:fontFamily">@font/din_next_for_duolingo</item>
+        <item name="android:fontFamily">@font/din_next_for_duolingo_bold</item>
 
         <!-- ── EditText padrão ── -->
         <item name="android:editTextStyle">@style/AppEditTextStyle</item>
@@ -73,17 +72,17 @@
 
 
     <!-- =========================================================
-         TEMA PRINCIPAL
+         TEMA PRINCIPAL NOTURNO
          ========================================================= -->
 
     <style name="Theme.Pauta" parent="Base.Theme.Pauta">
         <item name="android:statusBarColor">@color/color_surface</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 
 
     <!-- =========================================================
-         TEMA EDGE-TO-EDGE (status bar transparente)
+         TEMA EDGE-TO-EDGE NOTURNO
          ========================================================= -->
 
     <style name="Theme.App.NoActionBar" parent="Base.Theme.Pauta">
@@ -131,28 +130,28 @@
     <!-- Botão primário -->
     <style name="Widget.Pauta.Button.Primary" parent="Widget.Material3.Button">
         <item name="backgroundTint">@color/color_primary</item>
-        <item name="android:textColor">@color/color_surface</item>
+        <item name="android:textColor">@color/color_text</item>
         <item name="rippleColor">@color/color_primary_dark</item>
     </style>
 
     <!-- Botão acento/âmbar -->
     <style name="Widget.Pauta.Button.Accent" parent="Widget.Material3.Button">
         <item name="backgroundTint">@color/color_accent</item>
-        <item name="android:textColor">@color/color_surface</item>
+        <item name="android:textColor">@color/color_text</item>
         <item name="rippleColor">@color/color_primary</item>
     </style>
 
     <!-- Botão outline -->
     <style name="Widget.Pauta.Button.Outline" parent="Widget.Material3.Button.OutlinedButton">
-        <item name="strokeColor">@color/color_primary</item>
-        <item name="android:textColor">@color/color_primary</item>
-        <item name="rippleColor">@color/color_background</item>
+        <item name="strokeColor">@color/color_accent</item>
+        <item name="android:textColor">@color/color_accent</item>
+        <item name="rippleColor">@color/color_surface</item>
     </style>
 
     <!-- Botão destrutivo / erro -->
     <style name="Widget.Pauta.Button.Danger" parent="Widget.Material3.Button">
         <item name="backgroundTint">@color/color_error</item>
-        <item name="android:textColor">@color/color_surface</item>
+        <item name="android:textColor">@color/color_text</item>
         <item name="rippleColor">@color/color_primary_dark</item>
     </style>
 
@@ -166,7 +165,7 @@
 
     <!-- Chip padrão -->
     <style name="Widget.Pauta.Chip" parent="Widget.Material3.Chip.Filter">
-        <item name="chipBackgroundColor">@color/color_background</item>
+        <item name="chipBackgroundColor">@color/color_surface</item>
         <item name="chipStrokeColor">@color/color_divider</item>
         <item name="android:textColor">@color/color_text</item>
         <item name="chipIconTint">@color/color_accent</item>
@@ -176,13 +175,15 @@
     <style name="Widget.Pauta.Chip.Selected" parent="Widget.Pauta.Chip">
         <item name="chipBackgroundColor">@color/color_primary</item>
         <item name="chipStrokeColor">@color/color_primary_dark</item>
-        <item name="android:textColor">@color/color_surface</item>
+        <item name="android:textColor">@color/color_text</item>
     </style>
 
     <!-- BottomNavigationView -->
     <style name="Widget.Pauta.BottomNavigation" parent="Widget.Material3.BottomNavigationView">
-
-        <item name="itemActiveIndicatorStyle">@style/Widget.Pauta.BottomNavigation.ActiveIndicator</item>
+        <item name="backgroundTint">@color/color_surface</item>
+        <item name="itemIconTint">@color/bottom_nav_icon_color</item>
+        <item name="itemTextColor">@color/bottom_navigation_color_selector</item>
+        <item name="itemActiveIndicatorStyle">@style/Widget.Material3.BottomNavigationView.ActiveIndicator</item>
     </style>
 
     <!-- Toolbar -->
@@ -199,17 +200,6 @@
         <item name="backgroundTint">@color/color_surface</item>
     </style>
 
-
-    <style name="ModalBottomSheet.App" parent="Widget.Material3.BottomSheet.Modal">
-        <item name="shapeAppearance">@style/ShapeAppearance.App.BottomSheet</item>
-        <item name="backgroundTint">@color/color_surface</item>
-    </style>
-
-    <style name="ShapeAppearance.App.BottomSheet" parent="">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSizeTopLeft">28dp</item>
-        <item name="cornerSizeTopRight">28dp</item>
-        <item name="cornerSizeBottomLeft">0dp</item>
-        <item name="cornerSizeBottomRight">0dp</item>
-    </style>
 </resources>
+
+

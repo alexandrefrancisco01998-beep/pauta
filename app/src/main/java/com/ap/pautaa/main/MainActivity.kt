@@ -15,16 +15,14 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentManager
+import androidx.navigation.NavController
+import androidx.navigation.fragment.NavHostFragment
+import androidx.navigation.ui.setupWithNavController
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.ap.pautaa.*
 import com.ap.pautaa.bottomnavapp.fragments.HomeFragment
-import com.ap.pautaa.bottomnavapp.fragments.NotificationsFragment
-import com.ap.pautaa.bottomnavapp.fragments.PerfilFragment
 import com.ap.pautaa.configuracoes.BaseActivity
-import com.ap.pautaa.escola.EscolaFragment
 import com.ap.pautaa.grid.AppUpdateHelper
 import com.ap.pautaa.offline.ReEngagementManager
 import com.ap.pautaa.repositorio.ProfileRedirectHelper
@@ -40,7 +38,6 @@ class MainActivity : BaseActivity() {
 
     companion object {
         private const val TAG = "MainActivity"
-        private const val KEY_ACTIVE_FRAGMENT = "activeTag"
     }
 
     // ================= MANAGERS =================
@@ -51,20 +48,7 @@ class MainActivity : BaseActivity() {
     lateinit var appUpdateHelper: AppUpdateHelper
     lateinit var backupManager: BackupManager
 
-    // ================= FRAGMENTS (lazy) =================
-    private var homeFragment: HomeFragment? = null
-    private var escolaFragment: EscolaFragment? = null
-    private var notificationsFragment: NotificationsFragment? = null
-    private var perfilFragment: PerfilFragment? = null
-
-    private var activeTag: String = "home"
-
-    // ─────────────────────────────────────────────────────────
-    //  FIX: attachBaseContext removido.
-    //  O idioma é agora gerido exclusivamente por
-    //  AppCompatDelegate.setApplicationLocales() no ConfiguracoesFragment,
-    //  que é a abordagem oficial do Android e não requer override aqui.
-    // ─────────────────────────────────────────────────────────
+    private lateinit var navController: NavController
 
     // ================= LIFECYCLE =================
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -75,13 +59,19 @@ class MainActivity : BaseActivity() {
         controller.isAppearanceLightStatusBars = isLightMode()
 
         val bottomNav = findViewById<BottomNavigationView>(R.id.bottom_navigation)
-        bottomNav.setBackgroundColor(ContextCompat.getColor(this,R.color.color_surface))
+        bottomNav.setBackgroundColor(ContextCompat.getColor(this, R.color.color_surface))
 
-        // Managers PRIMEIRO — fragmentos restaurados podem precisar deles no onResume
+        // Navigation Setup
+        val navHostFragment = supportFragmentManager
+            .findFragmentById(R.id.nav_host_fragment) as NavHostFragment
+        navController = navHostFragment.navController
+        bottomNav.setupWithNavController(navController)
+
+        // Managers PRIMEIRO
         initializeDatabase()
         initializeManagers()
 
-        setupLayoutOnly(savedInstanceState)
+        setupLayoutOnly()
 
         val currentUser = FirebaseAuth.getInstance().currentUser
         if (currentUser == null) {
@@ -92,47 +82,7 @@ class MainActivity : BaseActivity() {
         }
     }
 
-    // ─────────────────────────────────────────────────────────
-    //  LAYOUT BASE — independente de auth
-    // ─────────────────────────────────────────────────────────
-
-    private fun setupLayoutOnly(savedInstanceState: Bundle?) {
-        val bottomNav = findViewById<BottomNavigationView>(R.id.bottom_navigation)
-
-        if (savedInstanceState != null) {
-            // O FragmentManager já restaurou os fragmentos automaticamente.
-            // Apenas recuperamos as referências e mostramos o activo.
-            activeTag = savedInstanceState.getString(KEY_ACTIVE_FRAGMENT, "home")
-
-            homeFragment          = supportFragmentManager.findFragmentByTag("home")          as? HomeFragment
-            escolaFragment        = supportFragmentManager.findFragmentByTag("search")        as? EscolaFragment
-            notificationsFragment = supportFragmentManager.findFragmentByTag("notifications") as? NotificationsFragment
-            perfilFragment        = supportFragmentManager.findFragmentByTag("perfil")        as? PerfilFragment
-
-            // ✅ CORRECÇÃO — mostrar o fragmento activo após processo morto/rotação
-            // Sem isto, o fragmento existe mas fica hidden → ecrã branco / crash
-            val tx = supportFragmentManager.beginTransaction()
-            supportFragmentManager.fragments.forEach { tx.hide(it) }
-            supportFragmentManager.findFragmentByTag(activeTag)?.let { tx.show(it) }
-            tx.commitAllowingStateLoss()
-
-        } else {
-            activeTag = "home"
-            showFragment("home")
-        }
-
-        bottomNav.setOnItemSelectedListener { item ->
-            val tag = when (item.itemId) {
-                R.id.nav_home          -> "home"
-                R.id.nav_search        -> "search"
-                R.id.nav_notifications -> "notifications"
-                R.id.nav_profile       -> "perfil"
-                else -> return@setOnItemSelectedListener false
-            }
-            if (tag != activeTag) showFragment(tag)
-            true
-        }
-
+    private fun setupLayoutOnly() {
         window.navigationBarColor = getColor(R.color.color_surface)
     }
 
@@ -151,7 +101,7 @@ class MainActivity : BaseActivity() {
     }
 
     // ─────────────────────────────────────────────────────────
-    //  PÓS-LOGIN — checks, survey, deeplink, permissões
+    //  PÓS-LOGIN
     // ─────────────────────────────────────────────────────────
 
     private fun setupPostLogin() {
@@ -192,54 +142,6 @@ class MainActivity : BaseActivity() {
             }, executor)
     }
 
-    // ─────────────────────────────────────────────────────────
-    //  FRAGMENTS
-    // ─────────────────────────────────────────────────────────
-
-    private fun showFragment(tag: String) {
-        if (supportFragmentManager.backStackEntryCount > 0) {
-            supportFragmentManager.popBackStackImmediate(
-                null,
-                FragmentManager.POP_BACK_STACK_INCLUSIVE
-            )
-        }
-
-        val tx = supportFragmentManager.beginTransaction()
-        supportFragmentManager.findFragmentByTag(activeTag)?.let { tx.hide(it) }
-
-        val target: Fragment = supportFragmentManager.findFragmentByTag(tag)
-            ?: createFragment(tag).also { newFrag ->
-                cacheFragment(tag, newFrag)
-                tx.add(R.id.fragment_container, newFrag, tag)
-            }
-
-        if (target.isAdded) tx.show(target)
-        tx.commitAllowingStateLoss()
-        activeTag = tag
-    }
-
-    private fun createFragment(tag: String): Fragment = when (tag) {
-        "home"          -> HomeFragment().also          { homeFragment          = it }
-        "search"        -> EscolaFragment().also        { escolaFragment        = it }
-        "notifications" -> NotificationsFragment().also { notificationsFragment = it }
-        "perfil"        -> PerfilFragment().also        { perfilFragment        = it }
-        else            -> HomeFragment().also          { homeFragment          = it }
-    }
-
-    private fun cacheFragment(tag: String, frag: Fragment) {
-        when (tag) {
-            "home"          -> homeFragment          = frag as? HomeFragment
-            "search"        -> escolaFragment        = frag as? EscolaFragment
-            "notifications" -> notificationsFragment = frag as? NotificationsFragment
-            "perfil"        -> perfilFragment        = frag as? PerfilFragment
-        }
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putString(KEY_ACTIVE_FRAGMENT, activeTag)
-    }
-
     override fun onResume() {
         super.onResume()
         appUpdateHelper.onResume()
@@ -260,7 +162,7 @@ class MainActivity : BaseActivity() {
     }
 
     // ─────────────────────────────────────────────────────────
-    //  DATABASE
+    //  DATABASE & MANAGERS
     // ─────────────────────────────────────────────────────────
 
     private fun initializeDatabase() {
@@ -269,24 +171,16 @@ class MainActivity : BaseActivity() {
         Log.d(TAG, "Database inicializado")
     }
 
-    // ─────────────────────────────────────────────────────────
-    //  MANAGERS
-    // ─────────────────────────────────────────────────────────
-
     private fun initializeManagers() {
         escolaHelper        = EscolaHelper(this)
         mainActivityHelper  = MainActivityHelper(this)
         appUpdateHelper     = AppUpdateHelper(this)
 
-        val googleDriveHelper = GoogleDriveHelper(this)
         backupManager = BackupManager(
             context           = this,
             appDatabase       = appDatabase,
             alunoHelper       = alunoHelper,
-            googleDriveHelper = googleDriveHelper
         )
-
-
         Log.d(TAG, "Managers inicializados")
     }
 
@@ -303,31 +197,24 @@ class MainActivity : BaseActivity() {
 
                 val nomeLocal = escolaHelper.getNomeEscola()
 
-                // Salva e atualiza UI apenas se o nome mudou
                 if (nomeEscola != nomeLocal) {
                     escolaHelper.salvarNomeEscola(nomeEscola)
                     runOnUiThread {
-                        supportFragmentManager.fragments
-                            .filterIsInstance<HomeFragment>()
-                            .firstOrNull()
+                        val navHost = supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as? NavHostFragment
+                        navHost?.childFragmentManager?.fragments
+                            ?.filterIsInstance<HomeFragment>()
+                            ?.firstOrNull()
                             ?.carregarNomeDaEscola()
                     }
                 }
             }
     }
-    // ─────────────────────────────────────────────────────────
-    //  CHECKS
-    // ─────────────────────────────────────────────────────────
 
     private fun performChecks() {
         verificarDataEAbrirAtualizacao(this)
         appUpdateHelper.checkForUpdates()
         mainActivityHelper.checkAndShowSurveyIfNeeded()
     }
-
-    // ─────────────────────────────────────────────────────────
-    //  SURVEY
-    // ─────────────────────────────────────────────────────────
 
     private fun setupSurveySystem() {
         if (!temInternet()) return
@@ -363,10 +250,6 @@ class MainActivity : BaseActivity() {
             }
         }
     }
-
-    // ─────────────────────────────────────────────────────────
-    //  DEEP LINKS
-    // ─────────────────────────────────────────────────────────
 
     private fun handleDeepLink(intent: Intent) {
         val data: Uri? = intent.data ?: return
@@ -407,10 +290,6 @@ class MainActivity : BaseActivity() {
             startActivity(it)
         }
     }
-
-    // ─────────────────────────────────────────────────────────
-    //  UTILS
-    // ─────────────────────────────────────────────────────────
 
     private fun temInternet(): Boolean {
         val cm      = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager

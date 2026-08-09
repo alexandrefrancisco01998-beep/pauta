@@ -188,9 +188,11 @@ class DisciplinaActivity : BaseActivity() {
     private fun navigateToNotaActivity(disciplina: Disciplina) {
         val intent = Intent(this, NotaActivity::class.java).apply {
             putExtra("TURMA_ID", turmaId)
+            putExtra("TURMA_NOME", turmaNome)
             putExtra("DISCIPLINA_ID", disciplina.id)
             putExtra("nome", disciplina.nome)
             putExtra("descricao", disciplina.descricao)
+            putExtra("PROFESSOR_NOME", disciplina.prof)
         }
         startActivity(intent)
     }

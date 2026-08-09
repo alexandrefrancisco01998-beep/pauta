@@ -12,6 +12,16 @@ export { vincularMembrosAuto } from "./functions/vincularMembrosAuto";
 export { deletarSala } from "./functions/deletarSala";
 export { sairDaSala } from "./functions/sairDaSala";
 export { criarSala } from "./functions/criarSala";
+export { lancarNotasIndividuais } from "./functions/backup/lancarNotasIndividuais";
+
+export { restaurarBackupTurmas } from "./functions/restaurarBackupTurmas";
 export { entrarNaSala } from "./functions/entrarNaSala";
 export { gerarCaderneta } from "./functions/gerarCaderneta";
 export { processDebitoPayment, checkDebitoPayStatus, debitoPayWebhook , verificarAcessoPro} from "./functions/debitoPay";
+export { criarBackupTurma }      from "./functions/backup/criarBackupTurma";
+export { consultarNotasPorCodigo } from "./functions/consulta/consultarNotasPorCodigo";
+export { listarFilhosVinculados, removerVinculoFilho } from "./functions/consulta/vinculosFilhos";
+export { enviarNotificacaoParaUsuario, enviarNotificacaoParaVarios } from "./functions/notificacoes/enviarPush";
+export { registrarFcmToken } from "./functions/notificacoes/registrarFcmToken";
+export { gerarMapaEstatisticoEscola }      from "./functions/backup/gerarMapaEstatisticoEscola";
+export { gerarMapaAproveitamentoEscola }      from "./functions/backup/gerarMapaAproveitamentoEscola";

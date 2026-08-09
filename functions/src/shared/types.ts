@@ -1,5 +1,3 @@
-
-
 export interface MembroSala {
   userId: string;
   nome: string;

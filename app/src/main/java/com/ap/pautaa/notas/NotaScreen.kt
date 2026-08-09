@@ -320,47 +320,47 @@ private fun TabelaModoNormal(
         // afeta o fling nem o nestedScroll com a Toolbar — só remove o
         // esticar visual nas pontas.
 
-            LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
-                itemsIndexed(items = alunos, key = { _, a -> a.id }) { index, aluno ->
-                    Column {
-                        Row {
-                            LinhaFixa(
-                                index         = index,
-                                aluno         = aluno,
-                                store         = store,
-                                corGrelha     = corGrelha,
-                                corTexto      = corTexto,
-                                onResumoClick = onResumoClick,
-                                modifier      = Modifier.width(larguraFixa)
+        LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
+            itemsIndexed(items = alunos, key = { _, a -> a.id }) { index, aluno ->
+                Column {
+                    Row {
+                        LinhaFixa(
+                            index         = index,
+                            aluno         = aluno,
+                            store         = store,
+                            corGrelha     = corGrelha,
+                            corTexto      = corTexto,
+                            onResumoClick = onResumoClick,
+                            modifier      = Modifier.width(larguraFixa)
+                        )
+                        VerticalDivider(modifier = Modifier.height(ALTURA_LINHA).alpha(alphaDivisor))
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .horizontalScroll(scrollHorizontal)
+                        ) {
+                            LinhaCelulas(
+                                aluno          = aluno,
+                                store          = store,
+                                corGrelha      = corGrelha,
+                                onMTAtualizada = onMTAtualizada
                             )
-                            VerticalDivider(modifier = Modifier.height(ALTURA_LINHA).alpha(alphaDivisor))
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .horizontalScroll(scrollHorizontal)
-                            ) {
-                                LinhaCelulas(
-                                    aluno          = aluno,
-                                    store          = store,
-                                    corGrelha      = corGrelha,
-                                    onMTAtualizada = onMTAtualizada
-                                )
-                            }
                         }
-                        // Uma só linha divisória para a linha inteira, desenhada FORA
-                        // do Box com horizontalScroll. Antes, LinhaFixa e LinhaCelulas
-                        // desenhavam cada uma o seu próprio HorizontalDivider — o do
-                        // lado das notas ficava dentro da layer que o horizontalScroll
-                        // usa para deslocar o conteúdo, e essa layer por vezes corta o
-                        // traço de 1dp no fim da célula, o que aparecia como uma risca
-                        // branca. Aqui fora ela é desenhada uma única vez, alinhada com
-                        // a coluna Nº/Nome, sem esse corte.
-                        HorizontalDivider(color = corGrelha)
                     }
+                    // Uma só linha divisória para a linha inteira, desenhada FORA
+                    // do Box com horizontalScroll. Antes, LinhaFixa e LinhaCelulas
+                    // desenhavam cada uma o seu próprio HorizontalDivider — o do
+                    // lado das notas ficava dentro da layer que o horizontalScroll
+                    // usa para deslocar o conteúdo, e essa layer por vezes corta o
+                    // traço de 1dp no fim da célula, o que aparecia como uma risca
+                    // branca. Aqui fora ela é desenhada uma única vez, alinhada com
+                    // a coluna Nº/Nome, sem esse corte.
+                    HorizontalDivider(color = corGrelha)
                 }
             }
         }
     }
+}
 
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -634,7 +634,7 @@ private fun LinhaRapida(
                     valor         = store.valor(aluno.id, campoRapido),
                     altura        = ALTURA_LINHA,
                     onValorChange = { novo ->
-                        store.editar(aluno.id, campoRapido, novo)
+                        store.editar(aluno.id, aluno.nome ?: "", campoRapido, novo)
                         store.recalcularTrimestre(aluno.id, aluno.nome ?: "", trimestreRapido, onMTAtualizada)
                     }
                 )
@@ -738,7 +738,7 @@ private fun LinhaCelulas(
                 largura           = LARGURA_CELULA,
                 altura            = ALTURA_LINHA,
                 onValorChange     = { novo ->
-                    store.editar(aluno.id, i, novo)
+                    store.editar(aluno.id, aluno.nome ?: "", i, novo)
                     store.recalcularTrimestre(aluno.id, aluno.nome ?: "", trimestreCampo, onMTAtualizada)
                 }
             )

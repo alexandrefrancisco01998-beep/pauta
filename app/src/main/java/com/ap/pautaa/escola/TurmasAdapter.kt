@@ -22,7 +22,7 @@ import com.squareup.picasso.Picasso
 class TurmasAdapter(
     private val turmas: List<Sala>,
     private val onClick: (Sala) -> Unit
-    
+
 ) : RecyclerView.Adapter<TurmasAdapter.TurmaViewHolder>() {
 
     private val borderColorCache = mutableMapOf<String, Int>()
@@ -42,6 +42,7 @@ class TurmasAdapter(
             tvMembros.text = "${turma.totalMembros} alunos"
 
             carregarFotoProfessor(turma.criadorFoto)
+            applyBorderWithCache(turma.criadorId)
             itemView.setOnClickListener {
                 onClick(turma)
             }
@@ -80,7 +81,7 @@ class TurmasAdapter(
                 })
         }
 
-        private fun applyBorderWithCache(criadorId: String, criadorEmail: String) {
+        private fun applyBorderWithCache(criadorId: String) {
             val cachedColor = borderColorCache[criadorId]
             if (cachedColor != null) {
                 setBorderColor(cachedColor)
@@ -96,7 +97,7 @@ class TurmasAdapter(
                 return
             }
 
-            ProStatusChecker.isPro(criadorEmail) { isPro ->
+            ProStatusChecker.isPro(criadorId) { isPro ->
                 val color = if (isPro) {
                     Color.parseColor("#A855F7")
                 } else {

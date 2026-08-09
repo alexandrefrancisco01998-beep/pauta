@@ -1,586 +1,480 @@
-
 package com.ap.pautaa.alunos
 
-import com.ap.pautaa.configuracoes.BaseFragment
-import android.annotation.SuppressLint
-import android.app.AlertDialog
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
-import android.preference.PreferenceManager
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
-import android.widget.LinearLayout
-import android.widget.TextView
-import android.widget.ImageView
-import androidx.core.widget.NestedScrollView
-import androidx.fragment.app.Fragment
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-import com.airbnb.lottie.LottieAnimationView
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.chip.Chip
-import com.google.android.material.floatingactionbutton.FloatingActionButton
-import uk.co.samuelwall.materialtaptargetprompt.MaterialTapTargetPrompt
-import androidx.activity.result.ActivityResultLauncher
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.widget.Toolbar
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.with
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.lifecycleScope
+import com.airbnb.lottie.LottieAnimationView
+import com.airbnb.lottie.LottieDrawable
 import com.ap.pautaa.Aluno
-import com.ap.pautaa.AlunoActivity
-import com.ap.pautaa.AlunoAdapter
 import com.ap.pautaa.AlunoHelper
-import com.ap.pautaa.AppDatabase
 import com.ap.pautaa.DialogAddAluno
 import com.ap.pautaa.DialogEditAluno
 import com.ap.pautaa.R
+import com.ap.pautaa.configuracoes.BaseFragment
 import com.ap.pautaa.foto.DialogImportarFoto
-import kotlinx.coroutines.CoroutineScope
+import com.ap.pautaa.notas.PautaaTheme
+import com.ap.pautaa.sala.PdfExportActivity
+import com.itextpdf.text.BaseColor
+import com.itextpdf.text.Chunk
+import com.itextpdf.text.Document
+import com.itextpdf.text.FontFactory
+import com.itextpdf.text.PageSize
+import com.itextpdf.text.Paragraph
+import com.itextpdf.text.pdf.PdfPTable
+import com.itextpdf.text.pdf.PdfWriter
+import com.itextpdf.text.pdf.draw.LineSeparator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.Collator
-import java.util.Locale
 
+/**
+ * Fragment Único para gestão de alunos.
+ * Gerencia internamente todos os estados (Lista, Estatísticas, Órfãos e Deficiência) em Jetpack Compose.
+ */
 class AlunosListaFragment : BaseFragment(), DialogImportarFoto.ImportListener {
 
-    //  Collator 
-    private val collator = Collator.getInstance(Locale("pt", "MZ")).apply {
-        strength = Collator.PRIMARY
-    }
+    enum class ViewMode { LIST, TOTALS, ORPHANS, DEFICIENCY }
 
-    private fun ordenarLista() {
-        alunoList.sortWith { a, b -> collator.compare(a.nome.trim(), b.nome.trim()) }
-    }
-
-    //  Views 
-    private lateinit var fab: FloatingActionButton
-    private lateinit var btnShowTotals: MaterialButton
-    private lateinit var btnShowOrfaos: MaterialButton
-    private lateinit var recyclerView: RecyclerView
-    private lateinit var totalHomens: TextView
-    private lateinit var totalMulheres: TextView
-    private lateinit var totalAlunos: TextView
-    private lateinit var totalContainer: NestedScrollView
-    private lateinit var currentLetterIndicator: Chip
-    private lateinit var emptyStateContainer: FrameLayout
-    private lateinit var lottieEmptyState: LottieAnimationView
-    private lateinit var txtEmptyState: TextView
-    private lateinit var btnCloseStats: MaterialButton
-    private lateinit var idadeContainer: LinearLayout
-    private lateinit var btnShowDeficiencia: MaterialButton
-    private lateinit var alunospdfButton: ImageView
-    private lateinit var toolbar: Toolbar
-
-    //  Estado 
-    private lateinit var alunoAdapter: AlunoAdapter
+    private var turmaId: Long = 0
     private lateinit var alunoHelper: AlunoHelper
-    private var alunoList: MutableList<Aluno> = mutableListOf()
-    private var disciplinaId: Long = 0
-    private var nomeClasse: String = ""
-    private var isVisible = true
-    private lateinit var createDocumentLauncher: ActivityResultLauncher<String>
+
+    // Estados Compose
+    private val viewMode = mutableStateOf(ViewMode.LIST)
+    private val searchQuery = mutableStateOf("")
+    private val allAlunos = mutableStateOf<List<Aluno>>(emptyList())
+    private val isLoading = mutableStateOf(true)
+
+    private val pdfLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            Toast.makeText(requireContext(), getString(R.string.pdf_salvo_com_sucesso), Toast.LENGTH_SHORT).show()
+        }
+    }
 
     companion object {
         private const val ARG_TURMA_ID = "TURMA_ID"
-
-        fun newInstance(turmaId: Long): AlunosListaFragment {
-            return AlunosListaFragment().apply {
-                arguments = Bundle().apply { putLong(ARG_TURMA_ID, turmaId) }
-            }
+        fun newInstance(turmaId: Long) = AlunosListaFragment().apply {
+            arguments = Bundle().apply { putLong(ARG_TURMA_ID, turmaId) }
         }
     }
 
-    //  ImportListener 
-    override fun onNomesComGeneroImportados(nomes: List<Pair<String, String>>) {
-        handleMassAddComGenero(nomes)
-    }
-
-    override fun onNomesImportados(nomes: List<String>) {
-        handleMassAddComGenero(nomes.map { Pair(it, "") })
-    }
-
-    //  Ciclo de vida 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setupSAFLauncher()
+        turmaId = arguments?.getLong(ARG_TURMA_ID) ?: 0L
+        alunoHelper = AlunoHelper(requireContext())
     }
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View? = inflater.inflate(R.layout.fragment_alunos_list, container, false)
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        return ComposeView(requireContext()).apply {
+            setContent {
+                PautaaTheme {
+                    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                        AlunosMainScreen()
+                    }
+                }
+            }
+        }
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        try {
-            initializeViews(view)
-            initializeHelpers()
-            setupRecyclerView()
-            alunoAdapter.setCreateDocumentLauncher(createDocumentLauncher)
-            setupButtonClickListeners()
-            setupFabButton()
-            setupScrollListener()
-            setupEmptyState()
-            retornarTotalAlunos()
-        } catch (e: Exception) {
-            e.printStackTrace()
-            parentFragmentManager.popBackStack()
-        }
+        carregarAlunos()
     }
 
-    override fun onDestroyView() {
-        super.onDestroyView()
-        if (::currentLetterIndicator.isInitialized) {
-            currentLetterIndicator.removeCallbacks(hideLetterIndicatorRunnable)
-        }
-    }
-
-    //  SAF 
-    private fun setupSAFLauncher() {
-        createDocumentLauncher = registerForActivityResult(
-            ActivityResultContracts.CreateDocument("application/pdf")
-        ) { uri ->
-            uri?.let {
-                if (::alunoAdapter.isInitialized) alunoAdapter.handleSafResult(it)
+    private fun carregarAlunos() {
+        lifecycleScope.launch {
+            isLoading.value = true
+            val list = withContext(Dispatchers.IO) {
+                alunoHelper.getAlunosByDisciplina(turmaId)
             }
+            allAlunos.value = list.sortedBy { it.nome }
+            isLoading.value = false
+            notificarTotalActivity()
         }
     }
 
-    //  Inicialização 
-    private fun initializeViews(view: View) {
-        try {
-            alunospdfButton        = view.findViewById(R.id.alunospdf)
-            recyclerView           = view.findViewById(R.id.recyclerView)
-            totalAlunos            = view.findViewById(R.id.total_alunos)
-            totalHomens            = view.findViewById(R.id.total_homens)
-            totalMulheres          = view.findViewById(R.id.total_mulheres)
-            fab                    = view.findViewById(R.id.fab_adicionar_aluno)
-            btnShowTotals          = view.findViewById(R.id.btn_show_totals)
-            btnShowOrfaos          = view.findViewById(R.id.btn_show_orfaos)
-            totalContainer         = view.findViewById(R.id.total_container)
-            currentLetterIndicator = view.findViewById(R.id.current_letter_indicator)
-            emptyStateContainer    = view.findViewById(R.id.empty_state_container)
-            lottieEmptyState       = view.findViewById(R.id.lottie_empty_state)
-            txtEmptyState          = view.findViewById(R.id.txt_empty_state)
-            btnCloseStats          = view.findViewById(R.id.btn_close_stats)
-            idadeContainer         = view.findViewById(R.id.idade_container)
-            btnShowDeficiencia     = view.findViewById(R.id.cb_deficiencia)
-            toolbar                = view.findViewById(R.id.toolbar)
-        } catch (e: Exception) {
-            throw IllegalStateException("Falha ao inicializar views.", e)
-        }
+    private fun notificarTotalActivity() {
+        (activity as? OnTotalAlunosChangedListener)?.onTotalAlunosChanged(allAlunos.value.size)
     }
 
-    private fun initializeHelpers() {
-        alunoHelper  = AlunoHelper(requireContext())
-        disciplinaId = arguments?.getLong(ARG_TURMA_ID) ?: 0L
+    @OptIn(ExperimentalAnimationApi::class, ExperimentalMaterial3Api::class)
+    @Composable
+    private fun AlunosMainScreen() {
+        val mode by viewMode
+        val search by searchQuery
+        val loading by isLoading
+        val alunos = allAlunos.value
 
-        if (disciplinaId == 0L) {
-            parentFragmentManager.popBackStack()
-            return
-        }
-
-        val turmaDao = AppDatabase.getDatabase(requireContext()).turmaDao()
-        CoroutineScope(Dispatchers.Main).launch {
-            val turma = withContext(Dispatchers.IO) { turmaDao.getTurmaById(disciplinaId) }
-            nomeClasse = turma?.classe ?: ""
-        }
-
-        alunoList = alunoHelper.getAlunosByDisciplina(disciplinaId).toMutableList()
-        ordenarLista()
-    }
-
-    private fun setupRecyclerView() {
-        alunoAdapter = AlunoAdapter(
-            requireContext(),
-            alunoList,
-            disciplinaId,
-            { aluno -> deleteAluno(aluno) },
-            { aluno -> editAluno(aluno) }
-        )
-        recyclerView.layoutManager = LinearLayoutManager(requireContext())
-        recyclerView.adapter       = alunoAdapter
-        updateTotals()
-    }
-
-    //  Botoes 
-    private fun setupButtonClickListeners() {
-        btnShowTotals.setOnClickListener      { alunoAdapter.openTotalsActivity() }
-        btnShowOrfaos.setOnClickListener      { alunoAdapter.openOrfaosActivity() }
-        btnCloseStats.setOnClickListener      { totalContainer.visibility = View.GONE }
-        btnShowDeficiencia.setOnClickListener { alunoAdapter.openDeficienciaActivity() }
-        alunospdfButton.setOnClickListener    { alunoAdapter.openPdfExportActivity() }
-    }
-
-    private fun setupFabButton() {
-        fab.setOnClickListener {
-            if (!isAdded || childFragmentManager.isStateSaved) return@setOnClickListener
-            abrirDialogAddAluno()
-        }
-        showFabPrompt(fab, getString(R.string.aluno), getString(R.string.alunod))
-    }
-
-    //  Scroll 
-    private fun setupScrollListener() {
-        recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                super.onScrolled(recyclerView, dx, dy)
-
-                val layoutManager            = recyclerView.layoutManager as? LinearLayoutManager
-                val firstVisibleItemPosition = layoutManager?.findFirstVisibleItemPosition()
-                    ?: RecyclerView.NO_POSITION
-
-                if (firstVisibleItemPosition != RecyclerView.NO_POSITION && alunoList.isNotEmpty()) {
-                    val currentLetter = alunoList.getOrNull(firstVisibleItemPosition)
-                        ?.nome?.trim()?.firstOrNull()?.uppercaseChar()?.toString() ?: return
-
-                    currentLetterIndicator.text = currentLetter
-                    currentLetterIndicator.visibility = View.VISIBLE
-                    currentLetterIndicator.removeCallbacks(hideLetterIndicatorRunnable)
-                    currentLetterIndicator.postDelayed(hideLetterIndicatorRunnable, 6000)
+        Scaffold(
+            topBar = {
+                Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
+                    // Toolbar / Barra de Pesquisa
+                    if (mode == ViewMode.LIST) {
+                        SearchBarCompose(search) { searchQuery.value = it }
+                    } else {
+                        HeaderMode(mode) { viewMode.value = ViewMode.LIST }
+                    }
+                    
+                    // Filtros (Chips)
+                    FilterChipsRow(mode) { viewMode.value = it }
+                    
+                    HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
                 }
-
-                if (dy > 0 && isVisible)       hideButtons()
-                else if (dy < 0 && !isVisible) showButtons()
+            },
+            floatingActionButton = {
+                if (mode == ViewMode.LIST) {
+                    FloatingButtons()
+                }
             }
+        ) { padding ->
+            Box(modifier = Modifier.padding(padding).fillMaxSize()) {
+                if (loading) {
+                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                } else {
+                    AnimatedContent(
+                        targetState = mode,
+                        transitionSpec = { fadeIn() with fadeOut() },
+                        label = "ScreenTransition"
+                    ) { targetMode ->
+                        when (targetMode) {
+                            ViewMode.LIST -> AlunosListContent(alunos, search)
+                            ViewMode.TOTALS -> TotalsContent(alunos)
+                            ViewMode.ORPHANS -> FilteredListContent("Alunos Órfãos", alunos.filter { it.ehOrfao })
+                            ViewMode.DEFICIENCY -> FilteredListContent("Necessidades Especiais", alunos.filter { it.temDeficiencia })
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Composable
+    private fun SearchBarCompose(query: String, onQueryChange: (String) -> Unit) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                modifier = Modifier.weight(1f),
+                placeholder = { Text("Buscar aluno...") },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (query.isNotEmpty()) {
+                        IconButton(onClick = { onQueryChange("") }) {
+                            Icon(Icons.Default.Close, contentDescription = null)
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                ),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            IconButton(onClick = { onExportPdfClick() }) {
+                Icon(Icons.Default.PictureAsPdf, contentDescription = "Exportar", tint = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+
+    @Composable
+    private fun HeaderMode(mode: ViewMode, onBack: () -> Unit) {
+        val title = when(mode) {
+            ViewMode.TOTALS -> "Estatísticas"
+            ViewMode.ORPHANS -> "Alunos Órfãos"
+            ViewMode.DEFICIENCY -> "Necessidades Especiais"
+            else -> ""
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.Default.ArrowBack, contentDescription = "Voltar")
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+            if (mode == ViewMode.TOTALS) {
+                IconButton(onClick = { abrirSeletorPDF() }) {
+                    Icon(Icons.Default.PictureAsPdf, contentDescription = "PDF", tint = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun FilterChipsRow(currentMode: ViewMode, onModeChange: (ViewMode) -> Unit) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            ViewModeChip("Todos", currentMode == ViewMode.LIST) { onModeChange(ViewMode.LIST) }
+            ViewModeChip("Estatísticas", currentMode == ViewMode.TOTALS) { onModeChange(ViewMode.TOTALS) }
+            ViewModeChip("Órfãos", currentMode == ViewMode.ORPHANS) { onModeChange(ViewMode.ORPHANS) }
+            ViewModeChip("Deficiência", currentMode == ViewMode.DEFICIENCY) { onModeChange(ViewMode.DEFICIENCY) }
+        }
+    }
+
+    @OptIn(ExperimentalMaterial3Api::class)
+    @Composable
+    private fun ViewModeChip(label: String, selected: Boolean, onClick: () -> Unit) {
+        FilterChip(
+            selected = selected,
+            onClick = onClick,
+            label = { Text(label) },
+            colors = FilterChipDefaults.filterChipColors(
+                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+        )
+    }
+
+    @Composable
+    private fun AlunosListContent(alunos: List<Aluno>, query: String) {
+        val filtered = remember(query, alunos) {
+            alunos.filter { it.nome.contains(query, ignoreCase = true) }
+        }
+
+        if (filtered.isEmpty()) {
+            EmptyState(if (query.isEmpty()) "Nenhum aluno cadastrado" else "Nenhum resultado para \"$query\"")
+        } else {
+            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
+                itemsIndexed(filtered) { index, aluno ->
+                    AlunoCard(aluno, index + 1)
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun FilteredListContent(title: String, filtered: List<Aluno>) {
+        if (filtered.isEmpty()) {
+            EmptyState("Nenhum registro encontrado")
+        } else {
+            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
+                itemsIndexed(filtered) { index, aluno ->
+                    AlunoCard(aluno, index + 1)
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun AlunoCard(aluno: Aluno, pos: Int) {
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+            border = androidx.compose.foundation.BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+        ) {
+            Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(text = pos.toString(), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = aluno.nome, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.ExtraBold)
+                    Text(text = "${aluno.idade} anos • ${if (aluno.genero == "H") "Masculino" else "Feminino"}", 
+                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                IconButton(onClick = { onEditAluno(aluno) }) {
+                    Icon(Icons.Default.Edit, contentDescription = "Editar", tint = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun TotalsContent(alunos: List<Aluno>) {
+        val idades = remember(alunos) { 
+            alunos.map { it.idade }.filter { it in 5..60 }.distinct().sorted() 
+        }
+
+        Column(modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
+            if (idades.isEmpty()) {
+                EmptyState("Sem dados de idade disponíveis")
+            } else {
+                TabelaEstatisticaCompose(idades, alunos)
+            }
+        }
+    }
+
+    @Composable
+    private fun TabelaEstatisticaCompose(idades: List<Int>, alunos: List<Aluno>) {
+        val borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+        Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, borderColor, RoundedCornerShape(12.dp))) {
+            Row(modifier = Modifier.background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f))) {
+                Celula("Idade", Modifier.weight(1f), true)
+                Celula("H", Modifier.weight(0.5f), true)
+                Celula("M", Modifier.weight(0.5f), true)
+                Celula("Soma", Modifier.weight(0.7f), true)
+            }
+            idades.forEach { idade ->
+                val h = alunos.count { it.idade == idade && it.genero == "H" }
+                val m = alunos.count { it.idade == idade && it.genero != "H" }
+                Row {
+                    Celula("${idade}a", Modifier.weight(1f))
+                    Celula(h.toString(), Modifier.weight(0.5f), cor = MaterialTheme.colorScheme.primary)
+                    Celula(m.toString(), Modifier.weight(0.5f), cor = Color(0xFFE91E63))
+                    Celula((h + m).toString(), Modifier.weight(0.7f), true)
+                }
+            }
+            Row(modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f))) {
+                Celula("TOTAL", Modifier.weight(1f), true)
+                Celula(alunos.count { it.genero == "H" }.toString(), Modifier.weight(0.5f), true)
+                Celula(alunos.count { it.genero != "H" }.toString(), Modifier.weight(0.5f), true)
+                Celula(alunos.size.toString(), Modifier.weight(0.7f), true, MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+
+    @Composable
+    private fun Celula(text: String, modifier: Modifier, bold: Boolean = false, cor: Color = Color.Unspecified) {
+        Box(modifier = modifier.height(48.dp).border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
+            Text(text = text, fontWeight = if (bold) FontWeight.ExtraBold else FontWeight.Medium, fontSize = 14.sp, color = if (cor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else cor)
+        }
+    }
+
+    @Composable
+    private fun EmptyState(message: String) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            AndroidView(
+                factory = { context ->
+                    LottieAnimationView(context).apply {
+                        setAnimation(R.raw.c)
+                        repeatCount = LottieDrawable.INFINITE
+                        playAnimation()
+                    }
+                },
+                modifier = Modifier.size(200.dp)
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(text = message, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        }
+    }
+
+    @Composable
+    private fun FloatingButtons() {
+        Column(horizontalAlignment = Alignment.End) {
+            FloatingActionButton(onClick = { onFabClick() }, containerColor = MaterialTheme.colorScheme.primary) {
+                Icon(Icons.Default.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            ExtendedFloatingActionButton(
+                onClick = { onEfabClick() },
+                icon = { Icon(Icons.Default.PhotoCamera, null) },
+                text = { Text("Importar") },
+                containerColor = MaterialTheme.colorScheme.secondaryContainer
+            )
+        }
+    }
+
+    // --- Ações ---
+
+    private fun onFabClick() {
+        DialogAddAluno.newInstance(turmaId, object : DialogAddAluno.AlunoDialogListener {
+            override fun onAlunoAdded(aluno: Aluno) { carregarAlunos() }
+            override fun updateTotals() { carregarAlunos() }
+            override fun updateEmptyState() { carregarAlunos() }
+        }).show(childFragmentManager, "AddAluno")
+    }
+
+    private fun onEfabClick() {
+        DialogImportarFoto.newInstance(turmaId, this).show(childFragmentManager, "ImportFoto")
+    }
+
+    private fun onEditAluno(aluno: Aluno) {
+        DialogEditAluno.newInstance(aluno, object : DialogEditAluno.AlunoEditListener {
+            override fun onAlunoUpdated(updated: Aluno) { carregarAlunos() }
+            override fun updateTotals() { carregarAlunos() }
+        }).show(childFragmentManager, "EditAluno")
+    }
+
+    private fun onExportPdfClick() {
+        startActivity(Intent(requireContext(), PdfExportActivity::class.java).apply { putExtra("TURMA_ID", turmaId) })
+    }
+
+    private fun abrirSeletorPDF() {
+        val fileName = "estatisticas_${System.currentTimeMillis()}.pdf"
+        pdfLauncher.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/pdf"
+            putExtra(Intent.EXTRA_TITLE, fileName)
         })
     }
 
-    private val hideLetterIndicatorRunnable = Runnable {
-        if (isAdded && ::currentLetterIndicator.isInitialized) {
-            currentLetterIndicator.visibility = View.GONE
+    override fun onNomesComGeneroImportados(nomes: List<Pair<String, String>>) { carregarAlunos() }
+    override fun onNomesImportados(nomes: List<String>) { carregarAlunos() }
+
+    // --- API Pública ---
+    fun setViewMode(mode: ViewMode) { viewMode.value = mode }
+    fun getCurrentViewMode() = viewMode.value
+    fun setSearchQuery(query: String) { searchQuery.value = query }
+    fun handleBack(): Boolean {
+        if (viewMode.value != ViewMode.LIST) {
+            viewMode.value = ViewMode.LIST
+            return true
         }
+        return false
     }
 
-    //  Empty state 
-    private fun setupEmptyState() {
-        if (!isAdded || !::emptyStateContainer.isInitialized) return
-        if (alunoList.isEmpty()) {
-            recyclerView.visibility        = View.GONE
-            emptyStateContainer.visibility = View.VISIBLE
-            lottieEmptyState.playAnimation()
-            txtEmptyState.text = getString(R.string.no_students_found)
-        } else {
-            recyclerView.visibility        = View.VISIBLE
-            emptyStateContainer.visibility = View.GONE
-            lottieEmptyState.pauseAnimation()
-        }
-    }
-
-    //  Editar / Apagar 
-    private fun editAluno(aluno: Aluno) {
-        if (!isAdded || childFragmentManager.isStateSaved) return
-        val bottomSheet = DialogEditAluno.newInstance(
-            aluno,
-            object : DialogEditAluno.AlunoEditListener {
-                override fun onAlunoUpdated(updatedAluno: Aluno) {
-                    val index = alunoList.indexOfFirst { it.id == updatedAluno.id }
-                    if (index != -1) {
-                        alunoList[index] = updatedAluno
-                        alunoAdapter.syncOriginalList()
-                        ordenarLista()
-                        alunoAdapter.notifyDataSetChanged()
-                    }
-                }
-                override fun updateTotals() {
-                    this@AlunosListaFragment.updateTotals()
-                }
-            }
-        )
-        bottomSheet.show(childFragmentManager, "DialogEditAlunoBottomSheet")
-    }
-
-    private fun deleteAluno(aluno: Aluno) {
-        alunoHelper.deleteAluno(aluno.id)
-        alunoList.remove(aluno)
-        ordenarLista()
-        alunoAdapter.syncOriginalList()
-        alunoAdapter.notifyDataSetChanged()
-        updateTotals()
-        retornarTotalAlunos()
-    }
-
-    //  Adicionar aluno manualmente 
-    private fun abrirDialogAddAluno() {
-        val bottomSheet = DialogAddAluno.newInstance(
-            disciplinaId,
-            object : DialogAddAluno.AlunoDialogListener {
-                override fun onAlunoAdded(aluno: Aluno) {
-                    alunoList.add(aluno)
-                    ordenarLista()
-                    alunoAdapter.syncOriginalList()
-                    alunoAdapter.notifyDataSetChanged()
-                    updateTotals()
-                    retornarTotalAlunos()
-                }
-                override fun updateTotals() {
-                    this@AlunosListaFragment.updateTotals()
-                }
-                override fun updateEmptyState() {
-                    setupEmptyState()
-                }
-            }
-        )
-        bottomSheet.show(childFragmentManager, "DialogAddAlunoBottomSheet")
-    }
-
-    //  Gerar idade por grupos 
-    private fun gerarIdade(classe: Int): Int {
-        return when (classe) {
-            in 1..2  -> (6..8).random()
-            in 3..5  -> (9..11).random()
-            in 6..7  -> (12..14).random()
-            in 8..12 -> (15..19).random()
-            else     -> (10..14).random()
-        }
-    }
-
-    //  Importacao via foto 
-    private fun handleMassAddComGenero(nomes: List<Pair<String, String>>) {
-        val nomesExistentesAntes = alunoList.map { it.nome.trim().lowercase() }.toSet()
-
-        val nomesNoLote       = mutableListOf<Pair<String, String>>()
-        val duplicadosNaTurma = mutableListOf<String>()
-        val duplicadosNoLote  = mutableListOf<String>()
-
-        for ((nome, genero) in nomes) {
-            val nomeNorm  = nome.trim()
-            val nomeLower = nomeNorm.lowercase()
-            when {
-                nomesExistentesAntes.contains(nomeLower) ->
-                    duplicadosNaTurma.add(nomeNorm)
-                nomesNoLote.map { it.first.lowercase() }.contains(nomeLower) ->
-                    duplicadosNoLote.add(nomeNorm)
-                else ->
-                    nomesNoLote.add(Pair(nomeNorm, genero))
-            }
-        }
-
-        val numClasse = Regex("\\d+").find(nomeClasse)?.value?.toIntOrNull() ?: 0
-
-        nomesNoLote.forEach { (nome, genero) ->
-            val aluno = Aluno(
-                id              = 0,
-                nome            = nome,
-                idade           = gerarIdade(numClasse),
-                genero          = genero,
-                disciplinaId    = disciplinaId,
-                temDeficiencia  = false,
-                tipoDeficiencia = "",
-                ehOrfao         = false,
-                tipoOrfao       = "",
-                media           = 0.0,
-                notas           = MutableList(12) { null }
-            )
-            val novoId = alunoHelper.addAluno(aluno)
-            if (novoId > 0) alunoList.add(aluno.copy(id = novoId))
-        }
-
-        ordenarLista()
-        alunoAdapter.syncOriginalList()
-        alunoAdapter.notifyDataSetChanged()
-        updateTotals()
-        setupEmptyState()
-        retornarTotalAlunos()
-
-        val ctx = context ?: return
-
-        if (duplicadosNoLote.isNotEmpty()) {
-            AlertDialog.Builder(ctx)
-                .setTitle(getString(R.string.nomes_repetidos_no_lote))
-                .setMessage(
-                    "Os seguintes nomes apareceram mais de uma vez e foram adicionados apenas uma vez:\n\n" +
-                            duplicadosNoLote.joinToString("\n")
-                )
-                .setPositiveButton("OK", null)
-                .show()
-        }
-
-        if (duplicadosNaTurma.isNotEmpty()) {
-            AlertDialog.Builder(ctx)
-                .setTitle(getString(R.string.ja_existem_na_turma))
-                .setMessage(
-                    "Os seguintes nomes ja existem na turma e foram ignorados:\n\n" +
-                            duplicadosNaTurma.joinToString("\n")
-                )
-                .setPositiveButton("OK", null)
-                .show()
-        }
-    }
-
-    //  Distribuicao de idades 
-    private fun updateAgeDistribution() {
-        if (!isAdded || !::idadeContainer.isInitialized) return
-        idadeContainer.removeAllViews()
-
-        calculateAgeMap().entries
-            .filter { it.value > 0 }
-            .sortedBy { it.key }
-            .forEach { (idade, count) ->
-                val ageView  = layoutInflater.inflate(R.layout.item_idade, idadeContainer, false)
-                val txtIdade = ageView.findViewById<TextView>(R.id.txt_idade)
-                  txtIdade.text = getString(R.string.age_format, idade)
-
-                idadeContainer.addView(ageView)
-            }
-    }
-
-    private fun updateAgeDistributionInActivity() {
-        val container = (activity as? AlunoActivity)?.getIdadeContainer() ?: return
-        container.removeAllViews()
-
-        val ageMap = calculateAgeMap().filter { it.value > 0 }.toSortedMap()
-
-        val txtEmpty = (activity as? AlunoActivity)
-            ?.findViewById<TextView>(R.id.txt_empty_idades)
-        if (ageMap.isEmpty()) { txtEmpty?.visibility = View.VISIBLE; return }
-        txtEmpty?.visibility = View.GONE
-
-        val maxCount = ageMap.values.maxOrNull() ?: 1
-        ageMap.forEach { (idade, count) ->
-            val ageView     = layoutInflater.inflate(R.layout.item_idade, container, false)
-            val txtIdade    = ageView.findViewById<TextView>(R.id.txt_idade)
-            val progressBar = ageView.findViewById<com.google.android.material.progressindicator.LinearProgressIndicator>(R.id.progress_idade)
-            txtIdade.text        = getString(R.string.age_format, idade)
-
-            progressBar.progress = ((count.toFloat() / maxCount) * 100).toInt()
-            container.addView(ageView)
-        }
-    }
-
-    private fun calculateAgeMap(): Map<Int, Int> {
-        val idadeMap = (5..60).associateWith { 0 }.toMutableMap()
-        alunoList.forEach { aluno ->
-            if (aluno.idade in 5..60)
-                idadeMap[aluno.idade] = (idadeMap[aluno.idade] ?: 0) + 1
-        }
-        return idadeMap
-    }
-
-    //  Totais 
-    private fun countMen(): Int   = alunoList.count { it.genero == "H" }
-    private fun countWomen(): Int = alunoList.count { it.genero != "H" }
-
-    private fun updateTotals() {
-        if (!isAdded || !::totalHomens.isInitialized) return
-        totalHomens.text   = getString(R.string.total_homens_format, countMen())
-        totalMulheres.text = getString(R.string.total_mulheres_format, countWomen())
-        totalAlunos.text   = getString(R.string.total_alunos_format, alunoList.size)
-        updateAgeDistribution()
-        setupEmptyState()
-    }
-
-    private fun retornarTotalAlunos() {
-        (activity as? OnTotalAlunosChangedListener)?.onTotalAlunosChanged(alunoList.size)
-    }
-
-    //  Animacoes botoes 
-    private fun hideButtons() {
-        if (!isAdded) return
-        isVisible = false
-        fab.hide()
-        val translation = btnShowTotals.height.toFloat() + 50
-        btnShowTotals.animate().translationY(translation).alpha(0f).setDuration(300).start()
-        btnShowOrfaos.animate().translationY(translation).alpha(0f).setDuration(300).start()
-        btnShowDeficiencia.animate().translationY(translation).alpha(0f).setDuration(300).start()
-        alunospdfButton.animate().translationY(translation).alpha(0f).setDuration(300).start()
-    }
-
-    private fun showButtons() {
-        if (!isAdded) return
-        isVisible = true
-        fab.show()
-        btnShowTotals.animate().translationY(0f).alpha(1f).setDuration(300).start()
-        btnShowOrfaos.animate().translationY(0f).alpha(1f).setDuration(300).start()
-        btnShowDeficiencia.animate().translationY(0f).alpha(1f).setDuration(300).start()
-        alunospdfButton.animate().translationY(0f).alpha(1f).setDuration(300).start()
-    }
-
-    //  Tutorial 
-    private fun showFabPrompt(target: FloatingActionButton, primaryText: String, secondaryText: String) {
-        val ctx = context ?: return
-        val prefManager = PreferenceManager.getDefaultSharedPreferences(ctx)
-        if (!prefManager.getBoolean("didShowPrompt_second", false)) {
-            MaterialTapTargetPrompt.Builder(requireActivity())
-                .setTarget(target)
-                .setPrimaryText(primaryText)
-                .setSecondaryText(secondaryText)
-                .setBackButtonDismissEnabled(true)
-                .setPromptStateChangeListener { _, state ->
-                    if (state == MaterialTapTargetPrompt.STATE_FOCAL_PRESSED ||
-                        state == MaterialTapTargetPrompt.STATE_NON_FOCAL_PRESSED) {
-                        prefManager.edit().putBoolean("didShowPrompt_second", true).apply()
-                    }
-                }
-                .show()
-        }
-    }
-
-    //  API publica para AlunoActivity 
-    fun filterTodos()                    { alunoAdapter.clearFilter() }
-    fun filterByQuery(query: String)     { alunoAdapter.filterByName(query) }
-    fun openDeficienciaView()            { (activity as? AlunoActivity)?.openDeficiencia() }
-    fun openOrfaosView()                 { (activity as? AlunoActivity)?.openOrfaos() }
-
-    fun filterPorIdade() {
-        updateAgeDistributionInActivity()
-        (activity as? AlunoActivity)?.showBottomSheet()
-    }
-
-    fun onFabClick() {
-        if (!isAdded || childFragmentManager.isStateSaved) return
-        abrirDialogAddAluno()
-    }
-
-    data class IdadesBundles(
-        val totalHomens: Int,
-        val totalMulheres: Int,
-        val totalAlunos: Int,
-        val idadesBundle: Bundle,
-        val idadesGeneroBundle: Bundle
-    )
-
-    fun buildIdadesBundles(): IdadesBundles {
-        val idadesBundle       = Bundle()
-        val idadesGeneroBundle = Bundle()
-        val idadesHomens       = mutableMapOf<Int, Int>()
-        val idadesMulheres     = mutableMapOf<Int, Int>()
-
-        for (i in 5..60) { idadesHomens[i] = 0; idadesMulheres[i] = 0 }
-
-        alunoList.forEach { aluno ->
-            val idade = aluno.idade
-            if (idade in 5..60) {
-                idadesBundle.putInt(idade.toString(), idadesBundle.getInt(idade.toString(), 0) + 1)
-                if (aluno.genero == "H") idadesHomens[idade] = idadesHomens[idade]!! + 1
-                else                    idadesMulheres[idade] = idadesMulheres[idade]!! + 1
-            }
-        }
-
-        for (i in 5..60) {
-            if (idadesHomens[i]!! > 0)   idadesGeneroBundle.putInt("${i}_H", idadesHomens[i]!!)
-            if (idadesMulheres[i]!! > 0) idadesGeneroBundle.putInt("${i}_M", idadesMulheres[i]!!)
-        }
-
-        return IdadesBundles(
-            totalHomens        = alunoList.count { it.genero == "H" },
-            totalMulheres      = alunoList.count { it.genero != "H" },
-            totalAlunos        = alunoList.size,
-            idadesBundle       = idadesBundle,
-            idadesGeneroBundle = idadesGeneroBundle
-        )
-    }
-
-    fun getOrfaosHomensIds(): ArrayList<Long> =
-        ArrayList(alunoList.filter { it.ehOrfao && it.genero == "H" }.map { it.id })
-
-    fun getOrfaosMulheresIds(): ArrayList<Long> =
-        ArrayList(alunoList.filter { it.ehOrfao && it.genero != "H" }.map { it.id })
-
-    //  Interface para Activity pai 
-    interface OnTotalAlunosChangedListener {
-        fun onTotalAlunosChanged(total: Int)
-    }
+    interface OnTotalAlunosChangedListener { fun onTotalAlunosChanged(total: Int) }
 }

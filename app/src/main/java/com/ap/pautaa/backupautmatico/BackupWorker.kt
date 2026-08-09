@@ -12,6 +12,7 @@ import com.ap.pautaa.BackupManager
 import com.ap.pautaa.GoogleDriveHelper
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.suspendCancellableCoroutine
+import java.util.Calendar
 import kotlin.coroutines.resume
 
 class BackupWorker(
@@ -25,6 +26,16 @@ class BackupWorker(
 
     override suspend fun doWork(): Result {
         Log.d(TAG, " BACKUP AUTOMÁTICO INICIADO ")
+
+        // O PeriodicWorkRequest é diário (24h), mas o SO pode disparar fora do
+        // horário previsto (Doze, otimização de bateria, etc). Por segurança,
+        // só executa o backup se estiver dentro da janela 17h-22h; fora dela,
+        // apenas encerra sem fazer nada (a próxima execução diária corrige o horário).
+        val horaAtual = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        if (horaAtual < BackupAgendador.HORA_INICIO || horaAtual >= BackupAgendador.HORA_FIM) {
+            Log.d(TAG, "Fora da janela permitida (${BackupAgendador.HORA_INICIO}h-${BackupAgendador.HORA_FIM}h), hora atual: ${horaAtual}h — backup ignorado")
+            return Result.success()
+        }
 
         val currentUser = FirebaseAuth.getInstance().currentUser
         if (currentUser == null) {
@@ -44,7 +55,7 @@ class BackupWorker(
                 return Result.success()
             }
 
-            val backupManager = BackupManager(context, appDatabase, alunoHelper, googleDriveHelper)
+            val backupManager = BackupManager(context, appDatabase, alunoHelper)
 
             for (turma in turmas) {
                 Log.d(TAG, "Fazendo backup da turma: ${turma.nome}")

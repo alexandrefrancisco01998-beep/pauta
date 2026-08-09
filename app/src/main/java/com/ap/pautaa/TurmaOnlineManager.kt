@@ -101,6 +101,8 @@ class TurmaOnlineManager(
                 }
 
                 // ── 3. Obter ou criar Sala ───────────────────────────────────
+                // Nota: salaManager.criarSala() resolve o escolaId automaticamente
+                // a partir de users/{uid}.escolaVinculadaId quando não é passado.
                 val existente = buscarSalaExistente(turma.id)
                 val salaId: String
                 val codigoSala: String
@@ -109,7 +111,35 @@ class TurmaOnlineManager(
                     salaId     = existente.first
                     codigoSala = existente.second
                     Log.d(TAG, "Sala existente reutilizada: $salaId")
+
+                    // Corrige salas antigas publicadas antes de existir o vínculo com a escola:
+                    // se a sala não tem escolaId gravado, tenta preenchê-lo agora.
+                    try {
+                        val doc = firestore.collection("salas").document(salaId).get().await()
+                        val escolaIdAtual = doc.getString("escolaId") ?: ""
+                        if (escolaIdAtual.isEmpty()) {
+                            val uid = FirebaseAuth.getInstance().currentUser?.uid
+                            val escolaIdProfessor = if (uid != null) {
+                                firestore.collection("users").document(uid).get().await()
+                                    .getString("escolaVinculadaId") ?: ""
+                            } else ""
+
+                            if (escolaIdProfessor.isNotEmpty()) {
+                                firestore.collection("salas").document(salaId)
+                                    .update("escolaId", escolaIdProfessor)
+                                    .await()
+                                firestore.collection("escolas").document(escolaIdProfessor)
+                                    .update("turmasIds", com.google.firebase.firestore.FieldValue.arrayUnion(salaId))
+                                    .await()
+                                Log.d(TAG, "escolaId retroativamente vinculado à sala $salaId")
+                            }
+                        }
+                    } catch (e: Exception) {
+                        Log.w(TAG, "Não foi possível corrigir escolaId da sala existente: ${e.message}")
+                    }
                 } else {
+                    // escolaId resolvido automaticamente dentro de criarSala()
+                    // a partir de users/{uid}.escolaVinculadaId.
                     val resultado = salaManager.criarSala(
                         nome      = turma.nome      ?: "Turma sem nome",
                         classe    = turma.classe    ?: "",

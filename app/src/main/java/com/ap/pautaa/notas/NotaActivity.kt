@@ -60,8 +60,10 @@ class NotaActivity : BaseActivity() {
     private lateinit var exportador: CadernetaExporter
 
     private var turmaId: Long = -1L
+    private var turmaNome: String = ""
     private var disciplinaId: Long = -1L
     private var disciplinaNome: String = ""
+    private var professorNome: String = ""
 
     private val collator = Collator.getInstance(Locale("pt", "MZ")).apply { strength = Collator.PRIMARY }
 
@@ -98,8 +100,12 @@ class NotaActivity : BaseActivity() {
             .isAppearanceLightStatusBars = isLightMode()
 
         turmaId = intent.getLongExtra("TURMA_ID", -1L)
+        turmaNome = intent.getStringExtra("TURMA_NOME") ?: ""
         disciplinaId = intent.getLongExtra("DISCIPLINA_ID", -1L)
         disciplinaNome = intent.getStringExtra("nome") ?: "Disciplina"
+        // Vem de Disciplina.prof (campo "Professor" no cadastro/edição da
+        // disciplina em DisciplinaActivity) — ver navigateToNotaActivity().
+        professorNome = intent.getStringExtra("PROFESSOR_NOME") ?: ""
 
         if (turmaId == -1L || disciplinaId == -1L) {
             Toast.makeText(this, getString(R.string.erro_ao_carregar_a_turma_ou_disciplina), Toast.LENGTH_SHORT).show()
@@ -182,6 +188,28 @@ class NotaActivity : BaseActivity() {
 
         lifecycleScope.launch {
             store.carregar(alunosList.map { it.id })
+        }
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // SINCRONIZAÇÃO REMOTA — notas editadas pelo professor
+    // ════════════════════════════════════════════════════════════════
+    // onPause (não onDestroy): dispara sempre que o ecrã sai de primeiro
+    // plano — trocar de app, voltar atrás, apagar da lista de recentes —
+    // ao contrário de onDestroy, que pode não correr em alguns finish()
+    // abruptos. O envio em si roda em lifecycleScope (ver NotasStore); se a
+    // Activity for destruída a seguir muito rápido, a chamada pode ser
+    // cancelada a meio — a nota já está segura localmente de qualquer forma
+    // (Room/SQLite via NotasCache), só a notificação em tempo real atrasa.
+    override fun onPause() {
+        super.onPause()
+        if (::store.isInitialized) {
+            store.sincronizarPendentes(
+                turmaId = turmaId,
+                turmaNome = turmaNome,
+                disciplinaNome = disciplinaNome,
+                professorNome = professorNome
+            )
         }
     }
 

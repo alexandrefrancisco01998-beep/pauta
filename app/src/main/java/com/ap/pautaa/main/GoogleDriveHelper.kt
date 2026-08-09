@@ -198,25 +198,6 @@ class GoogleDriveHelper(private val context: Context) {
         }
     }
 
-    suspend fun restaurarBackupDoDrive(
-        fileId: String,
-        backupManager: BackupManager,
-        onSucesso: (() -> Unit)? = null,
-        onErro: ((String) -> Unit)? = null
-    ) {
-        val dadosJson = baixarArquivo(fileId)
-
-        if (dadosJson != null) {
-            backupManager.restaurarDeGoogleDriveSimples(
-                dadosJson = dadosJson,
-                onSucesso = onSucesso,
-                onErro = onErro
-            )
-        } else {
-            onErro?.invoke("Erro ao baixar arquivo")
-        }
-    }
-
     private suspend fun buscarArquivoPorNome(nomeArquivo: String): File? {
         return withContext(Dispatchers.IO) {
             try {

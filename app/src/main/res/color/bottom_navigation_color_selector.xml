@@ -2,9 +2,9 @@
 <!-- Arquivo: res/color/bottom_navigation_color_selector.xml -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Item selecionado/ativo -->
-    <item android:color="@color/color_accent" android:state_selected="true" />
-    <item android:color="@color/color_accent" android:state_checked="true" />
+    <item android:color="?attr/colorSecondary" android:state_selected="true" />
+    <item android:color="?attr/colorSecondary" android:state_checked="true" />
 
     <!-- Item não selecionado/inativo -->
-    <item android:color="@color/color_primary" />
+    <item android:color="?attr/colorPrimary" />
 </selector>

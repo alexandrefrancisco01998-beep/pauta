@@ -1,5 +1,6 @@
 package com.ap.pautaa.notas
 
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -30,7 +31,8 @@ import kotlin.math.round
 class NotasStore(
     private val cache: NotasCache,
     private val disciplinaId: Long,
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    private val syncRemoto: NotasSyncRemoto = NotasSyncRemoto()
 ) {
     val porAluno = mutableStateMapOf<Long, SnapshotStateMap<Int, String>>()
     var pronto by mutableStateOf(false)
@@ -38,6 +40,15 @@ class NotasStore(
 
     private val fmt = DecimalFormat("#0.0")
     private val debounceJobs = HashMap<String, Job>()
+
+    // ── Pendências de sincronização remota ──────────────────────────────
+    // Só entram aqui edições DIRETAS do professor (via `editar`). Valores
+    // recalculados automaticamente (MACS/MT, via `gravarImediato`) nunca
+    // entram — senão a notificação ao encarregado voltaria a ser genérica
+    // ("3 notas atualizadas") em vez de apontar exatamente o campo editado.
+    // Chave do mapa = "$alunoId:$campo", para o valor mais recente substituir
+    // o anterior se o professor editar o mesmo campo várias vezes seguidas.
+    private val pendentes = LinkedHashMap<String, NotaPendente>()
 
     suspend fun carregar(alunoIds: List<Long>) {
         pronto = false
@@ -54,8 +65,12 @@ class NotasStore(
 
     fun valor(alunoId: Long, campo: Int): String = porAluno[alunoId]?.get(campo) ?: ""
 
-    /** Atualiza o estado (UI reage já) e persiste com debounce de 600ms. */
-    fun editar(alunoId: Long, campo: Int, valor: String) {
+    /**
+     * Atualiza o estado (UI reage já) e persiste localmente com debounce de 600ms.
+     * Também marca a nota como pendente de sincronização remota — é o único
+     * ponto de entrada do buffer que alimenta [sincronizarPendentes].
+     */
+    fun editar(alunoId: Long, alunoNome: String, campo: Int, valor: String) {
         porAluno.getOrPut(alunoId) { mutableStateMapOf() }[campo] = valor
         val chave = "$alunoId:$campo"
         debounceJobs[chave]?.cancel()
@@ -63,9 +78,14 @@ class NotasStore(
             delay(600L)
             cache.set(alunoId, disciplinaId, campo, valor)
         }
+        pendentes[chave] = NotaPendente(alunoId, alunoNome, campo, valor)
     }
 
-    /** Grava já, sem debounce — para valores calculados (MACS/MT). */
+    /**
+     * Grava já, sem debounce e SEM entrar no buffer de pendências — usada só
+     * para valores calculados automaticamente (MACS/MT). Estes nunca geram
+     * notificação própria; a nota que os originou (ACS/AT) já notifica.
+     */
     private fun gravarImediato(alunoId: Long, campo: Int, valor: String) {
         porAluno.getOrPut(alunoId) { mutableStateMapOf() }[campo] = valor
         scope.launch { cache.set(alunoId, disciplinaId, campo, valor) }
@@ -110,6 +130,54 @@ class NotasStore(
         val relevantes = listOf(0, 1, 4, 6, 7, 10, 12, 13, 16)
         val preenchidos = relevantes.count { valor(alunoId, it).isNotEmpty() }
         return preenchidos to relevantes.size
+    }
+
+    /**
+     * Envia ao backend todas as notas editadas pelo professor desde o último
+     * envio (ou desde que o ecrã abriu), para o encarregado ser notificado
+     * campo a campo. Chamar ao sair do ecrã de notas (ex: onPause/onStop da
+     * Activity) — nunca a cada tecla, para não disparar uma chamada de rede
+     * por dígito.
+     *
+     * Não bloqueante para o professor: se falhar (sem rede, etc.), as notas
+     * voltam para o buffer e tentamos de novo na próxima chamada. O valor já
+     * está seguro localmente de qualquer forma — só a notificação em tempo
+     * real ao encarregado é que atrasa.
+     *
+     * ATENÇÃO: se [scope] for o `lifecycleScope` da Activity e ela for
+     * destruída logo a seguir (ex: usuário sai muito rápido depois de
+     * `onPause`), esta corrotina pode ser cancelada a meio do envio. Ver
+     * `NotaActivity.onPause` para o padrão recomendado (scope próprio de
+     * ciclo de vida mais longo, tipo `applicationScope` ou WorkManager, se
+     * isto se mostrar um problema real em uso).
+     */
+    fun sincronizarPendentes(
+        turmaId: Long,
+        turmaNome: String,
+        disciplinaNome: String,
+        professorNome: String
+    ) {
+        if (pendentes.isEmpty()) return
+
+        val lote = pendentes.values.toList()
+        pendentes.clear()
+
+        scope.launch {
+            try {
+                syncRemoto.lancarNotas(
+                    turmaId = turmaId,
+                    turmaNome = turmaNome,
+                    disciplinaId = disciplinaId,
+                    disciplinaNome = disciplinaNome,
+                    professorNome = professorNome,
+                    notas = lote
+                )
+            } catch (e: Exception) {
+                Log.w("NotasStore", "Falha ao sincronizar notas — tentando de novo no próximo envio", e)
+                // Devolve ao buffer sem apagar o que possa ter entrado entretanto.
+                lote.forEach { n -> pendentes.putIfAbsent("${n.alunoId}:${n.campo}", n) }
+            }
+        }
     }
 }
 

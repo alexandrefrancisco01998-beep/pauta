@@ -30,6 +30,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -207,9 +208,17 @@ class PerfilFragment : BaseFragment() {
         userId = arguments?.getString(ARG_USER_ID) ?: auth.currentUser?.uid
 
         if (userId == null) {
-            parentFragmentManager.beginTransaction()
-                .replace(id, PerguntaFragment.newInstance())
-                .commitAllowingStateLoss()
+            // Se PerguntaFragment for necessário, ele deve ser adicionado ao nav_graph.xml
+            // Por agora, apenas evitamos o crash se possível, ou mantemos se for child fragment
+            // Mas 'id' aqui refere-se ao container da MainActivity se for replace(id, ...).
+            // A solução correta é usar navegação.
+            try {
+                findNavController().navigate(R.id.nav_home) // ou um destino de erro/login
+            } catch (e: Exception) {
+                parentFragmentManager.beginTransaction()
+                    .replace(id, PerguntaFragment.newInstance())
+                    .commitAllowingStateLoss()
+            }
             return
         }
 
@@ -255,16 +264,8 @@ class PerfilFragment : BaseFragment() {
         }
 
         view.findViewById<ImageView>(R.id.caneta).setOnClickListener {
-            parentFragmentManager.beginTransaction()
-                .setCustomAnimations(
-                    android.R.anim.slide_in_left,
-                    android.R.anim.fade_out,
-                    android.R.anim.fade_in,
-                    android.R.anim.slide_out_right
-                )
-                .replace(id, ConfiguracoesFragment.newInstance())
-                .addToBackStack(null)
-                .commit()
+            // FIX: Usando NavController para evitar IllegalArgumentException
+            findNavController().navigate(R.id.action_perfil_to_configuracoes)
         }
 
         val email = FirebaseAuth.getInstance().currentUser?.uid
@@ -361,8 +362,9 @@ class PerfilFragment : BaseFragment() {
     // -------------------------------------------------------
     private fun setupClickListeners() {
         btnBackContainer.setOnClickListener {
-            @Suppress("DEPRECATION")
-            requireActivity().onBackPressed()
+            if (!findNavController().popBackStack()) {
+                requireActivity().onBackPressed()
+            }
         }
         btnMenuContainer.setOnClickListener { showMenuOptions() }
         btnFollow.setOnClickListener {
@@ -989,7 +991,8 @@ class PerfilFragment : BaseFragment() {
 
     private fun openSettings() {
         if (!isViewAvailable()) return
-        Toast.makeText(requireContext(), "Configurações", Toast.LENGTH_SHORT).show()
+        // FIX: Navegação correta para configurações
+        findNavController().navigate(R.id.action_perfil_to_configuracoes)
     }
 
     private fun shareProfile() {
