@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/aluno"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingVertical="12dp"
+    android:paddingStart="16dp"
+    android:paddingEnd="8dp">
+
+    <!-- Indicador de gênero -->
+    <ImageView
+        android:id="@+id/img_genero"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:src="@drawable/ic_male"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"/>
+
+    <!-- Nome do aluno -->
+    <TextView
+        android:id="@+id/txt_nome"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="8dp"
+        android:text="@string/nome_do_aluno"
+        android:textColor="@color/color_text"
+        android:textSize="16sp"
+        android:fontFamily="@font/din_next_for_duolingo_bold"
+        android:maxLines="1"
+        android:ellipsize="end"
+        app:layout_constraintStart_toEndOf="@id/img_genero"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/chip_idade"/>
+
+    <!-- Idade (Chip) -->
+    <com.google.android.material.chip.Chip
+        android:id="@+id/chip_idade"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/a20_anos"
+        android:textSize="12sp"
+        android:textColor="@color/color_text_secondary"
+        android:fontFamily="@font/din_next_for_duolingo_bold"
+        app:chipBackgroundColor="@color/color_transparent"
+        app:chipMinHeight="28dp"
+        app:chipStrokeWidth="0dp"
+        app:layout_constraintEnd_toStartOf="@id/btn_overflow"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"/>
+
+    <!-- Botão de menu (3 pontos) -->
+    <ImageButton
+        android:id="@+id/btn_overflow"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/menu_de_opcoes"
+        android:src="@drawable/ic_more_vert"
+        android:tint="@color/color_text"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"/>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/cardObjective"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="16dp"
+    android:layout_marginHorizontal="4dp"
+    app:cardCornerRadius="0dp"
+    android:backgroundTint="@color/color_surface">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <!-- Tipo do Objetivo -->
+        <TextView
+            android:id="@+id/tvTipo"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/objetivo_geral"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="@color/color_primary_dark"
+            android:layout_marginBottom="8dp" />
+
+        <!-- Nível Bloom Badge -->
+        <TextView
+            android:id="@+id/tvNivelBloom"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/aplicar"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:textColor="@color/color_surface"
+            android:background="@drawable/bloom_badge_background"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="4dp"
+            android:layout_marginBottom="10dp"
+            android:visibility="gone" />
+
+        <!-- Texto do Objetivo -->
+        <TextView
+            android:id="@+id/tvTexto"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/objetivo_exemplo_aqui"
+            android:textSize="14sp"
+            android:textColor="@color/color_text"
+            android:lineSpacingMultiplier="1.4" />
+
+    </LinearLayout>
+
+    <!-- Borda colorida lateral -->
+    <View
+        android:layout_width="5dp"
+        android:layout_height="match_parent"
+        android:background="@color/color_accent"
+        android:layout_gravity="start" />
+
+</androidx.cardview.widget.CardView>

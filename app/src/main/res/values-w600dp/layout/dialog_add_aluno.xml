@@ -1,0 +1,407 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/rounded_white_bg">
+
+    <LinearLayout
+        android:orientation="vertical"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/rounded_white_bg"
+        android:padding="20dp">
+
+        <!-- Cabeçalho -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginBottom="24dp">
+
+            <TextView
+                android:id="@+id/txt_titulo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/editar_aluno"
+                android:textSize="24sp"
+                android:textStyle="bold"
+                android:gravity="center"
+                android:textColor="@color/color_accent"
+                android:fontFamily="@font/din_next_for_duolingo"
+                android:letterSpacing="0.02"
+                android:layout_marginBottom="8dp"/>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/Preencha"
+                android:textSize="14sp"
+                android:gravity="center"
+                android:textColor="@color/color_text_secondary"
+                android:fontFamily="@font/din_next_for_duolingo"
+                android:layout_marginBottom="16dp"/>
+
+            <!-- Linha separadora com gradiente -->
+            <View
+                android:layout_width="80dp"
+                android:layout_height="3dp"
+                android:background="@color/color_accent"
+                android:layout_gravity="center"
+                android:layout_marginBottom="8dp"/>
+        </LinearLayout>
+
+        <!-- Seção: Dados Pessoais -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/rounded_white_bg"
+            android:padding="16dp"
+            android:layout_marginBottom="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/DADOS_PESSOAIS"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:textColor="@color/color_primary"
+                android:fontFamily="@font/din_next_for_duolingo"
+                android:letterSpacing="0.1"
+                android:layout_marginBottom="16dp"/>
+
+            <!-- Campo Nome -->
+            <com.google.android.material.textfield.TextInputLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/Nome_completo"
+                android:layout_marginBottom="12dp"
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/edt_nome"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/din_next_for_duolingo"
+                    android:textColor="@color/color_text"
+                    android:inputType="textPersonName|textCapWords"/>
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- Seção Gênero -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/Gênero"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:textColor="@color/color_text"
+                android:fontFamily="@font/din_next_for_duolingo"
+                android:layout_marginBottom="8dp"/>
+
+            <RadioGroup
+                android:id="@+id/rg_genero"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="12dp">
+
+                <RadioButton
+                    android:id="@+id/rb_masculino"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:text="@string/Masculino"
+                    android:textColor="@color/color_accent"
+                    android:fontFamily="@font/din_next_for_duolingo"
+                    android:padding="8dp"/>
+
+                <RadioButton
+                    android:id="@+id/rb_feminino"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:layout_height="wrap_content"
+                    android:text="@string/Feminino"
+                    android:textColor="@color/color_error"
+                    android:fontFamily="@font/din_next_for_duolingo"
+                    android:padding="8dp"/>
+            </RadioGroup>
+
+            <!-- Campo Idade -->
+            <com.google.android.material.textfield.TextInputLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/Idade"
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/edt_idade"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/din_next_for_duolingo"
+                    android:textColor="@color/color_text"
+                    android:inputType="number"
+                    android:maxLength="2"/>
+            </com.google.android.material.textfield.TextInputLayout>
+        </LinearLayout>
+
+        <!-- Seção: Necessidades Especiais -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/rounded_white_bg"
+            android:padding="16dp"
+            android:layout_marginBottom="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/NECESSIDADES_ESPECIAIS"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:textColor="@color/color_primary"
+                android:fontFamily="@font/din_next_for_duolingo"
+                android:letterSpacing="0.1"
+                android:layout_marginBottom="16dp"/>
+
+            <!-- CheckBox Deficiência -->
+            <com.google.android.material.checkbox.MaterialCheckBox
+                android:id="@+id/cb_deficiencia"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/Possui_alguma_deficiência"
+                android:textSize="14sp"
+                android:fontFamily="@font/din_next_for_duolingo"
+                android:textColor="@color/color_text"
+                android:padding="8dp"
+                app:buttonTint="@color/color_primary"/>
+
+            <!-- Container Tipo de Deficiência -->
+            <LinearLayout
+                android:id="@+id/container_tipo_deficiencia"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone"
+                android:background="@drawable/nested_section_bg"
+                android:padding="12dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginStart="8dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/Tipo_de_deficiência"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/color_text"
+                    android:fontFamily="@font/din_next_for_duolingo"
+                    android:layout_marginBottom="8dp"/>
+
+                <RadioGroup
+                    android:id="@+id/rg_tipo_deficiencia"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <RadioButton
+                        android:id="@+id/rb_deficiencia_visual"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/deficiencia_visual"
+                        android:textSize="13sp"
+                        android:fontFamily="@font/din_next_for_duolingo"
+                        android:textColor="@color/color_text"
+                        android:padding="4dp"/>
+
+                    <RadioButton
+                        android:id="@+id/rb_deficiencia_auditiva"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/deficiencia_auditiva"
+                        android:textSize="13sp"
+                        android:fontFamily="@font/din_next_for_duolingo"
+                        android:textColor="@color/color_text"
+                        android:padding="4dp"/>
+
+                    <RadioButton
+                        android:id="@+id/rb_deficiencia_fisica"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/deficiencia_fisica_motora"
+                        android:textSize="13sp"
+                        android:fontFamily="@font/din_next_for_duolingo"
+                        android:textColor="@color/color_text"
+                        android:padding="4dp"/>
+
+                    <RadioButton
+                        android:id="@+id/rb_deficiencia_intelectual"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/deficiencia_intelectual"
+                        android:textSize="13sp"
+                        android:fontFamily="@font/din_next_for_duolingo"
+                        android:textColor="@color/color_text"
+                        android:padding="4dp"/>
+
+                    <RadioButton
+                        android:id="@+id/rb_deficiencia_fala"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/transtornos_de_fala"
+                        android:textSize="13sp"
+                        android:fontFamily="@font/din_next_for_duolingo"
+                        android:textColor="@color/color_text"
+                        android:padding="4dp"/>
+
+                    <RadioButton
+                        android:id="@+id/rb_deficiencia_hiperatividade"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/tdah_hiperatividade"
+                        android:textSize="13sp"
+                        android:fontFamily="@font/din_next_for_duolingo"
+                        android:textColor="@color/color_text"
+                        android:padding="4dp"/>
+
+                    <RadioButton
+                        android:id="@+id/rb_deficiencia_autismo"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/transtorno_do_espectro_autista"
+                        android:textSize="13sp"
+                        android:fontFamily="@font/din_next_for_duolingo"
+                        android:textColor="@color/color_text"
+                        android:padding="4dp"/>
+
+                    <RadioButton
+                        android:id="@+id/rb_deficiencia_multipla"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/deficiencia_multipla"
+                        android:textSize="13sp"
+                        android:fontFamily="@font/din_next_for_duolingo"
+                        android:textColor="@color/color_text"
+                        android:padding="4dp"/>
+                </RadioGroup>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Seção: Situação Familiar -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/rounded_white_bg"
+            android:padding="16dp"
+            android:layout_marginBottom="24dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/SITUAÇÃO_FAMILIAR"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:textColor="@color/color_primary"
+                android:fontFamily="@font/din_next_for_duolingo"
+                android:letterSpacing="0.1"
+                android:layout_marginBottom="16dp"/>
+
+            <!-- CheckBox Órfão -->
+            <com.google.android.material.checkbox.MaterialCheckBox
+                android:id="@+id/cb_orfao"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/orfao"
+                android:textSize="14sp"
+                android:fontFamily="@font/din_next_for_duolingo"
+                android:textColor="@color/color_text"
+                android:padding="8dp"
+                app:buttonTint="@color/color_primary"/>
+
+            <!-- Container Tipo de Orfandade -->
+            <LinearLayout
+                android:id="@+id/container_tipo_orfao"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone"
+                android:background="@drawable/nested_section_bg"
+                android:padding="12dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginStart="8dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/orfaode"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/color_text"
+                    android:fontFamily="@font/din_next_for_duolingo"
+                    android:layout_marginBottom="8dp"/>
+
+                <RadioGroup
+                    android:id="@+id/rg_tipo_orfao"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <RadioButton
+                        android:id="@+id/rb_orfao_pai"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/pai"
+                        android:textSize="13sp"
+                        android:fontFamily="@font/din_next_for_duolingo"
+                        android:textColor="@color/color_text"
+                        android:padding="4dp"/>
+
+                    <RadioButton
+                        android:id="@+id/rb_orfao_mae"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/Mãe"
+                        android:textSize="13sp"
+                        android:fontFamily="@font/din_next_for_duolingo"
+                        android:textColor="@color/color_text"
+                        android:padding="4dp"/>
+
+                    <RadioButton
+                        android:id="@+id/rb_orfao_ambos"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/Ambos"
+                        android:textSize="13sp"
+                        android:fontFamily="@font/din_next_for_duolingo"
+                        android:textColor="@color/color_text"
+                        android:padding="4dp"/>
+                </RadioGroup>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Botão de Ação -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_salvar"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:text="@string/CADASTRAR_ALUNO"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:fontFamily="@font/din_next_for_duolingo_bold"
+            android:letterSpacing="0.05"
+            app:backgroundTint="@color/color_accent"
+            app:cornerRadius="8dp"
+            app:elevation="4dp"
+            app:rippleColor="@color/color_primary_light"
+            android:textColor="@color/color_surface"/>
+
+        <!-- Espaçamento inferior -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="16dp"/>
+
+    </LinearLayout>
+</ScrollView>

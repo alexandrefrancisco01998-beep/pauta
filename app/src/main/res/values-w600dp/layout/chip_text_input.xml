@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Chip editável: [emoji] [EditText] -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="36dp"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:background="@drawable/bg_chip_focus"
+    android:paddingStart="8dp"
+    android:paddingEnd="12dp"
+    android:layout_marginEnd="8dp"
+    android:clipToOutline="true">
+
+    <TextView
+        android:id="@+id/tvEmoji"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textSize="13sp"
+        android:layout_marginEnd="5dp" />
+
+    <EditText
+        android:id="@+id/etChipInput"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:minWidth="50dp"
+        android:maxWidth="160dp"
+        android:background="@null"
+        android:textColor="@color/color_text"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:fontFamily="monospace"
+        android:singleLine="true"
+        android:imeOptions="actionDone"
+        android:inputType="text"
+        android:maxLength="30" />
+
+</LinearLayout>

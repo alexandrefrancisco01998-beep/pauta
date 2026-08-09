@@ -1,0 +1,361 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@color/color_transparent"
+    android:paddingTop="50dp">
+
+    <!-- Ícone de paleta flutuante -->
+    <ImageView
+        android:id="@+id/img_error_icon"
+        android:layout_width="90dp"
+        android:layout_height="90dp"
+        android:layout_gravity="top"
+        android:layout_marginTop="0dp"
+        android:src="@drawable/women"
+        android:elevation="8dp"
+        android:scaleType="fitCenter" />
+
+    <!-- Estrelinhas decorativas -->
+    <ImageView
+        android:id="@+id/img_star1"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="80dp"
+        android:layout_marginTop="15dp"
+        android:src="@drawable/ic_star"
+        android:elevation="9dp" />
+
+    <ImageView
+        android:id="@+id/img_star2"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_gravity="top|end"
+        android:layout_marginEnd="70dp"
+        android:layout_marginTop="8dp"
+        android:src="@drawable/ic_star_empty"
+        android:elevation="9dp" />
+
+    <ImageView
+        android:id="@+id/img_star3"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="120dp"
+        android:layout_marginTop="50dp"
+        android:src="@drawable/ic_star"
+        android:elevation="9dp" />
+
+    <!-- Conteúdo principal do diálogo -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="65dp"
+        android:orientation="vertical"
+        android:padding="4dp"
+        android:id="@+id/chan"
+        android:background="@drawable/rounded_white_bg">
+
+        <!-- Título -->
+        <TextView
+            android:id="@+id/txt_titulo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/escolha_uma_cor_para_a_turma"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:textColor="@color/color_text"
+            android:gravity="center"
+            android:layout_marginBottom="16dp" />
+
+        <!-- Nome da Turma -->
+        <TextView
+            android:id="@+id/txt_nome_turma"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
+            android:textSize="15sp"
+            android:fontFamily="@font/din_next_for_duolingo_bold"
+            android:textStyle="bold"
+            android:textColor="@color/color_accent"
+            android:gravity="center" />
+        <GridLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:columnCount="2"
+            android:rowCount="3">
+        <!-- Cor: Dourado -->
+        <LinearLayout
+            android:id="@+id/c1"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_columnWeight="1"
+            android:orientation="horizontal"
+            android:padding="16dp"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="8dp"
+            android:gravity="center_vertical"
+            android:clickable="true"
+            android:focusable="true">
+
+            <View
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bottom_nav_glow" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="16dp"
+                android:text="@string/dourado"
+                android:textSize="14sp"
+                android:textColor="@color/color_text"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <!-- Cor: Branco -->
+        <LinearLayout
+            android:id="@+id/c2"
+            android:layout_width="0dp"
+            android:layout_columnWeight="1"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="16dp"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="8dp"
+            android:gravity="center_vertical"
+            android:clickable="true"
+            android:focusable="true">
+
+            <View
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_modern_item" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="16dp"
+                android:text="@string/branco"
+                android:textSize="16sp"
+                android:textColor="@color/color_text"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <!-- Cor: Preto -->
+        <LinearLayout
+            android:id="@+id/c3"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_columnWeight="1"
+            android:padding="16dp"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="8dp"
+            android:gravity="center_vertical"
+            android:clickable="true"
+            android:focusable="true">
+
+            <View
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/stp3" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="16dp"
+                android:text="@string/preto"
+                android:textSize="16sp"
+                android:textColor="@color/color_text"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <!-- Cor: Branco com bordas -->
+        <LinearLayout
+            android:id="@+id/c4"
+            android:layout_width="0dp"
+            android:layout_columnWeight="1"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="16dp"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="8dp"
+            android:gravity="center_vertical"
+            android:clickable="true"
+            android:focusable="true">
+
+            <View
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/stb" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="16dp"
+                android:text="@string/branco"
+                android:textSize="16sp"
+                android:textColor="@color/color_text"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/c5"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="16dp"
+            android:layout_columnWeight="1"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="8dp"
+            android:gravity="center_vertical"
+            android:clickable="true"
+            android:focusable="true">
+
+            <View
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/option_item_bg" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="16dp"
+                android:text="@string/leve"
+                android:textSize="16sp"
+                android:textColor="@color/color_text"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <!-- Cor: Branco -->
+        <LinearLayout
+            android:id="@+id/c6"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="16dp"
+            android:layout_marginStart="12dp"
+            android:layout_columnWeight="1"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="8dp"
+            android:gravity="center_vertical"
+            android:clickable="true"
+            android:focusable="true">
+
+            <View
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/option_item_delete" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="16dp"
+                android:text="@string/vermelinha"
+                android:textSize="14sp"
+                android:textColor="@color/color_text"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <!-- Cor: Preto -->
+        <LinearLayout
+            android:id="@+id/c7"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="16dp"
+            android:layout_columnWeight="1"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="8dp"
+            android:gravity="center_vertical"
+            android:clickable="true"
+            android:focusable="true">
+
+            <View
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_turma" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="16dp"
+                android:text="@string/mudavel"
+                android:textSize="16sp"
+                android:textColor="@color/color_text"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+
+        <!-- Cor: Branco com bordas -->
+        <LinearLayout
+            android:id="@+id/c8"
+            android:layout_width="0dp"
+            android:layout_columnWeight="1"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:padding="16dp"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="8dp"
+            android:gravity="center_vertical"
+            android:clickable="true"
+            android:focusable="true">
+
+            <View
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/header" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="16dp"
+                android:text="@string/com_image"
+                android:textSize="14sp"
+                android:textColor="@color/color_text"
+                android:textStyle="bold" />
+
+        </LinearLayout>
+        </GridLayout>
+        <!-- Botão Cancelar -->
+        <TextView
+            android:id="@+id/btnCancelar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_margin="20dp"
+            android:text="@string/cancel"
+            android:gravity="center"
+            android:textColor="@color/color_text_secondary"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:paddingVertical="14dp" />
+    </LinearLayout>
+
+</FrameLayout>

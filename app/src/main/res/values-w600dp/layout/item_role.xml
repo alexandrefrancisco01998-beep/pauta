@@ -1,0 +1,42 @@
+
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cardRole"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:layout_width="match_parent"
+    android:layout_height="72dp"
+    android:background="@drawable/rounded_white_bg"
+    android:layout_marginBottom="5dp"
+    android:padding="12dp">
+
+    <ImageView
+        android:id="@+id/imgIcon"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:tint="@color/color_accent"/>
+
+    <LinearLayout
+        android:orientation="vertical"
+        android:layout_marginStart="10dp"
+        android:layout_height="wrap_content"
+        android:layout_width="match_parent"
+        >
+
+        <TextView
+            android:id="@+id/txtRole"
+            android:textStyle="bold"
+            android:textSize="15sp"
+            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:textColor="@color/color_text"/>
+
+        <TextView
+            android:id="@+id/txtDescription"
+            android:textSize="12sp"
+            android:layout_height="wrap_content"
+            android:layout_width="match_parent"
+            android:textColor="@color/color_text_secondary"/>
+    </LinearLayout>
+
+</LinearLayout>

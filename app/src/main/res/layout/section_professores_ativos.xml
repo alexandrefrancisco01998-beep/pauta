@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    section_professores_ativos.xml
+    
+    Secção "Destaques de Engajamento — Professores Ativos Recentemente".
+    Inclui no activity_todos_professores.xml com <include> ou merge direto.
+    
+-->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingTop="6dp"
+    android:background="@color/color_surface"
+    android:layout_marginBottom="4dp"
+    android:paddingBottom="6dp">
+
+    <!--  Título: "Destaques de Engajamento"  -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:text="@string/colegas_que_estao_a_trabalhar_agora"
+        android:textColor="@color/color_text"
+        android:textSize="17sp"
+        android:textStyle="bold"
+        android:fontFamily="@font/din_next_for_duolingo_bold" />
+
+    <!--  Carrossel horizontal  -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/recycler_professores_ativos"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="6dp"
+        android:clipToPadding="false"
+        android:orientation="horizontal"
+        android:visibility="gone"
+        tools:listitem="@layout/item_professor_ativo"
+        tools:visibility="visible" />
+
+    <!--  Shimmer / loading do carrossel  -->
+    <LinearLayout
+        android:id="@+id/shimmer_ativos"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:paddingStart="16dp"
+        android:orientation="horizontal"
+        android:visibility="visible">
+
+        <!-- 3 placeholders de shimmer -->
+        <View
+            android:layout_width="150dp"
+            android:layout_height="220dp"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/shimmer_placeholder"
+            android:alpha="0.3" />
+        <View
+            android:layout_width="150dp"
+            android:layout_height="220dp"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/shimmer_placeholder"
+            android:alpha="0.2" />
+        <View
+            android:layout_width="150dp"
+            android:layout_height="220dp"
+            android:background="@drawable/shimmer_placeholder"
+            android:alpha="0.15" />
+
+    </LinearLayout>
+
+</LinearLayout>

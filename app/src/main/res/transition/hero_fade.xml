@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Fade curto aplicado ao resto do conteúdo da janela (tudo exceto a
+    view partilhada) durante a transição. Substitui o slide lateral
+    padrão que alguns fabricantes forçam quando windowActivityTransitions
+    não está explicitamente configurado.
+
+    Colocar em: res/transition/hero_fade.xml
+-->
+<fade xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="150" />

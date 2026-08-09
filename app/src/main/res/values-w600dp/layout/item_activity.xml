@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_margin="8dp"
+    app:cardCornerRadius="12dp"
+    app:cardElevation="4dp"
+    android:background="@drawable/card_background">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:padding="16dp">
+
+        <!-- Status Indicator -->
+        <View
+            android:id="@+id/viewStatusIndicator"
+            android:layout_width="4dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="12dp"
+            android:background="@color/color_accent" />
+
+        <!-- Avatar -->
+        <TextView
+            android:id="@+id/textAvatar"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:text="‍"
+            android:textSize="24sp"
+            android:gravity="center"
+            android:background="@drawable/avatar_bg"
+            android:layout_marginEnd="12dp" />
+
+        <!-- Conteúdo principal -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <!-- Nome e tempo -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="4dp">
+
+                <TextView
+                    android:id="@+id/textTeacherName"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/prof_alexandre"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:textColor="@android:color/black" />
+
+                <TextView
+                    android:id="@+id/textTime"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/a2_min"
+                    android:textSize="12sp"
+                    android:textColor="@color/color_accent"
+                    android:background="@drawable/badge_background"
+                    android:padding="4dp" />
+
+            </LinearLayout>
+
+            <!-- Ação -->
+            <TextView
+                android:id="@+id/textAction"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/partilhou_documentacao_de_matematica"
+                android:textSize="14sp"
+                android:textColor="@color/color_surface"
+                android:layout_marginBottom="4dp" />
+
+            <!-- Escola -->
+            <TextView
+                android:id="@+id/textSchool"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/escola_primaria_central"
+                android:textSize="12sp"
+                android:textColor="@color/color_surface"
+                android:layout_marginBottom="8dp" />
+
+            <!-- Botão de ação -->
+            <Button
+                android:id="@+id/buttonAction"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:text="@string/ver_material"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:textColor="@android:color/white"
+                android:background="@drawable/button_solid_success"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp" />
+
+        </LinearLayout>
+
+        <!-- Ícone da ação -->
+        <TextView
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:text=""
+            android:textSize="18sp"
+            android:gravity="center"
+            android:layout_gravity="center_vertical"
+            android:layout_marginStart="8dp" />
+
+    </LinearLayout>
+
+</androidx.cardview.widget.CardView>

@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/totalContainer"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/gradient_background">
+
+    <!-- Citação -->
+    <TextView
+        android:id="@+id/tvQuote"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="56dp"
+        android:layout_marginEnd="8dp"
+        android:fontFamily="@font/din_next_for_duolingo_bold"
+        android:text="“Aqui, eu tenho o direito de determinar o tipo de professor que quero ser.”"
+        android:textColor="@color/color_text"
+        android:textSize="22sp"
+        android:lineSpacingExtra="4dp"
+        app:layout_constraintEnd_toStartOf="@id/lottieTeacher"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Autor -->
+    <TextView
+        android:id="@+id/tvAuthor"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:fontFamily="@font/din_next_for_duolingo_bold"
+        android:gravity="end"
+        android:text="— Professor Jaleia"
+        android:textColor="@color/color_primary"
+        android:textSize="14sp"
+        app:layout_constraintEnd_toStartOf="@id/lottieTeacher"
+        app:layout_constraintStart_toStartOf="@id/tvQuote"
+        app:layout_constraintTop_toBottomOf="@id/tvQuote" />
+
+    <!-- Lottie -->
+    <com.airbnb.lottie.LottieAnimationView
+        android:id="@+id/lottieTeacher"
+        android:layout_width="130dp"
+        android:layout_height="130dp"
+        android:layout_marginTop="48dp"
+        android:layout_marginEnd="24dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:lottie_autoPlay="true"
+        app:lottie_loop="true"
+        app:lottie_rawRes="@raw/jaleia"
+        tools:ignore="MissingConstraints" />
+
+    <!-- Ilustração inferior -->
+    <ImageView
+        android:id="@+id/imageView4"
+        android:layout_width="0dp"
+        android:layout_height="250dp"
+        android:scaleType="fitXY"
+        android:src="@drawable/bg_splash"
+        app:tint="@color/color_text"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <!-- Botão -->
+    <TextView
+        android:id="@+id/b"
+        android:layout_width="0dp"
+        android:layout_height="50dp"
+        android:layout_marginStart="24dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginBottom="24dp"
+        android:fontFamily="@font/din_next_for_duolingo_bold"
+        android:gravity="center"
+        android:text="@string/button"
+        android:textColor="@color/color_primary"
+        android:textSize="16sp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

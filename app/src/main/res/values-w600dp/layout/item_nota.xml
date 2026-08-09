@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:paddingVertical="2dp">
+
+    <!-- Nome do aluno -->
+    <TextView
+        android:id="@+id/tvNomeAluno"
+        android:layout_width="120dp"
+        android:layout_height="match_parent"
+        android:background="@drawable/cell_border"
+        android:ellipsize="end"
+        android:gravity="start|center_vertical"
+        android:maxLines="1"
+        android:padding="8dp"
+        android:textColor="@android:color/black"
+        android:textSize="12sp"
+        android:fontFamily="@font/din_next_for_duolingo_bold"
+        tools:text="@string/a1_nome_do_aluno" />
+
+    <!-- Container para as notas do 1º Trimestre -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:orientation="horizontal">
+
+        <EditText
+            android:id="@+id/etACS1_T1"
+            style="@style/NotaEditTextStyle"
+            android:fontFamily="@font/din_next_for_duolingo_bold"
+
+            tools:text="15" />
+
+        <EditText
+            android:id="@+id/etACS2_T1"
+            style="@style/NotaEditTextStyle"
+            android:fontFamily="@font/din_next_for_duolingo_bold"
+
+            tools:text="18" />
+
+        <EditText
+            android:id="@+id/etACS3_T1"
+            style="@style/NotaEditTextStyle"
+            tools:text="17" />
+
+        <EditText
+            android:id="@+id/etMACS_T1"
+            style="@style/NotaEditTextStyle"
+            android:focusable="false"
+            tools:text="16.7" />
+
+        <EditText
+            android:id="@+id/etAP_T1"
+            style="@style/NotaEditTextStyle"
+            tools:text="19" />
+
+        <EditText
+            android:id="@+id/etMT_T1"
+            style="@style/NotaEditTextStyle"
+            android:focusable="false"
+            tools:text="17.5" />
+    </LinearLayout>
+
+    <!-- Container para as notas do 2º Trimestre -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:orientation="horizontal">
+
+        <EditText
+            android:id="@+id/etACS1_T2"
+            style="@style/NotaEditTextStyle"
+            tools:text="14" />
+
+        <EditText
+            android:id="@+id/etACS2_T2"
+            style="@style/NotaEditTextStyle"
+            tools:text="16" />
+
+        <EditText
+            android:id="@+id/etACS3_T2"
+            style="@style/NotaEditTextStyle"
+            tools:text="15" />
+
+        <EditText
+            android:id="@+id/etMACS_T2"
+            style="@style/NotaEditTextStyle"
+            android:focusable="false"
+            tools:text="15.0" />
+
+        <EditText
+            android:id="@+id/etAP_T2"
+            style="@style/NotaEditTextStyle"
+            tools:text="17" />
+
+        <EditText
+            android:id="@+id/etMT_T2"
+            style="@style/NotaEditTextStyle"
+            android:focusable="false"
+            tools:text="15.7" />
+    </LinearLayout>
+
+    <!-- Container para as notas do 3º Trimestre -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:orientation="horizontal">
+
+        <EditText
+            android:id="@+id/etACS1_T3"
+            style="@style/NotaEditTextStyle"
+            tools:text="16" />
+
+        <EditText
+            android:id="@+id/etACS2_T3"
+            style="@style/NotaEditTextStyle"
+            tools:text="17" />
+
+        <EditText
+            android:id="@+id/etACS3_T3"
+            style="@style/NotaEditTextStyle"
+            tools:text="18" />
+
+        <EditText
+            android:id="@+id/etMACS_T3"
+            style="@style/NotaEditTextStyle"
+            android:focusable="false"
+            tools:text="17.0" />
+
+        <EditText
+            android:id="@+id/etAP_T3"
+            style="@style/NotaEditTextStyle"
+            tools:text="18" />
+
+        <EditText
+            android:id="@+id/etMT_T3"
+            style="@style/NotaEditTextStyle"
+            android:focusable="false"
+            tools:text="17.3" />
+    </LinearLayout>
+
+    <!-- Média Geral -->
+    <TextView
+        android:id="@+id/tvMediaGeral"
+        android:layout_width="70dp"
+        android:layout_height="match_parent"
+        android:background="@drawable/result_cell_bg"
+        android:gravity="center"
+        android:padding="8dp"
+        android:textColor="@android:color/black"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        tools:text="16.8" />
+
+</LinearLayout>

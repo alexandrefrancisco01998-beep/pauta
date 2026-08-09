@@ -1,0 +1,275 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/color_background"
+    android:fitsSystemWindows="true">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="24dp"
+            android:paddingBottom="40dp">
+
+            <!--  TÍTULO  -->
+            <TextView
+                android:id="@+id/text_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="48dp"
+                android:text="@string/bem_vindo_de_volta"
+                android:textColor="@color/color_text"
+                android:textSize="26sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/din_next_for_duolingo"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintStart_toStartOf="parent"/>
+
+            <!--  BOTÃO GOOGLE (destaque)  -->
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/button_google_login"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:layout_marginTop="32dp"
+                android:text="@string/entrar_com_google"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:textAllCaps="false"
+                android:foreground="@null"
+                android:textColor="@color/color_text"
+                android:fontFamily="@font/din_next_for_duolingo"
+                android:background="@drawable/bg_follow_added"
+                android:drawableLeft="@drawable/ic_google"
+                android:drawablePadding="12dp"
+                android:paddingHorizontal="16dp"
+                app:layout_constraintTop_toBottomOf="@id/text_title"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent" />
+            <!--  PROGRESS GOOGLE  -->
+            <com.airbnb.lottie.LottieAnimationView
+                android:id="@+id/progress_google"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:visibility="gone"
+                app:lottie_autoPlay="true"
+                app:lottie_loop="true"
+                android:tint="@color/color_text"
+                app:lottie_rawRes="@raw/loading"
+                app:layout_constraintTop_toBottomOf="@id/button_google_login"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"/>
+            <!--  DIVISOR "ou entrar com formulário"  -->
+            <LinearLayout
+                android:id="@+id/divider_layout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="32dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                app:layout_constraintTop_toBottomOf="@id/progress_google">
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1"
+                    android:background="@color/color_text_secondary"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="16dp"
+                    android:text="@string/entrar_com_formulario"
+                    android:textColor="@color/color_text_secondary"
+                    android:textSize="12sp"
+                    android:fontFamily="@font/din_next_for_duolingo"/>
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1"
+                    android:background="@color/color_text_secondary"/>
+
+            </LinearLayout>
+
+            <!--  LABEL EMAIL  -->
+            <TextView
+                android:id="@+id/label_email"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="@string/e_mail"
+                android:textColor="@color/color_text"
+                android:textSize="16sp"
+                android:fontFamily="@font/din_next_for_duolingo"
+                app:layout_constraintTop_toBottomOf="@id/divider_layout"
+                app:layout_constraintStart_toStartOf="parent"/>
+
+            <!--  CAMPO EMAIL  -->
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/input_layout_email"
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:hint="@string/digite_seu_e_mail"
+                app:hintTextColor="@color/color_text"
+                app:boxBackgroundColor="@color/color_text"
+                app:boxStrokeColor="@color/color_text"
+                app:boxStrokeWidth="1dp"
+                app:boxCornerRadiusTopStart="12dp"
+                app:boxCornerRadiusTopEnd="12dp"
+                app:boxCornerRadiusBottomStart="12dp"
+                app:boxCornerRadiusBottomEnd="12dp"
+                app:startIconDrawable="@drawable/ic_email"
+                app:startIconTint="@color/color_text"
+                app:layout_constraintTop_toBottomOf="@id/label_email">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/input_email"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:inputType="textEmailAddress"
+                    android:textColor="@color/color_text"
+                    android:textColorHint="@color/color_text"
+                    android:textSize="14sp"
+                    android:paddingStart="48dp"
+                    android:fontFamily="@font/din_next_for_duolingo"
+                    android:background="@drawable/rounded_white_bg"/>
+
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!--  LABEL SENHA  -->
+            <TextView
+                android:id="@+id/label_password"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="@string/senha"
+                android:textColor="@color/color_text"
+                android:textSize="16sp"
+                android:fontFamily="@font/din_next_for_duolingo"
+                app:layout_constraintTop_toBottomOf="@id/input_layout_email"
+                app:layout_constraintStart_toStartOf="parent"/>
+
+            <!--  CAMPO SENHA  -->
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/input_layout_password"
+                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:hint="@string/digite_sua_senha"
+                app:hintTextColor="@color/color_text_secondary"
+                app:boxBackgroundMode="outline"
+                app:boxBackgroundColor="@color/color_text"
+                app:boxStrokeColor="@color/color_text"
+                app:boxStrokeWidth="1dp"
+                app:boxCornerRadiusTopStart="12dp"
+                app:boxCornerRadiusTopEnd="12dp"
+                app:boxCornerRadiusBottomStart="12dp"
+                app:boxCornerRadiusBottomEnd="12dp"
+                app:startIconDrawable="@drawable/ic_lock"
+                app:startIconTint="@color/color_text"
+                app:endIconMode="password_toggle"
+                app:endIconTint="@color/color_text"
+                app:layout_constraintTop_toBottomOf="@id/label_password">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/input_password"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:inputType="textPassword"
+                    android:textColor="@color/color_text"
+                    android:textColorHint="@color/color_text_secondary"
+                    android:textSize="14sp"
+                    android:paddingStart="48dp"
+                    android:fontFamily="@font/din_next_for_duolingo"
+                    android:background="@drawable/rounded_white_bg"/>
+
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!--  ESQUECEU A SENHA  -->
+            <TextView
+                android:id="@+id/text_forgot_password"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/esqueceu_a_senha"
+                android:textColor="@color/color_text_secondary"
+                android:textSize="14sp"
+                android:fontFamily="@font/din_next_for_duolingo"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?attr/selectableItemBackground"
+                app:layout_constraintTop_toBottomOf="@id/input_layout_password"
+                app:layout_constraintEnd_toEndOf="parent"/>
+
+            <!--  BOTÃO ENTRAR (formulário)  -->
+            <TextView
+                android:id="@+id/button_login"
+                android:layout_width="match_parent"
+                android:layout_height="60dp"
+                android:layout_marginTop="28dp"
+                android:text="@string/entrar"
+                android:textColor="#FFF"
+                android:textSize="26sp"
+                android:textStyle="bold"
+                android:textAllCaps="false"
+                android:fontFamily="@font/din_next_for_duolingo"
+                android:background="@drawable/bg_follow"
+                android:gravity="center"
+                app:cornerRadius="30dp"
+                android:foreground="@null"
+                app:layout_constraintTop_toBottomOf="@id/text_forgot_password"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"/>
+
+            <!--  CRIAR CONTA  -->
+            <LinearLayout
+                android:id="@+id/layout_register"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:layout_marginBottom="32dp"
+                android:orientation="horizontal"
+                android:clickable="true"
+                android:focusable="true"
+                android:background="?attr/selectableItemBackground"
+                app:layout_constraintTop_toBottomOf="@id/button_login"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent">
+
+                <TextView
+                    android:id="@+id/text_no_account"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/nao_tem_uma_conta"
+                    android:textColor="@color/color_text_secondary"
+                    android:textSize="14sp"
+                    android:fontFamily="@font/din_next_for_duolingo"/>
+
+                <TextView
+                    android:id="@+id/text_register"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/cadastre_se"
+                    android:textColor="@color/color_accent"
+                    android:textSize="14sp"
+                    android:fontFamily="@font/din_next_for_duolingo"/>
+
+            </LinearLayout>
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+    </androidx.core.widget.NestedScrollView>
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

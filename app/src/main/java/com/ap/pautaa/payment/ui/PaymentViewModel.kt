@@ -1,0 +1,160 @@
+package com.ap.pautaa.payment.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.ap.pautaa.payment.firebase.FirebasePaymentRepository
+import com.ap.pautaa.payment.model.*
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+
+class PaymentViewModel : ViewModel() {
+
+    private val firebaseRepo = FirebasePaymentRepository()
+
+    private val _uiState = MutableStateFlow<PaymentUiState>(PaymentUiState.Idle)
+    val uiState: StateFlow<PaymentUiState> = _uiState.asStateFlow()
+
+    private val _selectedMethod = MutableStateFlow(PaymentMethod.MPESA)
+    val selectedMethod: StateFlow<PaymentMethod> = _selectedMethod.asStateFlow()
+
+    private val _lastPaymentId = MutableStateFlow<String?>(null)
+    val lastPaymentId: StateFlow<String?> = _lastPaymentId.asStateFlow()
+
+    private var listeningJob: Job? = null
+
+    // ─────────────────────────────────────────────────────────────
+    // Seleção do Método de Pagamento
+    // ─────────────────────────────────────────────────────────────
+    fun selectMethod(method: PaymentMethod) {
+        _selectedMethod.value = method
+        _uiState.value = PaymentUiState.Idle
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // Processamento do Pagamento
+    // ─────────────────────────────────────────────────────────────
+    fun processPayment(amount: Double, phone: String, customerName: String = "") {
+        val currentMethod = _selectedMethod.value
+
+        // Validações locais iniciais
+        if (!validatePhone(phone, currentMethod)) {
+            _uiState.value = PaymentUiState.Error("Número inválido para ${currentMethod.label}")
+            return
+        }
+        if (amount < 10) {
+            _uiState.value = PaymentUiState.Error("Valor mínimo é 10 MZN")
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.value = PaymentUiState.Loading
+
+            // Chamada à Cloud Function.
+            // NOTA: merchantId e walletCode foram passados vazios pois a Cloud Function
+            // já possui e faz o mapeamento dessas constantes com total segurança no servidor.
+            val response = firebaseRepo.processPaymentViaFunction(
+                method       = currentMethod.code,
+                merchantId   = "",
+                walletCode   = "",
+                amount       = amount,
+                phone        = phone,
+                sourceId     = "APP_${System.currentTimeMillis()}",
+                customerName = customerName
+            )
+
+            when {
+                // Se a própria requisição inicial falhar
+                !response.success -> {
+                    _uiState.value = PaymentUiState.Error(response.error ?: "Erro desconhecido")
+                }
+
+                // Se o pagamento for processado com sucesso imediato (raro em fluxos STK Push async)
+                response.status == "success" -> {
+                    _lastPaymentId.value = response.payment_id
+                    _uiState.value = PaymentUiState.Success(response)
+                }
+
+                // Fluxo Padrão: Estado pendente aguardando a interação do utilizador no telemóvel
+                response.status == "pending" -> {
+                    _lastPaymentId.value = response.payment_id
+                    _uiState.value = PaymentUiState.Pending(response)
+
+                    // Inicia a escuta ativa e em tempo real do Firestore
+                    response.payment_id?.let { startRealtimeListener(it) }
+                }
+
+                // Qualquer outro estado inesperado devolvido pela API
+                else -> {
+                    _uiState.value = PaymentUiState.Error("Estado inesperado: ${response.status}")
+                }
+            }
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // Escuta em Tempo Real (Firestore Sync via Webhook)
+    // ─────────────────────────────────────────────────────────────
+    private fun startRealtimeListener(paymentId: String) {
+        // Cancela qualquer escuta anterior ativa para evitar vazamento de memória
+        listeningJob?.cancel()
+
+        listeningJob = viewModelScope.launch {
+            // Escuta o documento específico do Firestore. Quando o Webhook altera o status,
+            // este bloco reage imediatamente sem que o app precise fazer novas requisições HTTP.
+            firebaseRepo.listenPaymentStatus(paymentId).collect { record ->
+                if (record == null) return@collect
+
+                when (record.status) {
+                    "success" -> {
+                        val resp = PaymentResponse(
+                            success = true,
+                            payment_id = paymentId,
+                            status = "success",
+                            reference = record.reference
+                        )
+                        _uiState.value = PaymentUiState.Success(resp)
+                        listeningJob?.cancel() // Pagamento concluído, encerra o listener
+                    }
+                    "failed" -> {
+                        _uiState.value = PaymentUiState.Error("O pagamento foi recusado ou falhou.")
+                        listeningJob?.cancel() // Encerra o listener
+                    }
+                    // Se o status no documento continuar "pending", o app continua no estado de pendente
+                }
+            }
+        }
+
+        // Timer de segurança (Timeout): Cancela o listener após 5 minutos (300.000 ms)
+        // para evitar que o app fique consumindo banda indefinidamente caso o usuário desista.
+        viewModelScope.launch {
+            delay(300_000L)
+            if (_uiState.value is PaymentUiState.Pending) {
+                listeningJob?.cancel()
+                _uiState.value = PaymentUiState.Timeout
+            }
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // Reset do Estado do Fluxo
+    // ─────────────────────────────────────────────────────────────
+    fun resetState() {
+        listeningJob?.cancel()
+        listeningJob = null
+        _lastPaymentId.value = null
+        _uiState.value = PaymentUiState.Idle
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // Validação Local de Prefixos de Moçambique
+    // ─────────────────────────────────────────────────────────────
+    private fun validatePhone(phone: String, method: PaymentMethod): Boolean {
+        val digits = phone.replace(Regex("[+\\s-]"), "")
+        return when (method) {
+            PaymentMethod.MPESA -> digits.matches(Regex("(258)?8[45]\\d{7}"))
+            PaymentMethod.EMOLA -> digits.matches(Regex("(258)?8[67]\\d{7}"))
+        }
+    }
+}

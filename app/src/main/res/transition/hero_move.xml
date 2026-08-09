@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Transição do elemento partilhado (a foto do professor) entre
+    TodosProfessoresActivity / ProfessoresAtivosAdapter e AmigoActivity.
+
+    Colocar em: res/transition/hero_move.xml
+-->
+<transitionSet xmlns:android="http://schemas.android.com/apk/res/android"
+    android:transitionOrdering="together">
+    <changeBounds android:duration="220" />
+    <changeTransform android:duration="220" />
+    <changeClipBounds android:duration="220" />
+    <changeImageTransform android:duration="220" />
+</transitionSet>

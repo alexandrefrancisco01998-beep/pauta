@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    item_professor_ativo.xml
+    
+    Card individual do carrossel "Professores Ativos Recentemente".
+      • Avatar circular com borda colorida (PRO = roxo, normal = cinza)
+      • Bolinha verde "Online" no topo do avatar
+      • Nome @username
+      • Papel (Professor / Aluno)
+      • Badge "Top Contribuidor de Física" (specialty)
+      • Label "ativo há Xh Ymin" quando offline
+      • Botão "CONECTAR"
+    
+-->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="150dp"
+    android:layout_height="wrap_content"
+    android:layout_marginEnd="10dp"
+    android:layout_marginTop="4dp"
+    android:layout_marginBottom="4dp"
+    android:minHeight="220dp"
+    android:orientation="vertical"
+    android:gravity="center_horizontal"
+    android:paddingTop="16dp"
+    android:paddingBottom="12dp"
+    android:background="@drawable/rounded_white_bg"
+    android:paddingHorizontal="10dp">
+
+    <!--  AVATAR + INDICADOR ONLINE  -->
+    <FrameLayout
+        android:layout_width="68dp"
+        android:layout_height="68dp"
+        android:clipChildren="false"
+        android:clipToPadding="false">
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/img_ativo"
+            android:layout_width="68dp"
+            android:layout_height="68dp"
+            app:strokeWidth="2.5dp"
+            app:strokeColor="#D1D1D1"
+            app:shapeAppearanceOverlay="@style/CircleImageView"
+            android:padding="2dp" />
+
+        <View
+            android:id="@+id/view_ativo_indicator"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="-2dp"
+            android:layout_marginBottom="-2dp"
+            android:visibility="gone"
+            tools:visibility="visible"
+            android:background="@drawable/pro_badge_backgroun" />
+    </FrameLayout>
+
+    <!--  LABEL " Online" / "ativo há Xh Ymin"  -->
+    <!--
+        Ocupa sempre espaço (minHeight) para que os cards abaixo
+        não saltem — apenas o texto e a cor mudam.
+    -->
+    <TextView
+        android:id="@+id/txt_ativo_online_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minHeight="16dp"
+        android:layout_marginTop="6dp"
+        android:text=""
+        android:textSize="10sp"
+
+        android:fontFamily="@font/din_next_for_duolingo_bold" />
+
+    <!--  NOME @username  -->
+    <TextView
+        android:id="@+id/txt_ativo_name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="center"
+        android:textColor="@color/color_text"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:fontFamily="@font/din_next_for_duolingo_bold"
+        android:maxLines="1"
+        android:ellipsize="end"
+        tools:text="@string/alexandre_francisco" />
+
+    <!--  PAPEL (Professor / Aluno)  -->
+    <TextView
+        android:id="@+id/txt_ativo_role"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="1dp"
+        android:gravity="center"
+        android:textColor="#888888"
+        android:textSize="11sp"
+        android:fontFamily="@font/din_next_for_duolingo"
+        tools:text="@string/nav_header_title" />
+
+    <!--  BADGE DE CONTRIBUIÇÃO  -->
+    <!--
+        Usa minHeight + visibility=invisible (em vez de gone) para
+        reservar o espaço e manter altura igual mesmo sem badge.
+    -->
+    <TextView
+        android:id="@+id/txt_ativo_badge"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="22dp"
+        android:layout_marginTop="6dp"
+        android:gravity="center"
+        android:textColor="#7B3FA0"
+        android:textSize="10sp"
+        android:fontFamily="@font/din_next_for_duolingo_bold"
+        android:background="@drawable/badge_contribuidor_bg"
+        android:paddingVertical="3dp"
+        android:paddingHorizontal="4dp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:visibility="invisible"
+        tools:text="@string/top_contribuidor_de_fisica"
+        tools:visibility="visible" />
+
+    <!--  BOTÃO CONECTAR  -->
+    <!--
+        Mesmo princípio: invisible reserva espaço; gone colapsaria.
+        O adapter usa INVISIBLE quando já segue / é o próprio.
+    -->
+    <TextView
+        android:id="@+id/btn_ativo_conectar"
+        android:layout_width="match_parent"
+        android:layout_height="36dp"
+        android:layout_marginTop="10dp"
+        android:gravity="center"
+        android:text="@string/conectar"
+        android:textColor="@color/color_surface"
+        android:textSize="11sp"
+        android:letterSpacing="0.05"
+        android:fontFamily="@font/din_next_for_duolingo_bold"
+        android:background="@drawable/bg_follow"
+        android:visibility="invisible"
+        tools:visibility="visible" />
+
+</LinearLayout>

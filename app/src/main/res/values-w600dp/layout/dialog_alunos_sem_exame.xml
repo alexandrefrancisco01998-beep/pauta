@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/rounded_white_bg"
+    android:padding="24dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/alunos_sem_exame"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:textColor="@color/color_text"
+        android:fontFamily="@font/din_next_for_duolingo_bold"
+        android:layout_marginBottom="8dp"/>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/como_deseja_tratar_alunos_que_nao_realizaram_nenhu"
+        android:textSize="16sp"
+
+        android:textColor="@color/color_text"
+        android:fontFamily="@font/din_next_for_duolingo"
+        android:layout_marginBottom="16dp"/>
+
+    <RadioGroup
+        android:id="@+id/radioGroupSemExame"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="24dp">
+
+        <RadioButton
+            android:id="@+id/radioTrancar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/trancar_e_calcular_reprovado"
+            android:textSize="16sp"
+
+            android:textColor="@color/color_text"
+            android:fontFamily="@font/din_next_for_duolingo"
+            android:padding="12dp"/>
+
+        <RadioButton
+            android:id="@+id/radioMarcarA"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/marcar_com_a_faltou"
+            android:textSize="16sp"
+            android:padding="12dp"
+            android:textColor="@color/color_text"
+            android:fontFamily="@font/din_next_for_duolingo"
+            android:checked="true"/>
+
+    </RadioGroup>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="end">
+
+        <Button
+            android:id="@+id/btnCancelar3"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/cancelar"
+            android:textColor="@color/color_text"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_marginEnd="8dp"/>
+
+        <Button
+            android:id="@+id/btnGerarPauta"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/gerar_pauta"
+            android:textColor="@color/color_text"
+            style="?android:attr/borderlessButtonStyle"/>
+
+    </LinearLayout>
+
+</LinearLayout>

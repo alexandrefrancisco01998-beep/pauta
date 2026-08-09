@@ -13,3 +13,15 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Kotlin
+.kotlin/
+
+# Firebase / API keys
+functions/apikey.txt
+functions/apikay.txt
+functions/apiky.txt
+functions/firebase
+functions/(
+functions/{
+functions/agora
