@@ -1,21 +1,30 @@
 package com.ap.pautaa.alunos
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
-import androidx.compose.animation.*
-import androidx.compose.foundation.*
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.with
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -44,13 +53,22 @@ import com.ap.pautaa.configuracoes.BaseFragment
 import com.ap.pautaa.foto.DialogImportarFoto
 import com.ap.pautaa.notas.PautaaTheme
 import com.ap.pautaa.sala.PdfExportActivity
+import com.itextpdf.text.BaseColor
+import com.itextpdf.text.Chunk
+import com.itextpdf.text.Document
+import com.itextpdf.text.FontFactory
+import com.itextpdf.text.PageSize
+import com.itextpdf.text.Paragraph
+import com.itextpdf.text.pdf.PdfPTable
+import com.itextpdf.text.pdf.PdfWriter
+import com.itextpdf.text.pdf.draw.LineSeparator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * AlunosListaFragment - Fragment Único para gestão de alunos.
- * Navegação interna entre Lista, Estatísticas, Órfãos e Deficiências via Jetpack Compose.
+ * Fragment Único para gestão de alunos.
+ * Gerencia internamente todos os estados (Lista, Estatísticas, Órfãos e Deficiência) em Jetpack Compose.
  */
 class AlunosListaFragment : BaseFragment(), DialogImportarFoto.ImportListener {
 
@@ -59,11 +77,19 @@ class AlunosListaFragment : BaseFragment(), DialogImportarFoto.ImportListener {
     private var turmaId: Long = 0
     private lateinit var alunoHelper: AlunoHelper
 
-    // Estados observáveis
-    private var viewMode = mutableStateOf(ViewMode.LIST)
-    private var searchQuery = mutableStateOf("")
-    private var allAlunos = mutableStateOf<List<Aluno>>(emptyList())
-    private var isLoading = mutableStateOf(true)
+    // Estados Compose
+    private val viewMode = mutableStateOf(ViewMode.LIST)
+    private val searchQuery = mutableStateOf("")
+    private val allAlunos = mutableStateOf<List<Aluno>>(emptyList())
+    private val isLoading = mutableStateOf(true)
+
+    private val pdfLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            Toast.makeText(requireContext(), getString(R.string.pdf_salvo_com_sucesso), Toast.LENGTH_SHORT).show()
+        }
+    }
 
     companion object {
         private const val ARG_TURMA_ID = "TURMA_ID"
@@ -92,10 +118,10 @@ class AlunosListaFragment : BaseFragment(), DialogImportarFoto.ImportListener {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        carregarDados()
+        carregarAlunos()
     }
 
-    private fun carregarDados() {
+    private fun carregarAlunos() {
         lifecycleScope.launch {
             isLoading.value = true
             val list = withContext(Dispatchers.IO) {
@@ -121,45 +147,23 @@ class AlunosListaFragment : BaseFragment(), DialogImportarFoto.ImportListener {
 
         Scaffold(
             topBar = {
-                Surface(
-                    tonalElevation = 3.dp,
-                    shadowElevation = 4.dp,
-                    color = MaterialTheme.colorScheme.surface
-                ) {
-                    Column {
-                        // Header: Pesquisa ou Título do Modo
-                        if (mode == ViewMode.LIST) {
-                            SearchBarCompose(search) { searchQuery.value = it }
-                        } else {
-                            HeaderModeCompose(mode) { viewMode.value = ViewMode.LIST }
-                        }
-
-                        // Filtros Integrados
-                        FilterChipsCompose(mode) { viewMode.value = it }
-                        
-                        Divider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                Column(modifier = Modifier.background(MaterialTheme.colorScheme.surface)) {
+                    // Toolbar / Barra de Pesquisa
+                    if (mode == ViewMode.LIST) {
+                        SearchBarCompose(search) { searchQuery.value = it }
+                    } else {
+                        HeaderMode(mode) { viewMode.value = ViewMode.LIST }
                     }
+                    
+                    // Filtros (Chips)
+                    FilterChipsRow(mode) { viewMode.value = it }
+                    
+                    HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant)
                 }
             },
             floatingActionButton = {
                 if (mode == ViewMode.LIST) {
-                    Column(horizontalAlignment = Alignment.End) {
-                        FloatingActionButton(
-                            onClick = { onFabClick() },
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        ) {
-                            Icon(Icons.Default.Add, "Adicionar Aluno")
-                        }
-                        Spacer(modifier = Modifier.height(16.dp))
-                        ExtendedFloatingActionButton(
-                            onClick = { onEfabClick() },
-                            icon = { Icon(Icons.Default.PhotoCamera, null) },
-                            text = { Text("Importar") },
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                    }
+                    FloatingButtons()
                 }
             }
         ) { padding ->
@@ -169,8 +173,8 @@ class AlunosListaFragment : BaseFragment(), DialogImportarFoto.ImportListener {
                 } else {
                     AnimatedContent(
                         targetState = mode,
-                        transitionSpec = { fadeIn() togetherWith fadeOut() },
-                        label = "ScreenSwitch"
+                        transitionSpec = { fadeIn() with fadeOut() },
+                        label = "ScreenTransition"
                     ) { targetMode ->
                         when (targetMode) {
                             ViewMode.LIST -> AlunosListContent(alunos, search)
@@ -188,7 +192,7 @@ class AlunosListaFragment : BaseFragment(), DialogImportarFoto.ImportListener {
     @Composable
     private fun SearchBarCompose(query: String, onQueryChange: (String) -> Unit) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp, 8.dp, 16.dp, 0.dp),
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             OutlinedTextField(
@@ -196,33 +200,33 @@ class AlunosListaFragment : BaseFragment(), DialogImportarFoto.ImportListener {
                 onValueChange = onQueryChange,
                 modifier = Modifier.weight(1f),
                 placeholder = { Text("Buscar aluno...") },
-                leadingIcon = { Icon(Icons.Default.Search, null, tint = MaterialTheme.colorScheme.primary) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
                         IconButton(onClick = { onQueryChange("") }) {
-                            Icon(Icons.Default.Close, null)
+                            Icon(Icons.Default.Close, contentDescription = null)
                         }
                     }
                 },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
-                colors = TextFieldDefaults.outlinedTextFieldColors(
+                colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = MaterialTheme.colorScheme.primary,
                     unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                 ),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)
             )
             Spacer(modifier = Modifier.width(8.dp))
-            IconButton(onClick = { openPdfExport() }) {
-                Icon(Icons.Default.PictureAsPdf, "PDF", tint = MaterialTheme.colorScheme.error)
+            IconButton(onClick = { onExportPdfClick() }) {
+                Icon(Icons.Default.PictureAsPdf, contentDescription = "Exportar", tint = MaterialTheme.colorScheme.error)
             }
         }
     }
 
     @Composable
-    private fun HeaderModeCompose(mode: ViewMode, onBack: () -> Unit) {
+    private fun HeaderMode(mode: ViewMode, onBack: () -> Unit) {
         val title = when(mode) {
-            ViewMode.TOTALS -> "Estatísticas da Turma"
+            ViewMode.TOTALS -> "Estatísticas"
             ViewMode.ORPHANS -> "Alunos Órfãos"
             ViewMode.DEFICIENCY -> "Necessidades Especiais"
             else -> ""
@@ -232,34 +236,38 @@ class AlunosListaFragment : BaseFragment(), DialogImportarFoto.ImportListener {
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar")
+                Icon(Icons.Default.ArrowBack, contentDescription = "Voltar")
             }
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
+            if (mode == ViewMode.TOTALS) {
+                IconButton(onClick = { abrirSeletorPDF() }) {
+                    Icon(Icons.Default.PictureAsPdf, contentDescription = "PDF", tint = MaterialTheme.colorScheme.primary)
+                }
+            }
         }
     }
 
     @Composable
-    private fun FilterChipsCompose(currentMode: ViewMode, onModeChange: (ViewMode) -> Unit) {
+    private fun FilterChipsRow(currentMode: ViewMode, onModeChange: (ViewMode) -> Unit) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp, 8.dp, 16.dp, 8.dp).horizontalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            FilterChipItem("Todos", currentMode == ViewMode.LIST) { onModeChange(ViewMode.LIST) }
-            FilterChipItem("Idade", currentMode == ViewMode.TOTALS) { onModeChange(ViewMode.TOTALS) }
-            FilterChipItem("Órfãos", currentMode == ViewMode.ORPHANS) { onModeChange(ViewMode.ORPHANS) }
-            FilterChipItem("Deficiência", currentMode == ViewMode.DEFICIENCY) { onModeChange(ViewMode.DEFICIENCY) }
+            ViewModeChip("Todos", currentMode == ViewMode.LIST) { onModeChange(ViewMode.LIST) }
+            ViewModeChip("Estatísticas", currentMode == ViewMode.TOTALS) { onModeChange(ViewMode.TOTALS) }
+            ViewModeChip("Órfãos", currentMode == ViewMode.ORPHANS) { onModeChange(ViewMode.ORPHANS) }
+            ViewModeChip("Deficiência", currentMode == ViewMode.DEFICIENCY) { onModeChange(ViewMode.DEFICIENCY) }
         }
     }
 
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
-    private fun FilterChipItem(label: String, selected: Boolean, onClick: () -> Unit) {
+    private fun ViewModeChip(label: String, selected: Boolean, onClick: () -> Unit) {
         FilterChip(
             selected = selected,
             onClick = onClick,
@@ -267,8 +275,7 @@ class AlunosListaFragment : BaseFragment(), DialogImportarFoto.ImportListener {
             colors = FilterChipDefaults.filterChipColors(
                 selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                 selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-            ),
-            shape = RoundedCornerShape(12.dp)
+            )
         )
     }
 
@@ -279,11 +286,11 @@ class AlunosListaFragment : BaseFragment(), DialogImportarFoto.ImportListener {
         }
 
         if (filtered.isEmpty()) {
-            EmptyStateCompose(if (query.isEmpty()) "Nenhum aluno nesta turma" else "Nenhum resultado para \"$query\"")
+            EmptyState(if (query.isEmpty()) "Nenhum aluno cadastrado" else "Nenhum resultado para \"$query\"")
         } else {
-            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 80.dp)) {
+            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
                 itemsIndexed(filtered) { index, aluno ->
-                    AlunoItemRow(aluno, index + 1)
+                    AlunoCard(aluno, index + 1)
                 }
             }
         }
@@ -292,28 +299,28 @@ class AlunosListaFragment : BaseFragment(), DialogImportarFoto.ImportListener {
     @Composable
     private fun FilteredListContent(title: String, filtered: List<Aluno>) {
         if (filtered.isEmpty()) {
-            EmptyStateCompose("Nenhum registro encontrado nesta categoria")
+            EmptyState("Nenhum registro encontrado")
         } else {
             LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp)) {
                 itemsIndexed(filtered) { index, aluno ->
-                    AlunoItemRow(aluno, index + 1)
+                    AlunoCard(aluno, index + 1)
                 }
             }
         }
     }
 
     @Composable
-    private fun AlunoItemRow(aluno: Aluno, pos: Int) {
+    private fun AlunoCard(aluno: Aluno, pos: Int) {
         Card(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-            border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+            border = androidx.compose.foundation.BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
         ) {
             Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    modifier = Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f), CircleShape),
+                    modifier = Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(text = pos.toString(), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
@@ -325,7 +332,7 @@ class AlunosListaFragment : BaseFragment(), DialogImportarFoto.ImportListener {
                          style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 IconButton(onClick = { onEditAluno(aluno) }) {
-                    Icon(Icons.Default.Edit, "Editar", tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Default.Edit, contentDescription = "Editar", tint = MaterialTheme.colorScheme.primary)
                 }
             }
         }
@@ -339,64 +346,51 @@ class AlunosListaFragment : BaseFragment(), DialogImportarFoto.ImportListener {
 
         Column(modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState())) {
             if (idades.isEmpty()) {
-                EmptyStateCompose("Sem dados de idade disponíveis")
+                EmptyState("Sem dados de idade disponíveis")
             } else {
-                TabelaEstatisticaModerna(idades, alunos)
+                TabelaEstatisticaCompose(idades, alunos)
             }
         }
     }
 
     @Composable
-    private fun TabelaEstatisticaModerna(idades: List<Int>, alunos: List<Aluno>) {
+    private fun TabelaEstatisticaCompose(idades: List<Int>, alunos: List<Aluno>) {
         val borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .border(1.dp, borderColor, RoundedCornerShape(12.dp))
-        ) {
-            // Header
+        Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).border(1.dp, borderColor, RoundedCornerShape(12.dp))) {
             Row(modifier = Modifier.background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f))) {
-                TableCell("Idade", Modifier.weight(1f), true)
-                TableCell("H", Modifier.weight(0.5f), true)
-                TableCell("M", Modifier.weight(0.5f), true)
-                TableCell("Soma", Modifier.weight(0.7f), true)
+                Celula("Idade", Modifier.weight(1f), true)
+                Celula("H", Modifier.weight(0.5f), true)
+                Celula("M", Modifier.weight(0.5f), true)
+                Celula("Soma", Modifier.weight(0.7f), true)
             }
-            // Rows
             idades.forEach { idade ->
                 val h = alunos.count { it.idade == idade && it.genero == "H" }
                 val m = alunos.count { it.idade == idade && it.genero != "H" }
                 Row {
-                    TableCell("${idade}a", Modifier.weight(1f))
-                    TableCell(h.toString(), Modifier.weight(0.5f), color = MaterialTheme.colorScheme.primary)
-                    TableCell(m.toString(), Modifier.weight(0.5f), color = Color(0xFFE91E63))
-                    TableCell((h + m).toString(), Modifier.weight(0.7f), true)
+                    Celula("${idade}a", Modifier.weight(1f))
+                    Celula(h.toString(), Modifier.weight(0.5f), cor = MaterialTheme.colorScheme.primary)
+                    Celula(m.toString(), Modifier.weight(0.5f), cor = Color(0xFFE91E63))
+                    Celula((h + m).toString(), Modifier.weight(0.7f), true)
                 }
             }
-            // Footer
             Row(modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f))) {
-                TableCell("TOTAL", Modifier.weight(1f), true)
-                TableCell(alunos.count { it.genero == "H" }.toString(), Modifier.weight(0.5f), true)
-                TableCell(alunos.count { it.genero != "H" }.toString(), Modifier.weight(0.5f), true)
-                TableCell(alunos.size.toString(), Modifier.weight(0.7f), true, MaterialTheme.colorScheme.primary)
+                Celula("TOTAL", Modifier.weight(1f), true)
+                Celula(alunos.count { it.genero == "H" }.toString(), Modifier.weight(0.5f), true)
+                Celula(alunos.count { it.genero != "H" }.toString(), Modifier.weight(0.5f), true)
+                Celula(alunos.size.toString(), Modifier.weight(0.7f), true, MaterialTheme.colorScheme.primary)
             }
         }
     }
 
     @Composable
-    private fun TableCell(text: String, modifier: Modifier, bold: Boolean = false, color: Color = Color.Unspecified) {
+    private fun Celula(text: String, modifier: Modifier, bold: Boolean = false, cor: Color = Color.Unspecified) {
         Box(modifier = modifier.height(48.dp).border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)), contentAlignment = Alignment.Center) {
-            Text(
-                text = text, 
-                fontWeight = if (bold) FontWeight.ExtraBold else FontWeight.Medium, 
-                fontSize = 14.sp, 
-                color = if (color == Color.Unspecified) MaterialTheme.colorScheme.onSurface else color
-            )
+            Text(text = text, fontWeight = if (bold) FontWeight.ExtraBold else FontWeight.Medium, fontSize = 14.sp, color = if (cor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else cor)
         }
     }
 
     @Composable
-    private fun EmptyStateCompose(message: String) {
+    private fun EmptyState(message: String) {
         Column(
             modifier = Modifier.fillMaxSize().padding(32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -412,21 +406,30 @@ class AlunosListaFragment : BaseFragment(), DialogImportarFoto.ImportListener {
                 },
                 modifier = Modifier.size(200.dp)
             )
-            Spacer(modifier = Modifier.height(24.dp))
-            Text(
-                text = message, 
-                style = MaterialTheme.typography.bodyLarge, 
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, 
-                textAlign = TextAlign.Center
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(text = message, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        }
+    }
+
+    @Composable
+    private fun FloatingButtons() {
+        Column(horizontalAlignment = Alignment.End) {
+            FloatingActionButton(onClick = { onFabClick() }, containerColor = MaterialTheme.colorScheme.primary) {
+                Icon(Icons.Default.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            ExtendedFloatingActionButton(
+                onClick = { onEfabClick() },
+                icon = { Icon(Icons.Default.PhotoCamera, null) },
+                text = { Text("Importar") },
+                containerColor = MaterialTheme.colorScheme.secondaryContainer
             )
         }
     }
 
     // --- Ações ---
 
-    fun onFabClick() {
-        if (!isAdded || childFragmentManager.isStateSaved) return
+    private fun onFabClick() {
         DialogAddAluno.newInstance(turmaId, object : DialogAddAluno.AlunoDialogListener {
             override fun onAlunoAdded(aluno: Aluno) { carregarAlunos() }
             override fun updateTotals() { carregarAlunos() }
@@ -435,35 +438,35 @@ class AlunosListaFragment : BaseFragment(), DialogImportarFoto.ImportListener {
     }
 
     private fun onEfabClick() {
-        if (!isAdded || childFragmentManager.isStateSaved) return
         DialogImportarFoto.newInstance(turmaId, this).show(childFragmentManager, "ImportFoto")
     }
 
     private fun onEditAluno(aluno: Aluno) {
-        if (!isAdded || childFragmentManager.isStateSaved) return
         DialogEditAluno.newInstance(aluno, object : DialogEditAluno.AlunoEditListener {
             override fun onAlunoUpdated(updated: Aluno) { carregarAlunos() }
             override fun updateTotals() { carregarAlunos() }
         }).show(childFragmentManager, "EditAluno")
     }
 
-    private fun openPdfExport() {
-        startActivity(Intent(requireContext(), PdfExportActivity::class.java).apply {
-            putExtra("TURMA_ID", turmaId)
+    private fun onExportPdfClick() {
+        startActivity(Intent(requireContext(), PdfExportActivity::class.java).apply { putExtra("TURMA_ID", turmaId) })
+    }
+
+    private fun abrirSeletorPDF() {
+        val fileName = "estatisticas_${System.currentTimeMillis()}.pdf"
+        pdfLauncher.launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/pdf"
+            putExtra(Intent.EXTRA_TITLE, fileName)
         })
     }
 
-    override fun onNomesComGeneroImportados(nomes: List<Pair<String, String>>) {
-        // Lógica de importação manual simplificada para este exemplo
-        carregarAlunos()
-    }
-
+    override fun onNomesComGeneroImportados(nomes: List<Pair<String, String>>) { carregarAlunos() }
     override fun onNomesImportados(nomes: List<String>) { carregarAlunos() }
 
-    // --- API Pública para a Activity ---
-
+    // --- API Pública ---
     fun setViewMode(mode: ViewMode) { viewMode.value = mode }
-    fun getCurrentViewMode(): ViewMode = viewMode.value
+    fun getCurrentViewMode() = viewMode.value
     fun setSearchQuery(query: String) { searchQuery.value = query }
     fun handleBack(): Boolean {
         if (viewMode.value != ViewMode.LIST) {
