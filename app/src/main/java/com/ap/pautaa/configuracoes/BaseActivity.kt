@@ -29,7 +29,7 @@ abstract class BaseActivity : AppCompatActivity() {
         controller.isAppearanceLightStatusBars = isLightMode()
     }
 
-    private fun isLightMode(): Boolean {
+    fun isLightMode(): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val uiMode = resources.configuration.uiMode
             (uiMode and Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES

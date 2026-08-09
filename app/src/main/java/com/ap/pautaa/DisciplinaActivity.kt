@@ -74,15 +74,7 @@ class DisciplinaActivity : BaseActivity() {
 
 
     }
-    private fun isLightMode(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val uiMode = resources.configuration.uiMode
-            (uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) !=
-                    android.content.res.Configuration.UI_MODE_NIGHT_YES
-        } else {
-            true
-        }
-    }
+
     override fun onResume() {
         super.onResume()
         loadDisciplinas()

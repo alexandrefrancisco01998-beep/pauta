@@ -149,6 +149,9 @@
 
         <activity
             android:name=".PdfExportActivity"
+            android:exported="false" />
+        <activity
+            android:name=".sala.PdfExportActivity"
             android:exported="false" /> <!-- ========== PERFIL E EDIÇÃO ========== -->
         <activity
             android:name=".EditTeacherProfileActivity"

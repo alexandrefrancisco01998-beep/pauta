@@ -299,12 +299,5 @@ class NotaActivity : BaseActivity() {
         }
     }
 
-    // ════════════════════════════════════════════════════════════════
-    // UTIL
-    // ════════════════════════════════════════════════════════════════
-    private fun isLightMode(): Boolean {
-        val nightModeFlags = resources.configuration.uiMode and
-                android.content.res.Configuration.UI_MODE_NIGHT_MASK
-        return nightModeFlags != android.content.res.Configuration.UI_MODE_NIGHT_YES
-    }
+
 }

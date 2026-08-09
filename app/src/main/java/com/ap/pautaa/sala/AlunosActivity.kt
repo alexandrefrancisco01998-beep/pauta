@@ -301,11 +301,7 @@ class AlunoActivity : BaseActivity(),
         supportFragmentManager.findFragmentById(R.id.fragment_container)
                 as? SalaAlunosListaFragment
 
-    private fun isLightMode(): Boolean {
-        val uiMode = resources.configuration.uiMode
-        return (uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) !=
-                android.content.res.Configuration.UI_MODE_NIGHT_YES
-    }
+
 }
 
 

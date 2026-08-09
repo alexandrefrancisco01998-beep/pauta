@@ -298,13 +298,5 @@ class MainActivity : BaseActivity() {
         return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
-    private fun isLightMode(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val uiMode = resources.configuration.uiMode
-            (uiMode and Configuration.UI_MODE_NIGHT_MASK) !=
-                    Configuration.UI_MODE_NIGHT_YES
-        } else {
-            true
-        }
-    }
+
 }

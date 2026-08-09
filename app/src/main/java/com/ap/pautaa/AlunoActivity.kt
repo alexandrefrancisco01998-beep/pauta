@@ -37,6 +37,24 @@ class AlunoActivity : BaseActivity(), AlunosListaFragment.OnTotalAlunosChangedLi
         setResult(RESULT_OK, Intent().putExtra("TOTAL_ALUNOS", total))
     }
 
+    /**
+     * Proxy para o Fragment consolidado.
+     */
+    fun openTotals() {
+        val fragment = supportFragmentManager.findFragmentByTag("ALUNOS_FRAG") as? AlunosListaFragment
+        fragment?.setViewMode(AlunosListaFragment.ViewMode.TOTALS)
+    }
+
+    fun openOrfaos() {
+        val fragment = supportFragmentManager.findFragmentByTag("ALUNOS_FRAG") as? AlunosListaFragment
+        fragment?.setViewMode(AlunosListaFragment.ViewMode.ORPHANS)
+    }
+
+    fun openDeficiencia() {
+        val fragment = supportFragmentManager.findFragmentByTag("ALUNOS_FRAG") as? AlunosListaFragment
+        fragment?.setViewMode(AlunosListaFragment.ViewMode.DEFICIENCY)
+    }
+
     override fun onBackPressed() {
         val fragment = supportFragmentManager.findFragmentByTag("ALUNOS_FRAG") as? AlunosListaFragment
         // Se o fragmento estiver em um modo interno (Estatísticas, etc), ele volta para a Lista primeiro.
