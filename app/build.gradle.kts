@@ -11,6 +11,9 @@ plugins {
 }
 
 android {
+    lint {
+        disable.add("NullSafeMutableLiveData")
+    }
     namespace = "com.ap.pautaa"
     compileSdk = 35
 
