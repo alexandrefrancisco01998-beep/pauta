@@ -12,7 +12,7 @@ plugins {
 
 android {
     namespace = "com.ap.pautaa"
-    compileSdk = 36
+    compileSdk = 35
 
 
     defaultConfig {
