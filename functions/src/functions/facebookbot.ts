@@ -1,3 +1,4 @@
+import { admin } from "../shared/admin";
 import {
   onSchedule,
   ScheduledEvent,
@@ -11,13 +12,21 @@ import {
 
 import { setGlobalOptions } from 'firebase-functions/v2';
 
-import * as admin from 'firebase-admin';
 
 import puppeteer from 'puppeteer-core';
 import chromium from '@sparticuz/chromium';
 import { codeToHtml } from 'shiki';
-import { exigirAuth } from "../shared/helpers";
 
+// ============================================================
+// FIREBASE
+// ============================================================
+
+
+const db = admin.firestore();
+
+setGlobalOptions({
+  region: 'us-central1',
+});
 
 // ============================================================
 // CONFIGURAÇÃO
