@@ -25,3 +25,18 @@ export { enviarNotificacaoParaUsuario, enviarNotificacaoParaVarios } from "./fun
 export { registrarFcmToken } from "./functions/notificacoes/registrarFcmToken";
 export { gerarMapaEstatisticoEscola }      from "./functions/backup/gerarMapaEstatisticoEscola";
 export { gerarMapaAproveitamentoEscola }      from "./functions/backup/gerarMapaAproveitamentoEscola";
+
+export {
+  publishLessonSlot1,
+  publishLessonSlot2,
+  publishLessonSlot3,
+  publishLessonSlot4,
+  testPublishLessonNow,
+  seedTopicBank,
+  scheduledFacebookPost,
+  publishNow,
+} from "./functions/facebookbot";
+
+
+
+
