@@ -39,8 +39,6 @@ jobs:
       - name: Restaurar credenciais Firebase
   run: |
     echo '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' > "$RUNNER_TEMP/firebase-service-account.json"
-    echo "Service account:"
-    grep -o '"client_email": "[^"]*"' "$RUNNER_TEMP/firebase-service-account.json"
 
       - name: Deploy Firebase Functions
         working-directory: .
