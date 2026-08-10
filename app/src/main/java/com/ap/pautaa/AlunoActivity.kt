@@ -1614,7 +1614,7 @@ private fun exportarRelatorioCompletoPdf(
         val secondary = BaseColor(0x33, 0x69, 0x40)  // verde
         val tertiary  = BaseColor(0x78, 0x5A, 0x0B)  // dourado
         val gray      = BaseColor(246, 240, 236)
-        val border    = BaseColor(210, 195, 185)
+        val corBorda  = BaseColor(210, 195, 185)
         val white     = BaseColor.WHITE
         val black     = BaseColor.BLACK
 
@@ -1639,7 +1639,7 @@ private fun exportarRelatorioCompletoPdf(
             }
         fun cellData(text: String, bg: BaseColor = white, bold: Boolean = false, colspan: Int = 1) =
             PdfPCell(Phrase(text, if (bold) FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8f, black) else fCell)).apply {
-                backgroundColor = bg; borderColor = border
+                backgroundColor = bg; borderColor = corBorda
                 horizontalAlignment = Element.ALIGN_CENTER; verticalAlignment = Element.ALIGN_MIDDLE
                 setPadding(5f)
                 if (colspan > 1) this.colspan = colspan
@@ -1801,7 +1801,7 @@ private fun exportarRelatorioCompletoPdf(
         }
 
         // ── Rodapé ──────────────────────────────────────────────────────
-        document.add(Chunk(LineSeparator(0.5f, 100f, border, Element.ALIGN_CENTER, -2f)))
+        document.add(Chunk(LineSeparator(0.5f, 100f, corBorda, Element.ALIGN_CENTER, -2f)))
         document.add(Paragraph("Pautaa  •  Relatório gerado automaticamente", FontFactory.getFont(FontFactory.HELVETICA_OBLIQUE, 7f, BaseColor.GRAY)).apply {
             alignment = Element.ALIGN_CENTER; spacingBefore = 4f
         })
@@ -1812,3 +1812,4 @@ private fun exportarRelatorioCompletoPdf(
         e.printStackTrace()
     }
 }
+o
