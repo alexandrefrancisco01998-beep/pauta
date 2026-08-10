@@ -139,39 +139,13 @@ class AlunoAdapter(
     }
 
     //
-    // Navegação para sub-telas — agora via AlunoActivity (fragments)
+    // Nota: a navegação para Estatísticas / Órfãos / Deficiência e a
+    // exportação de PDF da lista completa agora são feitas inteiramente
+    // dentro do AlunoActivity (Compose) — este adapter deixou de ser
+    // responsável por essa navegação. Os métodos abaixo foram removidos:
+    // openTotalsActivity(), openOrfaosActivity(), openDeficienciaActivity(),
+    // openPdfExportActivity().
     //
-
-    /**
-     * Abre o TotalsFragment via AlunoActivity.
-     */
-    fun openTotalsActivity() {
-        (context as? AlunoActivity)?.openTotals()
-    }
-
-    /**
-     * Abre o OrfaosFragment via AlunoActivity.
-     */
-    fun openOrfaosActivity() {
-        (context as? AlunoActivity)?.openOrfaos()
-    }
-
-    /**
-     * Abre o DeficienciaFragment via AlunoActivity.
-     */
-    fun openDeficienciaActivity() {
-        (context as? AlunoActivity)?.openDeficiencia()
-    }
-
-    /**
-     * Abre a Activity de exportação de PDF da lista completa.
-     */
-    fun openPdfExportActivity() {
-        val intent = Intent(context, PdfExportActivity::class.java).apply {
-            putExtra("TURMA_ID", disciplinaId)
-        }
-        context.startActivity(intent)
-    }
 
     //
     // Código único do aluno (Firebase)
@@ -543,4 +517,3 @@ class AlunoAdapter(
         }
     }
 }
-
