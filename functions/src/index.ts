@@ -31,7 +31,7 @@ export {
   publishLessonSlot2,
   publishLessonSlot3,
   publishLessonSlot4,
-  testPublishLessonow,
+  testPublishLessonNow,
   seedTopicBank,
   scheduledFacebookPost,
   publishNow,
