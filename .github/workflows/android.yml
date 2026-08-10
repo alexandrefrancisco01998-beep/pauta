@@ -33,12 +33,10 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Restaurar keystore
-        shell: bash
         run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > "$RUNNER_TEMP/pauta.jks"
 
       - name: Configurar assinatura
-        shell: bash
         run: |
           echo "RELEASE_STORE_FILE=$RUNNER_TEMP/pauta.jks" >> "$GITHUB_WORKSPACE/gradle.properties"
           echo "RELEASE_STORE_PASSWORD=${{ secrets.RELEASE_STORE_PASSWORD }}" >> "$GITHUB_WORKSPACE/gradle.properties"
@@ -46,10 +44,36 @@ jobs:
           echo "RELEASE_KEY_PASSWORD=${{ secrets.RELEASE_KEY_PASSWORD }}" >> "$GITHUB_WORKSPACE/gradle.properties"
 
       - name: Compilar APK Release
-        run: ./gradlew assembleRelease --stacktrace --no-daemon
+        id: build
+        continue-on-error: true
+        run: |
+          set +e
+          ./gradlew assembleRelease --no-daemon 2>&1 | tee build.log
+          EXIT_CODE=${PIPESTATUS[0]}
+
+          if [ "$EXIT_CODE" -ne 0 ]; then
+            echo ""
+            echo "========================================"
+            echo "❌ BUILD ANDROID FALHOU"
+            echo "========================================"
+            echo ""
+            echo "MOTIVO:"
+            grep -E "What went wrong:|Execution failed for task|error:|ERROR|FAILURE:|Caused by:" build.log | head -20 || echo "Não foi possível identificar automaticamente o motivo."
+            echo ""
+            echo "========================================"
+            exit "$EXIT_CODE"
+          fi
 
       - name: Guardar APK
+        if: steps.build.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: app-release
           path: app/build/outputs/apk/release/*.apk
+
+      - name: Falha resumida
+        if: steps.build.outcome == 'failure'
+        run: |
+          echo "❌ O APK não foi gerado."
+          echo "Veja o bloco 'MOTIVO' acima para identificar o erro."
+          exit 1
