@@ -17,16 +17,16 @@
     "build": "tsc"
   },
   "dependencies": {
+    "@sparticuz/chromium": "^149.0.0",
     "@types/pdfkit": "^0.17.6",
     "docx": "^9.6.1",
     "exceljs": "^4.4.0",
     "firebase-admin": "^12.1.1",
     "firebase-functions": "^5.0.1",
     "pdfkit": "^0.18.0",
-"puppeteer-core": "^25.5.0",
+    "puppeteer-core": "^25.5.0",
     "sharp": "^0.35.3",
-"@sparticuz/chromium": "^138.0.2",
-    "shiki": "^4.4.2"
+    "shiki": "^4.4.3"
   },
   "devDependencies": {
     "eslint": "^8.57.0",
