@@ -25,6 +25,7 @@
     "pdfkit": "^0.18.0",
 "puppeteer-core": "^25.5.0",
     "sharp": "^0.35.3",
+"@sparticuz/chromium": "^138.0.2",
     "shiki": "^4.4.2"
   },
   "devDependencies": {
