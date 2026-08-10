@@ -16,18 +16,8 @@ import * as admin from 'firebase-admin';
 import puppeteer from 'puppeteer-core';
 import chromium from '@sparticuz/chromium';
 import { codeToHtml } from 'shiki';
+import { exigirAuth } from "../shared/helpers";
 
-// ============================================================
-// FIREBASE
-// ============================================================
-
-admin.initializeApp();
-
-const db = admin.firestore();
-
-setGlobalOptions({
-  region: 'us-central1',
-});
 
 // ============================================================
 // CONFIGURAÇÃO
