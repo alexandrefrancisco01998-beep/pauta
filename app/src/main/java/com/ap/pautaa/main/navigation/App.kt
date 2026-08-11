@@ -58,7 +58,11 @@ fun App() {
         ) {
             composable<Home> {
                 HomeScreen(
-                    onCriarTurma = { navController.navigate(Turmas) }
+                    onCriarTurma = { navController.navigate(Turmas) },
+                    onAbrirTurma = { turma ->
+                        // Ao tocar numa turma, abre diretamente as disciplinas.
+                        navController.navigate(Disciplinas(turma.id))
+                    }
                 )
             }
             composable<Turmas> {
