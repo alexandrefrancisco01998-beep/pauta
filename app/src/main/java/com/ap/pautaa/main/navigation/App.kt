@@ -1,8 +1,10 @@
 package com.ap.pautaa.main.navigation
 
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -25,6 +27,8 @@ import com.ap.pautaa.main.ui.notas.NotasScreen
 import com.ap.pautaa.main.ui.perfil.PerfilScreen
 import com.ap.pautaa.main.ui.turma.TurmaScreen
 import com.ap.pautaa.main.ui.turmas.TurmasScreen
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.unit.dp
 
 @Composable
 fun App() {
@@ -33,6 +37,10 @@ fun App() {
     val currentDestination = navBackStackEntry?.destination
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        // A janela inteira fica disponível. TopAppBar e NavigationBar
+        // tratam os próprios insets do sistema.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             AppTopBar(
                 navController = navController,
@@ -75,9 +83,7 @@ fun App() {
                 val disciplinas: Disciplinas = backStackEntry.toRoute()
                 DisciplinasScreen(
                     turmaId = disciplinas.turmaId,
-                    onAdicionarDisciplina = {
-                        // Placeholder: aqui entraria um diálogo/tela de criação de disciplina
-                    },
+                    onAdicionarDisciplina = { },
                     onAbrirDisciplina = { disciplinaId ->
                         navController.navigate(Notas(disciplinas.turmaId, disciplinaId))
                     }
@@ -102,7 +108,10 @@ private fun AppBottomBar(
     navController: NavHostController,
     currentDestination: NavDestination?
 ) {
-    NavigationBar {
+    NavigationBar(
+        windowInsets = NavigationBarDefaults.windowInsets,
+        tonalElevation = 0.dp
+    ) {
         bottomNavItems.forEach { item ->
             val selected = currentDestination?.hierarchy?.any {
                 it.route == item.route
