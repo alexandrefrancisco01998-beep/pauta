@@ -27,26 +27,26 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /** Dados temporários. Depois podem vir do ViewModel/Room. */
-data class Turma(
+data class TurmaResumo(
     val id: String,
     val nome: String,
     val alunos: Int
 )
 
 private val turmasExemplo = listOf(
-    Turma("5a-a", "5ª Classe A", 38),
-    Turma("5a-b", "5ª Classe B", 41),
-    Turma("6a-a", "6ª Classe A", 35),
-    Turma("6a-b", "6ª Classe B", 39),
-    Turma("7a-a", "7ª Classe A", 37),
-    Turma("7a-b", "7ª Classe B", 42)
+    TurmaResumo("5a-a", "5ª Classe A", 38),
+    TurmaResumo("5a-b", "5ª Classe B", 41),
+    TurmaResumo("6a-a", "6ª Classe A", 35),
+    TurmaResumo("6a-b", "6ª Classe B", 39),
+    TurmaResumo("7a-a", "7ª Classe A", 37),
+    TurmaResumo("7a-b", "7ª Classe B", 42)
 )
 
 @Composable
 fun HomeScreen(
     onCriarTurma: () -> Unit,
-    onAbrirTurma: (Turma) -> Unit,
-    onMenuTurma: (Turma) -> Unit = {}
+    onAbrirTurma: (TurmaResumo) -> Unit,
+    onMenuTurma: (TurmaResumo) -> Unit = {}
 ) {
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Spacer(Modifier.height(12.dp))
@@ -63,7 +63,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun CardTurma(turma: Turma, onClick: () -> Unit) {
+private fun CardTurma(turma: TurmaResumo, onClick: () -> Unit) {
     androidx.compose.material3.Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = MaterialTheme.shapes.large,
