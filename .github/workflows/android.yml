@@ -57,8 +57,36 @@ jobs:
           if [ "$EXIT_CODE" -ne 0 ]; then
             echo ""
             echo "========================================"
-            echo "❌ BUILD ANDROID FALHOU"
+            echo "BUILD ANDROID FALHOU"
             echo "========================================"
             echo ""
             echo "MOTIVO:"
-            grep -E "What went wrong:|Execution failed for task|error:|ERROR|FAILURE:|
+            grep -E 'What went wrong:|Execution failed for task|error:|ERROR|FAILURE:|Caused by:' build.log | head -20 || true
+            echo ""
+            echo "========================================"
+            exit "$EXIT_CODE"
+          fi
+
+      - name: Guardar APK
+        if: steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+      - name: Criar GitHub Release
+        if: steps.build.outcome == 'success' && github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: APK Build ${{ github.run_number }}
+          files: app/build/outputs/apk/release/*.apk
+          generate_release_notes: true
+
+      - name: Falha resumida
+        if: steps.build.outcome == 'failure'
+        run: |
+          echo "O APK não foi gerado."
+          echo "Veja o bloco MOTIVO acima para identificar o erro."
+          exit 1
