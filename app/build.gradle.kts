@@ -3,7 +3,8 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.jetbrains.kotlin.android)
-    alias(libs.plugins.kotlin.compose)  // ← AGORA FUNCIONA!
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)  // ← AGORA FUNCIONA!
     id("com.google.gms.google-services")
     id("kotlin-kapt")
     id("kotlin-parcelize")
@@ -88,22 +89,7 @@ android {
         }
     }
 
-    buildTypes {
-        release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
-            signingConfig = signingConfigs.getByName("release")
-        }
-        debug {
-            signingConfig = signingConfigs.getByName("release")
-            isMinifyEnabled = false
-            isShrinkResources = false
-        }
-    }
+    
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -212,6 +198,7 @@ dependencies {
 
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
 
     // Network
     implementation("com.squareup.okhttp3:okhttp:4.12.0")

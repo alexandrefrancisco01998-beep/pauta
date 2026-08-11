@@ -42,7 +42,6 @@
 
 
     <!-- ══════════════════════════════════════════════════════════════
-         SNIPPET — adicione em PerfilFragment.onViewCreated()
          (onde estiver o botão caneta / configurações)
 
          Substitua R.id.btn_configuracoes pelo ID real do botão caneta.

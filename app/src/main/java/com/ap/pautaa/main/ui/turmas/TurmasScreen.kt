@@ -1,4 +1,4 @@
-package com.ap.pautaa.ui.turmas
+package com.ap.pautaa.main.ui.turmas
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

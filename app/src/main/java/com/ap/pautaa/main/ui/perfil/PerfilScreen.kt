@@ -1,4 +1,4 @@
-package com.ap.pautaa.ui.perfil
+package com.ap.pautaa.main.ui.perfil
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize

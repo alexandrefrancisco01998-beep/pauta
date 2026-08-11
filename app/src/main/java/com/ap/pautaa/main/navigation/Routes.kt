@@ -1,4 +1,4 @@
-package com.ap.pautaa.navigation
+package com.ap.pautaa.main.navigation
 
 import kotlinx.serialization.Serializable
 

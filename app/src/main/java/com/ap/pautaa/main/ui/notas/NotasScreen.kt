@@ -1,4 +1,4 @@
-package com.ap.pautaa.ui.notas
+package com.ap.pautaa.main.ui.notas
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

@@ -1,4 +1,4 @@
-package com.ap.pautaa.ui.alunos
+package com.ap.pautaa.main.ui.alunos
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize

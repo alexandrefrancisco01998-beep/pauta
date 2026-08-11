@@ -1,4 +1,4 @@
-package com.ap.pautaa.ui.disciplinas
+package com.ap.pautaa.main.ui.disciplinas
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
