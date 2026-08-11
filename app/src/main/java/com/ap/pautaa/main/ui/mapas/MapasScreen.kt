@@ -1,6 +1,7 @@
 package com.ap.pautaa.main.ui.mapas
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -16,13 +17,14 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun MapasScreen() {
-    Column(
+    Box(
         modifier = Modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        contentAlignment = Alignment.Center
     ) {
-        Icon(Icons.Default.Map, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-        Text("Mapas", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 12.dp))
-        Text("Mapa da escola e das salas", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(Icons.Filled.Map, contentDescription = null, modifier = Modifier.padding(8.dp))
+            Text("Mapas", style = MaterialTheme.typography.headlineSmall)
+            Text("Mapa da escola e das salas", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }

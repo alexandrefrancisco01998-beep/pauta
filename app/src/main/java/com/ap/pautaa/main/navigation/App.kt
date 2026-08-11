@@ -13,7 +13,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -25,9 +24,9 @@ import com.ap.pautaa.main.ui.alunos.AlunosScreen
 import com.ap.pautaa.main.ui.disciplinas.DisciplinasScreen
 import com.ap.pautaa.main.ui.home.HomeScreen
 import com.ap.pautaa.main.ui.notas.NotasScreen
-import com.ap.pautaa.main.ui.mapas.MapasScreen
 import com.ap.pautaa.main.ui.pauta.PautaScreen
 import com.ap.pautaa.main.ui.perfil.PerfilScreen
+import com.ap.pautaa.main.ui.mapas.MapasScreen
 import com.ap.pautaa.main.ui.turma.TurmaScreen
 import com.ap.pautaa.main.ui.turmas.TurmasScreen
 import androidx.compose.material3.MaterialTheme
@@ -45,12 +44,10 @@ fun App() {
         // tratam os próprios insets do sistema.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            if (currentDestination?.hasRoute<Alunos>() != true && currentDestination?.hasRoute<AlunosDaTurma>() != true) {
-                AppTopBar(
-                    navController = navController,
-                    currentDestination = currentDestination
-                )
-            }
+            AppTopBar(
+                navController = navController,
+                currentDestination = currentDestination
+            )
         },
         bottomBar = {
             AppBottomBar(navController, currentDestination)
@@ -72,14 +69,15 @@ fun App() {
             composable<Turmas> {
                 TurmasScreen(
                     onCriarTurma = { navController.navigate(Turmas) },
-                    onAbrirTurma = { turmaId -> navController.navigate(Turma(turmaId)) }
+                    onAbrirTurma = { turmaId -> navController.navigate(Turma(turmaId)) },
+                    onAbrirAlunos = { navController.navigate(Alunos) }
                 )
-            }
-            composable<Mapas> {
-                MapasScreen()
             }
             composable<Alunos> {
                 AlunosScreen()
+            }
+            composable<Mapas> {
+                MapasScreen()
             }
             composable<Turma> { backStackEntry ->
                 val turma: Turma = backStackEntry.toRoute()

@@ -30,9 +30,8 @@ fun AppTopBar(
 ) {
     val isRoot = currentDestination?.hasRoute<Home>() == true ||
         currentDestination?.hasRoute<Turmas>() == true ||
-        currentDestination?.hasRoute<Alunos>() == true ||
-        currentDestination?.hasRoute<Perfil>() == true ||
-        currentDestination?.hasRoute<Mapas>() == true
+        currentDestination?.hasRoute<Mapas>() == true ||
+        currentDestination?.hasRoute<Perfil>() == true
 
     TopAppBar(
         title = {

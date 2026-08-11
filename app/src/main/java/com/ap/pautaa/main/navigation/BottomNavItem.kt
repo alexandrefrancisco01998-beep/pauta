@@ -15,6 +15,7 @@ data class BottomNavItem(
     val routeClass: KClass<*>
 )
 
+/** Navegação principal. Alunos pertence à área Escola e não ao menu inferior. */
 val bottomNavItems = listOf(
     BottomNavItem("Home", Icons.Filled.Home, Home, Home::class),
     BottomNavItem("Escola", Icons.Filled.School, Turmas, Turmas::class),
