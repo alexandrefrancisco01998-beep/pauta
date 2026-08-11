@@ -1,4 +1,5 @@
 package com.ap.pautaa.main.navigation
+import androidx.compose.ui.Modifier
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
