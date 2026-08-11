@@ -24,6 +24,7 @@ import com.ap.pautaa.main.ui.alunos.AlunosScreen
 import com.ap.pautaa.main.ui.disciplinas.DisciplinasScreen
 import com.ap.pautaa.main.ui.home.HomeScreen
 import com.ap.pautaa.main.ui.notas.NotasScreen
+import com.ap.pautaa.main.ui.pauta.PautaScreen
 import com.ap.pautaa.main.ui.perfil.PerfilScreen
 import com.ap.pautaa.main.ui.turma.TurmaScreen
 import com.ap.pautaa.main.ui.turmas.TurmasScreen
@@ -60,8 +61,7 @@ fun App() {
                 HomeScreen(
                     onCriarTurma = { navController.navigate(Turmas) },
                     onAbrirTurma = { turma ->
-                        // Ao tocar numa turma, abre diretamente as disciplinas.
-                        navController.navigate(Disciplinas(turma.id))
+                        navController.navigate(Turma(turma.id))
                     }
                 )
             }
@@ -80,8 +80,24 @@ fun App() {
                     turmaId = turma.turmaId,
                     onDisciplinas = {
                         navController.navigate(Disciplinas(turma.turmaId))
+                    },
+                    onAlunos = {
+                        navController.navigate(AlunosDaTurma(turma.turmaId))
+                    },
+                    onNotas = {
+                        navController.navigate(Pauta(turma.turmaId))
                     }
                 )
+            }
+            composable<AlunosDaTurma> { backStackEntry ->
+                val alunos: AlunosDaTurma = backStackEntry.toRoute()
+                AlunosScreen(turmaId = alunos.turmaId)
+            }
+            composable<Pauta> { backStackEntry ->
+                val pauta: Pauta = backStackEntry.toRoute()
+                PautaScreen(turmaId = pauta.turmaId) { disciplinaId ->
+                    navController.navigate(Notas(pauta.turmaId, disciplinaId))
+                }
             }
             composable<Disciplinas> { backStackEntry ->
                 val disciplinas: Disciplinas = backStackEntry.toRoute()

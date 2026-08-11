@@ -1,13 +1,14 @@
 package com.ap.pautaa.main.navigation
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -19,65 +20,53 @@ import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 
-/**
- * Barra superior seguindo o padrão Material 3 usado nas aplicações Google:
- * superfície integrada ao fundo, título simples, navegação contextual e
- * ações apenas quando existe uma ação útil para aquela tela.
- */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppTopBar(
     navController: NavHostController,
     currentDestination: NavDestination?
 ) {
-    val podeVoltar = navController.previousBackStackEntry != null
-
-    val (titulo, icone, onAcaoClick) = when {
-        currentDestination?.hasRoute<Home>() == true ->
-            Triple("Início", Icons.Filled.Notifications, { /* notificações */ })
-
-        currentDestination?.hasRoute<Turmas>() == true ->
-            Triple("Turmas", Icons.Filled.Search, { /* buscar turma */ })
-
-        currentDestination?.hasRoute<Alunos>() == true ->
-            Triple("Alunos", Icons.Filled.Search, { /* buscar aluno */ })
-
-        currentDestination?.hasRoute<Perfil>() == true ->
-            Triple("Perfil", Icons.Filled.Settings, { /* configurações */ })
-
-        currentDestination?.hasRoute<Turma>() == true ->
-            Triple("Turma", Icons.Filled.Settings, { /* configurar turma */ })
-
-        currentDestination?.hasRoute<Disciplinas>() == true ->
-            Triple("Disciplinas", Icons.Filled.Add, { /* adicionar disciplina */ })
-
-        currentDestination?.hasRoute<Notas>() == true ->
-            Triple("Notas", Icons.Filled.CalendarMonth, { /* período/trimestre */ })
-
-        else ->
-            Triple("Pautaa", Icons.Filled.Search, { })
-    }
+    val isRoot = currentDestination?.hasRoute<Home>() == true ||
+        currentDestination?.hasRoute<Turmas>() == true ||
+        currentDestination?.hasRoute<Alunos>() == true ||
+        currentDestination?.hasRoute<Perfil>() == true
 
     TopAppBar(
         title = {
-            Text(
-                text = titulo,
-                style = MaterialTheme.typography.titleLarge
-            )
+            if (isRoot) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "ESCOLA",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = "Escola Primária de Ramique",
+                            style = MaterialTheme.typography.titleLarge,
+                            maxLines = 1
+                        )
+                    }
+                }
+            } else {
+                Text(
+                    text = childTitle(currentDestination),
+                    style = MaterialTheme.typography.titleLarge
+                )
+            }
         },
         navigationIcon = {
-            if (podeVoltar) {
+            if (!isRoot && navController.previousBackStackEntry != null) {
                 IconButton(onClick = { navController.popBackStack() }) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Voltar"
-                    )
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar")
                 }
             }
         },
         actions = {
-            IconButton(onClick = onAcaoClick) {
-                Icon(icone, contentDescription = null)
+            IconButton(onClick = { }) {
+                Icon(Icons.Default.Notifications, contentDescription = "Notificações")
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
@@ -86,4 +75,12 @@ fun AppTopBar(
         ),
         windowInsets = TopAppBarDefaults.windowInsets
     )
+}
+
+private fun childTitle(destination: NavDestination?): String = when {
+    destination?.hasRoute<Turma>() == true -> "Turma"
+    destination?.hasRoute<Disciplinas>() == true -> "Disciplinas"
+    destination?.hasRoute<Pauta>() == true -> "Pauta"
+    destination?.hasRoute<Notas>() == true -> "Notas"
+    else -> "Escola Primária de Ramique"
 }
