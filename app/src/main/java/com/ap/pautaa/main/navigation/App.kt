@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -24,6 +25,7 @@ import com.ap.pautaa.main.ui.alunos.AlunosScreen
 import com.ap.pautaa.main.ui.disciplinas.DisciplinasScreen
 import com.ap.pautaa.main.ui.home.HomeScreen
 import com.ap.pautaa.main.ui.notas.NotasScreen
+import com.ap.pautaa.main.ui.mapas.MapasScreen
 import com.ap.pautaa.main.ui.pauta.PautaScreen
 import com.ap.pautaa.main.ui.perfil.PerfilScreen
 import com.ap.pautaa.main.ui.turma.TurmaScreen
@@ -43,10 +45,12 @@ fun App() {
         // tratam os próprios insets do sistema.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            AppTopBar(
-                navController = navController,
-                currentDestination = currentDestination
-            )
+            if (currentDestination?.hasRoute<Alunos>() != true && currentDestination?.hasRoute<AlunosDaTurma>() != true) {
+                AppTopBar(
+                    navController = navController,
+                    currentDestination = currentDestination
+                )
+            }
         },
         bottomBar = {
             AppBottomBar(navController, currentDestination)
@@ -70,6 +74,9 @@ fun App() {
                     onCriarTurma = { navController.navigate(Turmas) },
                     onAbrirTurma = { turmaId -> navController.navigate(Turma(turmaId)) }
                 )
+            }
+            composable<Mapas> {
+                MapasScreen()
             }
             composable<Alunos> {
                 AlunosScreen()

@@ -28,3 +28,6 @@ data class Notas(val turmaId: String, val disciplinaId: String)
 
 @Serializable
 object Perfil
+
+@Serializable
+object Mapas
