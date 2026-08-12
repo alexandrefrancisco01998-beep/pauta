@@ -499,4 +499,3 @@ abstract class AppDatabase : RoomDatabase() {
         }
     }
 }
-o
