@@ -93,14 +93,7 @@ fun App() {
                 .padding(paddingValues)
                 .fillMaxSize()
                 .padding(horizontal = 4.dp)
-                .clip(
-                    RoundedCornerShape(
-                        topStart = 16.dp,
-                        topEnd = 16.dp,
-                        bottomStart = 16.dp,
-                        bottomEnd = 16.dp
-                    )
-                )
+                .clip(RoundedCornerShape(20.dp))
                 .background(MaterialTheme.colorScheme.background)
         ) {
         NavHost(
