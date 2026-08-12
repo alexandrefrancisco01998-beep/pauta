@@ -106,13 +106,13 @@ fun App() {
                     onEntrarNaTurma = { navController.navigate(Turmas) },
                     onCriarNaEscola = { navController.navigate(Turmas) },
                     onCriarLocalmente = { navController.navigate(Turmas) },
-                    onDisciplina = { turma -> navController.navigate(Disciplinas(turma.id)) },
-                    onAlunos = { turma -> navController.navigate(AlunosDaTurma(turma.id)) },
-                    onPauta = { turma -> navController.navigate(Pauta(turma.id)) },
-                    onPresenca = { turma -> navController.navigate(Presenca(turma.id)) },
-                    onExames = { turma -> navController.navigate(Exames(turma.id)) },
-                    onMapas = { turma -> navController.navigate(MapaTurma(turma.id)) },
-                    onHorario = { turma -> navController.navigate(Horario(turma.id)) }
+                    onDisciplina = { turma -> navController.navigate(Disciplinas(turma.id.toString())) },
+                    onAlunos = { turma -> navController.navigate(AlunosDaTurma(turma.id.toString())) },
+                    onPauta = { turma -> navController.navigate(Pauta(turma.id.toString())) },
+                    onPresenca = { turma -> navController.navigate(Presenca(turma.id.toString())) },
+                    onExames = { turma -> navController.navigate(Exames(turma.id.toString())) },
+                    onMapas = { turma -> navController.navigate(MapaTurma(turma.id.toString())) },
+                    onHorario = { turma -> navController.navigate(Horario(turma.id.toString())) }
                 )
             }
             composable<Turmas> {
