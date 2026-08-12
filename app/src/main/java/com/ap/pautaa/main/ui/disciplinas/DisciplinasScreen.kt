@@ -21,12 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Functions
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.filled.Science
-import androidx.compose.material.icons.filled.SportsSoccer
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -40,37 +35,21 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-
-private data class DisciplinaItem(
-    val id: String,
-    val nome: String,
-    val descricao: String,
-    val icon: ImageVector
-)
-
-/**
- * Dados de demonstração realistas para o placeholder da tela.
- * São substituídos posteriormente pelos dados reais da turma/Firestore.
- */
-private val disciplinasPlaceholder = listOf(
-    DisciplinaItem("mat", "Matemática", "Pauta e notas", Icons.Default.Calculate),
-    DisciplinaItem("port", "Português", "Pauta e notas", Icons.Default.MenuBook),
-    DisciplinaItem("ing", "Inglês", "Pauta e notas", Icons.Default.Language),
-    DisciplinaItem("cien", "Ciências Naturais", "Pauta e notas", Icons.Default.Science),
-    DisciplinaItem("hist", "História", "Pauta e notas", Icons.Default.Public),
-    DisciplinaItem("geo", "Geografia", "Pauta e notas", Icons.Default.Public),
-    DisciplinaItem("tic", "TIC", "Pauta e notas", Icons.Default.Functions),
-    DisciplinaItem("edf", "Educação Física", "Pauta e notas", Icons.Default.SportsSoccer)
-)
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ap.pautaa.DisciplinaViewModel
+import com.ap.pautaa.entity.Disciplina
 
 /** Dados preenchidos no formulário de nova disciplina. */
 data class NovaDisciplina(
@@ -80,12 +59,50 @@ data class NovaDisciplina(
     val detalhes: String
 )
 
+/** Modelo de apresentação interno ao ecrã. */
+private data class DisciplinaItem(
+    val id: String,
+    val nome: String,
+    val descricao: String,
+    val icon: ImageVector
+)
+
+/** Escolhe um ícone genérico com base no nome da disciplina. */
+private fun iconePorNome(nome: String): ImageVector = when {
+    nome.contains("mat", ignoreCase = true) -> Icons.Default.Calculate
+    else -> Icons.Default.MenuBook
+}
+
 @Composable
 fun DisciplinasScreen(
     turmaId: String,
     onAdicionarDisciplina: (NovaDisciplina) -> Unit = {},
     onAbrirDisciplina: (String) -> Unit
 ) {
+    val context = LocalContext.current
+    val viewModel: DisciplinaViewModel = viewModel(
+        factory = androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory
+            .getInstance(context.applicationContext as android.app.Application)
+    )
+
+    // Converte turmaId (String da nav) para Long para o Room
+    val turmaIdLong = turmaId.toLongOrNull() ?: 0L
+
+    // Observa a lista reactiva do Room para esta turma
+    val disciplinasRoom by viewModel
+        .buscarDisciplinasPorTurmaId(turmaIdLong)
+        .observeAsState(emptyList())
+
+    // Converte entidades Room → modelo de apresentação
+    val disciplinas = disciplinasRoom.map { entidade ->
+        DisciplinaItem(
+            id = entidade.id.toString(),
+            nome = entidade.nome,
+            descricao = entidade.prof.ifBlank { "Pauta e notas" },
+            icon = iconePorNome(entidade.nome)
+        )
+    }
+
     var sheetAberto by remember { mutableStateOf(false) }
 
     Column(
@@ -101,13 +118,13 @@ fun DisciplinasScreen(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = nomeTurma(turmaId),
+                    text = "Disciplinas",
                     style = MaterialTheme.typography.titleLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "${disciplinasPlaceholder.size} disciplinas",
+                    text = "${disciplinas.size} disciplinas",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -129,7 +146,7 @@ fun DisciplinasScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(
-                items = disciplinasPlaceholder,
+                items = disciplinas,
                 key = { it.id }
             ) { disciplina ->
                 DisciplinaCard(
@@ -145,11 +162,25 @@ fun DisciplinasScreen(
             onDismiss = { sheetAberto = false },
             onConfirmar = { nova ->
                 sheetAberto = false
+                // Persiste no Room directamente
+                viewModel.inserirDisciplina(
+                    Disciplina(
+                        nome = nova.nome,
+                        prof = nova.professor,
+                        nomecarga = nova.cargaHoraria,
+                        descricao = nova.detalhes,
+                        turmaId = turmaIdLong
+                    )
+                )
                 onAdicionarDisciplina(nova)
             }
         )
     }
 }
+
+// ─────────────────────────────────────────────────────────
+//  BOTTOM SHEET — Adicionar disciplina
+// ─────────────────────────────────────────────────────────
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -184,8 +215,9 @@ private fun AdicionarDisciplinaSheet(
                 value = nome,
                 onValueChange = { nome = it },
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text("Nome da disciplina") },
-                singleLine = true
+                label = { Text("Nome da disciplina *") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -195,7 +227,8 @@ private fun AdicionarDisciplinaSheet(
                 onValueChange = { professor = it },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Professor") },
-                singleLine = true
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -244,6 +277,10 @@ private fun AdicionarDisciplinaSheet(
     }
 }
 
+// ─────────────────────────────────────────────────────────
+//  CARD DISCIPLINA
+// ─────────────────────────────────────────────────────────
+
 @Composable
 private fun DisciplinaCard(
     disciplina: DisciplinaItem,
@@ -266,8 +303,7 @@ private fun DisciplinaCard(
                 .padding(14.dp)
         ) {
             Box(
-                modifier = Modifier
-                    .size(42.dp),
+                modifier = Modifier.size(42.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -311,14 +347,4 @@ private fun DisciplinaCard(
             }
         }
     }
-}
-
-private fun nomeTurma(id: String): String = when (id) {
-    "5a-a" -> "5ª Classe A"
-    "5a-b" -> "5ª Classe B"
-    "6a-a" -> "6ª Classe A"
-    "6a-b" -> "6ª Classe B"
-    "7a-a" -> "7ª Classe A"
-    "7a-b" -> "7ª Classe B"
-    else -> id
 }
