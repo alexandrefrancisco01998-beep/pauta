@@ -1,6 +1,6 @@
 package com.ap.pautaa.main.ui.home
-import androidx.compose.foundation.clickable
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.filled.Add
@@ -36,14 +37,18 @@ import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.SyncAlt
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFloatingActionButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,27 +58,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ap.pautaa.dao.TurmaViewModel
+import com.ap.pautaa.entity.Turma as TurmaEntity
 
-/** Dados temporários. Depois podem vir do ViewModel/Room. */
+/** Dados para apresentação nos cards da HomeScreen. */
 data class Turma(
     val id: String,
     val nome: String,
     val classe: String,
     val periodo: String? = null,
     val membros: Int? = null
-)
-
-/** As 6 turmas locais do professor (secção principal, sem título de agrupamento). */
-private val turmasLocais = listOf(
-    Turma("a", "Turma A", "6ª Classe"),
-    Turma("b", "Turma B", "6ª Classe"),
-    Turma("c", "Turma C", "5ª Classe"),
-    Turma("d", "Turma D", "5ª Classe"),
-    Turma("e", "Turma E", "7ª Classe"),
-    Turma("f", "Turma F", "7ª Classe")
 )
 
 /** Turmas da escola às quais o professor tem acesso partilhado ("Minhas Salas"). */
@@ -95,23 +95,53 @@ fun HomeScreen(
     onMapas: (Turma) -> Unit,
     onHorario: (Turma) -> Unit
 ) {
+    val context = LocalContext.current
+    val viewModel: TurmaViewModel = viewModel(factory = TurmaViewModel.Factory(context))
+    val uiState by viewModel.uiState.collectAsState()
+
+    // Estado do diálogo "Criar localmente"
+    var mostrarDialogoCriar by remember { mutableStateOf(false) }
+
+    // Converte as TurmaEntity do Room para o modelo de apresentação
+    val turmasLocais = uiState.turmas.map { entidade ->
+        Turma(
+            id = entidade.id.toString(),
+            nome = entidade.nome,
+            classe = entidade.classe,
+            periodo = entidade.descricao.ifBlank { null },
+            membros = null
+        )
+    }
+
+    if (mostrarDialogoCriar) {
+        DialogoCriarTurma(
+            onConfirmar = { nome, descricao, classe, diretor ->
+                viewModel.addTurma(nome, descricao, classe, diretor)
+                mostrarDialogoCriar = false
+            },
+            onDismiss = { mostrarDialogoCriar = false }
+        )
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp)
         ) {
-            items(turmasLocais, key = { it.id }) { turma ->
-                CardTurma(
-                    turma = turma,
-                    onDisciplina = { onDisciplina(turma) },
-                    onAlunos = { onAlunos(turma) },
-                    onPauta = { onPauta(turma) },
-                    onPresenca = { onPresenca(turma) },
-                    onExames = { onExames(turma) },
-                    onMapas = { onMapas(turma) },
-                    onHorario = { onHorario(turma) },
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-                )
+            if (turmasLocais.isNotEmpty()) {
+                items(turmasLocais, key = { it.id }) { turma ->
+                    CardTurma(
+                        turma = turma,
+                        onDisciplina = { onDisciplina(turma) },
+                        onAlunos = { onAlunos(turma) },
+                        onPauta = { onPauta(turma) },
+                        onPresenca = { onPresenca(turma) },
+                        onExames = { onExames(turma) },
+                        onMapas = { onMapas(turma) },
+                        onHorario = { onHorario(turma) },
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                    )
+                }
             }
 
             item {
@@ -153,9 +183,6 @@ fun HomeScreen(
         var speedDialExpandido by remember { mutableStateOf(false) }
 
         if (speedDialExpandido) {
-            // O scrim vive no Box de tela cheia da Home (não dentro do
-            // speed-dial), senão fillMaxSize() só preencheria a área já
-            // restrita pelo align+padding do canto inferior direito.
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -172,7 +199,10 @@ fun HomeScreen(
             onExpandidoChange = { speedDialExpandido = it },
             onEntrarNaTurma = onEntrarNaTurma,
             onCriarNaEscola = onCriarNaEscola,
-            onCriarLocalmente = onCriarLocalmente,
+            onCriarLocalmente = {
+                speedDialExpandido = false
+                mostrarDialogoCriar = true
+            },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = 16.dp, bottom = 16.dp)
@@ -180,19 +210,94 @@ fun HomeScreen(
     }
 }
 
+// ─────────────────────────────────────────────────────────
+//  DIÁLOGO CRIAR TURMA LOCALMENTE
+// ─────────────────────────────────────────────────────────
+
+@Composable
+private fun DialogoCriarTurma(
+    onConfirmar: (nome: String, descricao: String, classe: String, diretor: String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var nome by remember { mutableStateOf("") }
+    var descricao by remember { mutableStateOf("") }
+    var classe by remember { mutableStateOf("") }
+    var diretor by remember { mutableStateOf("") }
+    var erroNome by remember { mutableStateOf(false) }
+    var erroClasse by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Nova turma local") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = nome,
+                    onValueChange = { nome = it; erroNome = false },
+                    label = { Text("Nome da turma *") },
+                    isError = erroNome,
+                    supportingText = if (erroNome) ({ Text("Campo obrigatório") }) else null,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = classe,
+                    onValueChange = { classe = it; erroClasse = false },
+                    label = { Text("Classe *") },
+                    isError = erroClasse,
+                    supportingText = if (erroClasse) ({ Text("Campo obrigatório") }) else null,
+                    singleLine = true,
+                    placeholder = { Text("Ex: 6ª Classe") },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = descricao,
+                    onValueChange = { descricao = it },
+                    label = { Text("Período / Descrição") },
+                    singleLine = true,
+                    placeholder = { Text("Ex: Manhã") },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = diretor,
+                    onValueChange = { diretor = it },
+                    label = { Text("Director de turma") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                erroNome = nome.isBlank()
+                erroClasse = classe.isBlank()
+                if (!erroNome && !erroClasse) {
+                    onConfirmar(nome.trim(), descricao.trim(), classe.trim(), diretor.trim())
+                }
+            }) {
+                Text("Criar")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancelar") }
+        }
+    )
+}
+
+// ─────────────────────────────────────────────────────────
+//  SPEED DIAL
+// ─────────────────────────────────────────────────────────
+
 private data class SpeedDialOpcao(
     val label: String,
     val icon: ImageVector,
     val onClick: () -> Unit
 )
 
-/**
- * FAB principal maior que, ao ser tocado, expande 3 botões pill (estilo
- * Google Drive) acima dele: Entrar numa turma, Criar na escola, Criar localmente.
- * Cada pill tem ícone + label dentro de uma cápsula arredondada colorida.
- * O estado de expansão é controlado pelo chamador para poder desenhar o
- * scrim de fundo fora deste componente (ver HomeScreen).
- */
 @Composable
 private fun HomeSpeedDial(
     expandido: Boolean,
@@ -212,7 +317,6 @@ private fun HomeSpeedDial(
             onCriarNaEscola()
         },
         SpeedDialOpcao("Criar localmente", Icons.Default.Smartphone) {
-            onExpandidoChange(false)
             onCriarLocalmente()
         }
     )
@@ -228,7 +332,6 @@ private fun HomeSpeedDial(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 opcoes.forEach { opcao ->
-                    // Pill estilo Google Drive: ícone + label numa cápsula clicável
                     Surface(
                         shape = RoundedCornerShape(50.dp),
                         color = MaterialTheme.colorScheme.secondaryContainer,
@@ -271,14 +374,12 @@ private fun HomeSpeedDial(
     }
 }
 
+// ─────────────────────────────────────────────────────────
+//  CARD TURMA
+// ─────────────────────────────────────────────────────────
+
 private data class AtalhoTurma(val label: String, val icon: ImageVector, val onClick: () -> Unit)
 
-/**
- * Card fixo de uma turma. O card em si NÃO é clicável — apenas os atalhos
- * internos (Disciplinas, Alunos, Pauta, Presença, Exames, Mapas) e o botão
- * Horário respondem a toques. Os atalhos ficam numa linha com scroll
- * horizontal para caber as 6 opções sem quebrar o layout.
- */
 @Composable
 private fun CardTurma(
     turma: Turma,
