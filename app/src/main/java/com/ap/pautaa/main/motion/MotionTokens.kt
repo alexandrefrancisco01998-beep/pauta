@@ -1,6 +1,6 @@
+package com.ap.pautaa.main.motion
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.ui.unit.IntSize
-package com.ap.pautaa.main.motion
 
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Spring

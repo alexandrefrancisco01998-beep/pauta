@@ -1,5 +1,5 @@
-import androidx.compose.foundation.clickable
 package com.ap.pautaa.main.ui.home
+import androidx.compose.foundation.clickable
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
