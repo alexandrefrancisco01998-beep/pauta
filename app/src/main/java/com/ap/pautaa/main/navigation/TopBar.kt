@@ -1,19 +1,26 @@
 package com.ap.pautaa.main.navigation
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -25,9 +32,13 @@ fun AppTopBar(
     navController: NavHostController,
     currentDestination: NavDestination?,
     escolaNome: String = "E.P.Q-Laranjeiras",
-    onMenuEscola: () -> Unit = {}
+    onMenuEscola: () -> Unit = {},
+    buscaAlunoTexto: String = "",
+    onBuscaAlunoChange: (String) -> Unit = {}
 ) {
     val isHome = currentDestination?.hasRoute<Home>() == true
+    val isAlunos = currentDestination?.hasRoute<Alunos>() == true ||
+        currentDestination?.hasRoute<AlunosDaTurma>() == true
     val isRoot = isHome ||
         currentDestination?.hasRoute<Turmas>() == true ||
         currentDestination?.hasRoute<Mapas>() == true ||
@@ -54,6 +65,25 @@ fun AppTopBar(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+            } else if (isAlunos) {
+                // Em Alunos, o título vira um campo de busca real — igual à
+                // barra "Pesquisar contatos" do app de Contactos — em vez de
+                // um texto estático.
+                OutlinedTextField(
+                    value = buscaAlunoTexto,
+                    onValueChange = onBuscaAlunoChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text("Pesquisar aluno") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.extraLarge,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                    )
+                )
             } else if (isRoot) {
                 Text(
                     text = "Escola Primária de Ramique",
@@ -78,7 +108,7 @@ fun AppTopBar(
                 IconButton(onClick = onMenuEscola) {
                     Icon(Icons.Default.MoreVert, contentDescription = "Mais opções")
                 }
-            } else {
+            } else if (!isAlunos) {
                 IconButton(onClick = { }) {
                     Icon(Icons.Default.Notifications, contentDescription = "Notificações")
                 }

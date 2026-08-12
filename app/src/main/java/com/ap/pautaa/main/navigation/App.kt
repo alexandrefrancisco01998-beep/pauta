@@ -10,8 +10,12 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -40,6 +44,17 @@ fun App() {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
 
+    // Estado da busca de alunos vive aqui porque é lido pela TopBar (campo
+    // de pesquisa) e pela AlunosScreen (filtro da lista) ao mesmo tempo.
+    var buscaAluno by remember { mutableStateOf("") }
+    val isAlunos = currentDestination?.hasRoute<Alunos>() == true ||
+        currentDestination?.hasRoute<AlunosDaTurma>() == true
+    if (!isAlunos && buscaAluno.isNotEmpty()) {
+        // Sai da tela de Alunos com texto pendente: limpa para a próxima
+        // visita começar sempre do zero, igual às outras abas raiz.
+        buscaAluno = ""
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         // A janela inteira fica disponível. TopAppBar e NavigationBar
@@ -48,7 +63,9 @@ fun App() {
         topBar = {
             AppTopBar(
                 navController = navController,
-                currentDestination = currentDestination
+                currentDestination = currentDestination,
+                buscaAlunoTexto = buscaAluno,
+                onBuscaAlunoChange = { buscaAluno = it }
             )
         },
         bottomBar = {
@@ -83,8 +100,10 @@ fun App() {
             }
             composable<Alunos> {
                 AlunosScreen(
+                    buscaTexto = buscaAluno,
                     onAdicionarAluno = { /* abrir formulário de novo aluno */ },
-                    onUsarFoto = { /* abrir câmara/galeria para reconhecimento via Gemini */ }
+                    onUsarFoto = { /* abrir câmara/galeria para reconhecimento via Gemini */ },
+                    onAbrirMenuAluno = { /* abrir menu de opções do aluno (editar, remover, ...) */ }
                 )
             }
             composable<Mapas> {
@@ -110,8 +129,10 @@ fun App() {
                 val alunos: AlunosDaTurma = backStackEntry.toRoute()
                 AlunosScreen(
                     turmaId = alunos.turmaId,
+                    buscaTexto = buscaAluno,
                     onAdicionarAluno = { /* abrir formulário de novo aluno */ },
-                    onUsarFoto = { /* abrir câmara/galeria para reconhecimento via Gemini */ }
+                    onUsarFoto = { /* abrir câmara/galeria para reconhecimento via Gemini */ },
+                    onAbrirMenuAluno = { /* abrir menu de opções do aluno (editar, remover, ...) */ }
                 )
             }
             composable<Pauta> { backStackEntry ->
@@ -151,6 +172,7 @@ private fun AppBottomBar(
 ) {
     NavigationBar(
         windowInsets = NavigationBarDefaults.windowInsets,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 0.dp
     ) {
         bottomNavItems.forEach { item ->

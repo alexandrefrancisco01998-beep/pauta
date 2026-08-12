@@ -1,5 +1,6 @@
 package com.ap.pautaa.main.ui.alunos
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,22 +9,25 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 data class AlunoItem(val id: String, val nome: String, val numero: Int)
@@ -34,33 +38,35 @@ private val alunosPlaceholder = listOf(
     AlunoItem("7", "Alexandre", 7), AlunoItem("8", "Amélia", 8)
 )
 
+/** Paleta de cores para os avatares, na mesma linha da app de Contactos. */
+private val coresAvatar = listOf(
+    0xFF9C7BFF, 0xFF4FC3F7, 0xFF66BB6A, 0xFFEC7FA9, 0xFFFFB74D
+).map { Color(it) }
+
 @Composable
 fun AlunosScreen(
     turmaId: String? = null,
+    buscaTexto: String = "",
     onAdicionarAluno: () -> Unit = {},
-    onUsarFoto: () -> Unit = {}
+    onUsarFoto: () -> Unit = {},
+    onAbrirMenuAluno: (AlunoItem) -> Unit = {}
 ) {
+    val alunosFiltrados = if (buscaTexto.isBlank()) {
+        alunosPlaceholder
+    } else {
+        alunosPlaceholder.filter { it.nome.contains(buscaTexto, ignoreCase = true) }
+    }
+
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-            Column(Modifier.padding(vertical = 16.dp)) {
-                Text(if (turmaId == null) "Todos os alunos" else "Alunos da turma", style = MaterialTheme.typography.headlineSmall)
-                Text("${alunosPlaceholder.size} alunos", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(bottom = 96.dp)
-            ) {
-                items(alunosPlaceholder, key = { it.id }) { aluno ->
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-                        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Person, null, tint = MaterialTheme.colorScheme.primary)
-                            Column(Modifier.padding(start = 14.dp)) {
-                                Text(aluno.nome, style = MaterialTheme.typography.titleMedium)
-                                Text("Nº ${aluno.numero}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
-                }
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp)
+        ) {
+            items(alunosFiltrados, key = { it.id }) { aluno ->
+                LinhaAluno(
+                    aluno = aluno,
+                    onAbrirMenu = { onAbrirMenuAluno(aluno) }
+                )
             }
         }
 
@@ -82,6 +88,52 @@ fun AlunosScreen(
             FloatingActionButton(onClick = onAdicionarAluno) {
                 Icon(Icons.Default.Add, contentDescription = "Adicionar aluno")
             }
+        }
+    }
+}
+
+/**
+ * Linha de aluno no padrão da app de Contactos: avatar circular colorido
+ * com a inicial do nome, nome à frente, e um menu de 3 pontinhos à direita
+ * — sem card, sem fundo próprio, linhas separadas só pelo espaçamento.
+ */
+@Composable
+private fun LinhaAluno(
+    aluno: AlunoItem,
+    onAbrirMenu: () -> Unit
+) {
+    val cor = coresAvatar[aluno.nome.hashCode().mod(coresAvatar.size)]
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .background(cor, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = aluno.nome.take(1).uppercase(),
+                color = Color.White,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Text(
+            text = aluno.nome,
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 16.dp)
+        )
+
+        IconButton(onClick = onAbrirMenu) {
+            Icon(Icons.Default.MoreVert, contentDescription = "Mais opções de ${aluno.nome}")
         }
     }
 }

@@ -242,7 +242,7 @@ private fun HomeSpeedDial(
                         Surface(
                             shape = RoundedCornerShape(10.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            tonalElevation = 3.dp
+                            shadowElevation = 3.dp
                         ) {
                             Text(
                                 text = opcao.label,
