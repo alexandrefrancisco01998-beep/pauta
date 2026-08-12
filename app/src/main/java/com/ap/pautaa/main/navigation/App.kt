@@ -92,7 +92,7 @@ fun App() {
             modifier = Modifier
                 .padding(paddingValues)
                 .fillMaxSize()
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = 2.dp)
                 .clip(
                     RoundedCornerShape(
                         topStart = 28.dp,

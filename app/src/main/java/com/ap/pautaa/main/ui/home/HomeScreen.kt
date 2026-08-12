@@ -47,7 +47,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFloatingActionButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -194,8 +193,9 @@ private data class SpeedDialOpcao(
 )
 
 /**
- * FAB principal maior que, ao ser tocado, expande 3 mini-FABs rotulados
- * acima dele: Entrar numa turma, Criar na minha escola, Criar localmente.
+ * FAB principal maior que, ao ser tocado, expande 3 botões pill (estilo
+ * Google Drive) acima dele: Entrar numa turma, Criar na escola, Criar localmente.
+ * Cada pill tem ícone + label dentro de uma cápsula arredondada colorida.
  * O estado de expansão é controlado pelo chamador para poder desenhar o
  * scrim de fundo fora deste componente (ver HomeScreen).
  */
@@ -226,7 +226,7 @@ private fun HomeSpeedDial(
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         AnimatedVisibility(
             visible = expandido,
@@ -235,27 +235,33 @@ private fun HomeSpeedDial(
         ) {
             Column(
                 horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 opcoes.forEach { opcao ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            shadowElevation = 3.dp
+                    // Pill estilo Google Drive: ícone + label numa cápsula clicável
+                    Surface(
+                        shape = RoundedCornerShape(50.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        shadowElevation = 4.dp
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .clickable(onClick = opcao.onClick)
+                                .padding(horizontal = 20.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
+                            Icon(
+                                imageVector = opcao.icon,
+                                contentDescription = opcao.label,
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.size(22.dp)
+                            )
                             Text(
                                 text = opcao.label,
                                 style = MaterialTheme.typography.labelLarge,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
                             )
-                        }
-                        Spacer(modifier = Modifier.width(10.dp))
-                        SmallFloatingActionButton(
-                            onClick = opcao.onClick,
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer
-                        ) {
-                            Icon(opcao.icon, contentDescription = opcao.label)
                         }
                     }
                 }
