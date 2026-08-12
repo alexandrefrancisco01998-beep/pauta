@@ -1,5 +1,9 @@
 package com.ap.pautaa.main.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -41,6 +45,7 @@ import com.ap.pautaa.main.ui.perfil.PerfilScreen
 import com.ap.pautaa.main.ui.mapas.MapasScreen
 import com.ap.pautaa.main.ui.presenca.PresencaScreen
 import com.ap.pautaa.main.ui.turmas.TurmasScreen
+import com.ap.pautaa.main.motion.MotionTokens
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.unit.dp
 
@@ -99,7 +104,33 @@ fun App() {
         NavHost(
             navController = navController,
             startDestination = Home,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            // Forward: a nova tela entra pela direita enquanto a actual sai
+            // para a esquerda. Back usa exactamente o movimento inverso.
+            enterTransition = {
+                slideIntoContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Left,
+                    animationSpec = tween(MotionTokens.NavigationDuration)
+                ) + fadeIn(animationSpec = tween(MotionTokens.NavigationFadeDuration))
+            },
+            exitTransition = {
+                slideOutOfContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Left,
+                    animationSpec = tween(MotionTokens.NavigationDuration)
+                ) + fadeOut(animationSpec = tween(MotionTokens.NavigationFadeDuration))
+            },
+            popEnterTransition = {
+                slideIntoContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Right,
+                    animationSpec = tween(MotionTokens.NavigationDuration)
+                ) + fadeIn(animationSpec = tween(MotionTokens.NavigationFadeDuration))
+            },
+            popExitTransition = {
+                slideOutOfContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Right,
+                    animationSpec = tween(MotionTokens.NavigationDuration)
+                ) + fadeOut(animationSpec = tween(MotionTokens.NavigationFadeDuration))
+            }
         ) {
             composable<Home> {
                 HomeScreen(

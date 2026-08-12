@@ -8,7 +8,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import com.ap.pautaa.main.motion.MotionTokens
+import com.ap.pautaa.main.motion.pautaaClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -230,8 +231,14 @@ private fun HomeSpeedDial(
     ) {
         AnimatedVisibility(
             visible = expandido,
-            enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
-            exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom)
+            enter = fadeIn() + expandVertically(
+                animationSpec = MotionTokens.ExpandSpring,
+                expandFrom = Alignment.Bottom
+            ),
+            exit = fadeOut() + shrinkVertically(
+                animationSpec = MotionTokens.ExpandSpring,
+                shrinkTowards = Alignment.Bottom
+            )
         ) {
             Column(
                 horizontalAlignment = Alignment.End,
@@ -246,7 +253,7 @@ private fun HomeSpeedDial(
                     ) {
                         Row(
                             modifier = Modifier
-                                .clickable(onClick = opcao.onClick)
+                                .pautaaClickable(onClick = opcao.onClick)
                                 .padding(horizontal = 20.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -271,7 +278,11 @@ private fun HomeSpeedDial(
         LargeFloatingActionButton(
             onClick = { onExpandidoChange(!expandido) }
         ) {
-            val rotacao by animateFloatAsState(if (expandido) 45f else 0f, label = "fabRotation")
+            val rotacao by animateFloatAsState(
+                targetValue = if (expandido) 45f else 0f,
+                animationSpec = MotionTokens.MicroSpring,
+                label = "fabRotation"
+            )
             Icon(
                 imageVector = Icons.Default.Add,
                 contentDescription = if (expandido) "Fechar opções" else "Nova turma",
@@ -368,7 +379,7 @@ private fun CardTurma(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
-                    .clickable(onClick = onHorario)
+                    .pautaaClickable(onClick = onHorario)
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -402,7 +413,7 @@ private fun AtalhoBotao(atalho: AtalhoTurma) {
             .width(96.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(MaterialTheme.colorScheme.primaryContainer)
-            .clickable(onClick = atalho.onClick)
+            .pautaaClickable(onClick = atalho.onClick)
             .padding(vertical = 14.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)
