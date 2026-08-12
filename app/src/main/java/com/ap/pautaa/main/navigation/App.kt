@@ -6,6 +6,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -172,7 +173,7 @@ private fun AppBottomBar(
 ) {
     NavigationBar(
         windowInsets = NavigationBarDefaults.windowInsets,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        containerColor = MaterialTheme.colorScheme.background,
         tonalElevation = 0.dp
     ) {
         bottomNavItems.forEach { item ->
@@ -198,7 +199,13 @@ private fun AppBottomBar(
                     }
                 },
                 icon = { Icon(item.icon, contentDescription = item.label) },
-                label = { Text(item.label) }
+                label = { Text(item.label) },
+                colors = NavigationBarItemDefaults.colors(
+                    // Pílula do item selecionado com a cor de fundo do
+                    // background (mesmo tom da TopBar/NavigationBar),
+                    // conforme pedido: indicador = cor de fundo.
+                    indicatorColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                )
             )
         }
     }
