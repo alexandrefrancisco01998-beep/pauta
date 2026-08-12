@@ -62,7 +62,9 @@ fun App() {
         ) {
             composable<Home> {
                 HomeScreen(
-                    onCriarTurma = { navController.navigate(Turmas) },
+                    onEntrarNaTurma = { navController.navigate(Turmas) },
+                    onCriarNaEscola = { navController.navigate(Turmas) },
+                    onCriarLocalmente = { navController.navigate(Turmas) },
                     onDisciplina = { turma -> navController.navigate(Disciplinas(turma.id)) },
                     onAlunos = { turma -> navController.navigate(AlunosDaTurma(turma.id)) },
                     onPauta = { turma -> navController.navigate(Pauta(turma.id)) },
@@ -80,7 +82,10 @@ fun App() {
                 )
             }
             composable<Alunos> {
-                AlunosScreen()
+                AlunosScreen(
+                    onAdicionarAluno = { /* abrir formulário de novo aluno */ },
+                    onUsarFoto = { /* abrir câmara/galeria para reconhecimento via Gemini */ }
+                )
             }
             composable<Mapas> {
                 MapasScreen()
@@ -103,7 +108,11 @@ fun App() {
             }
             composable<AlunosDaTurma> { backStackEntry ->
                 val alunos: AlunosDaTurma = backStackEntry.toRoute()
-                AlunosScreen(turmaId = alunos.turmaId)
+                AlunosScreen(
+                    turmaId = alunos.turmaId,
+                    onAdicionarAluno = { /* abrir formulário de novo aluno */ },
+                    onUsarFoto = { /* abrir câmara/galeria para reconhecimento via Gemini */ }
+                )
             }
             composable<Pauta> { backStackEntry ->
                 val pauta: Pauta = backStackEntry.toRoute()
@@ -115,7 +124,7 @@ fun App() {
                 val disciplinas: Disciplinas = backStackEntry.toRoute()
                 DisciplinasScreen(
                     turmaId = disciplinas.turmaId,
-                    onAdicionarDisciplina = { },
+                    onAdicionarDisciplina = { nova -> /* nova.nome, nova.professor, nova.cargaHoraria, nova.detalhes — ligar ao Firestore/Room aqui */ },
                     onAbrirDisciplina = { disciplinaId ->
                         navController.navigate(Notas(disciplinas.turmaId, disciplinaId))
                     }

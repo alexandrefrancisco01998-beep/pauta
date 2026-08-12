@@ -1,9 +1,16 @@
 package com.ap.pautaa.main.ui.home
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +29,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.ChevronRight
@@ -29,21 +37,28 @@ import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.SyncAlt
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeFloatingActionButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -76,9 +91,9 @@ private val minhasSalas = listOf(
 
 @Composable
 fun HomeScreen(
-    escolaNome: String = "E.P.Q-Laranjeiras",
-    onMenuEscola: () -> Unit = {},
-    onCriarTurma: () -> Unit,
+    onEntrarNaTurma: () -> Unit,
+    onCriarNaEscola: () -> Unit,
+    onCriarLocalmente: () -> Unit,
     onDisciplina: (Turma) -> Unit,
     onAlunos: (Turma) -> Unit,
     onPauta: (Turma) -> Unit,
@@ -90,32 +105,8 @@ fun HomeScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 96.dp)
+            contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp)
         ) {
-            item {
-                Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "ESCOLA",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = escolaNome,
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.ExtraBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        IconButton(onClick = onMenuEscola) {
-                            Icon(Icons.Default.MoreVert, contentDescription = "Mais opções")
-                        }
-                    }
-                }
-            }
-
             items(turmasLocais, key = { it.id }) { turma ->
                 CardTurma(
                     turma = turma,
@@ -166,13 +157,120 @@ fun HomeScreen(
             }
         }
 
-        FloatingActionButton(
-            onClick = onCriarTurma,
+        var speedDialExpandido by remember { mutableStateOf(false) }
+
+        if (speedDialExpandido) {
+            // O scrim vive no Box de tela cheia da Home (não dentro do
+            // speed-dial), senão fillMaxSize() só preencheria a área já
+            // restrita pelo align+padding do canto inferior direito.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { speedDialExpandido = false }
+            )
+        }
+
+        HomeSpeedDial(
+            expandido = speedDialExpandido,
+            onExpandidoChange = { speedDialExpandido = it },
+            onEntrarNaTurma = onEntrarNaTurma,
+            onCriarNaEscola = onCriarNaEscola,
+            onCriarLocalmente = onCriarLocalmente,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = 16.dp, bottom = 16.dp)
+        )
+    }
+}
+
+private data class SpeedDialOpcao(
+    val label: String,
+    val icon: ImageVector,
+    val onClick: () -> Unit
+)
+
+/**
+ * FAB principal maior que, ao ser tocado, expande 3 mini-FABs rotulados
+ * acima dele: Entrar numa turma, Criar na minha escola, Criar localmente.
+ * O estado de expansão é controlado pelo chamador para poder desenhar o
+ * scrim de fundo fora deste componente (ver HomeScreen).
+ */
+@Composable
+private fun HomeSpeedDial(
+    expandido: Boolean,
+    onExpandidoChange: (Boolean) -> Unit,
+    onEntrarNaTurma: () -> Unit,
+    onCriarNaEscola: () -> Unit,
+    onCriarLocalmente: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val opcoes = listOf(
+        SpeedDialOpcao("Entrar numa turma", Icons.AutoMirrored.Filled.Login) {
+            onExpandidoChange(false)
+            onEntrarNaTurma()
+        },
+        SpeedDialOpcao("Criar na minha escola", Icons.Default.School) {
+            onExpandidoChange(false)
+            onCriarNaEscola()
+        },
+        SpeedDialOpcao("Criar localmente", Icons.Default.Smartphone) {
+            onExpandidoChange(false)
+            onCriarLocalmente()
+        }
+    )
+
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        AnimatedVisibility(
+            visible = expandido,
+            enter = fadeIn() + expandVertically(expandFrom = Alignment.Bottom),
+            exit = fadeOut() + shrinkVertically(shrinkTowards = Alignment.Bottom)
         ) {
-            Icon(Icons.Default.Add, contentDescription = "Criar turma")
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                opcoes.forEach { opcao ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            tonalElevation = 3.dp
+                        ) {
+                            Text(
+                                text = opcao.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        SmallFloatingActionButton(
+                            onClick = opcao.onClick,
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer
+                        ) {
+                            Icon(opcao.icon, contentDescription = opcao.label)
+                        }
+                    }
+                }
+            }
+        }
+
+        LargeFloatingActionButton(
+            onClick = { onExpandidoChange(!expandido) }
+        ) {
+            val rotacao by animateFloatAsState(if (expandido) 45f else 0f, label = "fabRotation")
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = if (expandido) "Fechar opções" else "Nova turma",
+                modifier = Modifier.rotate(rotacao)
+            )
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.ap.pautaa.main.navigation
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
@@ -12,6 +13,8 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
@@ -20,7 +23,9 @@ import androidx.navigation.NavHostController
 @OptIn(ExperimentalMaterial3Api::class)
 fun AppTopBar(
     navController: NavHostController,
-    currentDestination: NavDestination?
+    currentDestination: NavDestination?,
+    escolaNome: String = "E.P.Q-Laranjeiras",
+    onMenuEscola: () -> Unit = {}
 ) {
     val isHome = currentDestination?.hasRoute<Home>() == true
     val isRoot = isHome ||
@@ -31,9 +36,24 @@ fun AppTopBar(
     TopAppBar(
         title = {
             if (isHome) {
-                // Na Home, a própria tela desenha o cabeçalho "ESCOLA / Nome"
-                // igual ao card de topo da imagem de referência, então a
-                // TopAppBar fica sem título para não duplicar o texto.
+                // O cabeçalho "ESCOLA / Nome" vive na própria TopAppBar,
+                // igual ao card de topo da imagem de referência — assim fica
+                // sempre visível e no lugar correto, mesmo com a lista de
+                // turmas rolando por baixo.
+                Column {
+                    Text(
+                        text = "ESCOLA",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = escolaNome,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             } else if (isRoot) {
                 Text(
                     text = "Escola Primária de Ramique",
@@ -54,7 +74,11 @@ fun AppTopBar(
             }
         },
         actions = {
-            if (!isHome) {
+            if (isHome) {
+                IconButton(onClick = onMenuEscola) {
+                    Icon(Icons.Default.MoreVert, contentDescription = "Mais opções")
+                }
+            } else {
                 IconButton(onClick = { }) {
                     Icon(Icons.Default.Notifications, contentDescription = "Notificações")
                 }
