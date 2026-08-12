@@ -4,12 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
@@ -195,8 +195,14 @@ private fun AppBottomBar(
     navController: NavHostController,
     currentDestination: NavDestination?
 ) {
+    // windowInsets = a própria altura da navigation bar do sistema (em vez
+    // do padding automático do NavigationBarDefaults) para que o
+    // containerColor pinte também por trás dela — é isso que faz a
+    // navigation bar do sistema ficar com a mesma cor da BottomBar em vez
+    // de transparente/escura (ver enableEdgeToEdge com SystemBarStyle
+    // transparente na MainActivity).
     NavigationBar(
-        windowInsets = NavigationBarDefaults.windowInsets,
+        windowInsets = WindowInsets.navigationBars,
         // Mesma cor da TopAppBar (surfaceContainerHigh), para que status bar,
         // topo, bottom navigation e a barra de navegação do sistema fiquem
         // todos com o mesmo tom, sem costura visível entre eles.
@@ -228,11 +234,18 @@ private fun AppBottomBar(
                 icon = { Icon(item.icon, contentDescription = item.label) },
                 label = { Text(item.label) },
                 colors = NavigationBarItemDefaults.colors(
-                    // A barra agora é surfaceContainerHigh (igual à TopBar/
-                    // status bar/navigation bar do sistema), então a pílula
-                    // do item selecionado usa "background" para continuar
-                    // visível com contraste sobre a barra.
-                    indicatorColor = MaterialTheme.colorScheme.background
+                    // Pílula do item selecionado: precisa de contraste real
+                    // contra o containerColor da barra (surfaceContainerHigh),
+                    // por isso usa "background" (o tom mais claro do tema) em
+                    // vez de secondaryContainer — que ficaria pouco visível
+                    // sobre surfaceContainerHigh. Ícone/texto do item
+                    // selecionado usam onSurface para não ficarem apagados
+                    // dentro da pílula clara.
+                    indicatorColor = MaterialTheme.colorScheme.background,
+                    selectedIconColor = MaterialTheme.colorScheme.onSurface,
+                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             )
         }
