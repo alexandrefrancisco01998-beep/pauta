@@ -95,10 +95,10 @@ fun App() {
                 .padding(horizontal = 4.dp)
                 .clip(
                     RoundedCornerShape(
-                        topStart = 8.dp,
-                        topEnd = 8.dp,
-                        bottomStart = 8.dp,
-                        bottomEnd = 8.dp
+                        topStart = 16.dp,
+                        topEnd = 16.dp,
+                        bottomStart = 16.dp,
+                        bottomEnd = 16.dp
                     )
                 )
                 .background(MaterialTheme.colorScheme.background)
