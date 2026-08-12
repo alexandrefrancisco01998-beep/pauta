@@ -1,3 +1,4 @@
+import androidx.compose.foundation.clickable
 package com.ap.pautaa.main.ui.home
 
 import androidx.compose.animation.AnimatedVisibility

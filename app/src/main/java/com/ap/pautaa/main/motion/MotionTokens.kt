@@ -1,3 +1,5 @@
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.ui.unit.IntSize
 package com.ap.pautaa.main.motion
 
 import androidx.compose.animation.core.AnimationSpec
@@ -40,7 +42,7 @@ object MotionTokens {
         stiffness = Spring.StiffnessMediumLow
     )
 
-    val ExpandSpring: SpringSpec<Int> = spring(
+    val ExpandSpring: FiniteAnimationSpec<IntSize> = spring(
         dampingRatio = 0.92f,
         stiffness = Spring.StiffnessMediumLow
     )
