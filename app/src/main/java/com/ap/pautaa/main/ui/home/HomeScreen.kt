@@ -116,7 +116,7 @@ fun HomeScreen(
                     onExames = { onExames(turma) },
                     onMapas = { onMapas(turma) },
                     onHorario = { onHorario(turma) },
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
                 )
             }
 
@@ -124,7 +124,7 @@ fun HomeScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                        .padding(horizontal = 8.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
@@ -151,7 +151,7 @@ fun HomeScreen(
                     onExames = { onExames(turma) },
                     onMapas = { onMapas(turma) },
                     onHorario = { onHorario(turma) },
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
                 )
             }
         }
