@@ -1,16 +1,8 @@
 package com.ap.pautaa.main.ui.home
 import androidx.compose.foundation.clickable
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import com.ap.pautaa.main.motion.MotionTokens
-import com.ap.pautaa.main.motion.pautaaClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -230,17 +222,7 @@ private fun HomeSpeedDial(
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        AnimatedVisibility(
-            visible = expandido,
-            enter = fadeIn() + expandVertically(
-                animationSpec = MotionTokens.ExpandSpring,
-                expandFrom = Alignment.Bottom
-            ),
-            exit = fadeOut() + shrinkVertically(
-                animationSpec = MotionTokens.ExpandSpring,
-                shrinkTowards = Alignment.Bottom
-            )
-        ) {
+        if (expandido) {
             Column(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -254,7 +236,7 @@ private fun HomeSpeedDial(
                     ) {
                         Row(
                             modifier = Modifier
-                                .pautaaClickable(onClick = opcao.onClick)
+                                .clickable(onClick = opcao.onClick)
                                 .padding(horizontal = 20.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -279,11 +261,7 @@ private fun HomeSpeedDial(
         LargeFloatingActionButton(
             onClick = { onExpandidoChange(!expandido) }
         ) {
-            val rotacao by animateFloatAsState(
-                targetValue = if (expandido) 45f else 0f,
-                animationSpec = MotionTokens.MicroSpring,
-                label = "fabRotation"
-            )
+            val rotacao = if (expandido) 45f else 0f
             Icon(
                 imageVector = Icons.Default.Add,
                 contentDescription = if (expandido) "Fechar opções" else "Nova turma",
@@ -380,7 +358,7 @@ private fun CardTurma(
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
-                    .pautaaClickable(onClick = onHorario)
+                    .clickable(onClick = onHorario)
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -414,7 +392,7 @@ private fun AtalhoBotao(atalho: AtalhoTurma) {
             .width(96.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(MaterialTheme.colorScheme.primaryContainer)
-            .pautaaClickable(onClick = atalho.onClick)
+            .clickable(onClick = atalho.onClick)
             .padding(vertical = 14.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)

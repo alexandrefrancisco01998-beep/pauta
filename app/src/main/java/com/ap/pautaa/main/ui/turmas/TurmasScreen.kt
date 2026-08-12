@@ -1,6 +1,6 @@
 package com.ap.pautaa.main.ui.turmas
 
-import com.ap.pautaa.main.motion.pautaaClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -90,7 +90,7 @@ fun TurmasScreen(
             ) {
                 items(turmas, key = { it.id }) { turma ->
                     Card(
-                        modifier = Modifier.fillMaxWidth().pautaaClickable { onAbrirTurma(turma.id) },
+                        modifier = Modifier.fillMaxWidth().clickable { onAbrirTurma(turma.id) },
                         shape = MaterialTheme.shapes.large,
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
                     ) {

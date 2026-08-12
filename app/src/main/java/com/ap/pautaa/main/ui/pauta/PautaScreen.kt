@@ -1,6 +1,6 @@
 package com.ap.pautaa.main.ui.pauta
 
-import com.ap.pautaa.main.motion.pautaaClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -55,7 +55,7 @@ fun PautaScreen(turmaId: String, onAbrirDisciplina: (String) -> Unit) {
         ) {
             items(pautas, key = { it.id }) { pauta ->
                 Card(
-                    modifier = Modifier.fillMaxWidth().pautaaClickable { onAbrirDisciplina(pauta.id) },
+                    modifier = Modifier.fillMaxWidth().clickable { onAbrirDisciplina(pauta.id) },
                     shape = MaterialTheme.shapes.large,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
                 ) {

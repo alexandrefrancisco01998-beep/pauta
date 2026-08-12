@@ -1,6 +1,6 @@
 package com.ap.pautaa.main.ui.disciplinas
 
-import com.ap.pautaa.main.motion.pautaaClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -253,7 +253,7 @@ private fun DisciplinaCard(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(1.12f)
-            .pautaaClickable(onClick = onClick),
+            .clickable(onClick = onClick),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
