@@ -67,33 +67,18 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.dao.TurmaViewModel
 import com.ap.pautaa.entity.Turma as TurmaEntity
 
-/** Dados para apresentação nos cards da HomeScreen. */
-data class Turma(
-    val id: String,
-    val nome: String,
-    val classe: String,
-    val periodo: String? = null,
-    val membros: Int? = null
-)
-
-/** Turmas da escola às quais o professor tem acesso partilhado ("Minhas Salas"). */
-private val minhasSalas = listOf(
-    Turma("sala-2a", "Turma", "2ª Classe", periodo = "Tarde", membros = 0),
-    Turma("sala-3a", "Turma", "3ª Classe", periodo = "Manhã", membros = 28)
-)
-
 @Composable
 fun HomeScreen(
     onEntrarNaTurma: () -> Unit,
     onCriarNaEscola: () -> Unit,
     onCriarLocalmente: () -> Unit,
-    onDisciplina: (Turma) -> Unit,
-    onAlunos: (Turma) -> Unit,
-    onPauta: (Turma) -> Unit,
-    onPresenca: (Turma) -> Unit,
-    onExames: (Turma) -> Unit,
-    onMapas: (Turma) -> Unit,
-    onHorario: (Turma) -> Unit
+    onDisciplina: (TurmaEntity) -> Unit,
+    onAlunos: (TurmaEntity) -> Unit,
+    onPauta: (TurmaEntity) -> Unit,
+    onPresenca: (TurmaEntity) -> Unit,
+    onExames: (TurmaEntity) -> Unit,
+    onMapas: (TurmaEntity) -> Unit,
+    onHorario: (TurmaEntity) -> Unit
 ) {
     val context = LocalContext.current
     val viewModel: TurmaViewModel = viewModel(factory = TurmaViewModel.Factory(context))
@@ -102,16 +87,7 @@ fun HomeScreen(
     // Estado do diálogo "Criar localmente"
     var mostrarDialogoCriar by remember { mutableStateOf(false) }
 
-    // Converte as TurmaEntity do Room para o modelo de apresentação
-    val turmasLocais = uiState.turmas.map { entidade ->
-        Turma(
-            id = entidade.id.toString(),
-            nome = entidade.nome,
-            classe = entidade.classe,
-            periodo = entidade.descricao.ifBlank { null },
-            membros = null
-        )
-    }
+    val turmasLocais = uiState.turmas
 
     if (mostrarDialogoCriar) {
         DialogoCriarTurma(
@@ -144,40 +120,6 @@ fun HomeScreen(
                 }
             }
 
-            item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .background(MaterialTheme.colorScheme.primary, CircleShape)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Minhas Salas",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            items(minhasSalas, key = { it.id }) { turma ->
-                CardTurma(
-                    turma = turma,
-                    onDisciplina = { onDisciplina(turma) },
-                    onAlunos = { onAlunos(turma) },
-                    onPauta = { onPauta(turma) },
-                    onPresenca = { onPresenca(turma) },
-                    onExames = { onExames(turma) },
-                    onMapas = { onMapas(turma) },
-                    onHorario = { onHorario(turma) },
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-                )
-            }
         }
 
         var speedDialExpandido by remember { mutableStateOf(false) }
@@ -382,7 +324,7 @@ private data class AtalhoTurma(val label: String, val icon: ImageVector, val onC
 
 @Composable
 private fun CardTurma(
-    turma: Turma,
+    turma: TurmaEntity,
     onDisciplina: () -> Unit,
     onAlunos: () -> Unit,
     onPauta: () -> Unit,
@@ -420,7 +362,7 @@ private fun CardTurma(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    turma.periodo?.let {
+                    turma.descricao.takeIf { it.isNotBlank() }?.let {
                         Text(
                             text = it,
                             style = MaterialTheme.typography.bodyMedium,
@@ -444,9 +386,6 @@ private fun CardTurma(
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                if (turma.membros != null) {
-                    AtalhoNumero(turma.membros, "Membros")
-                }
                 atalhos.forEach { atalho ->
                     AtalhoBotao(atalho)
                 }
