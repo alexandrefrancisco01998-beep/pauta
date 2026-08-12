@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun MapasScreen() {
+fun MapasScreen(turmaId: String? = null) {
     Box(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         contentAlignment = Alignment.Center
@@ -24,7 +24,12 @@ fun MapasScreen() {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(Icons.Filled.Map, contentDescription = null, modifier = Modifier.padding(8.dp))
             Text("Mapas", style = MaterialTheme.typography.headlineSmall)
-            Text("Mapa da escola e das salas", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val subtitulo = if (turmaId != null) {
+                "Mapas pedagógicos desta turma"
+            } else {
+                "Mapa da escola e das salas"
+            }
+            Text(subtitulo, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

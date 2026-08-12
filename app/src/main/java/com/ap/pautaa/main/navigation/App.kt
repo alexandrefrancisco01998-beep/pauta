@@ -22,12 +22,14 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.ap.pautaa.main.ui.alunos.AlunosScreen
 import com.ap.pautaa.main.ui.disciplinas.DisciplinasScreen
+import com.ap.pautaa.main.ui.exames.ExamesScreen
 import com.ap.pautaa.main.ui.home.HomeScreen
+import com.ap.pautaa.main.ui.horario.HorarioScreen
 import com.ap.pautaa.main.ui.notas.NotasScreen
 import com.ap.pautaa.main.ui.pauta.PautaScreen
 import com.ap.pautaa.main.ui.perfil.PerfilScreen
 import com.ap.pautaa.main.ui.mapas.MapasScreen
-import com.ap.pautaa.main.ui.turma.TurmaScreen
+import com.ap.pautaa.main.ui.presenca.PresencaScreen
 import com.ap.pautaa.main.ui.turmas.TurmasScreen
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.unit.dp
@@ -61,15 +63,19 @@ fun App() {
             composable<Home> {
                 HomeScreen(
                     onCriarTurma = { navController.navigate(Turmas) },
-                    onAbrirTurma = { turma ->
-                        navController.navigate(Turma(turma.id))
-                    }
+                    onDisciplina = { turma -> navController.navigate(Disciplinas(turma.id)) },
+                    onAlunos = { turma -> navController.navigate(AlunosDaTurma(turma.id)) },
+                    onPauta = { turma -> navController.navigate(Pauta(turma.id)) },
+                    onPresenca = { turma -> navController.navigate(Presenca(turma.id)) },
+                    onExames = { turma -> navController.navigate(Exames(turma.id)) },
+                    onMapas = { turma -> navController.navigate(MapaTurma(turma.id)) },
+                    onHorario = { turma -> navController.navigate(Horario(turma.id)) }
                 )
             }
             composable<Turmas> {
                 TurmasScreen(
                     onCriarTurma = { navController.navigate(Turmas) },
-                    onAbrirTurma = { turmaId -> navController.navigate(Turma(turmaId)) },
+                    onAbrirTurma = { turmaId -> navController.navigate(Disciplinas(turmaId)) },
                     onAbrirAlunos = { navController.navigate(Alunos) }
                 )
             }
@@ -79,20 +85,21 @@ fun App() {
             composable<Mapas> {
                 MapasScreen()
             }
-            composable<Turma> { backStackEntry ->
-                val turma: Turma = backStackEntry.toRoute()
-                TurmaScreen(
-                    turmaId = turma.turmaId,
-                    onDisciplinas = {
-                        navController.navigate(Disciplinas(turma.turmaId))
-                    },
-                    onAlunos = {
-                        navController.navigate(AlunosDaTurma(turma.turmaId))
-                    },
-                    onNotas = {
-                        navController.navigate(Pauta(turma.turmaId))
-                    }
-                )
+            composable<Horario> { backStackEntry ->
+                val horario: Horario = backStackEntry.toRoute()
+                HorarioScreen(turmaId = horario.turmaId)
+            }
+            composable<Presenca> { backStackEntry ->
+                val presenca: Presenca = backStackEntry.toRoute()
+                PresencaScreen(turmaId = presenca.turmaId)
+            }
+            composable<Exames> { backStackEntry ->
+                val exames: Exames = backStackEntry.toRoute()
+                ExamesScreen(turmaId = exames.turmaId)
+            }
+            composable<MapaTurma> { backStackEntry ->
+                val mapaTurma: MapaTurma = backStackEntry.toRoute()
+                MapasScreen(turmaId = mapaTurma.turmaId)
             }
             composable<AlunosDaTurma> { backStackEntry ->
                 val alunos: AlunosDaTurma = backStackEntry.toRoute()
@@ -142,15 +149,21 @@ private fun AppBottomBar(
                 it.route == item.route
             } == true
 
+            // Nenhum separador restaura estado: ao tocar em Home, Escola,
+            // Mapas ou Perfil, a tela correspondente aparece sempre do zero
+            // (topo, sem scroll ou seleção anterior), independentemente de
+            // onde o utilizador estava antes. O popUpTo inclusive limpa a
+            // entrada anterior dessa aba do stack antes de recriá-la.
             NavigationBarItem(
                 selected = selected,
                 onClick = {
                     navController.navigate(item.route) {
                         popUpTo(navController.graph.findStartDestination().id) {
-                            saveState = true
+                            saveState = false
+                            inclusive = true
                         }
                         launchSingleTop = true
-                        restoreState = true
+                        restoreState = false
                     }
                 },
                 icon = { Icon(item.icon, contentDescription = item.label) },

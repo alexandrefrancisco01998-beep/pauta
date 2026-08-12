@@ -18,9 +18,6 @@ object Mapas
 data class AlunosDaTurma(val turmaId: String)
 
 @Serializable
-data class Turma(val turmaId: String)
-
-@Serializable
 data class Disciplinas(val turmaId: String)
 
 @Serializable
@@ -28,6 +25,18 @@ data class Pauta(val turmaId: String)
 
 @Serializable
 data class Notas(val turmaId: String, val disciplinaId: String)
+
+@Serializable
+data class Horario(val turmaId: String)
+
+@Serializable
+data class Presenca(val turmaId: String)
+
+@Serializable
+data class Exames(val turmaId: String)
+
+@Serializable
+data class MapaTurma(val turmaId: String)
 
 @Serializable
 object Perfil

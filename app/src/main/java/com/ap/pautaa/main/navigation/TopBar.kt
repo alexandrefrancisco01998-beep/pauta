@@ -1,14 +1,8 @@
 package com.ap.pautaa.main.navigation
-import androidx.compose.ui.Modifier
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -28,31 +22,23 @@ fun AppTopBar(
     navController: NavHostController,
     currentDestination: NavDestination?
 ) {
-    val isRoot = currentDestination?.hasRoute<Home>() == true ||
+    val isHome = currentDestination?.hasRoute<Home>() == true
+    val isRoot = isHome ||
         currentDestination?.hasRoute<Turmas>() == true ||
         currentDestination?.hasRoute<Mapas>() == true ||
         currentDestination?.hasRoute<Perfil>() == true
 
     TopAppBar(
         title = {
-            if (isRoot) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "ESCOLA",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "Escola Primária de Ramique",
-                            style = MaterialTheme.typography.titleLarge,
-                            maxLines = 1
-                        )
-                    }
-                }
+            if (isHome) {
+                // Na Home, a própria tela desenha o cabeçalho "ESCOLA / Nome"
+                // igual ao card de topo da imagem de referência, então a
+                // TopAppBar fica sem título para não duplicar o texto.
+            } else if (isRoot) {
+                Text(
+                    text = "Escola Primária de Ramique",
+                    style = MaterialTheme.typography.titleLarge
+                )
             } else {
                 Text(
                     text = childTitle(currentDestination),
@@ -68,8 +54,10 @@ fun AppTopBar(
             }
         },
         actions = {
-            IconButton(onClick = { }) {
-                Icon(Icons.Default.Notifications, contentDescription = "Notificações")
+            if (!isHome) {
+                IconButton(onClick = { }) {
+                    Icon(Icons.Default.Notifications, contentDescription = "Notificações")
+                }
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(
@@ -81,9 +69,13 @@ fun AppTopBar(
 }
 
 private fun childTitle(destination: NavDestination?): String = when {
-    destination?.hasRoute<Turma>() == true -> "Turma"
     destination?.hasRoute<Disciplinas>() == true -> "Disciplinas"
     destination?.hasRoute<Pauta>() == true -> "Pauta"
     destination?.hasRoute<Notas>() == true -> "Notas"
+    destination?.hasRoute<Horario>() == true -> "Horário"
+    destination?.hasRoute<Presenca>() == true -> "Presença"
+    destination?.hasRoute<Exames>() == true -> "Exames"
+    destination?.hasRoute<MapaTurma>() == true -> "Mapas"
+    destination?.hasRoute<AlunosDaTurma>() == true -> "Alunos"
     else -> "Escola Primária de Ramique"
 }
