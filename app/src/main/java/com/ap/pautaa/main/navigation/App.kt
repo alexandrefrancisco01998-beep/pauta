@@ -1,7 +1,12 @@
 package com.ap.pautaa.main.navigation
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarDefaults
@@ -57,7 +62,10 @@ fun App() {
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        // Camada externa (status bar, moldura lateral, navigation bar do
+        // sistema) usa a mesma cor da TopBar/BottomBar (surfaceContainerHigh),
+        // para tudo ficar num único tom por trás do Main Content Container.
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         // A janela inteira fica disponível. TopAppBar e NavigationBar
         // tratam os próprios insets do sistema.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -73,10 +81,32 @@ fun App() {
             AppBottomBar(navController, currentDestination)
         }
     ) { paddingValues ->
+        // Main Content Container (Material 3 Expressive): não ocupa a
+        // largura toda — só padding horizontal, deixando o
+        // surfaceContainerHigh do Scaffold como moldura lateral. Cantos
+        // arredondados só no topo; embaixo fica quadrado e encostado na
+        // BottomBar, sem espaço vertical entre eles — por isso só há
+        // padding(paddingValues) (top/bottom, vindo da TopBar/BottomBar) e
+        // padding horizontal extra, nunca padding vertical extra.
+        Box(
+            modifier = Modifier
+                .padding(paddingValues)
+                .fillMaxSize()
+                .padding(horizontal = 16.dp)
+                .clip(
+                    RoundedCornerShape(
+                        topStart = 28.dp,
+                        topEnd = 28.dp,
+                        bottomStart = 0.dp,
+                        bottomEnd = 0.dp
+                    )
+                )
+                .background(MaterialTheme.colorScheme.background)
+        ) {
         NavHost(
             navController = navController,
             startDestination = Home,
-            modifier = Modifier.padding(paddingValues)
+            modifier = Modifier.fillMaxSize()
         ) {
             composable<Home> {
                 HomeScreen(
@@ -163,6 +193,7 @@ fun App() {
                 PerfilScreen()
             }
         }
+        }
     }
 }
 
@@ -173,7 +204,10 @@ private fun AppBottomBar(
 ) {
     NavigationBar(
         windowInsets = NavigationBarDefaults.windowInsets,
-        containerColor = MaterialTheme.colorScheme.background,
+        // Mesma cor da TopAppBar (surfaceContainerHigh), para que status bar,
+        // topo, bottom navigation e a barra de navegação do sistema fiquem
+        // todos com o mesmo tom, sem costura visível entre eles.
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 0.dp
     ) {
         bottomNavItems.forEach { item ->
@@ -201,10 +235,11 @@ private fun AppBottomBar(
                 icon = { Icon(item.icon, contentDescription = item.label) },
                 label = { Text(item.label) },
                 colors = NavigationBarItemDefaults.colors(
-                    // Pílula do item selecionado com a cor de fundo do
-                    // background (mesmo tom da TopBar/NavigationBar),
-                    // conforme pedido: indicador = cor de fundo.
-                    indicatorColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                    // A barra agora é surfaceContainerHigh (igual à TopBar/
+                    // status bar/navigation bar do sistema), então a pílula
+                    // do item selecionado usa "background" para continuar
+                    // visível com contraste sobre a barra.
+                    indicatorColor = MaterialTheme.colorScheme.background
                 )
             )
         }
