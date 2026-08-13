@@ -1,6 +1,6 @@
+package com.ap.pautaa.main.ui.perfil
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-package com.ap.pautaa.main.ui.perfil
 
 import android.app.Activity
 import android.util.Patterns
