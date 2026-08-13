@@ -5,11 +5,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -18,6 +22,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -34,11 +42,13 @@ fun AppTopBar(
     escolaNome: String = "E.P.Q-Laranjeiras",
     onMenuEscola: () -> Unit = {},
     buscaAlunoTexto: String = "",
-    onBuscaAlunoChange: (String) -> Unit = {}
+    onBuscaAlunoChange: (String) -> Unit = {},
+    notasActions: NotasTopBarActions = NotasTopBarActions()
 ) {
     val isHome = currentDestination?.hasRoute<Home>() == true
     val isAlunos = currentDestination?.hasRoute<Alunos>() == true ||
         currentDestination?.hasRoute<AlunosDaTurma>() == true
+    val isNotas = currentDestination?.hasRoute<Notas>() == true
     val isRoot = isHome ||
         currentDestination?.hasRoute<Turmas>() == true ||
         currentDestination?.hasRoute<Mapas>() == true ||
@@ -107,6 +117,41 @@ fun AppTopBar(
             if (isHome) {
                 IconButton(onClick = onMenuEscola) {
                     Icon(Icons.Default.MoreVert, contentDescription = "Mais opções")
+                }
+            } else if (isNotas && notasActions.ativo) {
+                // Ícones próprios de Notas: ligados diretamente ao estado
+                // publicado pela NotasScreen (ver NotasTopBarActions).
+                IconButton(onClick = notasActions.onToggleModoRapido) {
+                    Icon(
+                        Icons.Default.Bolt,
+                        contentDescription = "Lançamento rápido",
+                        tint = if (notasActions.modoRapido) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
+                }
+                var menuExportarAberto by remember { mutableStateOf(false) }
+                IconButton(onClick = { menuExportarAberto = true }) {
+                    Icon(Icons.Default.FileDownload, contentDescription = "Exportar")
+                }
+                DropdownMenu(
+                    expanded = menuExportarAberto,
+                    onDismissRequest = { menuExportarAberto = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Exportar PDF") },
+                        onClick = { menuExportarAberto = false; notasActions.onExportarPdf() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Exportar Word") },
+                        onClick = { menuExportarAberto = false; notasActions.onExportarWord() }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Exportar Excel") },
+                        onClick = { menuExportarAberto = false; notasActions.onExportarExcel() }
+                    )
                 }
             } else if (!isAlunos) {
                 IconButton(onClick = { }) {

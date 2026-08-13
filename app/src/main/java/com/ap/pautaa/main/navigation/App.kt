@@ -61,6 +61,10 @@ fun App() {
         buscaAluno = ""
     }
 
+    // Ações da TopBar específicas de Notas (Lançamento Rápido/Exportar):
+    // a própria NotasScreen preenche isto via callback; a TopBar só lê.
+    var notasActions by remember { mutableStateOf(NotasTopBarActions()) }
+
     Scaffold(
         // Camada externa (status bar, moldura lateral, navigation bar do
         // sistema) usa a mesma cor da TopBar/BottomBar (surfaceContainerHigh),
@@ -74,7 +78,8 @@ fun App() {
                 navController = navController,
                 currentDestination = currentDestination,
                 buscaAlunoTexto = buscaAluno,
-                onBuscaAlunoChange = { buscaAluno = it }
+                onBuscaAlunoChange = { buscaAluno = it },
+                notasActions = notasActions
             )
         },
         bottomBar = {
@@ -179,7 +184,8 @@ fun App() {
                 val notas: Notas = backStackEntry.toRoute()
                 NotasScreen(
                     turmaId = notas.turmaId,
-                    disciplinaId = notas.disciplinaId
+                    disciplinaId = notas.disciplinaId,
+                    onTopBarActionsChange = { notasActions = it }
                 )
             }
             composable<Perfil> {

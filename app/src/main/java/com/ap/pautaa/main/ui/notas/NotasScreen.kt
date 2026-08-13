@@ -1,79 +1,206 @@
 package com.ap.pautaa.main.ui.notas
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import com.ap.pautaa.AlunoHelper
+import com.ap.pautaa.MTHelper
+import com.ap.pautaa.main.navigation.NotasTopBarActions
+import com.ap.pautaa.repositorio.NotaRepository
+import kotlinx.coroutines.launch
+import java.text.Collator
+import java.util.Locale
 
-// Placeholder: em produção viria de um ViewModel/repositório (Room, Firestore, etc.)
-data class AlunoItem(val id: String, val nome: String)
-
-private val alunosFake = listOf(
-    AlunoItem("a1", "João Macuácua"),
-    AlunoItem("a2", "Ana Sitoe"),
-    AlunoItem("a3", "Carlos Nhantumbo")
-)
-
+/**
+ * Substitui a antiga NotaActivity: nada de Activity/toolbar/menu próprios —
+ * este composable já vive dentro do NavHost/Scaffold do App.kt, que já dá
+ * TopBar e BottomBar. Ele só monta o estado (repositório, cache, store,
+ * exportador) e delega o desenho para [NotaScreen] (NotaScreen.kt, ficheiro
+ * portado do pacote `notas` original).
+ *
+ * Os ícones de "Lançamento Rápido" e "Exportar" (que na Activity viviam na
+ * toolbar) agora são publicados via [onTopBarActionsChange] — quem desenha
+ * os botões de facto é a AppTopBar (navigation/TopBar.kt), que só lê o
+ * [NotasTopBarActions] mais recente. Ao sair da rota, publicamos
+ * `NotasTopBarActions()` (estado neutro) para os ícones desaparecerem da
+ * TopBar assim que o utilizador navega para outro ecrã.
+ *
+ * TODO: [turmaNome] e [professorNome] não vêm na rota `Notas` atual
+ * (Routes.kt só tem turmaId/disciplinaId). São precisos em
+ * `sincronizarPendentes()` para a notificação ao encarregado. Duas opções:
+ *  1) Acrescentar os dois campos à rota `Notas` (ex.: ao navegar a partir de
+ *     DisciplinasScreen/PautaScreen, já se tem esses valores em mãos); ou
+ *  2) Buscar a disciplina/turma aqui por ID (via o repositório que vocês
+ *     usarem) antes de montar o CadernetaExporter/onPause.
+ * Deixei placeholders "" para o projeto compilar entretanto.
+ */
 @Composable
 fun NotasScreen(
     turmaId: String,
-    disciplinaId: String
+    disciplinaId: String,
+    turmaNome: String = "",
+    professorNome: String = "",
+    onTopBarActionsChange: (NotasTopBarActions) -> Unit = {},
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text("Tela: Notas (turma $turmaId · disciplina $disciplinaId)")
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
-        LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(alunosFake) { aluno ->
-                LinhaNotaAluno(nomeAluno = aluno.nome)
+    val turmaIdLong = remember(turmaId) { turmaId.toLongOrNull() ?: -1L }
+    val disciplinaIdLong = remember(disciplinaId) { disciplinaId.toLongOrNull() ?: -1L }
+
+    // TODO: troque "Disciplina" pelo nome real assim que tiver de onde buscá-lo
+    // (ver nota acima sobre turmaNome/professorNome).
+    var disciplinaNome by remember { mutableStateOf("Disciplina") }
+
+    val collator = remember { Collator.getInstance(Locale("pt", "MZ")).apply { strength = Collator.PRIMARY } }
+
+    val notaRepository = remember { NotaRepository(context) }
+    val notasCache = remember { NotasCache(notaRepository) }
+    val mtHelper = remember { MTHelper(context) }
+    val alunoHelper = remember { AlunoHelper(context) }
+    val store = remember(disciplinaIdLong) { NotasStore(notasCache, disciplinaIdLong, scope) }
+    val alunosList = remember(turmaIdLong) {
+        alunoHelper.getAlunosByTurma(turmaIdLong)
+            .sortedWith { a, b -> collator.compare(a.nome.trim(), b.nome.trim()) }
+    }
+    val exportador = remember(alunosList, disciplinaNome, turmaIdLong) {
+        CadernetaExporter(
+            context = context,
+            notasCache = notasCache,
+            alunosList = { alunosList },
+            disciplinaNome = { disciplinaNome },
+            turmaId = { turmaIdLong }
+        )
+    }
+
+    var mostrarDica by remember { mutableStateOf(false) }
+    var modoRapido by remember { mutableStateOf(false) }
+    var bytesPendentes by remember { mutableStateOf<ByteArray?>(null) }
+
+    // Substitui a leitura/escrita de SharedPreferences do onCreate original.
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("pautaa_banners_prefs", android.content.Context.MODE_PRIVATE)
+        mostrarDica = !prefs.getBoolean("banner_nota_activity", false)
+    }
+
+    LaunchedEffect(alunosList) {
+        store.carregar(alunosList.map { it.id })
+    }
+
+    // Substitui o onPause() da Activity: dispara ao sair da composição
+    // (trocar de aba, voltar atrás), igual à sincronização original. Também
+    // "limpa" as ações da TopBar para os ícones de Notas não ficarem
+    // pendurados quando o utilizador navega para outro ecrã.
+    DisposableEffect(Unit) {
+        onDispose {
+            store.sincronizarPendentes(
+                turmaId = turmaIdLong,
+                turmaNome = turmaNome,
+                disciplinaNome = disciplinaNome,
+                professorNome = professorNome
+            )
+            onTopBarActionsChange(NotasTopBarActions())
+        }
+    }
+
+    // ── Exportação: PDF direto; Word/Excel passam por gerarCadernetaRemota
+    // (assíncrono) e só abrem o seletor de local quando os bytes chegam ──
+    val escolherLocalPdf = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri: Uri? ->
+        uri?.let {
+            scope.launch {
+                exportador.exportarPdf(it)
+                    .onSuccess { Toast.makeText(context, "PDF exportado com sucesso", Toast.LENGTH_LONG).show() }
+                    .onFailure { e -> Toast.makeText(context, "Erro: ${e.message}", Toast.LENGTH_LONG).show() }
             }
         }
     }
-}
 
-@Composable
-private fun LinhaNotaAluno(nomeAluno: String) {
-    var nota by remember { mutableStateOf("") }
-
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(nomeAluno, modifier = Modifier.weight(1f))
-
-            OutlinedTextField(
-                value = nota,
-                onValueChange = { nota = it },
-                modifier = Modifier.width(72.dp),
-                singleLine = true,
-                label = { Text("Nota") }
-            )
+    fun gravarPendentes(uri: Uri, tipo: String) {
+        val bytes = bytesPendentes ?: return
+        scope.launch {
+            exportador.gravarBytes(uri, bytes)
+                .onSuccess { Toast.makeText(context, "$tipo guardado!", Toast.LENGTH_LONG).show() }
+                .onFailure { e -> Toast.makeText(context, "Erro: ${e.message}", Toast.LENGTH_LONG).show() }
+            bytesPendentes = null
         }
     }
+
+    val escolherLocalExcel = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+    ) { uri: Uri? -> uri?.let { gravarPendentes(it, "Excel") } }
+
+    val escolherLocalWord = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        )
+    ) { uri: Uri? -> uri?.let { gravarPendentes(it, "Word") } }
+
+    fun baixarCadernetaRemota(formato: String) {
+        val ext = if (formato == "xlsx") "xlsx" else "docx"
+        Toast.makeText(context, "A gerar $ext…", Toast.LENGTH_SHORT).show()
+        scope.launch {
+            exportador.gerarCadernetaRemota(formato)
+                .onSuccess { bytes ->
+                    bytesPendentes = bytes
+                    val nome = exportador.nomeArquivoRemoto(formato)
+                    if (formato == "xlsx") escolherLocalExcel.launch(nome) else escolherLocalWord.launch(nome)
+                }
+                .onFailure { e ->
+                    bytesPendentes = null
+                    Toast.makeText(context, "Erro: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+        }
+    }
+
+    // Publica as ações mais atuais para a TopBar sempre que algo relevante
+    // mudar (ex.: `modoRapido` liga/desliga o próprio ícone destacado).
+    LaunchedEffect(modoRapido) {
+        onTopBarActionsChange(
+            NotasTopBarActions(
+                ativo = true,
+                modoRapido = modoRapido,
+                onToggleModoRapido = { modoRapido = !modoRapido },
+                onExportarPdf = { escolherLocalPdf.launch(exportador.nomeArquivoPdf()) },
+                onExportarWord = { baixarCadernetaRemota("docx") },
+                onExportarExcel = { baixarCadernetaRemota("xlsx") }
+            )
+        )
+    }
+
+    NotaScreen(
+        alunos = alunosList,
+        store = store,
+        mostrarDica = mostrarDica,
+        modoRapido = modoRapido,
+        onFecharDica = {
+            mostrarDica = false
+            context.getSharedPreferences("pautaa_banners_prefs", android.content.Context.MODE_PRIVATE)
+                .edit().putBoolean("banner_nota_activity", true).apply()
+        },
+        onMTAtualizada = { alunoId, nome, tri, mt ->
+            mtHelper.atualizarMTTrimestre(
+                alunoId, nome, turmaIdLong, disciplinaIdLong, disciplinaNome, tri, mt
+            )
+        }
+    )
+
+    // TODO: na Activity original, voltar atrás com `modoRapido = true`
+    // fechava o modo rápido em vez de sair do ecrã (onBackPressedDispatcher).
+    // Se quiser o mesmo comportamento aqui, adicione um
+    // `BackHandler(enabled = modoRapido) { modoRapido = false }`
+    // (import androidx.activity.compose.BackHandler).
 }
