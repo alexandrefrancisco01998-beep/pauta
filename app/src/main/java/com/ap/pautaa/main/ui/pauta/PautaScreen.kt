@@ -39,7 +39,7 @@ private val pautas = listOf(
 )
 
 @Composable
-fun PautaScreen(turmaId: String, onAbrirDisciplina: (String) -> Unit) {
+fun PautaScreen(turmaId: String, onAbrirDisciplina: (String, String) -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
             Column {
@@ -55,7 +55,7 @@ fun PautaScreen(turmaId: String, onAbrirDisciplina: (String) -> Unit) {
         ) {
             items(pautas, key = { it.id }) { pauta ->
                 Card(
-                    modifier = Modifier.fillMaxWidth().clickable { onAbrirDisciplina(pauta.id) },
+                    modifier = Modifier.fillMaxWidth().clickable { onAbrirDisciplina(pauta.id, pauta.nome) },
                     shape = MaterialTheme.shapes.large,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
                 ) {

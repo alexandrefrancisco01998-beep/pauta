@@ -35,19 +35,21 @@ import java.util.Locale
  * `NotasTopBarActions()` (estado neutro) para os ícones desaparecerem da
  * TopBar assim que o utilizador navega para outro ecrã.
  *
- * TODO: [turmaNome] e [professorNome] não vêm na rota `Notas` atual
- * (Routes.kt só tem turmaId/disciplinaId). São precisos em
- * `sincronizarPendentes()` para a notificação ao encarregado. Duas opções:
- *  1) Acrescentar os dois campos à rota `Notas` (ex.: ao navegar a partir de
- *     DisciplinasScreen/PautaScreen, já se tem esses valores em mãos); ou
- *  2) Buscar a disciplina/turma aqui por ID (via o repositório que vocês
- *     usarem) antes de montar o CadernetaExporter/onPause.
+ * [disciplinaNome] já vem preenchido pela rota `Notas` (ver Routes.kt),
+ * passado por DisciplinasScreen/PautaScreen no momento da navegação.
+ *
+ * TODO: [turmaNome] e [professorNome] ainda não vêm na rota `Notas` atual
+ * (Routes.kt só tem turmaId/disciplinaId/disciplinaNome). São precisos em
+ * `sincronizarPendentes()` para a notificação ao encarregado. Mesma solução
+ * usada para disciplinaNome: acrescentar os campos à rota `Notas` a partir
+ * de quem já tem esses valores em mãos (DisciplinasScreen/PautaScreen/TurmasScreen).
  * Deixei placeholders "" para o projeto compilar entretanto.
  */
 @Composable
 fun NotasScreen(
     turmaId: String,
     disciplinaId: String,
+    disciplinaNome: String = "",
     turmaNome: String = "",
     professorNome: String = "",
     onTopBarActionsChange: (NotasTopBarActions) -> Unit = {},
@@ -58,9 +60,10 @@ fun NotasScreen(
     val turmaIdLong = remember(turmaId) { turmaId.toLongOrNull() ?: -1L }
     val disciplinaIdLong = remember(disciplinaId) { disciplinaId.toLongOrNull() ?: -1L }
 
-    // TODO: troque "Disciplina" pelo nome real assim que tiver de onde buscá-lo
-    // (ver nota acima sobre turmaNome/professorNome).
-    var disciplinaNome by remember { mutableStateOf("Disciplina") }
+    // Nome vem da rota Notas (preenchido em DisciplinasScreen/PautaScreen ao navegar).
+    var disciplinaNome by remember(disciplinaNome) {
+        mutableStateOf(disciplinaNome.ifBlank { "Disciplina" })
+    }
 
     val collator = remember { Collator.getInstance(Locale("pt", "MZ")).apply { strength = Collator.PRIMARY } }
 

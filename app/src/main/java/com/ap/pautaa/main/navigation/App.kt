@@ -166,8 +166,8 @@ fun App() {
             }
             composable<Pauta> { backStackEntry ->
                 val pauta: Pauta = backStackEntry.toRoute()
-                PautaScreen(turmaId = pauta.turmaId) { disciplinaId ->
-                    navController.navigate(Notas(pauta.turmaId, disciplinaId))
+                PautaScreen(turmaId = pauta.turmaId) { disciplinaId, disciplinaNome ->
+                    navController.navigate(Notas(pauta.turmaId, disciplinaId, disciplinaNome))
                 }
             }
             composable<Disciplinas> { backStackEntry ->
@@ -175,8 +175,8 @@ fun App() {
                 DisciplinasScreen(
                     turmaId = disciplinas.turmaId,
                     onAdicionarDisciplina = { nova -> /* nova.nome, nova.professor, nova.cargaHoraria, nova.detalhes — ligar ao Firestore/Room aqui */ },
-                    onAbrirDisciplina = { disciplinaId ->
-                        navController.navigate(Notas(disciplinas.turmaId, disciplinaId))
+                    onAbrirDisciplina = { disciplinaId, disciplinaNome ->
+                        navController.navigate(Notas(disciplinas.turmaId, disciplinaId, disciplinaNome))
                     }
                 )
             }
@@ -185,6 +185,7 @@ fun App() {
                 NotasScreen(
                     turmaId = notas.turmaId,
                     disciplinaId = notas.disciplinaId,
+                    disciplinaNome = notas.disciplinaNome,
                     onTopBarActionsChange = { notasActions = it }
                 )
             }

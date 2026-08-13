@@ -24,7 +24,7 @@ data class Disciplinas(val turmaId: String)
 data class Pauta(val turmaId: String)
 
 @Serializable
-data class Notas(val turmaId: String, val disciplinaId: String)
+data class Notas(val turmaId: String, val disciplinaId: String, val disciplinaNome: String = "")
 
 @Serializable
 data class Horario(val turmaId: String)

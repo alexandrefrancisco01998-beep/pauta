@@ -77,7 +77,7 @@ private fun iconePorNome(nome: String): ImageVector = when {
 fun DisciplinasScreen(
     turmaId: String,
     onAdicionarDisciplina: (NovaDisciplina) -> Unit = {},
-    onAbrirDisciplina: (String) -> Unit
+    onAbrirDisciplina: (String, String) -> Unit
 ) {
     val context = LocalContext.current
     val viewModel: DisciplinaViewModel = viewModel(
@@ -151,7 +151,7 @@ fun DisciplinasScreen(
             ) { disciplina ->
                 DisciplinaCard(
                     disciplina = disciplina,
-                    onClick = { onAbrirDisciplina(disciplina.id) }
+                    onClick = { onAbrirDisciplina(disciplina.id, disciplina.nome) }
                 )
             }
         }
