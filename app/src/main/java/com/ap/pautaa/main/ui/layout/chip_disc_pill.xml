@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pill de disciplina: [N°][nome editável][ ponto exame] -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="36dp"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:background="@drawable/bg_chip_focus"
+    android:clipToOutline="true"
+    android:layout_marginEnd="6dp">
+
+    <!-- Número -->
+    <TextView
+        android:id="@+id/tvDiscNum"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:background="@color/color_divider"
+        android:textColor="@color/color_text_secondary"
+        android:textSize="9sp"
+        android:fontFamily="monospace"
+        android:gravity="center"
+        android:minWidth="22dp"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp" />
+
+    <!-- Nome -->
+    <EditText
+        android:id="@+id/etDiscName"
+        android:layout_width="70dp"
+        android:layout_height="match_parent"
+        android:background="@null"
+        android:textColor="@color/color_text"
+        android:textSize="11sp"
+        android:fontFamily="monospace"
+        android:singleLine="true"
+        android:imeOptions="actionNext"
+        android:inputType="text"
+        android:paddingStart="5dp"
+        android:paddingEnd="4dp"
+        android:maxLength="20" />
+
+    <!-- Ponto exame (toca para ativar/desativar) -->
+    <View
+        android:id="@+id/dotExame"
+        android:layout_width="7dp"
+        android:layout_height="7dp"
+        android:layout_marginEnd="8dp"
+        android:background="@drawable/bg_dot"
+        android:clickable="true"
+        android:focusable="true" />
+
+</LinearLayout>
