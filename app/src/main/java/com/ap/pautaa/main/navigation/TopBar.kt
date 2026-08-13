@@ -94,6 +94,13 @@ fun AppTopBar(
                         focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                     )
                 )
+            } else if (isNotas && notasActions.disciplinaNome.isNotBlank()) {
+                Text(
+                    text = "Notas — ${notasActions.disciplinaNome}",
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             } else if (isRoot) {
                 Text(
                     text = "Escola Primária de Ramique",

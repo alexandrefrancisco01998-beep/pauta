@@ -13,11 +13,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import com.ap.pautaa.Aluno
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.MTHelper
 import com.ap.pautaa.main.navigation.NotasTopBarActions
 import com.ap.pautaa.repositorio.NotaRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.Collator
 import java.util.Locale
 
@@ -72,10 +75,23 @@ fun NotasScreen(
     val mtHelper = remember { MTHelper(context) }
     val alunoHelper = remember { AlunoHelper(context) }
     val store = remember(disciplinaIdLong) { NotasStore(notasCache, disciplinaIdLong, scope) }
-    val alunosList = remember(turmaIdLong) {
-        alunoHelper.getAlunosByTurma(turmaIdLong)
-            .sortedWith { a, b -> collator.compare(a.nome.trim(), b.nome.trim()) }
+
+    // Busca dos alunos passa a ser assíncrona (fora da UI thread) e com
+    // estado próprio de carregamento — antes rodava direto no remember{},
+    // que é síncrono: se o Room demorasse, a tela desenhava a tabela vazia
+    // sem nenhum spinner. Agora EstadoCarregando cobre esse intervalo também.
+    var alunosList by remember { mutableStateOf<List<Aluno>>(emptyList()) }
+    var carregandoAlunos by remember { mutableStateOf(true) }
+
+    LaunchedEffect(turmaIdLong) {
+        carregandoAlunos = true
+        alunosList = withContext(Dispatchers.IO) {
+            alunoHelper.getAlunosByTurma(turmaIdLong)
+                .sortedWith { a, b -> collator.compare(a.nome.trim(), b.nome.trim()) }
+        }
+        carregandoAlunos = false
     }
+
     val exportador = remember(alunosList, disciplinaNome, turmaIdLong) {
         CadernetaExporter(
             context = context,
@@ -96,8 +112,12 @@ fun NotasScreen(
         mostrarDica = !prefs.getBoolean("banner_nota_activity", false)
     }
 
-    LaunchedEffect(alunosList) {
-        store.carregar(alunosList.map { it.id })
+    // Só dispara depois que os alunos chegaram (evita chamar store.carregar
+    // com lista vazia enquanto a busca real ainda está em curso).
+    LaunchedEffect(alunosList, carregandoAlunos) {
+        if (!carregandoAlunos) {
+            store.carregar(alunosList.map { it.id })
+        }
     }
 
     // Substitui o onPause() da Activity: dispara ao sair da composição
@@ -171,10 +191,11 @@ fun NotasScreen(
 
     // Publica as ações mais atuais para a TopBar sempre que algo relevante
     // mudar (ex.: `modoRapido` liga/desliga o próprio ícone destacado).
-    LaunchedEffect(modoRapido) {
+    LaunchedEffect(modoRapido, disciplinaNome) {
         onTopBarActionsChange(
             NotasTopBarActions(
                 ativo = true,
+                disciplinaNome = disciplinaNome,
                 modoRapido = modoRapido,
                 onToggleModoRapido = { modoRapido = !modoRapido },
                 onExportarPdf = { escolherLocalPdf.launch(exportador.nomeArquivoPdf()) },
@@ -187,6 +208,7 @@ fun NotasScreen(
     NotaScreen(
         alunos = alunosList,
         store = store,
+        carregandoAlunos = carregandoAlunos,
         mostrarDica = mostrarDica,
         modoRapido = modoRapido,
         onFecharDica = {

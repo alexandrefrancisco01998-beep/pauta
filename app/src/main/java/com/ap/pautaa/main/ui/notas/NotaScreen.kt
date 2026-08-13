@@ -90,7 +90,8 @@ fun NotaScreen(
     modoRapido: Boolean,
     onFecharDica: () -> Unit,
     onMTAtualizada: suspend (Long, String, Int, Float?) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    carregandoAlunos: Boolean = false
 ) {
     val listState        = rememberLazyListState()
     val scrollHorizontal  = rememberScrollState()
@@ -123,7 +124,11 @@ fun NotaScreen(
 
         if (mostrarDica) CartaoDica(onFechar = onFecharDica)
 
-        if (!store.pronto) {
+        // Cobre os dois estágios de carregamento: primeiro busca dos alunos
+        // (Room, via NotasScreen), depois carregamento das notas em si
+        // (store.pronto, via NotasCache). Sem isto, a lista de alunos vazia
+        // desenhava só o cabeçalho da tabela, sem nenhum indicador visível.
+        if (carregandoAlunos || !store.pronto) {
             EstadoCarregando()
         } else {
             Crossfade(

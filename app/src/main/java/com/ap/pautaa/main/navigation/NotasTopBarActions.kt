@@ -9,6 +9,7 @@ package com.ap.pautaa.main.navigation
  */
 data class NotasTopBarActions(
     val ativo: Boolean = false,
+    val disciplinaNome: String = "",
     val modoRapido: Boolean = false,
     val onToggleModoRapido: () -> Unit = {},
     val onExportarPdf: () -> Unit = {},
