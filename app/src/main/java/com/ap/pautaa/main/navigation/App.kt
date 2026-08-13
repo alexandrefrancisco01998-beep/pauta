@@ -44,6 +44,9 @@ import com.ap.pautaa.main.ui.turmas.TurmasScreen
 import com.google.firebase.auth.FirebaseAuth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import com.ap.pautaa.main.theme.AppTheme
+import com.ap.pautaa.main.theme.TemaPrefs
 
 @Composable
 fun App() {
@@ -60,7 +63,18 @@ fun App() {
     }
     var perfilModoCadastro by remember { mutableStateOf(false) }
     var perfilNome by remember { mutableStateOf("") }
+    var perfilFotoUrl by remember { mutableStateOf("") }
     var perfilRolado by remember { mutableStateOf(false) }
+
+    // Cor de tema escolhida na pílula do Perfil: lida do disco uma única
+    // vez ao arrancar (TemaPrefs) e reaplicada de imediato ao AppTheme lá
+    // em baixo — é isso que faz a escolha trocar o tema da app inteira,
+    // não só a pílula. Cada toque numa cor nova também persiste, para a
+    // escolha sobreviver a reinícios da app.
+    val context = LocalContext.current
+    var perfilCorTema by remember {
+        mutableStateOf(TemaPrefs.ler(context, com.ap.pautaa.main.ui.perfil.CoresTemaPerfil.first()))
+    }
 
     // Estado da busca de alunos vive aqui porque é lido pela TopBar (campo
     // de pesquisa) e pela AlunosScreen (filtro da lista) ao mesmo tempo.
@@ -77,6 +91,10 @@ fun App() {
     // a própria NotasScreen preenche isto via callback; a TopBar só lê.
     var notasActions by remember { mutableStateOf(NotasTopBarActions()) }
 
+    // A partir daqui, MaterialTheme.colorScheme já reflete a cor escolhida
+    // na pílula do Perfil (primary/secondary/containers derivados dela) —
+    // ver aplicarCorDeTema em main/theme/Theme.kt.
+    AppTheme(accentColor = perfilCorTema) {
     Scaffold(
         // Camada externa (status bar, moldura lateral, navigation bar do
         // sistema) usa a mesma cor da TopBar/BottomBar (surfaceContainerHigh),
@@ -95,7 +113,13 @@ fun App() {
                 perfilPrecisaLogin = isPerfil && perfilPrecisaLogin,
                 perfilModoCadastro = perfilModoCadastro,
                 perfilNome = perfilNome,
-                perfilRolado = perfilRolado
+                perfilFotoUrl = perfilFotoUrl,
+                perfilRolado = perfilRolado,
+                perfilCorTema = perfilCorTema,
+                onPerfilCorTemaChange = { novaCor ->
+                    perfilCorTema = novaCor
+                    TemaPrefs.guardar(context, novaCor)
+                }
             )
         },
         bottomBar = {
@@ -220,6 +244,7 @@ fun App() {
                         perfilModoCadastro = modoCadastro
                     },
                     onNomeChange = { perfilNome = it },
+                    onFotoUrlChange = { perfilFotoUrl = it },
                     onScrollChange = { perfilRolado = it },
                     onAbrirConfiguracoes = {
                         // Ligar à tela de configurações quando a rota estiver disponível.
@@ -228,6 +253,7 @@ fun App() {
             }
         }
         }
+    }
     }
 }
 

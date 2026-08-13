@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -48,7 +49,10 @@ fun AppTopBar(
     perfilPrecisaLogin: Boolean = false,
     perfilModoCadastro: Boolean = false,
     perfilNome: String = "",
+    perfilFotoUrl: String = "",
     perfilRolado: Boolean = false,
+    perfilCorTema: androidx.compose.ui.graphics.Color = com.ap.pautaa.main.ui.perfil.CoresTemaPerfil.first(),
+    onPerfilCorTemaChange: (androidx.compose.ui.graphics.Color) -> Unit = {},
     onAbrirConfiguracoes: () -> Unit = {}
 ) {
     val isHome = currentDestination?.hasRoute<Home>() == true
@@ -64,16 +68,33 @@ fun AppTopBar(
     TopAppBar(
         title = {
             if (isPerfil) {
-                Text(
-                    text = if (perfilPrecisaLogin) {
-                        if (perfilModoCadastro) "Criar conta" else "Login"
-                    } else if (perfilRolado && perfilNome.isNotBlank()) {
-                        perfilNome
-                    } else {
-                        "Perfil"
-                    },
-                    style = MaterialTheme.typography.titleLarge
-                )
+                if (perfilPrecisaLogin) {
+                    Text(
+                        text = if (perfilModoCadastro) "Criar conta" else "Login",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                } else {
+                    // Enquanto o cabeçalho está visível, mostra só "Perfil".
+                    // Ao rolar, a pílula com foto + seletor de cor entra com
+                    // animação no mesmo lugar — por isso os dois dividem um
+                    // Box, evitando que um empurre o layout do outro.
+                    androidx.compose.foundation.layout.Box(contentAlignment = Alignment.CenterStart) {
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = !perfilRolado,
+                            enter = androidx.compose.animation.fadeIn(),
+                            exit = androidx.compose.animation.fadeOut()
+                        ) {
+                            Text(text = "Perfil", style = MaterialTheme.typography.titleLarge)
+                        }
+                        com.ap.pautaa.main.ui.perfil.PerfilPill(
+                            fotoUrl = perfilFotoUrl,
+                            nome = perfilNome,
+                            visivel = perfilRolado,
+                            corSelecionada = perfilCorTema,
+                            onCorSelecionada = onPerfilCorTemaChange
+                        )
+                    }
+                }
             } else if (isHome) {
                 // O cabeçalho "ESCOLA / Nome" vive na própria TopAppBar,
                 // igual ao card de topo da imagem de referência — assim fica

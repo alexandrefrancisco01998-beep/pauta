@@ -7,7 +7,6 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.ap.pautaa.main.navigation.App
-import com.ap.pautaa.main.theme.AppTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -43,10 +42,11 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = barStyle
         )
 
+        // O próprio App() envolve o conteúdo em AppTheme, já com a cor de
+        // tema escolhida na pílula do Perfil (persistida em TemaPrefs) —
+        // ver main/navigation/App.kt.
         setContent {
-            AppTheme {
-                App()
-            }
+            App()
         }
     }
 }

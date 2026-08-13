@@ -254,14 +254,65 @@ val unspecified_scheme = ColorFamily(
     Color.Unspecified, Color.Unspecified, Color.Unspecified, Color.Unspecified
 )
 
+// ─────────────────────────────────────────────────────────
+//  COR DE TEMA DINÂMICA — deriva primary/secondary (+containers)
+//  a partir da cor escolhida na pílula do Perfil, sem precisar de
+//  gerar uma paleta tonal completa (Material Color Utilities).
+// ─────────────────────────────────────────────────────────
+
+/** Mistura linear entre duas cores; fator 0 = origem, 1 = destino. */
+private fun misturar(origem: Color, destino: Color, fator: Float): Color {
+    val f = fator.coerceIn(0f, 1f)
+    return Color(
+        red = origem.red + (destino.red - origem.red) * f,
+        green = origem.green + (destino.green - origem.green) * f,
+        blue = origem.blue + (destino.blue - origem.blue) * f,
+        alpha = 1f
+    )
+}
+
+/** Preto ou branco — o que der melhor contraste sobre a cor recebida. */
+private fun corDeConteudoSobre(cor: Color): Color {
+    val luminancia = 0.299f * cor.red + 0.587f * cor.green + 0.114f * cor.blue
+    return if (luminancia > 0.55f) Color(0xFF1A1111) else Color.White
+}
+
+/**
+ * Aplica a cor escolhida pelo utilizador ao esquema base (claro ou escuro),
+ * substituindo primary/secondary e os respetivos "on"/container — é isto
+ * que faz a pílula do Perfil realmente trocar o tema da app (botões, tabs,
+ * indicadores selecionados, etc.), em vez de só pintar a própria pílula.
+ */
+private fun aplicarCorDeTema(base: ColorScheme, accentColor: Color, darkTheme: Boolean): ColorScheme {
+    val onAccent = corDeConteudoSobre(accentColor)
+    val container = if (darkTheme) misturar(accentColor, Color.Black, 0.55f) else misturar(accentColor, Color.White, 0.78f)
+    val onContainer = if (darkTheme) misturar(accentColor, Color.White, 0.85f) else misturar(accentColor, Color.Black, 0.45f)
+    val inverso = if (darkTheme) misturar(accentColor, Color.Black, 0.25f) else misturar(accentColor, Color.White, 0.25f)
+
+    return base.copy(
+        primary = accentColor,
+        onPrimary = onAccent,
+        primaryContainer = container,
+        onPrimaryContainer = onContainer,
+        secondary = accentColor,
+        onSecondary = onAccent,
+        secondaryContainer = container,
+        onSecondaryContainer = onContainer,
+        inversePrimary = inverso
+    )
+}
+
 @Composable
 fun AppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     // Dynamic color is available on Android 12+
     dynamicColor: Boolean = false,
+    // Cor escolhida na pílula do Perfil (main/ui/perfil/PerfilScreen.kt).
+    // Quando não nula, sobrepõe-se ao esquema base/dinâmico abaixo.
+    accentColor: Color? = null,
     content: @Composable() () -> Unit
 ) {
-  val colorScheme = when {
+  var colorScheme = when {
       dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
           val context = LocalContext.current
           if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
@@ -269,6 +320,10 @@ fun AppTheme(
       
       darkTheme -> darkScheme
       else -> lightScheme
+  }
+
+  if (accentColor != null) {
+      colorScheme = aplicarCorDeTema(colorScheme, accentColor, darkTheme)
   }
 
   MaterialTheme(

@@ -66,6 +66,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -101,6 +102,7 @@ fun PerfilScreen(
     onAbrirMaterial: (Publicacao) -> Unit = {},
     onLoginStateChange: (precisaLogin: Boolean, modoCadastro: Boolean) -> Unit = { _, _ -> },
     onNomeChange: (String) -> Unit = {},
+    onFotoUrlChange: (String) -> Unit = {},
     onScrollChange: (Boolean) -> Unit = {},
     onAbrirConfiguracoes: () -> Unit = {}
 ) {
@@ -139,6 +141,10 @@ fun PerfilScreen(
 
     LaunchedEffect(uiState.nome) {
         onNomeChange(uiState.nome.trim())
+    }
+
+    LaunchedEffect(uiState.fotoUrl) {
+        onFotoUrlChange(uiState.fotoUrl)
     }
 
     LaunchedEffect(scrollState) {
@@ -543,7 +549,7 @@ private fun CardProfessor(professor: Professor, onClick: () -> Unit) {
         modifier = Modifier.width(84.dp).clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        FotoPerfil(fotoUrl = professor.photoUrl, tamanho = 64.dp)
+        FotoProfessorPilula(fotoUrl = professor.photoUrl, largura = 76.dp, altura = 56.dp)
         Spacer(Modifier.height(6.dp))
         Text(
             professor.name,
@@ -757,6 +763,140 @@ private fun FotoPerfil(fotoUrl: String, tamanho: Dp, borda: Boolean = false) {
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(tamanho / 2)
             )
+        }
+    }
+}
+
+/**
+ * Foto do professor em formato pílula/cápsula — largura maior que altura,
+ * cantos totalmente arredondados (RoundedCornerShape percent 50), o mesmo
+ * formato do indicador selecionado da Bottom Navigation. Usada só nos
+ * cards de "Outros Professores"; o resto da app continua com FotoPerfil
+ * circular (cabeçalho do perfil, pílula da TopAppBar).
+ */
+@Composable
+private fun FotoProfessorPilula(fotoUrl: String, largura: Dp, altura: Dp) {
+    Box(
+        modifier = Modifier
+            .width(largura)
+            .height(altura)
+            .clip(RoundedCornerShape(percent = 50))
+            .background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center
+    ) {
+        if (fotoUrl.isNotEmpty()) {
+            AsyncImage(
+                model = fotoUrl,
+                contentDescription = "Foto de perfil",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Icon(
+                Icons.Default.Person,
+                contentDescription = "Foto de perfil",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(altura / 2)
+            )
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────
+//  PÍLULA DE PERFIL — aparece na TopAppBar quando o cabeçalho
+//  rola para fora de vista. Formato cápsula (não circular),
+//  com a foto do usuário à esquerda e um seletor de 5 cores de
+//  tema à direita, revelado com animação. Espaçamentos seguem
+//  a grade 4dp/8dp do Material Design (ver PerfilSpacing).
+// ─────────────────────────────────────────────────────────
+
+/** Constantes de espaçamento — grade oficial Material Design (4dp base, 8dp componentes). */
+private object PerfilSpacing {
+    val iconeInterno = 4.dp        // grade fina: ícones dentro de toolbars
+    val entreItens = 8.dp          // grade padrão entre elementos relacionados
+    val padrao = 16.dp             // margem de conteúdo / borda de tela
+    val secao = 24.dp              // respiro entre blocos maiores
+    val alvoToqueMinimo = 48.dp    // alvo de toque mínimo recomendado
+}
+
+/** As 5 cores de tema que o usuário pode escolher, tocando na pílula. */
+val CoresTemaPerfil = listOf(
+    Color(0xFF8B2E2E), // vermelho terracota (Capulana)
+    Color(0xFF2E6B4F), // verde
+    Color(0xFF2E5A8B), // azul
+    Color(0xFFB8860B), // dourado/mostarda
+    Color(0xFF6B2E8B)  // roxo
+)
+
+@Composable
+fun PerfilPill(
+    fotoUrl: String,
+    nome: String,
+    visivel: Boolean,
+    corSelecionada: Color,
+    onCorSelecionada: (Color) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    androidx.compose.animation.AnimatedVisibility(
+        visible = visivel,
+        enter = androidx.compose.animation.fadeIn(animationSpec = androidx.compose.animation.core.tween(220)) +
+            androidx.compose.animation.slideInVertically(
+                animationSpec = androidx.compose.animation.core.tween(220),
+                initialOffsetY = { -it / 2 }
+            ) +
+            androidx.compose.animation.expandHorizontally(animationSpec = androidx.compose.animation.core.tween(220)),
+        exit = androidx.compose.animation.fadeOut(animationSpec = androidx.compose.animation.core.tween(150)) +
+            androidx.compose.animation.shrinkHorizontally(animationSpec = androidx.compose.animation.core.tween(150)),
+        modifier = modifier
+    ) {
+        Surface(
+            shape = RoundedCornerShape(percent = 50), // formato pílula/cápsula — nunca círculo
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier.height(40.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(
+                    start = PerfilSpacing.iconeInterno,
+                    end = PerfilSpacing.entreItens,
+                    top = PerfilSpacing.iconeInterno,
+                    bottom = PerfilSpacing.iconeInterno
+                )
+            ) {
+                FotoPerfil(fotoUrl = fotoUrl, tamanho = 32.dp)
+
+                Spacer(Modifier.width(PerfilSpacing.entreItens))
+
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    CoresTemaPerfil.forEach { cor ->
+                        val selecionada = cor == corSelecionada
+                        val escala by androidx.compose.animation.core.animateFloatAsState(
+                            targetValue = if (selecionada) 1f else 0.72f,
+                            animationSpec = androidx.compose.animation.core.tween(180),
+                            label = "escalaCorTema"
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(20.dp)
+                                .clip(CircleShape)
+                                .clickable { onCorSelecionada(cor) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(20.dp * escala)
+                                    .clip(CircleShape)
+                                    .background(cor)
+                                    .then(
+                                        if (selecionada) Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                                        else Modifier
+                                    )
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
