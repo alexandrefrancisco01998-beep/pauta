@@ -41,6 +41,7 @@ import com.ap.pautaa.main.ui.perfil.PerfilScreen
 import com.ap.pautaa.main.ui.mapas.MapasScreen
 import com.ap.pautaa.main.ui.presenca.PresencaScreen
 import com.ap.pautaa.main.ui.turmas.TurmasScreen
+import com.google.firebase.auth.FirebaseAuth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.unit.dp
 
@@ -49,6 +50,17 @@ fun App() {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
+    val isPerfil = currentDestination?.hasRoute<Perfil>() == true
+
+    // O Perfil informa ao App quando está no fluxo de autenticação. Assim,
+    // durante Login/Criar conta, a Bottom Navigation e o container arredondado
+    // da área principal desaparecem completamente.
+    var perfilPrecisaLogin by remember {
+        mutableStateOf(FirebaseAuth.getInstance().currentUser == null)
+    }
+    var perfilModoCadastro by remember { mutableStateOf(false) }
+    var perfilNome by remember { mutableStateOf("") }
+    var perfilRolado by remember { mutableStateOf(false) }
 
     // Estado da busca de alunos vive aqui porque é lido pela TopBar (campo
     // de pesquisa) e pela AlunosScreen (filtro da lista) ao mesmo tempo.
@@ -79,11 +91,17 @@ fun App() {
                 currentDestination = currentDestination,
                 buscaAlunoTexto = buscaAluno,
                 onBuscaAlunoChange = { buscaAluno = it },
-                notasActions = notasActions
+                notasActions = notasActions,
+                perfilPrecisaLogin = isPerfil && perfilPrecisaLogin,
+                perfilModoCadastro = perfilModoCadastro,
+                perfilNome = perfilNome,
+                perfilRolado = perfilRolado
             )
         },
         bottomBar = {
-            AppBottomBar(navController, currentDestination)
+            if (!(isPerfil && perfilPrecisaLogin)) {
+                AppBottomBar(navController, currentDestination)
+            }
         }
     ) { paddingValues ->
         // Main Content Container (Material 3 Expressive): não ocupa a
@@ -94,12 +112,18 @@ fun App() {
         // padding(paddingValues) (top/bottom, vindo da TopBar/BottomBar) e
         // padding horizontal extra, nunca padding vertical extra.
         Box(
-            modifier = Modifier
-                .padding(paddingValues)
-                .fillMaxSize()
-                .padding(horizontal = 4.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .background(MaterialTheme.colorScheme.background)
+            modifier = if (isPerfil && perfilPrecisaLogin) {
+                Modifier
+                    .padding(paddingValues)
+                    .fillMaxSize()
+            } else {
+                Modifier
+                    .padding(paddingValues)
+                    .fillMaxSize()
+                    .padding(horizontal = 4.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.background)
+            }
         ) {
         NavHost(
             navController = navController,
@@ -190,7 +214,17 @@ fun App() {
                 )
             }
             composable<Perfil> {
-                PerfilScreen()
+                PerfilScreen(
+                    onLoginStateChange = { precisaLogin, modoCadastro ->
+                        perfilPrecisaLogin = precisaLogin
+                        perfilModoCadastro = modoCadastro
+                    },
+                    onNomeChange = { perfilNome = it },
+                    onScrollChange = { perfilRolado = it },
+                    onAbrirConfiguracoes = {
+                        // Ligar à tela de configurações quando a rota estiver disponível.
+                    }
+                )
             }
         }
         }

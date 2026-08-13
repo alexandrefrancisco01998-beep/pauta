@@ -1,6 +1,5 @@
 package com.ap.pautaa.main.ui.perfil
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,7 +26,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Assignment
@@ -35,7 +33,6 @@ import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Quiz
@@ -49,8 +46,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -62,6 +57,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -78,6 +74,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 
@@ -97,14 +94,15 @@ import coil.compose.AsyncImage
 @Composable
 fun PerfilScreen(
     userId: String? = null,
-    onVoltar: () -> Unit = {},
-    onEditarPerfil: () -> Unit = {},
-    onAbrirConfiguracoes: () -> Unit = {},
     onAbrirSeguidores: (aba: Int) -> Unit = {},
     onAbrirTodosProfessores: () -> Unit = {},
     onAbrirProfessor: (String) -> Unit = {},
     onAbrirMapa: (String) -> Unit = {},
-    onAbrirMaterial: (Publicacao) -> Unit = {}
+    onAbrirMaterial: (Publicacao) -> Unit = {},
+    onLoginStateChange: (precisaLogin: Boolean, modoCadastro: Boolean) -> Unit = { _, _ -> },
+    onNomeChange: (String) -> Unit = {},
+    onScrollChange: (Boolean) -> Unit = {},
+    onAbrirConfiguracoes: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val viewModel: PerfilViewModel = viewModel(
@@ -115,6 +113,10 @@ fun PerfilScreen(
 
     LaunchedEffect(userId) { viewModel.iniciar(userId) }
 
+    LaunchedEffect(uiState.precisaLogin) {
+        onLoginStateChange(uiState.precisaLogin, false)
+    }
+
     LaunchedEffect(uiState.mensagem) {
         uiState.mensagem?.let {
             snackbarHostState.showSnackbar(it)
@@ -124,25 +126,29 @@ fun PerfilScreen(
 
     // Sem utilizador autenticado: mostra só o login, sem Header nenhum.
     if (uiState.precisaLogin) {
-        LoginScreen(onAutenticado = { viewModel.aoLogar() })
+        LoginScreen(
+            onAutenticado = { viewModel.aoLogar() },
+            onModoCadastroChange = { modoCadastro ->
+                onLoginStateChange(true, modoCadastro)
+            }
+        )
         return
     }
 
     val scrollState = rememberScrollState()
-    val headerColapsado = scrollState.value > 200
+
+    LaunchedEffect(uiState.nome) {
+        onNomeChange(uiState.nome.trim())
+    }
+
+    LaunchedEffect(scrollState) {
+        snapshotFlow { scrollState.value > 24 }
+            .distinctUntilChanged()
+            .collect { onScrollChange(it) }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            PerfilTopBar(
-                nome = uiState.nome,
-                fotoUrl = uiState.fotoUrl,
-                colapsado = headerColapsado,
-                donoDoPerfil = uiState.donoDoPerfil,
-                onVoltar = onVoltar,
-                onEditarPerfil = onEditarPerfil,
-                onAbrirConfiguracoes = onAbrirConfiguracoes
-            )
-
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -192,87 +198,6 @@ fun PerfilScreen(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
         )
-    }
-}
-
-// ─────────────────────────────────────────────────────────
-//  TOP BAR — colapsa e mostra foto+nome ao rolar, como nas imagens
-// ─────────────────────────────────────────────────────────
-
-@Composable
-private fun PerfilTopBar(
-    nome: String,
-    fotoUrl: String,
-    colapsado: Boolean,
-    donoDoPerfil: Boolean,
-    onVoltar: () -> Unit,
-    onEditarPerfil: () -> Unit,
-    onAbrirConfiguracoes: () -> Unit
-) {
-    var menuAberto by remember { mutableStateOf(false) }
-
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = if (colapsado) 4.dp else 0.dp
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp)
-                .padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            AnimatedVisibility(visible = colapsado) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onVoltar) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
-                    }
-                    FotoPerfil(fotoUrl = fotoUrl, tamanho = 34.dp)
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = nome.ifBlank { "Perfil" },
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-            AnimatedVisibility(visible = !colapsado) {
-                IconButton(onClick = onVoltar) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
-                }
-            }
-
-            Spacer(Modifier.weight(1f))
-
-            Box {
-                IconButton(onClick = { menuAberto = true }) {
-                    Icon(Icons.Default.MoreVert, contentDescription = "Opções")
-                }
-                DropdownMenu(expanded = menuAberto, onDismissRequest = { menuAberto = false }) {
-                    if (donoDoPerfil) {
-                        DropdownMenuItem(
-                            text = { Text("Editar Perfil") },
-                            onClick = { menuAberto = false; onEditarPerfil() }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Configurações") },
-                            onClick = { menuAberto = false; onAbrirConfiguracoes() }
-                        )
-                    } else {
-                        DropdownMenuItem(
-                            text = { Text("Compartilhar Perfil") },
-                            onClick = { menuAberto = false }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Reportar") },
-                            onClick = { menuAberto = false }
-                        )
-                    }
-                }
-            }
-        }
     }
 }
 

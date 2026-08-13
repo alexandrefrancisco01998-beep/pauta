@@ -35,6 +35,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -78,7 +79,8 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun LoginScreen(
-    onAutenticado: () -> Unit
+    onAutenticado: () -> Unit,
+    onModoCadastroChange: (Boolean) -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -88,6 +90,10 @@ fun LoginScreen(
     val credentialManager = remember { CredentialManager.create(context) }
 
     var modoCadastro by remember { mutableStateOf(false) }
+
+    LaunchedEffect(modoCadastro) {
+        onModoCadastroChange(modoCadastro)
+    }
 
     var nome by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }

@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.DropdownMenu
@@ -43,12 +44,18 @@ fun AppTopBar(
     onMenuEscola: () -> Unit = {},
     buscaAlunoTexto: String = "",
     onBuscaAlunoChange: (String) -> Unit = {},
-    notasActions: NotasTopBarActions = NotasTopBarActions()
+    notasActions: NotasTopBarActions = NotasTopBarActions(),
+    perfilPrecisaLogin: Boolean = false,
+    perfilModoCadastro: Boolean = false,
+    perfilNome: String = "",
+    perfilRolado: Boolean = false,
+    onAbrirConfiguracoes: () -> Unit = {}
 ) {
     val isHome = currentDestination?.hasRoute<Home>() == true
     val isAlunos = currentDestination?.hasRoute<Alunos>() == true ||
         currentDestination?.hasRoute<AlunosDaTurma>() == true
     val isNotas = currentDestination?.hasRoute<Notas>() == true
+    val isPerfil = currentDestination?.hasRoute<Perfil>() == true
     val isRoot = isHome ||
         currentDestination?.hasRoute<Turmas>() == true ||
         currentDestination?.hasRoute<Mapas>() == true ||
@@ -56,7 +63,18 @@ fun AppTopBar(
 
     TopAppBar(
         title = {
-            if (isHome) {
+            if (isPerfil) {
+                Text(
+                    text = if (perfilPrecisaLogin) {
+                        if (perfilModoCadastro) "Criar conta" else "Login"
+                    } else if (perfilRolado && perfilNome.isNotBlank()) {
+                        perfilNome
+                    } else {
+                        "Perfil"
+                    },
+                    style = MaterialTheme.typography.titleLarge
+                )
+            } else if (isHome) {
                 // O cabeçalho "ESCOLA / Nome" vive na própria TopAppBar,
                 // igual ao card de topo da imagem de referência — assim fica
                 // sempre visível e no lugar correto, mesmo com a lista de
@@ -121,7 +139,11 @@ fun AppTopBar(
             }
         },
         actions = {
-            if (isHome) {
+            if (isPerfil && !perfilPrecisaLogin) {
+                IconButton(onClick = onAbrirConfiguracoes) {
+                    Icon(Icons.Default.Settings, contentDescription = "Configurações")
+                }
+            } else if (isHome) {
                 IconButton(onClick = onMenuEscola) {
                     Icon(Icons.Default.MoreVert, contentDescription = "Mais opções")
                 }

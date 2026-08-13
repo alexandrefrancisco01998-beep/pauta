@@ -63,7 +63,7 @@ data class PerfilUiState(
     val mensagem: String? = null
 ) {
     val nomeFormatado: String
-        get() = "@Prof: ${nome.trim().substringBefore(" ").ifBlank { nome }}"
+        get() = nome.trim()
 }
 
 // ─────────────────────────────────────────────────────────
