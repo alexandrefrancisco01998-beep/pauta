@@ -280,15 +280,27 @@ private fun corDeConteudoSobre(cor: Color): Color {
 
 /**
  * Aplica a cor escolhida pelo utilizador ao esquema base (claro ou escuro),
- * substituindo primary/secondary e os respetivos "on"/container — é isto
- * que faz a pílula do Perfil realmente trocar o tema da app (botões, tabs,
- * indicadores selecionados, etc.), em vez de só pintar a própria pílula.
+ * substituindo primary/secondary e os respetivos "on"/container, e ainda
+ * tingindo levemente as superfícies (background, surface, surfaceContainer*)
+ * — é isto que faz a pílula do Perfil trocar o tema da app inteira (fundo
+ * das telas, cards, barras, botões, tabs, indicadores selecionados, etc.),
+ * em vez de só pintar a própria pílula.
+ *
+ * As superfícies usam um fator de mistura bem baixo (tingimento sutil, no
+ * espírito do Material You) para não comprometer o contraste do texto que
+ * fica por cima — só primary/secondary usam a cor "pura".
  */
 private fun aplicarCorDeTema(base: ColorScheme, accentColor: Color, darkTheme: Boolean): ColorScheme {
     val onAccent = corDeConteudoSobre(accentColor)
     val container = if (darkTheme) misturar(accentColor, Color.Black, 0.55f) else misturar(accentColor, Color.White, 0.78f)
     val onContainer = if (darkTheme) misturar(accentColor, Color.White, 0.85f) else misturar(accentColor, Color.Black, 0.45f)
     val inverso = if (darkTheme) misturar(accentColor, Color.Black, 0.25f) else misturar(accentColor, Color.White, 0.25f)
+
+    // Tingimento sutil das superfícies: cada nível fica ligeiramente mais
+    // saturado que o anterior, preservando a hierarquia visual existente
+    // (background < surface < surfaceContainerLow < ... < surfaceContainerHighest).
+    fun tingir(cor: Color, fator: Float): Color =
+        if (darkTheme) misturar(cor, accentColor, fator * 0.6f) else misturar(cor, accentColor, fator)
 
     return base.copy(
         primary = accentColor,
@@ -299,7 +311,14 @@ private fun aplicarCorDeTema(base: ColorScheme, accentColor: Color, darkTheme: B
         onSecondary = onAccent,
         secondaryContainer = container,
         onSecondaryContainer = onContainer,
-        inversePrimary = inverso
+        inversePrimary = inverso,
+        background = tingir(base.background, 0.035f),
+        surface = tingir(base.surface, 0.035f),
+        surfaceContainerLowest = tingir(base.surfaceContainerLowest, 0.03f),
+        surfaceContainerLow = tingir(base.surfaceContainerLow, 0.05f),
+        surfaceContainer = tingir(base.surfaceContainer, 0.06f),
+        surfaceContainerHigh = tingir(base.surfaceContainerHigh, 0.07f),
+        surfaceContainerHighest = tingir(base.surfaceContainerHighest, 0.09f)
     )
 }
 

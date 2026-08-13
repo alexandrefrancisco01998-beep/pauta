@@ -495,16 +495,14 @@ private fun ConteudoDestaques(
 private fun CardMaterial(publicacao: Publicacao, onClick: () -> Unit) {
     Column(
         modifier = Modifier
-            .width(140.dp)
-            .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .width(168.dp)
             .clickable(onClick = onClick)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(1f)
-                .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                .aspectRatio(4f / 3f)
+                .clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.primaryContainer),
             contentAlignment = Alignment.Center
         ) {
@@ -524,22 +522,21 @@ private fun CardMaterial(publicacao: Publicacao, onClick: () -> Unit) {
                 )
             }
         }
-        Column(modifier = Modifier.padding(10.dp)) {
-            Text(
-                publicacao.titulo,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                publicacao.materia.ifBlank { "Documento" },
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            publicacao.titulo,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            publicacao.materia.ifBlank { "Documento" },
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
