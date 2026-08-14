@@ -247,18 +247,30 @@ fun App() {
 
                     composable<AlunosDaTurma> { backStackEntry ->
                         val alunos: AlunosDaTurma = backStackEntry.toRoute()
+                        val turmaIdLong = alunos.turmaId.toLong()
 
                         AlunosScreen(
-                            turmaId = alunos.turmaId,
-                            buscaTexto = buscaAluno,
-                            onAdicionarAluno = {
-                                /* abrir formulário de novo aluno */
+                            turmaId = turmaIdLong,
+                            alunoHelper = remember { com.ap.pautaa.AlunoHelper(context) },
+                            onTotalChange = { /* total de alunos, se precisar exibir em algum lugar */ },
+                            onImportPhoto = { onResultado ->
+                                val activity = context as androidx.fragment.app.FragmentActivity
+                                com.ap.pautaa.foto.DialogImportarFoto.newInstance(
+                                    turmaIdLong,
+                                    object : com.ap.pautaa.foto.DialogImportarFoto.ImportListener {
+                                        override fun onNomesImportados(nomes: List<String>) {
+                                            onResultado(nomes.map { it to "" })
+                                        }
+                                        override fun onNomesComGeneroImportados(
+                                            nomes: List<Pair<String, String>>
+                                        ) {
+                                            onResultado(nomes)
+                                        }
+                                    }
+                                ).show(activity.supportFragmentManager, "DialogImportarFoto")
                             },
-                            onUsarFoto = {
-                                /* abrir câmara/galeria para reconhecimento via Gemini */
-                            },
-                            onAbrirMenuAluno = {
-                                /* abrir menu de opções do aluno */
+                            onFinish = {
+                                navController.popBackStack()
                             }
                         )
                     }
