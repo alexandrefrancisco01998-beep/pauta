@@ -110,6 +110,10 @@ fun App() {
                     onPerfilCorTemaChange = { novaCor ->
                         perfilCorTema = novaCor
                         TemaPrefs.guardar(context, novaCor)
+                    },
+                    onAbrirConfiguracoes = {
+                        navController.navigate(Configuracoes)
+                    
                     }
                 )
             },
