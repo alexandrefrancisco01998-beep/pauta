@@ -8,19 +8,27 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.coroutineScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -72,10 +80,25 @@ import kotlinx.coroutines.withContext
  * - Os pares "launcher SAF" + "gerador" têm uma dependência circular,
  *   resolvida com `lateinit var` local (permitido em Kotlin desde 1.2).
  */
+/**
+ * Ações/título que o editor de pauta em branco expõe para a AppTopBar global
+ * (mesmo padrão de `NotasTopBarActions`). Quando `ativo == false`, a
+ * AppTopBar mostra o título normal da Pauta ("Pauta de {turma}").
+ */
+data class PautaTopBarActions(
+    val ativo: Boolean = false,
+    val titulo: String = "",
+    val nomeTurma: String = "",
+    val onGerarPdf: () -> Unit = {},
+    val onResetar: () -> Unit = {},
+    val onFechar: () -> Unit = {}
+)
+
 @Composable
 fun PautaScreen(
     turmaId: String,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onTopBarActionsChange: (PautaTopBarActions) -> Unit = {}
 ) {
     val context = LocalContext.current
     val activity = context as? ComponentActivity
@@ -292,41 +315,35 @@ fun PautaScreen(
         onBack()
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(tituloToolbar) },
-                navigationIcon = {
-                    IconButton(onClick = {
-                        if (editorVisivel) {
-                            editorVisivel = false
-                            tituloToolbar = "Pauta"
-                        } else {
-                            onBack()
-                        }
-                    }) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Voltar")
-                    }
-                },
-                actions = {
-                    if (editorVisivel) {
-                        IconButton(onClick = { pautaEditorState.gerarPDF(context) }) {
-                            Icon(Icons.Default.Download, contentDescription = "Baixar PDF")
-                        }
-                        IconButton(onClick = { pautaEditorState.resetar(context) }) {
-                            Icon(Icons.Default.Close, contentDescription = "Resetar")
-                        }
-                    }
+    // ==================== TOPBAR: reporta título/ações para a AppTopBar global ====================
+    // Sem Scaffold/TopAppBar próprio aqui — a barra é só a AppTopBar (App.kt/TopBar.kt),
+    // evitando o cabeçalho duplicado. Quando o editor está aberto, expomos os botões de
+    // download/resetar/fechar; caso contrário a AppTopBar volta a mostrar "Pauta de {turma}".
+    LaunchedEffect(editorVisivel, nomeTurma) {
+        onTopBarActionsChange(
+            PautaTopBarActions(
+                ativo = editorVisivel,
+                titulo = "Editar pauta em branco",
+                nomeTurma = nomeTurma,
+                onGerarPdf = { pautaEditorState.gerarPDF(context) },
+                onResetar = { pautaEditorState.resetar(context) },
+                onFechar = {
+                    editorVisivel = false
+                    tituloToolbar = "Pauta"
                 }
             )
-        }
-    ) { paddingValues ->
-        Box(modifier = Modifier.padding(paddingValues).fillMaxSize()) {
-            if (editorVisivel) {
-                // Editor 100% Compose (PautaEditorState + PautaEditorContent) — sem Fragment, sem XML.
-                PautaEditorContent(state = pautaEditorState, modifier = Modifier.fillMaxSize())
-            } else {
-                PautaConteudoPrincipal(
+        )
+    }
+    DisposableEffect(Unit) {
+        onDispose { onTopBarActionsChange(PautaTopBarActions()) }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (editorVisivel) {
+            // Editor 100% Compose (PautaEditorState + PautaEditorContent) — sem Fragment, sem XML.
+            PautaEditorContent(state = pautaEditorState, modifier = Modifier.fillMaxSize())
+        } else {
+            PautaConteudoPrincipal(
                     nomeTurma = nomeTurma,
                     onGerarA4 = {
                         if (turmaIdLong != 0L) a4PdfGenerator.iniciar() else erroTurmaNaoEncontrada()
@@ -361,7 +378,6 @@ fun PautaScreen(
                 )
             }
         }
-    }
 }
 
 @Composable
@@ -375,55 +391,156 @@ private fun PautaConteudoPrincipal(
     bilhetinhos: List<Pair<String, BilhetinhoPdfGenerator>>,
     onGerarBilhetinho: (BilhetinhoPdfGenerator) -> Unit
 ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Text(
-                text = nomeTurma,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+    val opcoesPrincipais = listOf(
+        "Gerar pauta A4" to onGerarA4,
+        "Pauta com frequência" to onGerarPautaFrequencia,
+        "Pauta de exames" to onGerarPautaExames,
+        "Pauta em branco" to onAbrirPautaEmBranco,
+        "Boletim" to onGerarBoletim
+    )
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        // ---------- Grid em branco, 2 colunas, estilo Google Drive ----------
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false),
+            contentPadding = PaddingValues(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            items(opcoesPrincipais) { (titulo, onClick) ->
+                PautaOpcaoCardGrid(titulo = titulo, onClick = onClick)
+            }
         }
-        item { PautaOpcaoCard(titulo = "Gerar pauta A4", onClick = onGerarA4) }
-        item { PautaOpcaoCard(titulo = "Pauta com frequência", onClick = onGerarPautaFrequencia) }
-        item { PautaOpcaoCard(titulo = "Pauta de exames", onClick = onGerarPautaExames) }
-        item { PautaOpcaoCard(titulo = "Pauta em branco", onClick = onAbrirPautaEmBranco) }
-        item { PautaOpcaoCard(titulo = "Boletim", onClick = onGerarBoletim) }
-        item {
-            Text(
-                text = "Bilhetinhos",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = 8.dp)
-            )
-        }
-        items(bilhetinhos) { (nome, gerador) ->
-            PautaOpcaoCard(titulo = nome, onClick = { onGerarBilhetinho(gerador) })
-        }
-        item {
-            // Ponte para a secção "top professores" (TopProfessoresLoader não veio no zip
-            // nem existe rota equivalente em Routes.kt). Removida por agora — diz-me se
-            // quiseres que eu adicione de volta, e para onde deve navegar.
+
+        Text(
+            text = "Bilhetinhos",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 8.dp)
+        )
+
+        // ---------- Bilhetinhos: scroll horizontal, capa com título + download ----------
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            bilhetinhos.forEachIndexed { index, (nome, gerador) ->
+                BilhetinhoCard(
+                    titulo = nome,
+                    corDestaque = coresBilhetinho[index % coresBilhetinho.size],
+                    onClickAbrir = { onGerarBilhetinho(gerador) },
+                    onClickDownload = { onGerarBilhetinho(gerador) }
+                )
+            }
         }
     }
 }
 
+/** Card do grid principal (vazio/em branco, sem cor de fundo — só contorno). */
 @Composable
-private fun PautaOpcaoCard(titulo: String, onClick: () -> Unit) {
+private fun PautaOpcaoCardGrid(titulo: String, onClick: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .aspectRatio(1f)
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant
+        ),
+        shape = RoundedCornerShape(16.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Box(
+            modifier = Modifier.fillMaxSize().padding(16.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Text(text = titulo, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = titulo,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+        }
+    }
+}
+
+/** Paleta de destaque das capas dos bilhetinhos (mesma família Capulana do app). */
+private val coresBilhetinho = listOf(
+    Color(0xFFB9375D), // vinho
+    Color(0xFF3A506B), // azul petróleo
+    Color(0xFFD8A47F), // terracota claro
+    Color(0xFF1B998B), // verde-água
+    Color(0xFF6B4226), // castanho
+    Color(0xFF4A4E69), // roxo acinzentado
+    Color(0xFFE09F3E), // âmbar
+    Color(0xFF386641), // verde escuro
+    Color(0xFF5C4742)  // marrom escuro
+)
+
+/** Card de bilhetinho no carrossel horizontal: imagem/cor ao centro, título por cima, download no canto. */
+@Composable
+private fun BilhetinhoCard(
+    titulo: String,
+    corDestaque: Color,
+    onClickAbrir: () -> Unit,
+    onClickDownload: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .width(140.dp)
+            .height(180.dp)
+            .clickable(onClick = onClickAbrir),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(corDestaque.copy(alpha = 0.85f), corDestaque)
+                    )
+                )
+        ) {
+            // Título por cima, centralizado no topo
+            Text(
+                text = titulo,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(horizontal = 10.dp, vertical = 12.dp)
+            )
+
+            // Ícone de download no lugar dos "três pontinhos"
+            IconButton(
+                onClick = onClickDownload,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(4.dp)
+                    .size(32.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Color.Black.copy(alpha = 0.25f))
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Download,
+                    contentDescription = "Baixar $titulo",
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
     }
 }

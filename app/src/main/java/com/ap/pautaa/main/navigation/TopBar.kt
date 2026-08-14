@@ -6,6 +6,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
@@ -46,6 +47,7 @@ fun AppTopBar(
     buscaAlunoTexto: String = "",
     onBuscaAlunoChange: (String) -> Unit = {},
     notasActions: NotasTopBarActions = NotasTopBarActions(),
+    pautaActions: com.ap.pautaa.main.ui.pauta.PautaTopBarActions = com.ap.pautaa.main.ui.pauta.PautaTopBarActions(),
     perfilPrecisaLogin: Boolean = false,
     perfilModoCadastro: Boolean = false,
     perfilNome: String = "",
@@ -60,6 +62,7 @@ fun AppTopBar(
         currentDestination?.hasRoute<AlunosDaTurma>() == true
     val isNotas = currentDestination?.hasRoute<Notas>() == true
     val isPerfil = currentDestination?.hasRoute<Perfil>() == true
+    val isPauta = currentDestination?.hasRoute<Pauta>() == true
     val isRoot = isHome ||
         currentDestination?.hasRoute<Turmas>() == true ||
         currentDestination?.hasRoute<Mapas>() == true ||
@@ -140,6 +143,19 @@ fun AppTopBar(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            } else if (isPauta) {
+                Text(
+                    text = if (pautaActions.ativo) {
+                        pautaActions.titulo
+                    } else if (pautaActions.nomeTurma.isNotBlank()) {
+                        "Pauta de ${pautaActions.nomeTurma}"
+                    } else {
+                        "Pauta"
+                    },
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             } else if (isRoot) {
                 Text(
                     text = "Escola Primária de Ramique",
@@ -153,14 +169,27 @@ fun AppTopBar(
             }
         },
         navigationIcon = {
-            if (!isRoot && navController.previousBackStackEntry != null) {
+            if (isPauta && pautaActions.ativo) {
+                // Dentro do editor de pauta em branco, voltar fecha o editor
+                // em vez de sair da tela de Pauta.
+                IconButton(onClick = pautaActions.onFechar) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar")
+                }
+            } else if (!isRoot && navController.previousBackStackEntry != null) {
                 IconButton(onClick = { navController.popBackStack() }) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar")
                 }
             }
         },
         actions = {
-            if (isPerfil && !perfilPrecisaLogin) {
+            if (isPauta && pautaActions.ativo) {
+                IconButton(onClick = pautaActions.onGerarPdf) {
+                    Icon(Icons.Default.FileDownload, contentDescription = "Baixar PDF")
+                }
+                IconButton(onClick = pautaActions.onResetar) {
+                    Icon(Icons.Default.Close, contentDescription = "Resetar")
+                }
+            } else if (isPerfil && !perfilPrecisaLogin) {
                 IconButton(onClick = onAbrirConfiguracoes) {
                     Icon(Icons.Default.Settings, contentDescription = "Configurações")
                 }
@@ -203,7 +232,7 @@ fun AppTopBar(
                         onClick = { menuExportarAberto = false; notasActions.onExportarExcel() }
                     )
                 }
-            } else if (!isAlunos) {
+            } else if (!isAlunos && !isPauta) {
                 IconButton(onClick = { }) {
                     Icon(Icons.Default.Notifications, contentDescription = "Notificações")
                 }

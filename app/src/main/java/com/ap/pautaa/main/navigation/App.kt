@@ -83,6 +83,7 @@ fun App() {
     }
 
     var notasActions by remember { mutableStateOf(NotasTopBarActions()) }
+    var pautaActions by remember { mutableStateOf(com.ap.pautaa.main.ui.pauta.PautaTopBarActions()) }
 
     AppTheme(accentColor = perfilCorTema) {
         Scaffold(
@@ -95,6 +96,7 @@ fun App() {
                     buscaAlunoTexto = buscaAluno,
                     onBuscaAlunoChange = { buscaAluno = it },
                     notasActions = notasActions,
+                    pautaActions = pautaActions,
                     perfilPrecisaLogin = isPerfil && perfilPrecisaLogin,
                     perfilModoCadastro = perfilModoCadastro,
                     perfilNome = perfilNome,
@@ -261,6 +263,9 @@ fun App() {
                             turmaId = pauta.turmaId,
                             onBack = {
                                 navController.popBackStack()
+                            },
+                            onTopBarActionsChange = {
+                                pautaActions = it
                             }
                         )
                     }
