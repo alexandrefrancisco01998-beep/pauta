@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.ap.pautaa.main.ui.pauta
 
 import android.net.Uri
