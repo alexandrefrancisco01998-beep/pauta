@@ -1,4 +1,4 @@
-package com.ap.pautaa.pauta
+package com.ap.pautaa.main.ui.pauta
 
 import androidx.appcompat.app.AlertDialog
 import androidx.activity.ComponentActivity
@@ -8,7 +8,7 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
-import androidx.material3.MaterialTheme
+import androidx.compose.material3.MaterialTheme
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 
 /**

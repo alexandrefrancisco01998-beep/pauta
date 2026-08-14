@@ -1,4 +1,4 @@
-package com.ap.pautaa.pauta
+package com.ap.pautaa.main.ui.pauta
 
 import androidx.activity.ComponentActivity
 import android.net.Uri

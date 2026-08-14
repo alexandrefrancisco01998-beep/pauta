@@ -1,4 +1,4 @@
-package com.ap.pautaa.pauta
+package com.ap.pautaa.main.ui.pauta
 
 import android.view.View
 import android.webkit.WebView

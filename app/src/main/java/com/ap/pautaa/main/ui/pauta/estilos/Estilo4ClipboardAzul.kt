@@ -1,4 +1,4 @@
-package com.ap.pautaa.pauta.estilos
+package com.ap.pautaa.main.ui.pauta.estilos
 
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.MTData
