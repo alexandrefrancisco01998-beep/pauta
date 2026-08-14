@@ -50,7 +50,6 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import com.ap.pautaa.R
-import com.ap.pautaa.payment.ui.PaymentActivity
 import com.ap.pautaa.pro.ProStatusChecker
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import kotlinx.coroutines.Dispatchers
@@ -87,6 +86,11 @@ class DialogImportarFoto : BottomSheetDialogFragment() {
 
     var abrirCameraDirectamente  = false
     var abrirGaleriaDirectamente = false
+
+    // Chamado quando o utilizador escolhe fazer upgrade — quem cria o
+    // diálogo (App.kt) define isto para navegar até PaymentScreen via
+    // NavController, já que este Fragment não tem acesso direto a ele.
+    var onAbrirPagamento: () -> Unit = {}
 
     //  Estado de UI (Compose) — substitui as antigas lateinit Views 
     private var txtTitulo    by mutableStateOf(Fase.ANTECIPACAO_TITULO)
@@ -395,8 +399,9 @@ class DialogImportarFoto : BottomSheetDialogFragment() {
             .create()
 
         btnUpgrade.setOnClickListener {
-            startActivity(android.content.Intent(requireContext(), PaymentActivity::class.java))
             dialog.dismiss()
+            dismiss()
+            onAbrirPagamento()
         }
 
         dialog.show()

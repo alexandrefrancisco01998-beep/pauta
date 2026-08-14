@@ -52,3 +52,6 @@ data class PerfilProfessor(val professorId: String)
 
 @Serializable
 data class Seguidores(val userId: String, val aba: Int = 0)
+
+@Serializable
+object Payment

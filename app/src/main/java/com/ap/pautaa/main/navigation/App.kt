@@ -267,7 +267,11 @@ fun App() {
                                             onResultado(nomes)
                                         }
                                     }
-                                ).show(activity.supportFragmentManager, "DialogImportarFoto")
+                                ).apply {
+                                    onAbrirPagamento = {
+                                        navController.navigate(Payment)
+                                    }
+                                }.show(activity.supportFragmentManager, "DialogImportarFoto")
                             },
                             onFinish = {
                                 navController.popBackStack()
@@ -371,6 +375,12 @@ fun App() {
                     composable<Seguidores> { backStackEntry ->
                         val seguidores: Seguidores = backStackEntry.toRoute()
                         SeguidoresScreen(userId = seguidores.userId, aba = seguidores.aba)
+                    }
+
+                    composable<Payment> {
+                        com.ap.pautaa.payment.ui.PaymentScreen(
+                            onBack = { navController.popBackStack() }
+                        )
                     }
                 }
             }
