@@ -1,6 +1,4 @@
 package com.ap.pautaa.main.ui.alunos
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.nestedscroll.rememberNestedScrollInteropConnection
 
 import android.app.Application
 import android.net.Uri
@@ -683,7 +681,6 @@ private fun AlunoFormSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f, fill = false)
-                    .nestedScroll(rememberNestedScrollInteropConnection())
                     .verticalScroll(scrollState)
                     .padding(horizontal = 20.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -1278,12 +1275,8 @@ private fun DeficienciaContent(alunos: List<Aluno>, modifier: Modifier = Modifie
     }
 }
 
-// ─────────────────────────────────────────────────────────
 //  TABELA PROFISSIONAL GENÉRICA — usada nas abas Estatísticas e Órfãos
-// ─────────────────────────────────────────────────────────
 
-@Composable
-// ─────────────────────────────────────────────────────────
 //  CHIP DE ABA — usado no seletor expansível (estilo Contactos)
 // ─────────────────────────────────────────────────────────
 
@@ -1317,6 +1310,7 @@ private fun ChipAba(aba: AbaAlunos, onClick: () -> Unit) {
     }
 }
 
+@Composable
 private fun TabelaProfissional(
     cabecalho: List<String>,
     linhas: List<List<String>>,
