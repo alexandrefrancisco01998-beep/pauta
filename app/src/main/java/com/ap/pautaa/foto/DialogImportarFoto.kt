@@ -374,9 +374,9 @@ class DialogImportarFoto : BottomSheetDialogFragment() {
 
         mostrarMetodos = false
 
-        ProStatusChecker.isPro(user.uid) { isPro ->
+        ProStatusChecker.isPro(user.uid) { pro ->
             if (!isAdded) return@isPro
-            if (isPro) {
+            if (pro) {
                 processarComGemini(uri)
             } else {
                 resetarParaInicio()
