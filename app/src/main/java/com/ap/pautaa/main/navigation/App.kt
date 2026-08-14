@@ -117,12 +117,13 @@ fun App() {
                 perfilRolado = perfilRolado,
                 perfilCorTema = perfilCorTema,
                 onPerfilCorTemaChange = { novaCor ->
-                    perfilCorTema = novaCor
-                    TemaPrefs.guardar(context, novaCor)
-                }
-            )
-        },
-        bottomBar = {
+            composable<Pauta> { backStackEntry ->
+                val pauta: Pauta = backStackEntry.toRoute()
+                PautaScreen(
+                    turmaId = pauta.turmaId,
+                    onBack = { navController.popBackStack() }
+                )
+            }
             if (!(isPerfil && perfilPrecisaLogin)) {
                 AppBottomBar(navController, currentDestination)
             }
@@ -214,9 +215,10 @@ fun App() {
             }
             composable<Pauta> { backStackEntry ->
                 val pauta: Pauta = backStackEntry.toRoute()
-                PautaScreen(turmaId = pauta.turmaId) { disciplinaId, disciplinaNome ->
-                    navController.navigate(Notas(pauta.turmaId, disciplinaId, disciplinaNome))
-                }
+                PautaScreen(
+                    turmaId = pauta.turmaId,
+                    onBack = { navController.popBackStack() }
+                )
             }
             composable<Disciplinas> { backStackEntry ->
                 val disciplinas: Disciplinas = backStackEntry.toRoute()
