@@ -72,6 +72,7 @@ import androidx.activity.result.contract.ActivityResultContracts
  import androidx.compose.ui.unit.dp
  import androidx.compose.ui.unit.sp
  import androidx.core.view.WindowCompat
+import com.ap.pautaa.Aluno
   import com.ap.pautaa.foto.DialogImportarFoto
  import com.itextpdf.text.BaseColor
  import com.itextpdf.text.Chunk
