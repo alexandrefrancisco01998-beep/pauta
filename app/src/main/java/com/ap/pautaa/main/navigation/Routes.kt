@@ -40,3 +40,15 @@ data class MapaTurma(val turmaId: String)
 
 @Serializable
 object Perfil
+
+@Serializable
+object Configuracoes
+
+@Serializable
+object TodosProfessores
+
+@Serializable
+data class PerfilProfessor(val professorId: String)
+
+@Serializable
+data class Seguidores(val userId: String, val aba: Int = 0)
