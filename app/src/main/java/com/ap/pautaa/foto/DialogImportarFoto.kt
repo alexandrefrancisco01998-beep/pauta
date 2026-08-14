@@ -1,6 +1,5 @@
 package com.ap.pautaa.foto
 
-import com.ap.pautaa.extensions.logScreenView
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -627,7 +626,6 @@ class DialogImportarFoto : BottomSheetDialogFragment() {
 
     override fun onResume() {
         super.onResume()
-        logScreenView(this::class.java.simpleName)
     }
 }
 

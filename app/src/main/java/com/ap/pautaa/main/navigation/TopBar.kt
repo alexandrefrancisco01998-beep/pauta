@@ -204,7 +204,7 @@ fun AppTopBar(
                         onClick = { menuExportarAberto = false; notasActions.onExportarExcel() }
                     )
                 }
-            } else if (!isAlunos && !isPauta) {
+            } else if (!isPauta) {
                 IconButton(onClick = { }) {
                     Icon(Icons.Default.Notifications, contentDescription = "Notificações")
                 }
