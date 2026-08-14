@@ -1,4 +1,6 @@
 package com.ap.pautaa.main.ui.alunos
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.nestedscroll.rememberNestedScrollInteropConnection
 
 import android.app.Application
 import android.net.Uri
@@ -8,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -37,8 +40,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.nestedscroll.rememberNestedScrollInteropConnection
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material.icons.filled.Add
@@ -50,6 +51,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FamilyRestroom
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.AlertDialog
@@ -65,9 +67,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -84,6 +83,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -274,39 +274,53 @@ fun AlunosScreen(
         pdfListaLauncher.launch("lista_alunos_${sufixo}_$timestamp.pdf")
     }
 
+    var mostrarSeletorAbas by remember { mutableStateOf(false) }
+    val abas = remember { AbaAlunos.values() }
+    val rotacaoChevron by animateFloatAsState(
+        targetValue = if (mostrarSeletorAbas) 180f else 0f,
+        label = "rotacaoChevron"
+    )
+
     Box(Modifier.fillMaxSize()) {
 
         Column(Modifier.fillMaxSize()) {
 
-            // ── Seletor de abas + exportar PDF único ────────────────────────
+            // ── Seletor de aba (estilo "Todos os contatos ⌄") + PDF único ───
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                val abas = remember { AbaAlunos.values() }
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.weight(1f)) {
-                    abas.forEachIndexed { index, aba ->
-                        SegmentedButton(
-                            selected = abaSelecionada == aba,
-                            onClick = { abaSelecionada = aba },
-                            shape = SegmentedButtonDefaults.itemShape(
-                                index = index,
-                                count = abas.size
-                            ),
-                            icon = {
-                                Icon(
-                                    aba.icon,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        ) {
-                            Text(aba.titulo, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(50))
+                        .clickable { mostrarSeletorAbas = !mostrarSeletorAbas }
+                        .padding(vertical = 8.dp, horizontal = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        abaSelecionada.icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        abaSelecionada.titulo,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Icon(
+                        Icons.Default.KeyboardArrowDown,
+                        contentDescription = if (mostrarSeletorAbas) "Fechar opções" else "Mostrar opções",
+                        modifier = Modifier
+                            .size(20.dp)
+                            .rotate(rotacaoChevron),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
 
                 IconButton(
@@ -321,6 +335,28 @@ fun AlunosScreen(
                         else
                             MaterialTheme.colorScheme.outline
                     )
+                }
+            }
+
+            // ── Opções escondidas: só aparecem ao clicar, deslizando de cima ──
+            AnimatedVisibility(
+                visible = mostrarSeletorAbas,
+                enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
+                exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    abas.filter { it != abaSelecionada }.forEach { aba ->
+                        ChipAba(aba = aba) {
+                            abaSelecionada = aba
+                            mostrarSeletorAbas = false
+                        }
+                    }
                 }
             }
 
@@ -1247,6 +1283,40 @@ private fun DeficienciaContent(alunos: List<Aluno>, modifier: Modifier = Modifie
 // ─────────────────────────────────────────────────────────
 
 @Composable
+// ─────────────────────────────────────────────────────────
+//  CHIP DE ABA — usado no seletor expansível (estilo Contactos)
+// ─────────────────────────────────────────────────────────
+
+@Composable
+private fun ChipAba(aba: AbaAlunos, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                aba.icon,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                aba.titulo,
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
 private fun TabelaProfissional(
     cabecalho: List<String>,
     linhas: List<List<String>>,
