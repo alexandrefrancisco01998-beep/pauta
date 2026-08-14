@@ -11,11 +11,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -374,6 +374,12 @@ fun PautaScreen(
                     onGerarBilhetinho = { gerador ->
                         if (turmaIdLong != 0L) gerador.iniciar() else erroTurmaNaoEncontrada()
                     },
+                    // Contagem de alunos da turma — usada só pela regra do limiar de
+                    // 25 alunos (ver PautaThumbnailGenerator); roda em IO porque
+                    // AlunoHelper acessa o SQLite de forma síncrona.
+                    contarAlunos = {
+                        withContext(Dispatchers.IO) { alunoHelper.getAlunosByTurma(turmaIdLong).size }
+                    },
                     // ── Amostras "silenciosas" para gerar thumbnail (sem diálogo, sem SAF) ──
                     amostraA4 = { uri -> a4PdfGenerator.gerarNoUri(uri) },
                     amostraPautaFrequencia = { uri -> pautaFrequenciaPdfGenerator.gerarNoUri(uri) },
@@ -384,6 +390,35 @@ fun PautaScreen(
             }
         }
 }
+
+/**
+ * Item de card do grid: thumbnail real do PDF + título + ação de download.
+ * [ehEmBranco] marca o card "Em Branco", que mostra um ícone de "+" fixo em
+ * vez de gerar/mostrar uma thumbnail (não há preview possível para um
+ * editor vazio).
+ */
+private data class ItemPauta(
+    val chave: String,
+    val titulo: String,
+    val onClick: () -> Unit,
+    val gerarAmostra: suspend (Uri) -> Unit,
+    val ehEmBranco: Boolean = false
+)
+
+/** Como os itens de uma seção são dispostos. */
+private enum class DisposicaoSecao { GRID, HORIZONTAL }
+
+/**
+ * Uma seção do catálogo (ex: "Mais usados", "Pautas de exames",
+ * "Bilhetinhos", "Mais") — título + os itens que pertencem a ela, no mesmo
+ * estilo do app de referência (imagens 1 e 2: cabeçalho em negrito acima de
+ * cada grupo de cards).
+ */
+private data class SecaoPauta(
+    val titulo: String,
+    val itens: List<ItemPauta>,
+    val disposicao: DisposicaoSecao = DisposicaoSecao.GRID
+)
 
 @Composable
 private fun PautaConteudoPrincipal(
@@ -396,59 +431,154 @@ private fun PautaConteudoPrincipal(
     onGerarBoletim: () -> Unit,
     bilhetinhos: List<Pair<String, BilhetinhoPdfGenerator>>,
     onGerarBilhetinho: (BilhetinhoPdfGenerator) -> Unit,
+    contarAlunos: suspend () -> Int,
     amostraA4: suspend (Uri) -> Unit,
     amostraPautaFrequencia: suspend (Uri) -> Unit,
     amostraPautaExames: suspend (Uri) -> Unit,
     amostraBoletim: suspend (Uri) -> Unit,
     amostraBilhetinho: suspend (BilhetinhoPdfGenerator, Uri) -> Unit
 ) {
-    // Um único grid vertical de 2 colunas — opções principais + bilhetinhos
-    // juntos, sem scroll horizontal separado, no mesmo estilo de card
-    // (thumbnail real do PDF + título + menu no canto) do grid de referência.
-    data class ItemPauta(
-        val chave: String,
-        val titulo: String,
-        val onClick: () -> Unit,
-        val gerarAmostra: suspend (Uri) -> Unit
-    )
-
-    val itens = remember(turmaId, bilhetinhos) {
-        buildList {
-            add(ItemPauta("${turmaId}_a4", "Pauta A4", onGerarA4, amostraA4))
-            add(ItemPauta("${turmaId}_frequencia", "Pauta com frequência", onGerarPautaFrequencia, amostraPautaFrequencia))
-            add(ItemPauta("${turmaId}_exames", "Pauta de exames", onGerarPautaExames, amostraPautaExames))
-            add(ItemPauta("${turmaId}_branco", "Pauta em branco", onAbrirPautaEmBranco) { /* sem amostra: editor em branco não gera preview */ })
-            add(ItemPauta("${turmaId}_boletim", "Boletim", onGerarBoletim, amostraBoletim))
-            bilhetinhos.forEachIndexed { index, (nome, gerador) ->
-                add(
-                    ItemPauta(
-                        chave = "${turmaId}_bilhetinho_$index",
-                        titulo = nome,
-                        onClick = { onGerarBilhetinho(gerador) },
-                        gerarAmostra = { uri -> amostraBilhetinho(gerador, uri) }
-                    )
-                )
-            }
-        }
+    // "Mais usados": Em Branco (ícone "+", sem thumbnail) + Pauta A4.
+    val itensMaisUsados = remember(turmaId) {
+        listOf(
+            ItemPauta(
+                chave = "${turmaId}_branco",
+                titulo = "Em Branco",
+                onClick = onAbrirPautaEmBranco,
+                gerarAmostra = { /* sem amostra: editor em branco não gera preview */ },
+                ehEmBranco = true
+            ),
+            ItemPauta("${turmaId}_a4", "Pauta A4", onGerarA4, amostraA4)
+        )
     }
 
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
-    ) {
-        items(itens, key = { it.chave }) { item ->
-            PautaGridCard(
-                titulo = item.titulo,
-                chaveThumbnail = item.chave,
-                gerarAmostra = item.gerarAmostra,
-                onClick = item.onClick,
-                onClickDownload = item.onClick
+    // "Pautas de exames": frequência + exames.
+    val itensPautasExames = remember(turmaId) {
+        listOf(
+            ItemPauta("${turmaId}_frequencia", "Pauta com frequência", onGerarPautaFrequencia, amostraPautaFrequencia),
+            ItemPauta("${turmaId}_exames", "Pauta de exames", onGerarPautaExames, amostraPautaExames)
+        )
+    }
+
+    // "Bilhetinhos": os 9 estilos, em carrossel horizontal.
+    val itensBilhetinhos = remember(turmaId, bilhetinhos) {
+        bilhetinhos.mapIndexed { index, (nome, gerador) ->
+            ItemPauta(
+                chave = "${turmaId}_bilhetinho_$index",
+                titulo = nome,
+                onClick = { onGerarBilhetinho(gerador) },
+                gerarAmostra = { uri -> amostraBilhetinho(gerador, uri) }
             )
         }
     }
+
+    // "Mais": Boletim.
+    val itensMais = remember(turmaId) {
+        listOf(ItemPauta("${turmaId}_boletim", "Boletim", onGerarBoletim, amostraBoletim))
+    }
+
+    val secoes = remember(itensMaisUsados, itensPautasExames, itensBilhetinhos, itensMais) {
+        listOf(
+            SecaoPauta("Mais usados", itensMaisUsados),
+            SecaoPauta("Pautas de exames", itensPautasExames),
+            SecaoPauta("Bilhetinhos", itensBilhetinhos, DisposicaoSecao.HORIZONTAL),
+            SecaoPauta("Mais", itensMais)
+        )
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp)
+    ) {
+        items(secoes, key = { it.titulo }) { secao ->
+            when (secao.disposicao) {
+                DisposicaoSecao.GRID -> SecaoPautaGrid(secao, contarAlunos)
+                DisposicaoSecao.HORIZONTAL -> SecaoPautaHorizontal(secao, contarAlunos)
+            }
+        }
+    }
+}
+
+/**
+ * Renderiza uma seção em grid de 2 colunas. O grid é dimensionado à sua
+ * própria altura (não usa LazyVerticalGrid, que não pode ficar dentro de
+ * uma LazyColumn) — o número de itens por seção é sempre pequeno.
+ */
+@Composable
+private fun SecaoPautaGrid(secao: SecaoPauta, contarAlunos: suspend () -> Int) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        TituloSecao(secao.titulo)
+
+        secao.itens.chunked(2).forEach { linha ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                linha.forEach { item ->
+                    Box(modifier = Modifier.weight(1f)) {
+                        PautaGridCard(
+                            titulo = item.titulo,
+                            chaveThumbnail = item.chave,
+                            ehEmBranco = item.ehEmBranco,
+                            contarAlunos = contarAlunos,
+                            gerarAmostra = item.gerarAmostra,
+                            onClick = item.onClick,
+                            onClickDownload = item.onClick
+                        )
+                    }
+                }
+                // Completa a linha ímpar para o último card não esticar sozinho.
+                if (linha.size == 1) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+            Spacer(modifier = Modifier.height(20.dp))
+        }
+    }
+}
+
+/**
+ * Renderiza uma seção em carrossel horizontal (usado por "Bilhetinhos"),
+ * cada card com largura fixa para caber vários lado a lado com scroll lateral.
+ */
+@Composable
+private fun SecaoPautaHorizontal(secao: SecaoPauta, contarAlunos: suspend () -> Int) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        TituloSecao(secao.titulo)
+
+        androidx.compose.foundation.lazy.LazyRow(
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            items(secao.itens, key = { it.chave }) { item ->
+                Box(modifier = Modifier.width(160.dp)) {
+                    PautaGridCard(
+                        titulo = item.titulo,
+                        chaveThumbnail = item.chave,
+                        ehEmBranco = item.ehEmBranco,
+                        contarAlunos = contarAlunos,
+                        gerarAmostra = item.gerarAmostra,
+                        onClick = item.onClick,
+                        onClickDownload = item.onClick
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TituloSecao(titulo: String) {
+    Text(
+        text = titulo,
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(horizontal = 16.dp)
+    )
+    Spacer(modifier = Modifier.height(12.dp))
 }
 
 /**
@@ -460,21 +590,28 @@ private fun PautaConteudoPrincipal(
 private fun PautaGridCard(
     titulo: String,
     chaveThumbnail: String,
+    ehEmBranco: Boolean = false,
+    contarAlunos: suspend () -> Int,
     gerarAmostra: suspend (Uri) -> Unit,
     onClick: () -> Unit,
     onClickDownload: () -> Unit
 ) {
     val context = LocalContext.current
     var thumbnail by remember(chaveThumbnail) { mutableStateOf<Bitmap?>(null) }
-    var carregando by remember(chaveThumbnail) { mutableStateOf(true) }
+    var carregando by remember(chaveThumbnail) { mutableStateOf(!ehEmBranco) }
 
     // Gera (ou lê do cache em disco) a thumbnail em background, uma única vez
     // por chave — não bloqueia a UI e não regenera a cada recomposição.
-    LaunchedEffect(chaveThumbnail) {
+    // A geração só acontece quando a turma tem 25+ alunos, e fica fixada
+    // permanentemente depois disso (ver PautaThumbnailGenerator).
+    // O card "Em Branco" nunca gera thumbnail: mostra sempre o ícone "+".
+    LaunchedEffect(chaveThumbnail, ehEmBranco) {
+        if (ehEmBranco) return@LaunchedEffect
         carregando = true
         thumbnail = PautaThumbnailGenerator.gerarSeNecessario(
             context = context,
             chave = chaveThumbnail,
+            contarAlunos = contarAlunos,
             escreverPdfDeAmostra = gerarAmostra
         )
         carregando = false
@@ -488,7 +625,9 @@ private fun PautaGridCard(
             .clickable(onClick = onClick)
             .padding(12.dp)
     ) {
-        // Cabeçalho do card: título (2 linhas) + botão de download
+        // Cabeçalho do card: título (2 linhas) + botão de download.
+        // "Em Branco" não tem PDF para baixar diretamente — o clique abre
+        // o editor, então omitimos o ícone de download nesse card.
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Top
@@ -501,20 +640,48 @@ private fun PautaGridCard(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            IconButton(
-                onClick = onClickDownload,
-                modifier = Modifier.size(28.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Download,
-                    contentDescription = "Baixar $titulo",
-                    modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            if (!ehEmBranco) {
+                IconButton(
+                    onClick = onClickDownload,
+                    modifier = Modifier.size(28.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Download,
+                        contentDescription = "Baixar $titulo",
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
 
         Spacer(modifier = Modifier.height(8.dp))
+
+        if (ehEmBranco) {
+            // Ícone "+" com borda tracejada — mesmo padrão do card "Em Branco"
+            // de referência (imagem 1): sem thumbnail, é sempre "começar do zero".
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1.4f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                        shape = RoundedCornerShape(12.dp)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Começar do zero",
+                    modifier = Modifier.size(28.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+            return@Column
+        }
 
         // Thumbnail real do PDF — placeholder enquanto carrega ou sem dados ainda.
         Box(
@@ -548,7 +715,7 @@ private fun PautaGridCard(
                     )
                 }
                 else -> {
-                    // Sem alunos/notas ainda (ou "Pauta em branco", que não tem preview) — placeholder simples.
+                    // Sem alunos ainda (turma < 25) ou sem notas — placeholder simples.
                     Icon(
                         imageVector = Icons.Default.Download,
                         contentDescription = null,

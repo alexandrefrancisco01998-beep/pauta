@@ -1,8 +1,13 @@
 package com.ap.pautaa.main.ui.alunos
 
 import android.app.Application
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -14,6 +19,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,18 +37,20 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.nestedscroll.rememberNestedScrollInteropConnection
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Face3
 import androidx.compose.material.icons.filled.FamilyRestroom
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.DropdownMenu
@@ -50,11 +58,15 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -62,29 +74,74 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.AlunoHelper
+import com.ap.pautaa.AppDatabase
+import com.itextpdf.text.BaseColor
+import com.itextpdf.text.Chunk
+import com.itextpdf.text.Document
+import com.itextpdf.text.Element
+import com.itextpdf.text.FontFactory
+import com.itextpdf.text.PageSize
+import com.itextpdf.text.Paragraph
+import com.itextpdf.text.Phrase
+import com.itextpdf.text.pdf.PdfPCell
+import com.itextpdf.text.pdf.PdfPTable
+import com.itextpdf.text.pdf.PdfWriter
+import com.itextpdf.text.pdf.draw.LineSeparator
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.Collator
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 
 // Modelo de apresentação legado mantido para compatibilidade com a navegação
 data class AlunoItem(val id: String, val nome: String, val numero: Int)
+
+// ─────────────────────────────────────────────────────────
+//  ABAS DO ECRÃ PRINCIPAL — tudo dentro de AlunosScreen
+// ─────────────────────────────────────────────────────────
+
+private enum class AbaAlunos(val titulo: String, val icon: ImageVector) {
+    LISTA("Alunos", Icons.Default.Groups),
+    ESTATISTICAS("Estatísticas", Icons.Default.BarChart),
+    ORFAOS("Órfãos", Icons.Default.FamilyRestroom)
+}
+
+private val opcoesTipoOrfao = listOf("Mãe", "Pai", "Ambos")
+
+private val opcoesTipoDeficiencia = listOf(
+    "Deficiência Visual",
+    "Deficiência Auditiva",
+    "Deficiência Física-Motora",
+    "Deficiência Intelectual",
+    "Transtornos de Fala",
+    "TDAH/Hiperatividade",
+    "Transtorno do Espectro Autista",
+    "Deficiência Múltipla"
+)
 
 private val coresAvatar = listOf(
     0xFF9C7BFF, 0xFF4FC3F7, 0xFF66BB6A, 0xFFEC7FA9, 0xFFFFB74D
@@ -94,6 +151,7 @@ private val coresAvatar = listOf(
 //  ECRÃ PRINCIPAL
 // ─────────────────────────────────────────────────────────
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AlunosScreen(
     turmaId: String? = null,
@@ -112,123 +170,189 @@ fun AlunosScreen(
     var mostrarAddSheet by remember { mutableStateOf(false) }
     var editandoAluno by remember { mutableStateOf<Aluno?>(null) }
     var apagandoAluno by remember { mutableStateOf<Aluno?>(null) }
+    var abaSelecionada by remember { mutableStateOf(AbaAlunos.LISTA) }
+
+    val scope = rememberCoroutineScope()
+    var nomeTurma by remember { mutableStateOf("") }
+    var nomeClasse by remember { mutableStateOf("") }
 
     fun reload() {
         alunos = alunoHelper.getAlunosByDisciplina(turmaIdLong)
             .sortedWith { a, b -> collator.compare(a.nome.trim(), b.nome.trim()) }
     }
 
-    LaunchedEffect(turmaIdLong) { reload() }
+    LaunchedEffect(turmaIdLong) {
+        reload()
+        withContext(Dispatchers.IO) {
+            try {
+                val turma = AppDatabase.getDatabase(context).turmaDao().getTurmaById(turmaIdLong)
+                nomeTurma = turma?.nome ?: ""
+                nomeClasse = turma?.classe ?: ""
+            } catch (_: Exception) {
+                // Nome da turma é apenas cosmético no cabeçalho do PDF
+            }
+        }
+    }
 
     val alunosFiltrados = remember(alunos, buscaTexto) {
         if (buscaTexto.isBlank()) alunos
         else alunos.filter { it.nome.contains(buscaTexto, ignoreCase = true) }
     }
 
-    // Estatísticas derivadas para os chips de resumo
-    val totalH = alunos.count { it.genero == "H" }
-    val totalM = alunos.count { it.genero != "H" }
+    // ── PDF combinado (Alunos + Estatísticas + Órfãos num único ficheiro) ──
+    val pdfLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val listaParaPdf = alunos
+        scope.launch(Dispatchers.IO) {
+            try {
+                gerarPdfCombinadoDaTurma(
+                    context = context,
+                    uri = uri,
+                    alunos = listaParaPdf,
+                    nomeTurma = nomeTurma,
+                    nomeClasse = nomeClasse
+                )
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(context, "PDF salvo com sucesso", Toast.LENGTH_LONG).show()
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(context, "Erro ao gerar PDF: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    fun exportarPdfCombinado() {
+        val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
+        pdfLauncher.launch("relatorio_turma_$timestamp.pdf")
+    }
 
     Box(Modifier.fillMaxSize()) {
 
         Column(Modifier.fillMaxSize()) {
 
-            // ── Chips de resumo (Homens / Mulheres / Órfãos / Deficiência) ──
-            if (alunos.isNotEmpty()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+            // ── Seletor de abas + exportar PDF único ────────────────────────
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val abas = remember { AbaAlunos.values() }
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.weight(1f)) {
+                    abas.forEachIndexed { index, aba ->
+                        SegmentedButton(
+                            selected = abaSelecionada == aba,
+                            onClick = { abaSelecionada = aba },
+                            shape = SegmentedButtonDefaults.itemShape(
+                                index = index,
+                                count = abas.size
+                            ),
+                            icon = {
+                                Icon(
+                                    aba.icon,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        ) {
+                            Text(aba.titulo, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+
+                IconButton(
+                    onClick = { exportarPdfCombinado() },
+                    enabled = alunos.isNotEmpty()
                 ) {
-                    ChipResumo(
-                        label = "$totalH Homens",
-                        icon = Icons.Default.Groups,
-                        cor = MaterialTheme.colorScheme.secondary
+                    Icon(
+                        Icons.Default.PictureAsPdf,
+                        contentDescription = "Exportar PDF (Alunos, Estatísticas e Órfãos)",
+                        tint = if (alunos.isNotEmpty())
+                            MaterialTheme.colorScheme.error
+                        else
+                            MaterialTheme.colorScheme.outline
                     )
-                    ChipResumo(
-                        label = "$totalM Mulheres",
-                        icon = Icons.Default.Face3,
-                        cor = MaterialTheme.colorScheme.error
-                    )
-                    val totalOrfaos = alunos.count { it.ehOrfao }
-                    if (totalOrfaos > 0) {
-                        ChipResumo(
-                            label = "$totalOrfaos Órfãos",
-                            icon = Icons.Default.FamilyRestroom,
-                            cor = MaterialTheme.colorScheme.tertiary
-                        )
-                    }
-                    val totalDef = alunos.count { it.temDeficiencia }
-                    if (totalDef > 0) {
-                        ChipResumo(
-                            label = "$totalDef NEE",
-                            icon = Icons.Default.AccessibilityNew,
-                            cor = MaterialTheme.colorScheme.primary
-                        )
-                    }
                 }
             }
 
-            // ── Lista ──────────────────────────────────────────────────────
-            if (alunosFiltrados.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(32.dp)
-                    ) {
-                        Icon(
-                            Icons.Default.Groups,
-                            contentDescription = null,
-                            modifier = Modifier.size(72.dp),
-                            tint = MaterialTheme.colorScheme.outline
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        Text(
-                            if (buscaTexto.isNotBlank()) "Nenhum aluno encontrado"
-                            else "Ainda não há alunos nesta turma",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            fontSize = 15.sp
-                        )
+            // ── Conteúdo da aba activa ───────────────────────────────────────
+            when (abaSelecionada) {
+
+                AbaAlunos.LISTA -> {
+                    if (alunosFiltrados.isEmpty()) {
+                        Box(
+                            modifier = Modifier.fillMaxSize().weight(1f),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.padding(32.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Groups,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(72.dp),
+                                    tint = MaterialTheme.colorScheme.outline
+                                )
+                                Spacer(Modifier.height(12.dp))
+                                Text(
+                                    if (buscaTexto.isNotBlank()) "Nenhum aluno encontrado"
+                                    else "Ainda não há alunos nesta turma",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                    fontSize = 15.sp
+                                )
+                            }
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize().weight(1f),
+                            contentPadding = PaddingValues(top = 4.dp, bottom = 120.dp)
+                        ) {
+                            itemsIndexed(alunosFiltrados, key = { _, a -> a.id }) { index, aluno ->
+                                LinhaAluno(
+                                    aluno = aluno,
+                                    index = index,
+                                    onEditar = { editandoAluno = aluno },
+                                    onApagar = { apagandoAluno = aluno }
+                                )
+                            }
+                        }
                     }
                 }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 4.dp, bottom = 120.dp)
-                ) {
-                    itemsIndexed(alunosFiltrados, key = { _, a -> a.id }) { index, aluno ->
-                        LinhaAluno(
-                            aluno = aluno,
-                            index = index,
-                            onEditar = { editandoAluno = aluno },
-                            onApagar = { apagandoAluno = aluno }
-                        )
-                    }
+
+                AbaAlunos.ESTATISTICAS -> {
+                    EstatisticasContent(alunos = alunos, modifier = Modifier.weight(1f))
+                }
+
+                AbaAlunos.ORFAOS -> {
+                    OrfaosContent(alunos = alunos, modifier = Modifier.weight(1f))
                 }
             }
         }
 
-        // ── FABs ──────────────────────────────────────────────────────────
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 16.dp, bottom = 16.dp),
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            ExtendedFloatingActionButton(
-                onClick = onUsarFoto,
-                icon = { Icon(Icons.Default.CameraAlt, contentDescription = null) },
-                text = { Text("Usar foto") }
-            )
-            FloatingActionButton(onClick = { mostrarAddSheet = true }) {
-                Icon(Icons.Default.Add, contentDescription = "Adicionar aluno")
+        // ── FABs (apenas na aba "Alunos") ───────────────────────────────────
+        if (abaSelecionada == AbaAlunos.LISTA) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = 16.dp),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                ExtendedFloatingActionButton(
+                    onClick = onUsarFoto,
+                    icon = { Icon(Icons.Default.CameraAlt, contentDescription = null) },
+                    text = { Text("Usar foto") }
+                )
+                FloatingActionButton(onClick = { mostrarAddSheet = true }) {
+                    Icon(Icons.Default.Add, contentDescription = "Adicionar aluno")
+                }
             }
         }
     }
@@ -314,7 +438,7 @@ fun AlunosScreen(
 //  Corpo com scroll vertical livre.
 // ─────────────────────────────────────────────────────────
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun AlunoFormSheet(
     titulo: String,
@@ -338,6 +462,14 @@ private fun AlunoFormSheet(
 
     val podeGuardar = nome.isNotBlank() && idadeTexto.isNotBlank()
 
+    // Estado de nested scroll: o header fixo reage ao scroll do corpo,
+    // mas nunca é "empurrado" para fora — permanece sempre visível.
+    val scrollState = rememberScrollState()
+    val headerElevado by remember { derivedStateOf { scrollState.value > 0 } }
+    val headerElevacao by animateDpAsState(
+        if (headerElevado) 4.dp else 0.dp, tween(150), label = "headerElevacao"
+    )
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -349,10 +481,11 @@ private fun AlunoFormSheet(
                 .fillMaxWidth()
                 .navigationBarsPadding()
         ) {
-            // ── Cabeçalho fixo (não faz parte do scroll) ──────────────────
+            // ── Cabeçalho fixo (nested scroll: fora do container scrollável) ──
             Surface(
                 color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 2.dp
+                tonalElevation = headerElevacao,
+                shadowElevation = headerElevacao
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     // Linha do handle manual
@@ -389,8 +522,8 @@ private fun AlunoFormSheet(
                                     onGuardar(
                                         nome.trim(), genero,
                                         idadeTexto.toIntOrNull() ?: 0,
-                                        temDeficiencia, tipoDeficiencia.trim(),
-                                        ehOrfao, tipoOrfao.trim()
+                                        temDeficiencia, tipoDeficiencia,
+                                        ehOrfao, tipoOrfao
                                     )
                                 }
                             },
@@ -406,11 +539,13 @@ private fun AlunoFormSheet(
                 }
             }
 
-            // ── Corpo scrollável ───────────────────────────────────────────
+            // ── Corpo com nested scroll ─────────────────────────────────────
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    .weight(1f, fill = false)
+                    .nestedScroll(rememberNestedScrollInteropConnection())
+                    .verticalScroll(scrollState)
                     .padding(horizontal = 20.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
@@ -450,38 +585,63 @@ private fun AlunoFormSheet(
                 }
 
                 // Órfão
-                LinhaSwitchForm("Órfão(ã)", ehOrfao) { ehOrfao = it }
+                LinhaSwitchForm("Órfão(ã)", ehOrfao) {
+                    ehOrfao = it
+                    if (!it) tipoOrfao = ""
+                }
                 AnimatedVisibility(
                     visible = ehOrfao,
                     enter = expandVertically(tween(220)) + fadeIn(),
                     exit  = shrinkVertically(tween(180)) + fadeOut()
                 ) {
-                    OutlinedTextField(
-                        value = tipoOrfao,
-                        onValueChange = { tipoOrfao = it },
-                        label = { Text("Órfão de (Pai / Mãe / Ambos)") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            "Órfão de",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            opcoesTipoOrfao.forEach { opcao ->
+                                PilhaSelecionavel(
+                                    label = opcao,
+                                    selecionado = tipoOrfao == opcao,
+                                    onClick = { tipoOrfao = opcao }
+                                )
+                            }
+                        }
+                    }
                 }
 
                 // Deficiência
-                LinhaSwitchForm("Tem deficiência / NEE", temDeficiencia) { temDeficiencia = it }
+                LinhaSwitchForm("Tem deficiência / NEE", temDeficiencia) {
+                    temDeficiencia = it
+                    if (!it) tipoDeficiencia = ""
+                }
                 AnimatedVisibility(
                     visible = temDeficiencia,
                     enter = expandVertically(tween(220)) + fadeIn(),
                     exit  = shrinkVertically(tween(180)) + fadeOut()
                 ) {
-                    OutlinedTextField(
-                        value = tipoDeficiencia,
-                        onValueChange = { tipoDeficiencia = it },
-                        label = { Text("Tipo de deficiência") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            "Tipo de deficiência",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        FlowRowSelecionavel(
+                            opcoes = opcoesTipoDeficiencia,
+                            selecionado = tipoDeficiencia,
+                            onSelecionar = { tipoDeficiencia = it }
+                        )
+                    }
                 }
 
-                // Espaço extra para o teclado não cobrir o último campo
+                // Espaço extra para o último campo não ficar colado ao fim
                 Spacer(Modifier.height(24.dp))
             }
         }
@@ -641,6 +801,62 @@ private fun PilhaGenero(label: String, selecionado: Boolean, onClick: () -> Unit
 }
 
 @Composable
+private fun PilhaSelecionavel(label: String, selecionado: Boolean, onClick: () -> Unit) {
+    val bg by animateColorAsState(
+        if (selecionado) MaterialTheme.colorScheme.primary
+        else MaterialTheme.colorScheme.surfaceVariant,
+        tween(200), label = "chipBg"
+    )
+    val fg by animateColorAsState(
+        if (selecionado) MaterialTheme.colorScheme.onPrimary
+        else MaterialTheme.colorScheme.onSurfaceVariant,
+        tween(200), label = "chipFg"
+    )
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = bg,
+        modifier = Modifier.clickable { onClick() }
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            if (selecionado) {
+                Icon(
+                    Icons.Default.Check,
+                    contentDescription = null,
+                    tint = fg,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+            Text(label, color = fg, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        }
+    }
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun FlowRowSelecionavel(
+    opcoes: List<String>,
+    selecionado: String,
+    onSelecionar: (String) -> Unit
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        opcoes.forEach { opcao ->
+            PilhaSelecionavel(
+                label = opcao,
+                selecionado = selecionado == opcao,
+                onClick = { onSelecionar(opcao) }
+            )
+        }
+    }
+}
+
+@Composable
 private fun LinhaSwitchForm(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier
@@ -654,24 +870,460 @@ private fun LinhaSwitchForm(label: String, checked: Boolean, onChange: (Boolean)
     }
 }
 
+// ─────────────────────────────────────────────────────────
+//  ABA — ESTATÍSTICAS
+// ─────────────────────────────────────────────────────────
+
 @Composable
-private fun ChipResumo(
-    label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    cor: Color
-) {
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = cor.copy(alpha = 0.12f),
-        border = androidx.compose.foundation.BorderStroke(1.dp, cor.copy(alpha = 0.35f))
+private fun EstatisticasContent(alunos: List<Aluno>, modifier: Modifier = Modifier) {
+    if (alunos.isEmpty()) {
+        Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
+                Icon(
+                    Icons.Default.BarChart,
+                    contentDescription = null,
+                    modifier = Modifier.size(72.dp),
+                    tint = MaterialTheme.colorScheme.outline
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Sem alunos para calcular estatísticas",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    fontSize = 15.sp
+                )
+            }
+        }
+        return
+    }
+
+    val totalH = alunos.count { it.genero == "H" }
+    val totalM = alunos.count { it.genero != "H" }
+    val totalOrfaos = alunos.count { it.ehOrfao }
+    val totalDef = alunos.count { it.temDeficiencia }
+
+    val idades = remember(alunos) {
+        alunos.map { it.idade }.filter { it in 5..60 }.distinct().sorted()
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
+        // Cartões-resumo
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Icon(icon, contentDescription = null, tint = cor, modifier = Modifier.size(15.dp))
-            Text(label, color = cor, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            EstatCard(Modifier.weight(1f), totalH.toString(), "Homens", MaterialTheme.colorScheme.secondary)
+            EstatCard(Modifier.weight(1f), totalM.toString(), "Mulheres", MaterialTheme.colorScheme.error)
+            EstatCard(Modifier.weight(1f), alunos.size.toString(), "Total", MaterialTheme.colorScheme.primary)
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            EstatCard(Modifier.weight(1f), totalOrfaos.toString(), "Órfãos", MaterialTheme.colorScheme.tertiary)
+            EstatCard(Modifier.weight(1f), totalDef.toString(), "NEE", MaterialTheme.colorScheme.primary)
+        }
+
+        // Tabela de distribuição por idade e género
+        if (idades.isNotEmpty()) {
+            Text(
+                "Distribuição por Idade e Género",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            val cabecalho = listOf("") + idades.map { "$it anos" }
+            val linhaH = listOf("Homens") + idades.map { idade ->
+                alunos.count { it.idade == idade && it.genero == "H" }.toString()
+            }
+            val linhaM = listOf("Mulheres") + idades.map { idade ->
+                alunos.count { it.idade == idade && it.genero != "H" }.toString()
+            }
+            val linhaTotal = listOf("Total") + idades.map { idade ->
+                alunos.count { it.idade == idade }.toString()
+            }
+            val larguras = listOf(96.dp) + idades.map { 64.dp }
+
+            TabelaProfissional(
+                cabecalho = cabecalho,
+                linhas = listOf(linhaH, linhaM, linhaTotal),
+                largurasColunas = larguras,
+                linhaDestaqueIndices = setOf(2)
+            )
+        } else {
+            Text(
+                "Sem dados de idade suficientes para gerar a tabela.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 13.sp
+            )
+        }
+
+        Spacer(Modifier.height(80.dp))
+    }
+}
+
+@Composable
+private fun EstatCard(modifier: Modifier = Modifier, valor: String, label: String, cor: Color) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        color = cor.copy(alpha = 0.10f),
+        border = androidx.compose.foundation.BorderStroke(1.dp, cor.copy(alpha = 0.3f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(valor, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = cor)
+            Spacer(Modifier.height(4.dp))
+            Text(label, style = MaterialTheme.typography.labelMedium, color = cor, textAlign = TextAlign.Center)
         }
     }
+}
+
+// ─────────────────────────────────────────────────────────
+//  ABA — ÓRFÃOS
+// ─────────────────────────────────────────────────────────
+
+@Composable
+private fun OrfaosContent(alunos: List<Aluno>, modifier: Modifier = Modifier) {
+    val orfaosH = remember(alunos) { alunos.filter { it.ehOrfao && it.genero == "H" }.sortedBy { it.numero } }
+    val orfaosM = remember(alunos) { alunos.filter { it.ehOrfao && it.genero != "H" }.sortedBy { it.numero } }
+
+    if (orfaosH.isEmpty() && orfaosM.isEmpty()) {
+        Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
+                Icon(
+                    Icons.Default.FamilyRestroom,
+                    contentDescription = null,
+                    modifier = Modifier.size(72.dp),
+                    tint = MaterialTheme.colorScheme.outline
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Nenhum aluno órfão registado nesta turma",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    fontSize = 15.sp
+                )
+            }
+        }
+        return
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp)
+    ) {
+        if (orfaosH.isNotEmpty()) {
+            SecaoOrfaos("Órfãos Masculinos", orfaosH, MaterialTheme.colorScheme.secondary)
+        }
+        if (orfaosM.isNotEmpty()) {
+            SecaoOrfaos("Órfãos Femininos", orfaosM, MaterialTheme.colorScheme.error)
+        }
+        Spacer(Modifier.height(80.dp))
+    }
+}
+
+@Composable
+private fun SecaoOrfaos(titulo: String, lista: List<Aluno>, cor: Color) {
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Badge(containerColor = cor.copy(alpha = 0.15f)) {
+                Text(lista.size.toString(), color = cor)
+            }
+            Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        }
+        Spacer(Modifier.height(8.dp))
+        TabelaProfissional(
+            cabecalho = listOf("Nº", "Nome", "Idade", "Tipo"),
+            linhas = lista.map {
+                listOf(it.numero.toString(), it.nome, it.idade.toString(), it.tipoOrfao.ifBlank { "Não especificado" })
+            },
+            largurasColunas = listOf(48.dp, 180.dp, 70.dp, 140.dp)
+        )
+    }
+}
+
+// ─────────────────────────────────────────────────────────
+//  TABELA PROFISSIONAL GENÉRICA — usada nas abas Estatísticas e Órfãos
+// ─────────────────────────────────────────────────────────
+
+@Composable
+private fun TabelaProfissional(
+    cabecalho: List<String>,
+    linhas: List<List<String>>,
+    largurasColunas: List<Dp>? = null,
+    linhaDestaqueIndices: Set<Int> = emptySet(),
+    modifier: Modifier = Modifier
+) {
+    val larguras = largurasColunas ?: cabecalho.indices.map { if (it == 0) 110.dp else 90.dp }
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        tonalElevation = 1.dp,
+        shadowElevation = 2.dp,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(Modifier.horizontalScroll(rememberScrollState())) {
+            // Cabeçalho
+            Row(Modifier.background(MaterialTheme.colorScheme.primary)) {
+                cabecalho.forEachIndexed { idx, texto ->
+                    Box(
+                        modifier = Modifier
+                            .width(larguras.getOrElse(idx) { 90.dp })
+                            .padding(vertical = 10.dp, horizontal = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            texto,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
+            // Linhas de dados
+            linhas.forEachIndexed { index, linha ->
+                val destaque = index in linhaDestaqueIndices
+                val bg = when {
+                    destaque -> MaterialTheme.colorScheme.primaryContainer
+                    index % 2 == 1 -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                    else -> MaterialTheme.colorScheme.surface
+                }
+                Row(Modifier.background(bg)) {
+                    linha.forEachIndexed { colIndex, texto ->
+                        Box(
+                            modifier = Modifier
+                                .width(larguras.getOrElse(colIndex) { 90.dp })
+                                .padding(vertical = 8.dp, horizontal = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                texto,
+                                fontSize = 12.sp,
+                                fontWeight = if (destaque || colIndex == 0) FontWeight.SemiBold else FontWeight.Normal,
+                                textAlign = if (colIndex == 1) TextAlign.Start else TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+                if (index < linhas.lastIndex) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                }
+            }
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────
+//  PDF ÚNICO — Alunos + Estatísticas + Órfãos no mesmo documento
+// ─────────────────────────────────────────────────────────
+
+private fun gerarPdfCombinadoDaTurma(
+    context: android.content.Context,
+    uri: Uri,
+    alunos: List<Aluno>,
+    nomeTurma: String,
+    nomeClasse: String
+) {
+    val outputStream = context.contentResolver.openOutputStream(uri)
+        ?: throw java.io.IOException("Não foi possível abrir o ficheiro de destino")
+
+    val document = Document(PageSize.A4, 36f, 36f, 40f, 40f)
+    PdfWriter.getInstance(document, outputStream)
+
+    val BLACK = BaseColor.BLACK
+    val GRAY = BaseColor(100, 100, 100)
+    val WHITE = BaseColor.WHITE
+    val LIGHT = BaseColor(245, 245, 245)
+    val BORDER = BaseColor(200, 200, 200)
+    val ACCENT = BaseColor(25, 118, 210)
+
+    val fTituloCapa = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 20f, BLACK)
+    val fSubCapa = FontFactory.getFont(FontFactory.HELVETICA, 12f, GRAY)
+    val fSecao = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 15f, BLACK)
+    val fHeader = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9f, WHITE)
+    val fCell = FontFactory.getFont(FontFactory.HELVETICA, 9f, BLACK)
+    val fCellBold = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9f, BLACK)
+    val fRodape = FontFactory.getFont(FontFactory.HELVETICA, 7f, GRAY)
+
+    document.addTitle("Relatório da Turma")
+    document.addAuthor("Caderneta")
+    document.addCreationDate()
+    document.open()
+
+    val dataAtual = SimpleDateFormat("dd 'de' MMMM 'de' yyyy", Locale("pt")).format(Date())
+
+    fun linhaSeparadora() = Chunk(LineSeparator(0.75f, 100f, ACCENT, Element.ALIGN_CENTER, -2f))
+
+    fun tituloSecao(texto: String) {
+        document.add(Paragraph(texto, fSecao).apply { spacingBefore = 6f; spacingAfter = 8f })
+        document.add(linhaSeparadora())
+        document.add(Paragraph(" ", fCell).apply { spacingAfter = 6f })
+    }
+
+    fun headerCell(texto: String, colspan: Int = 1) = PdfPCell(Phrase(texto, fHeader)).apply {
+        backgroundColor = ACCENT
+        horizontalAlignment = Element.ALIGN_CENTER
+        verticalAlignment = Element.ALIGN_MIDDLE
+        borderColor = BORDER
+        setPadding(5f)
+        if (colspan > 1) this.colspan = colspan
+    }
+
+    fun dataCell(texto: String, bold: Boolean = false, bg: BaseColor = WHITE, esquerda: Boolean = false) =
+        PdfPCell(Phrase(texto, if (bold) fCellBold else fCell)).apply {
+            backgroundColor = bg
+            horizontalAlignment = if (esquerda) Element.ALIGN_LEFT else Element.ALIGN_CENTER
+            verticalAlignment = Element.ALIGN_MIDDLE
+            borderColor = BORDER
+            setPadding(5f)
+        }
+
+    // ── Capa ─────────────────────────────────────────────────────────────
+    document.add(Paragraph("Relatório da Turma", fTituloCapa).apply {
+        alignment = Element.ALIGN_CENTER; spacingAfter = 6f
+    })
+    val subtitulo = listOf(nomeClasse, nomeTurma).filter { it.isNotBlank() }.joinToString(" - ")
+    if (subtitulo.isNotBlank()) {
+        document.add(Paragraph(subtitulo, fSubCapa).apply {
+            alignment = Element.ALIGN_CENTER; spacingAfter = 4f
+        })
+    }
+    document.add(Paragraph("Gerado em $dataAtual", fSubCapa).apply {
+        alignment = Element.ALIGN_CENTER; spacingAfter = 20f
+    })
+
+    // ── Secção 1: Lista de Alunos ───────────────────────────────────────
+    tituloSecao("1. Lista de Alunos (${alunos.size})")
+    val alunosOrdenados = alunos.sortedBy { it.numero }
+    if (alunosOrdenados.isEmpty()) {
+        document.add(Paragraph("Nenhum aluno registado nesta turma.", fCell))
+    } else {
+        val tabelaLista = PdfPTable(6).apply {
+            widthPercentage = 100f
+            setWidths(floatArrayOf(0.6f, 3f, 0.8f, 1f, 1f, 1f))
+        }
+        listOf("Nº", "Nome", "Idade", "Género", "Órfão", "NEE").forEach { tabelaLista.addCell(headerCell(it)) }
+        alunosOrdenados.forEachIndexed { idx, a ->
+            val bg = if (idx % 2 == 1) LIGHT else WHITE
+            tabelaLista.addCell(dataCell(a.numero.toString(), bg = bg))
+            tabelaLista.addCell(dataCell(a.nome, bg = bg, esquerda = true))
+            tabelaLista.addCell(dataCell(a.idade.toString(), bg = bg))
+            tabelaLista.addCell(dataCell(if (a.genero == "H") "Masculino" else "Feminino", bg = bg))
+            tabelaLista.addCell(dataCell(if (a.ehOrfao) a.tipoOrfao.ifBlank { "Sim" } else "-", bg = bg))
+            tabelaLista.addCell(dataCell(if (a.temDeficiencia) "Sim" else "-", bg = bg))
+        }
+        document.add(tabelaLista)
+    }
+
+    document.newPage()
+
+    // ── Secção 2: Estatísticas ──────────────────────────────────────────
+    tituloSecao("2. Estatísticas")
+    val totalH = alunos.count { it.genero == "H" }
+    val totalM = alunos.count { it.genero != "H" }
+
+    val tabelaResumo = PdfPTable(3).apply {
+        widthPercentage = 60f
+        horizontalAlignment = Element.ALIGN_LEFT
+    }
+    tabelaResumo.addCell(headerCell("Homens"))
+    tabelaResumo.addCell(headerCell("Mulheres"))
+    tabelaResumo.addCell(headerCell("Total"))
+    tabelaResumo.addCell(dataCell(totalH.toString(), bold = true))
+    tabelaResumo.addCell(dataCell(totalM.toString(), bold = true))
+    tabelaResumo.addCell(dataCell(alunos.size.toString(), bold = true))
+    document.add(tabelaResumo)
+    document.add(Paragraph(" ", fCell).apply { spacingAfter = 10f })
+
+    val idadesComAlunos = alunos.map { it.idade }.filter { it in 5..60 }.distinct().sorted()
+    if (idadesComAlunos.isNotEmpty()) {
+        document.add(Paragraph("Distribuição por Idade e Género", fCellBold).apply { spacingAfter = 6f })
+        val tabelaIdade = PdfPTable(idadesComAlunos.size + 1).apply { widthPercentage = 100f }
+        val larguras = FloatArray(idadesComAlunos.size + 1)
+        larguras[0] = 1.4f
+        for (i in 1..idadesComAlunos.size) larguras[i] = 1f
+        tabelaIdade.setWidths(larguras)
+
+        tabelaIdade.addCell(headerCell(""))
+        idadesComAlunos.forEach { tabelaIdade.addCell(headerCell(it.toString())) }
+
+        tabelaIdade.addCell(dataCell("Homens", bold = true, bg = LIGHT, esquerda = true))
+        idadesComAlunos.forEach { idade ->
+            tabelaIdade.addCell(dataCell(alunos.count { it.idade == idade && it.genero == "H" }.toString()))
+        }
+        tabelaIdade.addCell(dataCell("Mulheres", bold = true, bg = LIGHT, esquerda = true))
+        idadesComAlunos.forEach { idade ->
+            tabelaIdade.addCell(dataCell(alunos.count { it.idade == idade && it.genero != "H" }.toString()))
+        }
+        tabelaIdade.addCell(dataCell("Total", bold = true, bg = LIGHT, esquerda = true))
+        idadesComAlunos.forEach { idade ->
+            tabelaIdade.addCell(dataCell(alunos.count { it.idade == idade }.toString(), bold = true))
+        }
+        document.add(tabelaIdade)
+    } else {
+        document.add(Paragraph("Sem dados de idade suficientes.", fCell))
+    }
+
+    document.newPage()
+
+    // ── Secção 3: Órfãos ────────────────────────────────────────────────
+    tituloSecao("3. Alunos Órfãos")
+    val orfaosH = alunos.filter { it.ehOrfao && it.genero == "H" }.sortedBy { it.numero }
+    val orfaosM = alunos.filter { it.ehOrfao && it.genero != "H" }.sortedBy { it.numero }
+
+    if (orfaosH.isEmpty() && orfaosM.isEmpty()) {
+        document.add(Paragraph("Nenhum aluno órfão registado nesta turma.", fCell))
+    } else {
+        fun tabelaOrfaos(lista: List<Aluno>, titulo: String) {
+            if (lista.isEmpty()) return
+            document.add(Paragraph("$titulo (${lista.size})", fCellBold).apply {
+                spacingBefore = 6f; spacingAfter = 6f
+            })
+            val t = PdfPTable(4).apply {
+                widthPercentage = 100f
+                setWidths(floatArrayOf(0.6f, 3f, 0.8f, 1.4f))
+            }
+            listOf("Nº", "Nome", "Idade", "Tipo").forEach { t.addCell(headerCell(it)) }
+            lista.forEachIndexed { idx, a ->
+                val bg = if (idx % 2 == 1) LIGHT else WHITE
+                t.addCell(dataCell(a.numero.toString(), bg = bg))
+                t.addCell(dataCell(a.nome, bg = bg, esquerda = true))
+                t.addCell(dataCell(a.idade.toString(), bg = bg))
+                t.addCell(dataCell(a.tipoOrfao.ifBlank { "Não especificado" }, bg = bg))
+            }
+            document.add(t)
+        }
+        tabelaOrfaos(orfaosH, "Órfãos Masculinos")
+        tabelaOrfaos(orfaosM, "Órfãos Femininos")
+    }
+
+    document.add(Paragraph(" ", fCell))
+    document.add(linhaSeparadora())
+    document.add(Paragraph("APPauta  •  Documento gerado automaticamente", fRodape).apply {
+        alignment = Element.ALIGN_CENTER; spacingBefore = 4f
+    })
+
+    document.close()
+    outputStream.close()
 }
