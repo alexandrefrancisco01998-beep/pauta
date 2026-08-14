@@ -1,21 +1,20 @@
 package com.ap.pautaa.pauta
 
 import android.net.Uri
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import android.widget.ImageButton
-import android.widget.ImageView
-import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
-import androidx.fragment.app.DialogFragment
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.card.MaterialCardView
 import com.itextpdf.text.*
 import com.itextpdf.text.pdf.*
 import kotlinx.coroutines.launch
@@ -37,7 +36,7 @@ import com.ap.pautaa.repositorio.NotaRepository   // 👈 Import adicionado
  * Também contém o seletor de formato de papel (A4/A3/A2) e o Adapter relacionado.
  */
 class BoletimPdfGenerator(
-    private val activity: AppCompatActivity,
+    private val activity: ComponentActivity,
     private val lifecycleScope: CoroutineScope,
     private val turmaId: Long,
     private val classeNumer: String,
@@ -566,31 +565,16 @@ class BoletimPdfGenerator(
             OpcoesFormato(R.drawable.ic_a4, "A2 - Expandido", "Formato grande, máximo de disciplinas (12 disciplinas)", formatoA2)
         )
 
-        val dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_formato_papel, null)
-        val recyclerView = dialogView.findViewById<RecyclerView>(R.id.recyclerViewFormatos)
-
-        val adapter = FormatoAdapter(opcoesFormatos) { formatoSelecionado ->
-            callback(formatoSelecionado.formato)
+        activity.mostrarDialogoCompose(cancelable = true) { fecharDialogo ->
+            DialogoFormatoPapelContent(
+                opcoes = opcoesFormatos,
+                onFechar = fecharDialogo,
+                onSelecionar = { formatoSelecionado ->
+                    fecharDialogo()
+                    callback(formatoSelecionado.formato)
+                }
+            )
         }
-
-        recyclerView.layoutManager = LinearLayoutManager(activity)
-        recyclerView.adapter = adapter
-
-        val dialog = AlertDialog.Builder(activity, R.style.CustomDialogTheme)
-            .setView(dialogView)
-            .setCancelable(true)
-            .create()
-
-        dialogView.findViewById<ImageButton>(R.id.btnFechar)?.setOnClickListener {
-            dialog.dismiss()
-        }
-
-        dialog.show()
-
-        dialog.window?.setLayout(
-            (activity.resources.displayMetrics.widthPixels * 0.9).toInt(),
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        )
     }
 
     fun getFormatoPadraoA3(): FormatoPapel {
@@ -607,56 +591,71 @@ class BoletimPdfGenerator(
         )
     }
 
-    // Adapter para RecyclerView de formatos
-    inner class FormatoAdapter(
-        private val opcoes: List<OpcoesFormato>,
-        private val onItemClick: (OpcoesFormato) -> Unit
-    ) : RecyclerView.Adapter<FormatoAdapter.ViewHolder>() {
+    // Adapter legado removido: a lista de formatos agora é desenhada em
+    // O antigo RecyclerView.Adapter (FormatoAdapter) foi removido: a lista de
+    // formatos agora é desenhada em Compose por [DialogoFormatoPapelContent],
+    // logo abaixo — sem RecyclerView nem XML (dialog_formato_papel.xml /
+    // item_formato_papel.xml deixaram de ser necessários).
+}
 
-        inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-            val icone: ImageView = view.findViewById(R.id.ivIconeFormato)
-            val titulo: TextView = view.findViewById(R.id.tvTituloFormato)
-            val descricao: TextView = view.findViewById(R.id.tvDescricaoFormato)
-            val cardView: MaterialCardView = view.findViewById(R.id.cardViewFormato)
+// ==================== CONTEÚDO COMPOSE DO SELETOR DE FORMATO ====================
 
-            init {
-                cardView.setOnClickListener {
-                    val posicao = adapterPosition
-                    if (posicao != RecyclerView.NO_POSITION) {
-                        onItemClick(opcoes[posicao])
-                        (itemView.context as? AppCompatActivity)?.let { act ->
-                            act.supportFragmentManager.fragments.lastOrNull()?.let { fragment ->
-                                if (fragment is DialogFragment) {
-                                    fragment.dismiss()
-                                }
-                            }
-                        }
+@Composable
+private fun DialogoFormatoPapelContent(
+    opcoes: List<BoletimPdfGenerator.OpcoesFormato>,
+    onFechar: () -> Unit,
+    onSelecionar: (BoletimPdfGenerator.OpcoesFormato) -> Unit
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(20.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Escolha o formato do boletim", style = MaterialTheme.typography.titleLarge)
+            IconButton(onClick = onFechar) {
+                Icon(Icons.Default.Close, contentDescription = "Fechar")
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+
+        opcoes.forEach { opcao ->
+            val destaque = opcao.formato.nome == "A3"
+            Card(
+                onClick = { onSelecionar(opcao) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 6.dp),
+                border = BorderStroke(
+                    width = if (destaque) 2.dp else 1.dp,
+                    color = if (destaque) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                )
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(16.dp)
+                ) {
+                    Icon(
+                        painter = painterResource(id = opcao.icone),
+                        contentDescription = null,
+                        modifier = Modifier.size(32.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.width(16.dp))
+                    Column {
+                        Text(opcao.titulo, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            opcao.descricao,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
         }
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-            val view = LayoutInflater.from(parent.context)
-                .inflate(R.layout.item_formato_papel, parent, false)
-            return ViewHolder(view)
-        }
-
-        override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            val opcao = opcoes[position]
-            holder.icone.setImageResource(opcao.icone)
-            holder.titulo.text = opcao.titulo
-            holder.descricao.text = opcao.descricao
-
-            if (opcao.formato.nome == "A3") {
-                holder.cardView.strokeColor = ContextCompat.getColor(holder.itemView.context, R.color.color_primary)
-                holder.cardView.strokeWidth = 4
-            } else {
-                holder.cardView.strokeColor = ContextCompat.getColor(holder.itemView.context, R.color.color_text_secondary)
-                holder.cardView.strokeWidth = 1
-            }
-        }
-
-        override fun getItemCount() = opcoes.size
     }
 }

@@ -1,10 +1,18 @@
 package com.ap.pautaa.pauta
 
-import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.ComponentActivity
 import android.net.Uri
-import android.view.View
-import android.widget.*
-import androidx.appcompat.app.AlertDialog
+import android.widget.Toast
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.AlunoHelper
@@ -26,7 +34,7 @@ import kotlin.math.round
  * Suporta geração por júri, Educação Física, comportamento e opções para alunos sem exame.
  */
 class PautaExamesPdfGenerator(
-    private val activity: AppCompatActivity,
+    private val activity: ComponentActivity,
     private val lifecycleScope: CoroutineScope,
     private val turmaId: Long,
     private val nomeTurma: String,
@@ -45,130 +53,61 @@ class PautaExamesPdfGenerator(
     var preferenciasComportamento = false
     var preferenciasFaltou = true
 
+    // ==================== ASSISTENTE (4 passos), 100% Compose, sem XML ====================
+
     fun iniciarDialogo() {
-        val dialogView0 = activity.layoutInflater.inflate(R.layout.dialog_juri, null)
-        val radioGroupJuri = dialogView0.findViewById<RadioGroup>(R.id.radioGroupJuri)
-        val editNumeroAlunos = dialogView0.findViewById<EditText>(R.id.editNumeroAlunosPorJuri)
-        val layoutNumeroAlunos = dialogView0.findViewById<LinearLayout>(R.id.layoutNumeroAlunos)
-
-        radioGroupJuri.setOnCheckedChangeListener { _, checkedId ->
-            if (checkedId == R.id.radioJuriSim) {
-                layoutNumeroAlunos.visibility = View.VISIBLE
-            } else {
-                layoutNumeroAlunos.visibility = View.GONE
-            }
+        activity.mostrarDialogoCompose { fecharDialogo ->
+            DialogoJuriContent(
+                onContinuar = { gerarPorJuri, alunosPorJuri ->
+                    fecharDialogo()
+                    preferenciasGerarPorJuri = gerarPorJuri
+                    preferenciasAlunosPorJuri = alunosPorJuri
+                    mostrarDialogoEducacaoFisica()
+                },
+                onCancelar = fecharDialogo
+            )
         }
-
-        val dialog0 = AlertDialog.Builder(activity)
-            .setView(dialogView0)
-            .setCancelable(false)
-            .create()
-
-        dialogView0.findViewById<Button>(R.id.btnContinuarJuri).setOnClickListener {
-            val gerarPorJuri = radioGroupJuri.checkedRadioButtonId == R.id.radioJuriSim
-            var alunosPorJuri = 0
-
-            if (gerarPorJuri) {
-                val numeroTexto = editNumeroAlunos.text.toString()
-                if (numeroTexto.isEmpty() || numeroTexto.toIntOrNull() == null || numeroTexto.toInt() <= 0) {
-                    Toast.makeText(activity, activity.getString(R.string.por_favor_informe_um_numero_valido_de_alunos_por_j), Toast.LENGTH_SHORT).show()
-                    return@setOnClickListener
-                }
-                alunosPorJuri = numeroTexto.toInt()
-            }
-
-            dialog0.dismiss()
-            preferenciasGerarPorJuri = gerarPorJuri
-            preferenciasAlunosPorJuri = alunosPorJuri
-            mostrarDialogoEducacaoFisica()
-        }
-
-        dialogView0.findViewById<Button>(R.id.btnCancelarJuri).setOnClickListener {
-            dialog0.dismiss()
-        }
-
-        dialog0.show()
     }
 
     private fun mostrarDialogoEducacaoFisica() {
-        val dialogView1 = activity.layoutInflater.inflate(R.layout.dialog_educacao_fisica, null)
-        val radioGroup1 = dialogView1.findViewById<RadioGroup>(R.id.radioGroupEdFisica)
+        activity.mostrarDialogoCompose { fecharDialogo ->
+            DialogoEducacaoFisicaContent(
+                onContinuar = { opcaoEdFisica ->
+                    fecharDialogo()
+                    mostrarDialogoComportamento(opcaoEdFisica)
+                },
+                onCancelar = fecharDialogo
+            )
+        }
+    }
 
-        val dialog1 = AlertDialog.Builder(activity)
-            .setView(dialogView1)
-            .setCancelable(false)
-            .create()
+    private fun mostrarDialogoComportamento(opcaoEdFisica: Boolean) {
+        activity.mostrarDialogoCompose { fecharDialogo ->
+            DialogoComportamentoContent(
+                onContinuar = { mostrarComportamento ->
+                    fecharDialogo()
+                    mostrarDialogoAlunosSemExame(opcaoEdFisica, mostrarComportamento)
+                },
+                onCancelar = fecharDialogo
+            )
+        }
+    }
 
-        dialogView1.findViewById<Button>(R.id.btnContinuar).setOnClickListener {
-            val opcaoEdFisica = when (radioGroup1.checkedRadioButtonId) {
-                R.id.radioNotasNumericas -> true
-                R.id.radioQualidades -> false
-                else -> false
-            }
-
-            dialog1.dismiss()
-
-            val dialogView2 = activity.layoutInflater.inflate(R.layout.dialog_comportamento, null)
-            val radioGroup2 = dialogView2.findViewById<RadioGroup>(R.id.radioGroupComportamento)
-
-            val dialog2 = AlertDialog.Builder(activity)
-                .setView(dialogView2)
-                .setCancelable(false)
-                .create()
-
-            dialogView2.findViewById<Button>(R.id.btnContinuar2).setOnClickListener {
-                val mostrarComportamento = when (radioGroup2.checkedRadioButtonId) {
-                    R.id.radioComportamentoSim -> true
-                    R.id.radioComportamentoNao -> false
-                    else -> false
-                }
-
-                dialog2.dismiss()
-
-                val dialogView3 = activity.layoutInflater.inflate(R.layout.dialog_alunos_sem_exame, null)
-                val radioGroup3 = dialogView3.findViewById<RadioGroup>(R.id.radioGroupSemExame)
-
-                val dialog3 = AlertDialog.Builder(activity)
-                    .setView(dialogView3)
-                    .setCancelable(false)
-                    .create()
-
-                dialogView3.findViewById<Button>(R.id.btnGerarPauta).setOnClickListener {
-                    val opcaoSemExame = when (radioGroup3.checkedRadioButtonId) {
-                        R.id.radioTrancar -> false
-                        R.id.radioMarcarA -> true
-                        else -> true
-                    }
-
-                    dialog3.dismiss()
-
+    private fun mostrarDialogoAlunosSemExame(opcaoEdFisica: Boolean, mostrarComportamento: Boolean) {
+        activity.mostrarDialogoCompose { fecharDialogo ->
+            DialogoAlunosSemExameContent(
+                onGerarPauta = { opcaoSemExame ->
+                    fecharDialogo()
                     preferenciasEdFisica = opcaoEdFisica
                     preferenciasComportamento = mostrarComportamento
                     preferenciasFaltou = opcaoSemExame
 
                     val nomeArquivo = "PautaExames${nomeTurma.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
                     onLaunchPautaExames(nomeArquivo)
-                }
-
-                dialogView3.findViewById<Button>(R.id.btnCancelar3).setOnClickListener {
-                    dialog3.dismiss()
-                }
-
-                dialog3.show()
-            }
-
-            dialogView2.findViewById<Button>(R.id.btnCancelar2).setOnClickListener {
-                dialog2.dismiss()
-            }
-
-            dialog2.show()
+                },
+                onCancelar = fecharDialogo
+            )
         }
-
-        dialogView1.findViewById<Button>(R.id.btnCancelar1).setOnClickListener {
-            dialog1.dismiss()
-        }
-
-        dialog1.show()
     }
 
     fun gerarNoUri(uri: Uri) {
@@ -861,5 +800,155 @@ class PautaExamesPdfGenerator(
                 Toast.makeText(activity, "Erro ao gerar Pauta de Exames: ${e.message}", Toast.LENGTH_LONG).show()
             }
         }
+    }
+}
+
+// ==================== CONTEÚDO COMPOSE DOS 4 PASSOS DO ASSISTENTE ====================
+// (substituem dialog_juri.xml, dialog_educacao_fisica.xml, dialog_comportamento.xml
+//  e dialog_alunos_sem_exame.xml — já não é preciso nenhum desses layouts)
+
+@Composable
+private fun DialogoJuriContent(
+    onContinuar: (gerarPorJuri: Boolean, alunosPorJuri: Int) -> Unit,
+    onCancelar: () -> Unit
+) {
+    var gerarPorJuri by remember { mutableStateOf(false) }
+    var numeroAlunos by remember { mutableStateOf("") }
+    var erro by remember { mutableStateOf<String?>(null) }
+
+    Column(Modifier.padding(24.dp)) {
+        Text("Pauta de Exames", style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(16.dp))
+        Text("Deseja gerar a pauta organizada por júri?")
+        Spacer(Modifier.height(8.dp))
+
+        RadioOpcao(texto = "Sim", selecionado = gerarPorJuri) { gerarPorJuri = true }
+        RadioOpcao(texto = "Não", selecionado = !gerarPorJuri) { gerarPorJuri = false }
+
+        if (gerarPorJuri) {
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = numeroAlunos,
+                onValueChange = { numeroAlunos = it; erro = null },
+                label = { Text("Nº de alunos por júri") },
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
+                isError = erro != null,
+                supportingText = { erro?.let { Text(it) } },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        Spacer(Modifier.height(24.dp))
+        Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+            TextButton(onClick = onCancelar) { Text("Cancelar") }
+            Spacer(Modifier.width(8.dp))
+            Button(onClick = {
+                if (gerarPorJuri) {
+                    val n = numeroAlunos.toIntOrNull()
+                    if (n == null || n <= 0) {
+                        erro = "Informe um número válido de alunos por júri"
+                        return@Button
+                    }
+                    onContinuar(true, n)
+                } else {
+                    onContinuar(false, 0)
+                }
+            }) { Text("Continuar") }
+        }
+    }
+}
+
+@Composable
+private fun DialogoEducacaoFisicaContent(
+    onContinuar: (opcaoNotasNumericas: Boolean) -> Unit,
+    onCancelar: () -> Unit
+) {
+    var notasNumericas by remember { mutableStateOf(true) }
+
+    Column(Modifier.padding(24.dp)) {
+        Text("Educação Física", style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(16.dp))
+        Text("Como pretende registar a nota de Educação Física?")
+        Spacer(Modifier.height(8.dp))
+
+        RadioOpcao(texto = "Notas numéricas", selecionado = notasNumericas) { notasNumericas = true }
+        RadioOpcao(texto = "Qualidades (MB, B, S...)", selecionado = !notasNumericas) { notasNumericas = false }
+
+        Spacer(Modifier.height(24.dp))
+        Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+            TextButton(onClick = onCancelar) { Text("Cancelar") }
+            Spacer(Modifier.width(8.dp))
+            Button(onClick = { onContinuar(notasNumericas) }) { Text("Continuar") }
+        }
+    }
+}
+
+@Composable
+private fun DialogoComportamentoContent(
+    onContinuar: (mostrarComportamento: Boolean) -> Unit,
+    onCancelar: () -> Unit
+) {
+    var mostrarComportamento by remember { mutableStateOf(true) }
+
+    Column(Modifier.padding(24.dp)) {
+        Text("Comportamento", style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(16.dp))
+        Text("Deseja incluir a coluna de Comportamento na pauta?")
+        Spacer(Modifier.height(8.dp))
+
+        RadioOpcao(texto = "Sim", selecionado = mostrarComportamento) { mostrarComportamento = true }
+        RadioOpcao(texto = "Não", selecionado = !mostrarComportamento) { mostrarComportamento = false }
+
+        Spacer(Modifier.height(24.dp))
+        Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+            TextButton(onClick = onCancelar) { Text("Cancelar") }
+            Spacer(Modifier.width(8.dp))
+            Button(onClick = { onContinuar(mostrarComportamento) }) { Text("Continuar") }
+        }
+    }
+}
+
+@Composable
+private fun DialogoAlunosSemExameContent(
+    onGerarPauta: (marcarComoFaltou: Boolean) -> Unit,
+    onCancelar: () -> Unit
+) {
+    // true = "Marcar como Faltou" (opcaoSemExame = true), false = "Trancar a célula"
+    var marcarComoFaltou by remember { mutableStateOf(true) }
+
+    Column(
+        Modifier
+            .padding(24.dp)
+            .verticalScroll(rememberScrollState())
+    ) {
+        Text("Alunos sem exame", style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(16.dp))
+        Text("Como tratar disciplinas sem exame marcado para um aluno?")
+        Spacer(Modifier.height(8.dp))
+
+        RadioOpcao(texto = "Trancar a célula", selecionado = !marcarComoFaltou) { marcarComoFaltou = false }
+        RadioOpcao(texto = "Marcar como \"Faltou\"", selecionado = marcarComoFaltou) { marcarComoFaltou = true }
+
+        Spacer(Modifier.height(24.dp))
+        Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+            TextButton(onClick = onCancelar) { Text("Cancelar") }
+            Spacer(Modifier.width(8.dp))
+            Button(onClick = { onGerarPauta(marcarComoFaltou) }) { Text("Gerar pauta") }
+        }
+    }
+}
+
+@Composable
+private fun RadioOpcao(texto: String, selecionado: Boolean, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp)
+    ) {
+        RadioButton(selected = selecionado, onClick = onClick)
+        Spacer(Modifier.width(4.dp))
+        Text(texto)
     }
 }

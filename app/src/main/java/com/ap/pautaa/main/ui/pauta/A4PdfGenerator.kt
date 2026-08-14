@@ -1,6 +1,6 @@
 package com.ap.pautaa.pauta
 
-import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.ComponentActivity
 import android.net.Uri
 import android.widget.Toast
 import kotlinx.coroutines.CoroutineScope
@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 import java.util.Calendar
 
 class A4PdfGenerator(
-    private val activity: AppCompatActivity,
+    private val activity: ComponentActivity,
     private val lifecycleScope: CoroutineScope,
     private val turmaId: Long,
     private val nomeTurma: String,

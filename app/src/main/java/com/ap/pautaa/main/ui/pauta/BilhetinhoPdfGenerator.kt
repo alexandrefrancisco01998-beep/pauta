@@ -1,6 +1,6 @@
 package com.ap.pautaa.pauta
 
-import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.ComponentActivity
 import android.net.Uri
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -35,7 +35,7 @@ import java.text.DecimalFormat
  * e vai directo ao diálogo de período.
  */
 class BilhetinhoPdfGenerator(
-    private val activity: AppCompatActivity,
+    private val activity: ComponentActivity,
     private val lifecycleScope: CoroutineScope,
     private val turmaId: Long,
     private val nomeTurma: String,

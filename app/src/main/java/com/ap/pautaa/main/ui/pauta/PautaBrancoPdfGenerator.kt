@@ -1,15 +1,19 @@
 package com.ap.pautaa.pauta
 
 import android.net.Uri
-import android.view.View
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
-import android.widget.EditText
-import android.widget.Spinner
-import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import com.ap.pautaa.R
 import com.itextpdf.text.*
 import com.itextpdf.text.pdf.*
@@ -27,7 +31,7 @@ import java.io.OutputStream
  *  - [gerarNoStream] → escreve num OutputStream (usado pelo ZIP da Activity)
  */
 class PautaBrancoPdfGenerator(
-    private val activity: AppCompatActivity,
+    private val activity: ComponentActivity,
     private val nomeEscola: String,
     private val onLaunchBranco: (String) -> Unit
 ) {
@@ -46,62 +50,15 @@ class PautaBrancoPdfGenerator(
     var dadosTemporarios: DadosPauta? = null
 
     fun mostrarDialogoEmbraco() {
-        val builder = AlertDialog.Builder(activity)
-        val dialogView = activity.layoutInflater.inflate(R.layout.dialog_pauta_branco, null)
-
-        val spinnerFormato    = dialogView.findViewById<Spinner>(R.id.spinnerFormato)
-        val etNumAlunos       = dialogView.findViewById<EditText>(R.id.etNumAlunos)
-        val etNumDisciplinas  = dialogView.findViewById<EditText>(R.id.etNumDisciplinas)
-        val etNomeTurma       = dialogView.findViewById<EditText>(R.id.etNomeTurma)
-        val etClasse          = dialogView.findViewById<EditText>(R.id.etClasse)
-        val tvLimites         = dialogView.findViewById<TextView>(R.id.tvLimites)
-
-        val formatos = arrayOf("A1", "A2", "A3", "A4", "A5")
-        val adapter = ArrayAdapter(activity, android.R.layout.simple_spinner_item, formatos)
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        spinnerFormato.adapter = adapter
-
-        val limitesAlunos      = mapOf("A1" to 500, "A2" to 250, "A3" to 150, "A4" to 50, "A5" to 25)
-        val limitesDisciplinas = mapOf("A1" to 20,  "A2" to 15,  "A3" to 12,  "A4" to 10, "A5" to 8)
-
-        spinnerFormato.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                val fmt = formatos[position]
-                tvLimites.text = "Formato $fmt:\nMáx. ${limitesAlunos[fmt]} alunos | Máx. ${limitesDisciplinas[fmt]} disciplinas"
-            }
-            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        activity.mostrarDialogoCompose { fecharDialogo ->
+            DialogoEmbracoContent(
+                onContinuar = { formato, numAlunos, numDisciplinas, nomeTurmaCustom, classe ->
+                    fecharDialogo()
+                    perguntarSobreExames(formato, numAlunos, numDisciplinas, nomeTurmaCustom, classe)
+                },
+                onCancelar = fecharDialogo
+            )
         }
-
-        spinnerFormato.setSelection(2)
-
-        builder.setView(dialogView)
-            .setPositiveButton("Continuar") { _, _ ->
-                val formatoSelecionado = spinnerFormato.selectedItem.toString()
-                val numAlunos         = etNumAlunos.text.toString().toIntOrNull() ?: 0
-                val numDisciplinas    = etNumDisciplinas.text.toString().toIntOrNull() ?: 0
-                val nomeTurmaCustom   = etNomeTurma.text.toString().ifEmpty { "TURMA" }
-                val classe            = etClasse.text.toString().ifEmpty { "1ª CLASSE" }
-
-                val maxAlunos      = limitesAlunos[formatoSelecionado] ?: 50
-                val maxDisciplinas = limitesDisciplinas[formatoSelecionado] ?: 10
-
-                if (numAlunos <= 0 || numDisciplinas <= 0) {
-                    Toast.makeText(activity, activity.getString(R.string.por_favor_insira_numeros_validos), Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                if (numAlunos > maxAlunos) {
-                    Toast.makeText(activity, "Máximo de $maxAlunos alunos para formato $formatoSelecionado", Toast.LENGTH_LONG).show()
-                    return@setPositiveButton
-                }
-                if (numDisciplinas > maxDisciplinas) {
-                    Toast.makeText(activity, "Máximo de $maxDisciplinas disciplinas para formato $formatoSelecionado", Toast.LENGTH_LONG).show()
-                    return@setPositiveButton
-                }
-
-                perguntarSobreExames(formatoSelecionado, numAlunos, numDisciplinas, nomeTurmaCustom, classe)
-            }
-            .setNegativeButton("Cancelar", null)
-            .show()
     }
 
     private fun perguntarSobreExames(
@@ -125,85 +82,21 @@ class PautaBrancoPdfGenerator(
     private fun mostrarDialogoExames(
         formato: String, numAlunos: Int, numDisciplinas: Int, nomeTurma: String, classe: String
     ) {
-        val layout = android.widget.LinearLayout(activity).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
-            setPadding(40, 20, 40, 20)
-        }
-
-        layout.addView(TextView(activity).apply {
-            text = "Configuração de Disciplinas com Exames"
-            textSize = 16f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setPadding(0, 0, 0, 20)
-        })
-
-        layout.addView(TextView(activity).apply {
-            text = "Total de disciplinas: $numDisciplinas"
-            textSize = 14f
-            setPadding(0, 0, 0, 20)
-        })
-
-        layout.addView(TextView(activity).apply {
-            text = "Quantas disciplinas TÊM exames?"
-            textSize = 14f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setPadding(0, 0, 0, 8)
-        })
-
-        val etComExame = EditText(activity).apply {
-            hint = "Ex: 4"
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER
-            setPadding(20, 20, 20, 20)
-            setBackgroundResource(R.drawable.rounded_white_bg)
-        }
-        layout.addView(etComExame)
-
-        layout.addView(android.view.View(activity).apply {
-            layoutParams = android.widget.LinearLayout.LayoutParams(
-                android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 20
+        activity.mostrarDialogoCompose { fecharDialogo ->
+            DialogoExamesContent(
+                numDisciplinas = numDisciplinas,
+                onConfirmar = { comExame, semExame ->
+                    fecharDialogo()
+                    dadosTemporarios = DadosPauta(
+                        numAlunos, numDisciplinas, nomeTurma, classe, formato,
+                        true, comExame, semExame
+                    )
+                    val fileName = "pauta_branco_${formato}${classe.replace(" ", "")}${nomeTurma.replace(" ", "")}${numAlunos}alunos${numDisciplinas}disc_${System.currentTimeMillis()}.pdf"
+                    onLaunchBranco(fileName)
+                },
+                onCancelar = fecharDialogo
             )
-        })
-
-        layout.addView(TextView(activity).apply {
-            text = "Quantas disciplinas NÃO têm exames?"
-            textSize = 14f
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setPadding(0, 0, 0, 8)
-        })
-
-        val etSemExame = EditText(activity).apply {
-            hint = "Ex: 6"
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER
-            setPadding(20, 20, 20, 20)
-            setBackgroundResource(R.drawable.rounded_white_bg)
         }
-        layout.addView(etSemExame)
-
-        AlertDialog.Builder(activity)
-            .setTitle(activity.getString(R.string.configuracao_de_exames))
-            .setView(layout)
-            .setPositiveButton("Confirmar") { _, _ ->
-                val comExame = etComExame.text.toString().toIntOrNull() ?: 0
-                val semExame = etSemExame.text.toString().toIntOrNull() ?: 0
-
-                if (comExame + semExame != numDisciplinas) {
-                    Toast.makeText(
-                        activity,
-                        "A soma deve ser igual a $numDisciplinas disciplinas",
-                        Toast.LENGTH_LONG
-                    ).show()
-                    return@setPositiveButton
-                }
-
-                dadosTemporarios = DadosPauta(
-                    numAlunos, numDisciplinas, nomeTurma, classe, formato,
-                    true, comExame, semExame
-                )
-                val fileName = "pauta_branco_${formato}${classe.replace(" ", "")}${nomeTurma.replace(" ", "")}${numAlunos}alunos${numDisciplinas}disc_${System.currentTimeMillis()}.pdf"
-                onLaunchBranco(fileName)
-            }
-            .setNegativeButton("Cancelar", null)
-            .show()
     }
 
     //  Geração no Uri SAF
@@ -529,5 +422,190 @@ class PautaBrancoPdfGenerator(
             setPadding(2f)
         }
         table.addCell(cell)
+    }
+}
+
+// ==================== CONTEÚDO COMPOSE DOS DIÁLOGOS ====================
+// (substituem dialog_pauta_branco.xml — já não é preciso nenhum layout XML)
+
+private val FORMATOS_PAUTA_BRANCO = listOf("A1", "A2", "A3", "A4", "A5")
+private val LIMITES_ALUNOS = mapOf("A1" to 500, "A2" to 250, "A3" to 150, "A4" to 50, "A5" to 25)
+private val LIMITES_DISCIPLINAS = mapOf("A1" to 20, "A2" to 15, "A3" to 12, "A4" to 10, "A5" to 8)
+
+@Composable
+private fun DialogoEmbracoContent(
+    onContinuar: (formato: String, numAlunos: Int, numDisciplinas: Int, nomeTurma: String, classe: String) -> Unit,
+    onCancelar: () -> Unit
+) {
+    var formatoSelecionado by remember { mutableStateOf(FORMATOS_PAUTA_BRANCO[2]) } // "A3", igual ao original
+    var menuFormatoAberto by remember { mutableStateOf(false) }
+    var numAlunosTexto by remember { mutableStateOf("") }
+    var numDisciplinasTexto by remember { mutableStateOf("") }
+    var nomeTurmaTexto by remember { mutableStateOf("") }
+    var classeTexto by remember { mutableStateOf("") }
+    var erro by remember { mutableStateOf<String?>(null) }
+
+    Column(Modifier.padding(24.dp)) {
+        Text("Pauta em branco", style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(16.dp))
+
+        ExposedDropdownMenuBox(
+            expanded = menuFormatoAberto,
+            onExpandedChange = { menuFormatoAberto = it }
+        ) {
+            OutlinedTextField(
+                value = formatoSelecionado,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Formato") },
+                trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = null) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .menuAnchor()
+            )
+            ExposedDropdownMenu(
+                expanded = menuFormatoAberto,
+                onDismissRequest = { menuFormatoAberto = false }
+            ) {
+                FORMATOS_PAUTA_BRANCO.forEach { fmt ->
+                    DropdownMenuItem(
+                        text = { Text(fmt) },
+                        onClick = { formatoSelecionado = fmt; menuFormatoAberto = false }
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Formato $formatoSelecionado:\nMáx. ${LIMITES_ALUNOS[formatoSelecionado]} alunos | " +
+                "Máx. ${LIMITES_DISCIPLINAS[formatoSelecionado]} disciplinas",
+            style = MaterialTheme.typography.bodySmall
+        )
+
+        Spacer(Modifier.height(16.dp))
+        OutlinedTextField(
+            value = numAlunosTexto,
+            onValueChange = { numAlunosTexto = it; erro = null },
+            label = { Text("Número de alunos") },
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = numDisciplinasTexto,
+            onValueChange = { numDisciplinasTexto = it; erro = null },
+            label = { Text("Número de disciplinas") },
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = nomeTurmaTexto,
+            onValueChange = { nomeTurmaTexto = it },
+            label = { Text("Nome da turma (opcional)") },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = classeTexto,
+            onValueChange = { classeTexto = it },
+            label = { Text("Classe (opcional)") },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        erro?.let {
+            Spacer(Modifier.height(8.dp))
+            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
+
+        Spacer(Modifier.height(24.dp))
+        Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+            TextButton(onClick = onCancelar) { Text("Cancelar") }
+            Spacer(Modifier.width(8.dp))
+            Button(onClick = {
+                val numAlunos = numAlunosTexto.toIntOrNull() ?: 0
+                val numDisciplinas = numDisciplinasTexto.toIntOrNull() ?: 0
+                val maxAlunos = LIMITES_ALUNOS[formatoSelecionado] ?: 50
+                val maxDisciplinas = LIMITES_DISCIPLINAS[formatoSelecionado] ?: 10
+
+                if (numAlunos <= 0 || numDisciplinas <= 0) {
+                    erro = "Por favor insira números válidos"
+                    return@Button
+                }
+                if (numAlunos > maxAlunos) {
+                    erro = "Máximo de $maxAlunos alunos para formato $formatoSelecionado"
+                    return@Button
+                }
+                if (numDisciplinas > maxDisciplinas) {
+                    erro = "Máximo de $maxDisciplinas disciplinas para formato $formatoSelecionado"
+                    return@Button
+                }
+
+                onContinuar(
+                    formatoSelecionado,
+                    numAlunos,
+                    numDisciplinas,
+                    nomeTurmaTexto.ifEmpty { "TURMA" },
+                    classeTexto.ifEmpty { "1ª CLASSE" }
+                )
+            }) { Text("Continuar") }
+        }
+    }
+}
+
+@Composable
+private fun DialogoExamesContent(
+    numDisciplinas: Int,
+    onConfirmar: (comExame: Int, semExame: Int) -> Unit,
+    onCancelar: () -> Unit
+) {
+    var comExameTexto by remember { mutableStateOf("") }
+    var semExameTexto by remember { mutableStateOf("") }
+    var erro by remember { mutableStateOf<String?>(null) }
+
+    Column(Modifier.padding(24.dp)) {
+        Text("Configuração de Disciplinas com Exames", style = MaterialTheme.typography.titleLarge)
+        Spacer(Modifier.height(16.dp))
+        Text("Total de disciplinas: $numDisciplinas")
+
+        Spacer(Modifier.height(16.dp))
+        OutlinedTextField(
+            value = comExameTexto,
+            onValueChange = { comExameTexto = it; erro = null },
+            label = { Text("Quantas disciplinas TÊM exames?") },
+            placeholder = { Text("Ex: 4") },
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(12.dp))
+        OutlinedTextField(
+            value = semExameTexto,
+            onValueChange = { semExameTexto = it; erro = null },
+            label = { Text("Quantas disciplinas NÃO têm exames?") },
+            placeholder = { Text("Ex: 6") },
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        erro?.let {
+            Spacer(Modifier.height(8.dp))
+            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        }
+
+        Spacer(Modifier.height(24.dp))
+        Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+            TextButton(onClick = onCancelar) { Text("Cancelar") }
+            Spacer(Modifier.width(8.dp))
+            Button(onClick = {
+                val comExame = comExameTexto.toIntOrNull() ?: 0
+                val semExame = semExameTexto.toIntOrNull() ?: 0
+                if (comExame + semExame != numDisciplinas) {
+                    erro = "A soma deve ser igual a $numDisciplinas disciplinas"
+                    return@Button
+                }
+                onConfirmar(comExame, semExame)
+            }) { Text("Confirmar") }
+        }
     }
 }

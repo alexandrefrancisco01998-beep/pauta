@@ -1,6 +1,6 @@
 package com.ap.pautaa.pauta
 
-import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.ComponentActivity
 import android.net.Uri
 import android.widget.Toast
 import kotlinx.coroutines.CoroutineScope
@@ -23,7 +23,7 @@ import java.util.Calendar
  * Inclui classificação de disciplinas por área (Letras/Ciências).
  */
 class PautaFrequenciaPdfGenerator(
-    private val activity: AppCompatActivity,
+    private val activity: ComponentActivity,
     private val lifecycleScope: CoroutineScope,
     private val turmaId: Long,
     private val nomeTurma: String,
