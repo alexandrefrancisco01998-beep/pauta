@@ -79,7 +79,6 @@ fun App() {
 
 
 
-    }
 
     var notasActions by remember { mutableStateOf(NotasTopBarActions()) }
     var pautaActions by remember { mutableStateOf(com.ap.pautaa.main.ui.pauta.PautaTopBarActions()) }
