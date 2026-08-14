@@ -38,8 +38,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
+import androidx.compose.ui.input.nestedscroll.rememberNestedScrollInteropConnection
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccessibilityNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CameraAlt
@@ -127,7 +128,8 @@ data class AlunoItem(val id: String, val nome: String, val numero: Int)
 private enum class AbaAlunos(val titulo: String, val icon: ImageVector) {
     LISTA("Alunos", Icons.Default.Groups),
     ESTATISTICAS("Estatísticas", Icons.Default.BarChart),
-    ORFAOS("Órfãos", Icons.Default.FamilyRestroom)
+    ORFAOS("Órfãos", Icons.Default.FamilyRestroom),
+    DEFICIENCIA("NEE", Icons.Default.AccessibilityNew)
 }
 
 private val opcoesTipoOrfao = listOf("Mãe", "Pai", "Ambos")
@@ -230,6 +232,48 @@ fun AlunosScreen(
         pdfLauncher.launch("relatorio_turma_$timestamp.pdf")
     }
 
+    // ── PDF só da lista de alunos (Todos / Homens / Mulheres) ──────────────
+    var mostrarMenuExportLista by remember { mutableStateOf(false) }
+    var filtroListaExport by remember { mutableStateOf("todos") }
+
+    val pdfListaLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val listaParaPdf = alunos
+        val filtro = filtroListaExport
+        scope.launch(Dispatchers.IO) {
+            try {
+                gerarPdfListaAlunos(
+                    context = context,
+                    uri = uri,
+                    alunos = listaParaPdf,
+                    filtro = filtro,
+                    nomeTurma = nomeTurma,
+                    nomeClasse = nomeClasse
+                )
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(context, "PDF salvo com sucesso", Toast.LENGTH_LONG).show()
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(context, "Erro ao gerar PDF: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    fun exportarListaAlunos(filtro: String) {
+        filtroListaExport = filtro
+        val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
+        val sufixo = when (filtro) {
+            "H" -> "homens"
+            "M" -> "mulheres"
+            else -> "todos"
+        }
+        pdfListaLauncher.launch("lista_alunos_${sufixo}_$timestamp.pdf")
+    }
+
     Box(Modifier.fillMaxSize()) {
 
         Column(Modifier.fillMaxSize()) {
@@ -271,7 +315,7 @@ fun AlunosScreen(
                 ) {
                     Icon(
                         Icons.Default.PictureAsPdf,
-                        contentDescription = "Exportar PDF (Alunos, Estatísticas e Órfãos)",
+                        contentDescription = "Exportar PDF combinado (Estatísticas, Órfãos e NEE)",
                         tint = if (alunos.isNotEmpty())
                             MaterialTheme.colorScheme.error
                         else
@@ -284,43 +328,98 @@ fun AlunosScreen(
             when (abaSelecionada) {
 
                 AbaAlunos.LISTA -> {
-                    if (alunosFiltrados.isEmpty()) {
-                        Box(
-                            modifier = Modifier.fillMaxSize().weight(1f),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.padding(32.dp)
+                    Column(modifier = Modifier.weight(1f)) {
+
+                        // ── Exportar lista (Todos / Homens / Mulheres) ──────────
+                        if (alunos.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 2.dp),
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    Icons.Default.Groups,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(72.dp),
-                                    tint = MaterialTheme.colorScheme.outline
-                                )
-                                Spacer(Modifier.height(12.dp))
                                 Text(
-                                    if (buscaTexto.isNotBlank()) "Nenhum aluno encontrado"
-                                    else "Ainda não há alunos nesta turma",
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center,
-                                    fontSize = 15.sp
+                                    "Exportar lista",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                                Box {
+                                    IconButton(onClick = { mostrarMenuExportLista = true }) {
+                                        Icon(
+                                            Icons.Default.PictureAsPdf,
+                                            contentDescription = "Exportar lista de alunos em PDF",
+                                            tint = MaterialTheme.colorScheme.error
+                                        )
+                                    }
+                                    DropdownMenu(
+                                        expanded = mostrarMenuExportLista,
+                                        onDismissRequest = { mostrarMenuExportLista = false }
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = { Text("Todos os alunos") },
+                                            onClick = {
+                                                mostrarMenuExportLista = false
+                                                exportarListaAlunos("todos")
+                                            }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("Só Homens") },
+                                            onClick = {
+                                                mostrarMenuExportLista = false
+                                                exportarListaAlunos("H")
+                                            }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("Só Mulheres") },
+                                            onClick = {
+                                                mostrarMenuExportLista = false
+                                                exportarListaAlunos("M")
+                                            }
+                                        )
+                                    }
+                                }
                             }
                         }
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier.fillMaxSize().weight(1f),
-                            contentPadding = PaddingValues(top = 4.dp, bottom = 120.dp)
-                        ) {
-                            itemsIndexed(alunosFiltrados, key = { _, a -> a.id }) { index, aluno ->
-                                LinhaAluno(
-                                    aluno = aluno,
-                                    index = index,
-                                    onEditar = { editandoAluno = aluno },
-                                    onApagar = { apagandoAluno = aluno }
-                                )
+
+                        if (alunosFiltrados.isEmpty()) {
+                            Box(
+                                modifier = Modifier.fillMaxSize().weight(1f),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier.padding(32.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Default.Groups,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(72.dp),
+                                        tint = MaterialTheme.colorScheme.outline
+                                    )
+                                    Spacer(Modifier.height(12.dp))
+                                    Text(
+                                        if (buscaTexto.isNotBlank()) "Nenhum aluno encontrado"
+                                        else "Ainda não há alunos nesta turma",
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        textAlign = TextAlign.Center,
+                                        fontSize = 15.sp
+                                    )
+                                }
+                            }
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize().weight(1f),
+                                contentPadding = PaddingValues(top = 4.dp, bottom = 120.dp)
+                            ) {
+                                itemsIndexed(alunosFiltrados, key = { _, a -> a.id }) { index, aluno ->
+                                    LinhaAluno(
+                                        aluno = aluno,
+                                        index = index,
+                                        onEditar = { editandoAluno = aluno },
+                                        onApagar = { apagandoAluno = aluno }
+                                    )
+                                }
                             }
                         }
                     }
@@ -332,6 +431,10 @@ fun AlunosScreen(
 
                 AbaAlunos.ORFAOS -> {
                     OrfaosContent(alunos = alunos, modifier = Modifier.weight(1f))
+                }
+
+                AbaAlunos.DEFICIENCIA -> {
+                    DeficienciaContent(alunos = alunos, modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -1056,6 +1159,90 @@ private fun SecaoOrfaos(titulo: String, lista: List<Aluno>, cor: Color) {
 }
 
 // ─────────────────────────────────────────────────────────
+//  ABA — DEFICIÊNCIA / NEE
+// ─────────────────────────────────────────────────────────
+
+@Composable
+private fun DeficienciaContent(alunos: List<Aluno>, modifier: Modifier = Modifier) {
+    val comDeficiencia = remember(alunos) {
+        alunos.filter { it.temDeficiencia }.sortedBy { it.numero }
+    }
+
+    if (comDeficiencia.isEmpty()) {
+        Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
+                Icon(
+                    Icons.Default.AccessibilityNew,
+                    contentDescription = null,
+                    modifier = Modifier.size(72.dp),
+                    tint = MaterialTheme.colorScheme.outline
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Nenhum aluno com deficiência / NEE registado nesta turma",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    fontSize = 15.sp
+                )
+            }
+        }
+        return
+    }
+
+    val porTipo = remember(comDeficiencia) {
+        comDeficiencia.groupingBy { it.tipoDeficiencia.ifBlank { "Não especificado" } }
+            .eachCount()
+            .toList()
+            .sortedByDescending { it.second }
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Badge(containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)) {
+                Text(comDeficiencia.size.toString(), color = MaterialTheme.colorScheme.primary)
+            }
+            Text(
+                "Alunos com Deficiência / NEE",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+
+        // Resumo por tipo de deficiência
+        Text("Por tipo", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TabelaProfissional(
+            cabecalho = listOf("Tipo", "Total"),
+            linhas = porTipo.map { (tipo, total) -> listOf(tipo, total.toString()) },
+            largurasColunas = listOf(220.dp, 70.dp)
+        )
+
+        // Lista detalhada
+        Text("Lista detalhada", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TabelaProfissional(
+            cabecalho = listOf("Nº", "Nome", "Idade", "Género", "Tipo"),
+            linhas = comDeficiencia.map {
+                listOf(
+                    it.numero.toString(),
+                    it.nome,
+                    it.idade.toString(),
+                    if (it.genero == "H") "M" else "F",
+                    it.tipoDeficiencia.ifBlank { "Não especificado" }
+                )
+            },
+            largurasColunas = listOf(48.dp, 160.dp, 60.dp, 60.dp, 180.dp)
+        )
+
+        Spacer(Modifier.height(80.dp))
+    }
+}
+
+// ─────────────────────────────────────────────────────────
 //  TABELA PROFISSIONAL GENÉRICA — usada nas abas Estatísticas e Órfãos
 // ─────────────────────────────────────────────────────────
 
@@ -1135,7 +1322,117 @@ private fun TabelaProfissional(
 }
 
 // ─────────────────────────────────────────────────────────
-//  PDF ÚNICO — Alunos + Estatísticas + Órfãos no mesmo documento
+//  PDF DA LISTA DE ALUNOS — Todos / Homens / Mulheres
+// ─────────────────────────────────────────────────────────
+
+private fun gerarPdfListaAlunos(
+    context: android.content.Context,
+    uri: Uri,
+    alunos: List<Aluno>,
+    filtro: String,
+    nomeTurma: String,
+    nomeClasse: String
+) {
+    val outputStream = context.contentResolver.openOutputStream(uri)
+        ?: throw java.io.IOException("Não foi possível abrir o ficheiro de destino")
+
+    val listaFiltrada = when (filtro) {
+        "H" -> alunos.filter { it.genero == "H" }
+        "M" -> alunos.filter { it.genero != "H" }
+        else -> alunos
+    }.sortedBy { it.numero }
+
+    val tituloFiltro = when (filtro) {
+        "H" -> "Lista de Alunos — Homens"
+        "M" -> "Lista de Alunos — Mulheres"
+        else -> "Lista de Alunos — Todos"
+    }
+
+    val document = Document(PageSize.A4, 36f, 36f, 40f, 40f)
+    PdfWriter.getInstance(document, outputStream)
+
+    val BLACK = BaseColor.BLACK
+    val GRAY = BaseColor(100, 100, 100)
+    val WHITE = BaseColor.WHITE
+    val LIGHT = BaseColor(245, 245, 245)
+    val BORDER = BaseColor(200, 200, 200)
+    val ACCENT = BaseColor(25, 118, 210)
+
+    val fTitulo = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 18f, BLACK)
+    val fSub = FontFactory.getFont(FontFactory.HELVETICA, 11f, GRAY)
+    val fHeader = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9f, WHITE)
+    val fCell = FontFactory.getFont(FontFactory.HELVETICA, 9f, BLACK)
+    val fRodape = FontFactory.getFont(FontFactory.HELVETICA, 7f, GRAY)
+
+    document.addTitle(tituloFiltro)
+    document.addAuthor("Caderneta")
+    document.addCreationDate()
+    document.open()
+
+    val dataAtual = SimpleDateFormat("dd 'de' MMMM 'de' yyyy", Locale("pt")).format(Date())
+
+    document.add(Paragraph(tituloFiltro, fTitulo).apply {
+        alignment = Element.ALIGN_CENTER; spacingAfter = 4f
+    })
+    val subtitulo = listOf(nomeClasse, nomeTurma).filter { it.isNotBlank() }.joinToString(" - ")
+    if (subtitulo.isNotBlank()) {
+        document.add(Paragraph(subtitulo, fSub).apply {
+            alignment = Element.ALIGN_CENTER; spacingAfter = 3f
+        })
+    }
+    document.add(Paragraph("Gerado em $dataAtual  •  Total: ${listaFiltrada.size}", fSub).apply {
+        alignment = Element.ALIGN_CENTER; spacingAfter = 16f
+    })
+
+    fun headerCell(texto: String) = PdfPCell(Phrase(texto, fHeader)).apply {
+        backgroundColor = ACCENT
+        horizontalAlignment = Element.ALIGN_CENTER
+        verticalAlignment = Element.ALIGN_MIDDLE
+        borderColor = BORDER
+        setPadding(5f)
+    }
+
+    fun dataCell(texto: String, bg: BaseColor, esquerda: Boolean = false) =
+        PdfPCell(Phrase(texto, fCell)).apply {
+            backgroundColor = bg
+            horizontalAlignment = if (esquerda) Element.ALIGN_LEFT else Element.ALIGN_CENTER
+            verticalAlignment = Element.ALIGN_MIDDLE
+            borderColor = BORDER
+            setPadding(5f)
+        }
+
+    if (listaFiltrada.isEmpty()) {
+        document.add(Paragraph("Nenhum aluno encontrado para este filtro.", fCell))
+    } else {
+        val tabela = PdfPTable(6).apply {
+            widthPercentage = 100f
+            setWidths(floatArrayOf(0.6f, 3f, 0.8f, 1f, 1f, 1f))
+        }
+        listOf("Nº", "Nome", "Idade", "Género", "Órfão", "NEE").forEach { tabela.addCell(headerCell(it)) }
+        listaFiltrada.forEachIndexed { idx, a ->
+            val bg = if (idx % 2 == 1) LIGHT else WHITE
+            tabela.addCell(dataCell(a.numero.toString(), bg))
+            tabela.addCell(dataCell(a.nome, bg, esquerda = true))
+            tabela.addCell(dataCell(a.idade.toString(), bg))
+            tabela.addCell(dataCell(if (a.genero == "H") "Masculino" else "Feminino", bg))
+            tabela.addCell(dataCell(if (a.ehOrfao) a.tipoOrfao.ifBlank { "Sim" } else "-", bg))
+            tabela.addCell(dataCell(if (a.temDeficiencia) "Sim" else "-", bg))
+        }
+        document.add(tabela)
+    }
+
+    document.add(Paragraph(" ", fCell))
+    document.add(Chunk(LineSeparator(0.5f, 100f, BORDER, Element.ALIGN_CENTER, -2f)))
+    document.add(Paragraph("APPauta  •  Documento gerado automaticamente", fRodape).apply {
+        alignment = Element.ALIGN_CENTER; spacingBefore = 4f
+    })
+
+    document.close()
+    outputStream.close()
+}
+
+// ─────────────────────────────────────────────────────────
+//  PDF ÚNICO — Estatísticas + Órfãos + Deficiência no mesmo documento
 // ─────────────────────────────────────────────────────────
 
 private fun gerarPdfCombinadoDaTurma(
@@ -1213,33 +1510,8 @@ private fun gerarPdfCombinadoDaTurma(
         alignment = Element.ALIGN_CENTER; spacingAfter = 20f
     })
 
-    // ── Secção 1: Lista de Alunos ───────────────────────────────────────
-    tituloSecao("1. Lista de Alunos (${alunos.size})")
-    val alunosOrdenados = alunos.sortedBy { it.numero }
-    if (alunosOrdenados.isEmpty()) {
-        document.add(Paragraph("Nenhum aluno registado nesta turma.", fCell))
-    } else {
-        val tabelaLista = PdfPTable(6).apply {
-            widthPercentage = 100f
-            setWidths(floatArrayOf(0.6f, 3f, 0.8f, 1f, 1f, 1f))
-        }
-        listOf("Nº", "Nome", "Idade", "Género", "Órfão", "NEE").forEach { tabelaLista.addCell(headerCell(it)) }
-        alunosOrdenados.forEachIndexed { idx, a ->
-            val bg = if (idx % 2 == 1) LIGHT else WHITE
-            tabelaLista.addCell(dataCell(a.numero.toString(), bg = bg))
-            tabelaLista.addCell(dataCell(a.nome, bg = bg, esquerda = true))
-            tabelaLista.addCell(dataCell(a.idade.toString(), bg = bg))
-            tabelaLista.addCell(dataCell(if (a.genero == "H") "Masculino" else "Feminino", bg = bg))
-            tabelaLista.addCell(dataCell(if (a.ehOrfao) a.tipoOrfao.ifBlank { "Sim" } else "-", bg = bg))
-            tabelaLista.addCell(dataCell(if (a.temDeficiencia) "Sim" else "-", bg = bg))
-        }
-        document.add(tabelaLista)
-    }
-
-    document.newPage()
-
-    // ── Secção 2: Estatísticas ──────────────────────────────────────────
-    tituloSecao("2. Estatísticas")
+    // ── Secção 1: Estatísticas ──────────────────────────────────────────
+    tituloSecao("1. Estatísticas")
     val totalH = alunos.count { it.genero == "H" }
     val totalM = alunos.count { it.genero != "H" }
 
@@ -1287,8 +1559,8 @@ private fun gerarPdfCombinadoDaTurma(
 
     document.newPage()
 
-    // ── Secção 3: Órfãos ────────────────────────────────────────────────
-    tituloSecao("3. Alunos Órfãos")
+    // ── Secção 2: Órfãos ────────────────────────────────────────────────
+    tituloSecao("2. Alunos Órfãos")
     val orfaosH = alunos.filter { it.ehOrfao && it.genero == "H" }.sortedBy { it.numero }
     val orfaosM = alunos.filter { it.ehOrfao && it.genero != "H" }.sortedBy { it.numero }
 
@@ -1316,6 +1588,56 @@ private fun gerarPdfCombinadoDaTurma(
         }
         tabelaOrfaos(orfaosH, "Órfãos Masculinos")
         tabelaOrfaos(orfaosM, "Órfãos Femininos")
+    }
+
+    document.newPage()
+
+    // ── Secção 3: Deficiência / NEE ─────────────────────────────────────
+    tituloSecao("3. Alunos com Deficiência / NEE")
+    val comDeficiencia = alunos.filter { it.temDeficiencia }.sortedBy { it.numero }
+
+    if (comDeficiencia.isEmpty()) {
+        document.add(Paragraph("Nenhum aluno com deficiência / NEE registado nesta turma.", fCell))
+    } else {
+        // Resumo por tipo de deficiência
+        val porTipo = comDeficiencia
+            .groupingBy { it.tipoDeficiencia.ifBlank { "Não especificado" } }
+            .eachCount()
+            .toList()
+            .sortedByDescending { it.second }
+
+        document.add(Paragraph("Resumo por Tipo", fCellBold).apply { spacingAfter = 6f })
+        val tabelaResumoDef = PdfPTable(2).apply {
+            widthPercentage = 70f
+            horizontalAlignment = Element.ALIGN_LEFT
+            setWidths(floatArrayOf(3f, 1f))
+        }
+        tabelaResumoDef.addCell(headerCell("Tipo de Deficiência"))
+        tabelaResumoDef.addCell(headerCell("Total"))
+        porTipo.forEachIndexed { idx, (tipo, total) ->
+            val bg = if (idx % 2 == 1) LIGHT else WHITE
+            tabelaResumoDef.addCell(dataCell(tipo, bg = bg, esquerda = true))
+            tabelaResumoDef.addCell(dataCell(total.toString(), bg = bg))
+        }
+        document.add(tabelaResumoDef)
+        document.add(Paragraph(" ", fCell).apply { spacingAfter = 10f })
+
+        // Lista detalhada
+        document.add(Paragraph("Lista Detalhada (${comDeficiencia.size})", fCellBold).apply { spacingAfter = 6f })
+        val tabelaDef = PdfPTable(5).apply {
+            widthPercentage = 100f
+            setWidths(floatArrayOf(0.6f, 3f, 0.8f, 1f, 2f))
+        }
+        listOf("Nº", "Nome", "Idade", "Género", "Tipo de Deficiência").forEach { tabelaDef.addCell(headerCell(it)) }
+        comDeficiencia.forEachIndexed { idx, a ->
+            val bg = if (idx % 2 == 1) LIGHT else WHITE
+            tabelaDef.addCell(dataCell(a.numero.toString(), bg = bg))
+            tabelaDef.addCell(dataCell(a.nome, bg = bg, esquerda = true))
+            tabelaDef.addCell(dataCell(a.idade.toString(), bg = bg))
+            tabelaDef.addCell(dataCell(if (a.genero == "H") "Masculino" else "Feminino", bg = bg))
+            tabelaDef.addCell(dataCell(a.tipoDeficiencia.ifBlank { "Não especificado" }, bg = bg))
+        }
+        document.add(tabelaDef)
     }
 
     document.add(Paragraph(" ", fCell))

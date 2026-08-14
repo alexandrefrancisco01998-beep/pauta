@@ -158,7 +158,7 @@ fun AppTopBar(
                 )
             } else if (isRoot) {
                 Text(
-                    text = "Escola Primária de Ramique",
+                    text = "Escola",
                     style = MaterialTheme.typography.titleLarge
                 )
             } else {
@@ -255,5 +255,5 @@ private fun childTitle(destination: NavDestination?): String = when {
     destination?.hasRoute<Exames>() == true -> "Exames"
     destination?.hasRoute<MapaTurma>() == true -> "Mapas"
     destination?.hasRoute<AlunosDaTurma>() == true -> "Alunos"
-    else -> "Escola Primária de Ramique"
+    else -> "Escola"
 }
