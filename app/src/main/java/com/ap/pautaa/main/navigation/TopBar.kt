@@ -2,7 +2,6 @@ package com.ap.pautaa.main.navigation
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bolt
@@ -10,15 +9,12 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -31,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -44,8 +39,6 @@ fun AppTopBar(
     currentDestination: NavDestination?,
     escolaNome: String = "E.P.Q-Laranjeiras",
     onMenuEscola: () -> Unit = {},
-    buscaAlunoTexto: String = "",
-    onBuscaAlunoChange: (String) -> Unit = {},
     notasActions: NotasTopBarActions = NotasTopBarActions(),
     pautaActions: com.ap.pautaa.main.ui.pauta.PautaTopBarActions = com.ap.pautaa.main.ui.pauta.PautaTopBarActions(),
     perfilPrecisaLogin: Boolean = false,
@@ -58,8 +51,6 @@ fun AppTopBar(
     onAbrirConfiguracoes: () -> Unit = {}
 ) {
     val isHome = currentDestination?.hasRoute<Home>() == true
-    val isAlunos = currentDestination?.hasRoute<Alunos>() == true ||
-        currentDestination?.hasRoute<AlunosDaTurma>() == true
     val isNotas = currentDestination?.hasRoute<Notas>() == true
     val isPerfil = currentDestination?.hasRoute<Perfil>() == true
     val isPauta = currentDestination?.hasRoute<Pauta>() == true
@@ -117,25 +108,6 @@ fun AppTopBar(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-            } else if (isAlunos) {
-                // Em Alunos, o título vira um campo de busca real — igual à
-                // barra "Pesquisar contatos" do app de Contactos — em vez de
-                // um texto estático.
-                OutlinedTextField(
-                    value = buscaAlunoTexto,
-                    onValueChange = onBuscaAlunoChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("Pesquisar aluno") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    singleLine = true,
-                    shape = MaterialTheme.shapes.extraLarge,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                    )
-                )
             } else if (isNotas && notasActions.disciplinaNome.isNotBlank()) {
                 Text(
                     text = "Notas — ${notasActions.disciplinaNome}",

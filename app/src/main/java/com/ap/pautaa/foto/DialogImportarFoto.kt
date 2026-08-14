@@ -91,6 +91,7 @@ class DialogImportarFoto : BottomSheetDialogFragment() {
     // diálogo (App.kt) define isto para navegar até PaymentScreen via
     // NavController, já que este Fragment não tem acesso direto a ele.
     var onAbrirPagamento: () -> Unit = {}
+    var onAbrirLogin: () -> Unit = {}
 
     //  Estado de UI (Compose) — substitui as antigas lateinit Views 
     private var txtTitulo    by mutableStateOf(Fase.ANTECIPACAO_TITULO)
@@ -366,7 +367,7 @@ class DialogImportarFoto : BottomSheetDialogFragment() {
         val user = FirebaseAuth.getInstance().currentUser
         if (user == null) {
             dismiss()
-            startActivity(android.content.Intent(requireContext(), com.ap.pautaa.Main::class.java))
+            onAbrirLogin()
             return
         }
 

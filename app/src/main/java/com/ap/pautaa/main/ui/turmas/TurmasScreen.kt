@@ -56,7 +56,6 @@ private val turmasEscola = listOf(
 fun TurmasScreen(
     onCriarTurma: () -> Unit,
     onAbrirTurma: (String) -> Unit,
-    onAbrirAlunos: () -> Unit = {}
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     val turmas = if (selectedTab == 0) turmasLocais else turmasEscola
@@ -76,9 +75,7 @@ fun TurmasScreen(
                     Text("Minhas turmas", style = MaterialTheme.typography.titleLarge)
                     Text("${turmas.size} turmas", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                IconButton(onClick = onAbrirAlunos) {
-                    Icon(Icons.Default.School, contentDescription = "Alunos da escola")
-                }
+
             }
 
             LazyVerticalGrid(

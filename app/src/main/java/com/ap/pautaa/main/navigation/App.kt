@@ -77,13 +77,8 @@ fun App() {
         )
     }
 
-    var buscaAluno by remember { mutableStateOf("") }
 
-    val isAlunos = currentDestination?.hasRoute<Alunos>() == true ||
-        currentDestination?.hasRoute<AlunosDaTurma>() == true
 
-    if (!isAlunos && buscaAluno.isNotEmpty()) {
-        buscaAluno = ""
     }
 
     var notasActions by remember { mutableStateOf(NotasTopBarActions()) }
@@ -97,8 +92,6 @@ fun App() {
                 AppTopBar(
                     navController = navController,
                     currentDestination = currentDestination,
-                    buscaAlunoTexto = buscaAluno,
-                    onBuscaAlunoChange = { buscaAluno = it },
                     notasActions = notasActions,
                     pautaActions = pautaActions,
                     perfilPrecisaLogin = isPerfil && perfilPrecisaLogin,
@@ -200,24 +193,6 @@ fun App() {
                             onAbrirTurma = { turmaId ->
                                 navController.navigate(Disciplinas(turmaId))
                             },
-                            onAbrirAlunos = {
-                                navController.navigate(Alunos)
-                            }
-                        )
-                    }
-
-                    composable<Alunos> {
-                        AlunosScreen(
-                            buscaTexto = buscaAluno,
-                            onAdicionarAluno = {
-                                /* abrir formulário de novo aluno */
-                            },
-                            onUsarFoto = {
-                                /* abrir câmara/galeria para reconhecimento via Gemini */
-                            },
-                            onAbrirMenuAluno = {
-                                /* abrir menu de opções do aluno */
-                            }
                         )
                     }
 
@@ -270,6 +245,9 @@ fun App() {
                                 ).apply {
                                     onAbrirPagamento = {
                                         navController.navigate(Payment)
+                                    }
+                                    onAbrirLogin = {
+                                        navController.navigate(Perfil)
                                     }
                                 }.show(activity.supportFragmentManager, "DialogImportarFoto")
                             },
