@@ -545,7 +545,7 @@ data class AlunosTopBarActions(
              LazyColumn(
                  state = listState,
                  modifier = Modifier.fillMaxSize(),
-                 contentPadding = PaddingValues(horizontal = 12.dp, top = 0.dp, bottom = 8.dp),
+                 contentPadding = PaddingValues(start = 12.dp, top = 0.dp, end = 12.dp, bottom = 8.dp),
                  verticalArrangement = Arrangement.spacedBy(8.dp)
              ) {
                  itemsIndexed(alunos, key = { _, a -> a.id }) { index, aluno ->
