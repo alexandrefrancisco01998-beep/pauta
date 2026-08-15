@@ -26,7 +26,6 @@ import androidx.activity.result.contract.ActivityResultContracts
  import androidx.compose.foundation.horizontalScroll
  import androidx.compose.foundation.interaction.MutableInteractionSource
  import androidx.compose.foundation.interaction.collectIsPressedAsState
- import androidx.compose.foundation.isSystemInDarkTheme
  import androidx.compose.foundation.layout.*
  import androidx.compose.foundation.lazy.LazyColumn
  import androidx.compose.foundation.lazy.items
@@ -60,21 +59,18 @@ import androidx.activity.result.contract.ActivityResultContracts
  import androidx.compose.ui.draw.clip
  import androidx.compose.ui.draw.scale
  import androidx.compose.ui.graphics.graphicsLayer
- import androidx.compose.ui.graphics.Brush
  import androidx.compose.ui.graphics.Color
  import androidx.compose.ui.graphics.toArgb
- import androidx.compose.ui.platform.LocalView
  import androidx.compose.ui.text.font.FontWeight
- import androidx.compose.ui.text.input.ImeAction
  import androidx.compose.ui.text.style.TextAlign
  import androidx.compose.ui.text.style.TextOverflow
  import androidx.compose.ui.unit.Dp
  import androidx.compose.ui.unit.dp
  import androidx.compose.ui.unit.sp
- import androidx.core.view.WindowCompat
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
+import com.ap.pautaa.main.theme.AppTheme
   import com.ap.pautaa.foto.DialogImportarFoto
  import com.itextpdf.text.BaseColor
  import com.itextpdf.text.Chunk
@@ -97,87 +93,6 @@ import com.ap.pautaa.AppDatabase
  import java.util.Date
  import java.util.Locale
  
-  
- /* ════════════════════════════════════════════════════════════════════════
-  *  PALETA "CAPULANA" — Material 3 ColorScheme
-  * ════════════════════════════════════════════════════════════════════════ */
- 
- private val CapulanaTerracota      = Color(0xFF8E4D31)
- private val CapulanaTerracotaLight = Color(0xFFB97354)
- private val CapulanaTerracotaDark  = Color(0xFF5F3018)
- private val CapulanaVerde          = Color(0xFF336940)
- private val CapulanaVerdeLight     = Color(0xFF5C8F68)
- private val CapulanaDourado        = Color(0xFF785A0B)
- private val CapulanaDouradoLight   = Color(0xFFA5813A)
- private val CapulanaFundo          = Color(0xFFFFF8F4)
- private val CapulanaFundoEscuro    = Color(0xFF201A15)
- private val CapulanaSuperficie     = Color(0xFFFFFFFF)
- private val CapulanaSuperficieEsc  = Color(0xFF2B241D)
- private val CapulanaErro           = Color(0xFFBA1A1A)
- 
- private val LightCapulanaScheme = lightColorScheme(
-     primary               = CapulanaTerracota,
-     onPrimary             = Color.White,
-     primaryContainer      = Color(0xFFFFDBC9),
-     onPrimaryContainer    = Color(0xFF34160A),
-     secondary             = CapulanaVerde,
-     onSecondary           = Color.White,
-     secondaryContainer    = Color(0xFFC0EFC7),
-     onSecondaryContainer  = Color(0xFF002107),
-     tertiary              = CapulanaDourado,
-     onTertiary            = Color.White,
-     tertiaryContainer     = Color(0xFFFFDEA1),
-     onTertiaryContainer   = Color(0xFF271900),
-     background            = CapulanaFundo,
-     onBackground          = Color(0xFF231913),
-     surface               = CapulanaSuperficie,
-     onSurface             = Color(0xFF231913),
-     surfaceVariant        = Color(0xFFF3DED3),
-     onSurfaceVariant      = Color(0xFF52443B),
-     error                 = CapulanaErro,
-     outline               = Color(0xFF85736A)
- )
- 
- private val DarkCapulanaScheme = darkColorScheme(
-     primary               = CapulanaTerracotaLight,
-     onPrimary             = Color(0xFF4C2210),
-     primaryContainer      = Color(0xFF6D3620),
-     onPrimaryContainer    = Color(0xFFFFDBC9),
-     secondary             = CapulanaVerdeLight,
-     onSecondary           = Color(0xFF00390E),
-     secondaryContainer    = Color(0xFF1A5127),
-     onSecondaryContainer  = Color(0xFFC0EFC7),
-     tertiary              = CapulanaDouradoLight,
-     onTertiary            = Color(0xFF412D00),
-     tertiaryContainer     = Color(0xFF5D4300),
-     onTertiaryContainer   = Color(0xFFFFDEA1),
-     background            = CapulanaFundoEscuro,
-     onBackground          = Color(0xFFEDE0D9),
-     surface               = CapulanaSuperficieEsc,
-     onSurface             = Color(0xFFEDE0D9),
-     surfaceVariant        = Color(0xFF52443B),
-     onSurfaceVariant      = Color(0xFFD7C3B7),
-     error                 = Color(0xFFFFB4AB),
-     outline               = Color(0xFF9F8D82)
- )
- 
- @Composable
- private fun CapulanaTheme(content: @Composable () -> Unit) {
-     val isDark = isSystemInDarkTheme()
-     val scheme = if (isDark) DarkCapulanaScheme else LightCapulanaScheme
- 
-     val view = LocalView.current
-     if (!view.isInEditMode) {
-         val statusColor = scheme.primary
-         SideEffect {
-             val window = (view.context as Activity).window
-             window.statusBarColor = statusColor.toArgb()
-             WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
-         }
-     }
-     MaterialTheme(colorScheme = scheme, content = content)
- }
- 
  /* ════════════════════════════════════════════════════════════════════════
   *  MODELOS DE NAVEGAÇÃO INTERNA
   * ════════════════════════════════════════════════════════════════════════ */
@@ -189,13 +104,56 @@ import com.ap.pautaa.AppDatabase
   *  ROOT — gerencia estado, dados e navegação entre "telas" internas
   * ════════════════════════════════════════════════════════════════════════ */
  
- @OptIn(ExperimentalMaterial3Api::class)
+ /* ════════════════════════════════════════════════════════════════════════
+  *  ESTADO PUBLICADO PARA A TOP BAR EXTERNA (AppTopBar)
+  *  A barra interna própria foi removida — busca, exportação em PDF e a
+  *  visibilidade das pílulas (Estatísticas/Órfãos/Deficiência) agora são
+  *  controladas pela AppTopBar fixa, no mesmo padrão de NotasTopBarActions
+  *  e PautaTopBarActions.
+  * ════════════════════════════════════════════════════════════════════════ */
+
+data class AlunosTopBarActions(
+    val ativo: Boolean = false,
+    val titulo: String? = null,
+    val searchQuery: String = "",
+    val modoExportacao: Boolean = false,
+    val pilhasVisiveis: Boolean = true,
+    val mostrarBuscaEPdf: Boolean = true,
+    val onSearchChange: (String) -> Unit = {},
+    val onToggleExportacao: () -> Unit = {},
+    val onTogglePilulas: () -> Unit = {},
+    val onVoltarSubTela: (() -> Unit)? = null
+)
+
  @Composable
  fun AlunosScreen(
      turmaId: Long,
      alunoHelper: AlunoHelper,
      onTotalChange: (Int) -> Unit = {},
      onImportPhoto: ((List<Pair<String, String>>) -> Unit) -> Unit,
+     onTopBarActionsChange: (AlunosTopBarActions) -> Unit = {},
+     onFinish: () -> Unit
+ ) {
+     AppTheme {
+         AlunosScreenContent(
+             turmaId = turmaId,
+             alunoHelper = alunoHelper,
+             onTotalChange = onTotalChange,
+             onImportPhoto = onImportPhoto,
+             onTopBarActionsChange = onTopBarActionsChange,
+             onFinish = onFinish
+         )
+     }
+ }
+
+ @OptIn(ExperimentalMaterial3Api::class)
+ @Composable
+ private fun AlunosScreenContent(
+     turmaId: Long,
+     alunoHelper: AlunoHelper,
+     onTotalChange: (Int) -> Unit = {},
+     onImportPhoto: ((List<Pair<String, String>>) -> Unit) -> Unit,
+     onTopBarActionsChange: (AlunosTopBarActions) -> Unit = {},
      onFinish: () -> Unit
  ) {
      val context = androidx.compose.ui.platform.LocalContext.current
@@ -216,6 +174,7 @@ import com.ap.pautaa.AppDatabase
      var searchQuery by remember { mutableStateOf("") }
      var currentScreen by remember { mutableStateOf(AlunoScreen.LISTA) }
      var modoExportacao by remember { mutableStateOf(false) }
+     var pilhasVisiveis by remember { mutableStateOf(true) }
      var nomeTurma by remember { mutableStateOf("") }
      var nomeClasse by remember { mutableStateOf("") }
  
@@ -274,6 +233,29 @@ import com.ap.pautaa.AppDatabase
          AlunoScreen.ORFAOS        -> "Alunos Órfãos"
          AlunoScreen.DEFICIENCIA   -> "Necessidades Especiais"
      }
+
+     // ── Publica estado para a AppTopBar fixa (busca, PDF, pílulas) ────────
+     LaunchedEffect(searchQuery, modoExportacao, pilhasVisiveis, currentScreen) {
+         onTopBarActionsChange(
+             AlunosTopBarActions(
+                 ativo = true,
+                 titulo = screenTitle,
+                 searchQuery = searchQuery,
+                 modoExportacao = modoExportacao,
+                 pilhasVisiveis = pilhasVisiveis,
+                 mostrarBuscaEPdf = currentScreen == AlunoScreen.LISTA,
+                 onSearchChange = { searchQuery = it },
+                 onToggleExportacao = { modoExportacao = !modoExportacao },
+                 onTogglePilulas = { pilhasVisiveis = !pilhasVisiveis },
+                 onVoltarSubTela = if (currentScreen != AlunoScreen.LISTA) {
+                     { currentScreen = AlunoScreen.LISTA }
+                 } else null
+             )
+         )
+     }
+     androidx.compose.runtime.DisposableEffect(Unit) {
+         onDispose { onTopBarActionsChange(AlunosTopBarActions(ativo = false)) }
+     }
  
      // ── Voltar do sistema ────────────────────────────────────────────────
      androidx.activity.compose.BackHandler(enabled = modoExportacao || currentScreen != AlunoScreen.LISTA) {
@@ -285,24 +267,6 @@ import com.ap.pautaa.AppDatabase
  
      Scaffold(
          containerColor = MaterialTheme.colorScheme.background,
-         topBar = {
-             AlunoTopBar(
-                 title           = screenTitle,
-                 modoExportacao  = modoExportacao,
-                 searchQuery     = searchQuery,
-                 onSearchChange  = { searchQuery = it },
-                 onBack          = {
-                     when {
-                         modoExportacao -> modoExportacao = false
-                         currentScreen != AlunoScreen.LISTA -> currentScreen = AlunoScreen.LISTA
-                         else -> onFinish()
-                     }
-                 },
-                 onPdfClick      = { modoExportacao = !modoExportacao },
-                 showSearch      = currentScreen == AlunoScreen.LISTA && !modoExportacao,
-                 showPdfButton   = currentScreen == AlunoScreen.LISTA
-             )
-         },
          floatingActionButton = {
              AnimatedVisibility(
                  visible = currentScreen == AlunoScreen.LISTA && !modoExportacao,
@@ -347,10 +311,8 @@ import com.ap.pautaa.AppDatabase
                  when (screen) {
                      AlunoScreen.LISTA -> ListaAlunosContent(
                          alunos            = filteredAlunos,
-                         totalHomens       = totalHomens,
-                         totalMulheres     = totalMulheres,
-                         totalAlunos       = alunos.size,
                          modoExportacao    = modoExportacao,
+                         pilhasVisiveis    = pilhasVisiveis,
                          onOpenEstatisticas= { currentScreen = AlunoScreen.ESTATISTICAS },
                          onOpenOrfaos      = { currentScreen = AlunoScreen.ORFAOS },
                          onOpenDeficiencia = { currentScreen = AlunoScreen.DEFICIENCIA },
@@ -540,141 +502,15 @@ import com.ap.pautaa.AppDatabase
      onDone()
  }
  
- /* ════════════════════════════════════════════════════════════════════════
-  *  TOP BAR
-  * ════════════════════════════════════════════════════════════════════════ */
- 
- @OptIn(ExperimentalMaterial3Api::class)
- @Composable
- private fun AlunoTopBar(
-     title: String?,
-     modoExportacao: Boolean,
-     searchQuery: String,
-     onSearchChange: (String) -> Unit,
-     onBack: () -> Unit,
-     onPdfClick: () -> Unit,
-     showSearch: Boolean,
-     showPdfButton: Boolean
- ) {
-     Surface(
-         color = MaterialTheme.colorScheme.primary,
-         shadowElevation = 3.dp
-     ) {
-         Column(Modifier.statusBarsPadding()) {
-             Row(
-                 modifier = Modifier
-                     .fillMaxWidth()
-                     .height(60.dp)
-                     .padding(horizontal = 4.dp),
-                 verticalAlignment = Alignment.CenterVertically
-             ) {
-                 IconButton(onClick = onBack) {
-                     Icon(
-                         Icons.AutoMirrored.Filled.ArrowBack,
-                         contentDescription = "Voltar",
-                         tint = MaterialTheme.colorScheme.onPrimary
-                     )
-                 }
- 
-                 Box(modifier = Modifier.weight(1f)) {
-                     androidx.compose.animation.AnimatedContent(
-                         targetState = when {
-                             modoExportacao -> "export"
-                             showSearch     -> "search"
-                             else           -> "title"
-                         },
-                         transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(140)) },
-                         label = "topBarContent"
-                     ) { state ->
-                         when (state) {
-                             "export" -> Text(
-                                 "Exportar lista de alunos",
-                                 color = MaterialTheme.colorScheme.onPrimary,
-                                 fontSize = 18.sp,
-                                 fontWeight = FontWeight.SemiBold
-                             )
-                             "search" -> SearchField(searchQuery, onSearchChange)
-                             else -> Text(
-                                 title ?: "Alunos",
-                                 color = MaterialTheme.colorScheme.onPrimary,
-                                 fontSize = 18.sp,
-                                 fontWeight = FontWeight.SemiBold,
-                                 maxLines = 1,
-                                 overflow = TextOverflow.Ellipsis
-                             )
-                         }
-                     }
-                 }
- 
-                 if (showPdfButton) {
-                     IconButton(onClick = onPdfClick) {
-                         AnimatedContentIcon(modoExportacao)
-                     }
-                 }
-             }
-         }
-     }
- }
- 
- @Composable
- private fun AnimatedContentIcon(active: Boolean) {
-     val rotation by animateFloatAsState(if (active) 90f else 0f, tween(250), label = "pdfIconRotate")
-     Icon(
-         imageVector = if (active) Icons.Default.Close else Icons.Default.PictureAsPdf,
-         contentDescription = "Exportar PDF",
-         tint = MaterialTheme.colorScheme.onPrimary,
-         modifier = Modifier.graphicsLayer { rotationZ = rotation }
-     )
- }
- 
- @Composable
- private fun SearchField(value: String, onChange: (String) -> Unit) {
-     val focusColor = MaterialTheme.colorScheme.onPrimary
-     Row(
-         verticalAlignment = Alignment.CenterVertically,
-         modifier = Modifier
-             .fillMaxWidth()
-             .height(40.dp)
-             .clip(RoundedCornerShape(20.dp))
-             .background(Color.White.copy(alpha = 0.16f))
-             .padding(horizontal = 12.dp)
-     ) {
-         Icon(Icons.Default.Search, contentDescription = null, tint = focusColor.copy(alpha = 0.85f), modifier = Modifier.size(18.dp))
-         Spacer(Modifier.width(8.dp))
-         androidx.compose.foundation.text.BasicTextField(
-             value = value,
-             onValueChange = onChange,
-             singleLine = true,
-             textStyle = androidx.compose.ui.text.TextStyle(color = focusColor, fontSize = 15.sp),
-             cursorBrush = Brush.verticalGradient(listOf(focusColor, focusColor)),
-             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-             modifier = Modifier.weight(1f),
-             decorationBox = { inner ->
-                 if (value.isEmpty()) {
-                     Text("Pesquisar aluno...", color = focusColor.copy(alpha = 0.6f), fontSize = 15.sp)
-                 }
-                 inner()
-             }
-         )
-         AnimatedVisibility(visible = value.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) {
-             IconButton(onClick = { onChange("") }, modifier = Modifier.size(28.dp)) {
-                 Icon(Icons.Default.Close, contentDescription = "Limpar", tint = focusColor, modifier = Modifier.size(16.dp))
-             }
-         }
-     }
- }
- 
- /* ════════════════════════════════════════════════════════════════════════
+  /* ════════════════════════════════════════════════════════════════════════
   *  TELA: LISTA DE ALUNOS
   * ════════════════════════════════════════════════════════════════════════ */
  
  @Composable
  private fun ListaAlunosContent(
      alunos: List<Aluno>,
-     totalHomens: Int,
-     totalMulheres: Int,
-     totalAlunos: Int,
      modoExportacao: Boolean,
+     pilhasVisiveis: Boolean,
      onOpenEstatisticas: () -> Unit,
      onOpenOrfaos: () -> Unit,
      onOpenDeficiencia: () -> Unit,
@@ -693,22 +529,15 @@ import com.ap.pautaa.AppDatabase
          }
  
          AnimatedVisibility(
-             visible = !modoExportacao,
+             visible = !modoExportacao && pilhasVisiveis,
              enter = expandVertically(tween(250)) + fadeIn(),
              exit  = shrinkVertically(tween(200)) + fadeOut()
          ) {
-             Column {
-                 StatsSummaryRow(
-                     totalHomens   = totalHomens,
-                     totalMulheres = totalMulheres,
-                     totalAlunos   = totalAlunos
-                 )
-                 ActionChipsRow(
-                     onOpenEstatisticas = onOpenEstatisticas,
-                     onOpenOrfaos       = onOpenOrfaos,
-                     onOpenDeficiencia  = onOpenDeficiencia
-                 )
-             }
+             ActionChipsRow(
+                 onOpenEstatisticas = onOpenEstatisticas,
+                 onOpenOrfaos       = onOpenOrfaos,
+                 onOpenDeficiencia  = onOpenDeficiencia
+             )
          }
  
          if (alunos.isNotEmpty()) {
@@ -730,38 +559,6 @@ import com.ap.pautaa.AppDatabase
                  item { Spacer(Modifier.height(88.dp)) }
              }
          }
-     }
- }
- 
- @Composable
- private fun StatsSummaryRow(totalHomens: Int, totalMulheres: Int, totalAlunos: Int) {
-     Row(
-         modifier = Modifier
-             .fillMaxWidth()
-             .padding(horizontal = 16.dp, vertical = 10.dp),
-         horizontalArrangement = Arrangement.spacedBy(10.dp)
-     ) {
-         MiniStatCard(
-             modifier = Modifier.weight(1f),
-             label = "HOMENS",
-             value = totalHomens.toString(),
-             color = MaterialTheme.colorScheme.secondary,
-             container = MaterialTheme.colorScheme.secondaryContainer
-         )
-         MiniStatCard(
-             modifier = Modifier.weight(1f),
-             label = "MULHERES",
-             value = totalMulheres.toString(),
-             color = MaterialTheme.colorScheme.error,
-             container = MaterialTheme.colorScheme.errorContainer
-         )
-         MiniStatCard(
-             modifier = Modifier.weight(1f),
-             label = "TOTAL",
-             value = totalAlunos.toString(),
-             color = MaterialTheme.colorScheme.primary,
-             container = MaterialTheme.colorScheme.primaryContainer
-         )
      }
  }
  

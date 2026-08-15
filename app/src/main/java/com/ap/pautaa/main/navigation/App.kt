@@ -82,6 +82,7 @@ fun App() {
 
     var notasActions by remember { mutableStateOf(NotasTopBarActions()) }
     var pautaActions by remember { mutableStateOf(com.ap.pautaa.main.ui.pauta.PautaTopBarActions()) }
+    var alunosActions by remember { mutableStateOf(com.ap.pautaa.main.ui.alunos.AlunosTopBarActions()) }
 
     AppTheme(accentColor = perfilCorTema) {
         Scaffold(
@@ -93,6 +94,7 @@ fun App() {
                     currentDestination = currentDestination,
                     notasActions = notasActions,
                     pautaActions = pautaActions,
+                    alunosActions = alunosActions,
                     perfilPrecisaLogin = isPerfil && perfilPrecisaLogin,
                     perfilModoCadastro = perfilModoCadastro,
                     perfilNome = perfilNome,
@@ -227,6 +229,9 @@ fun App() {
                             turmaId = turmaIdLong,
                             alunoHelper = remember { com.ap.pautaa.AlunoHelper(context) },
                             onTotalChange = { /* total de alunos, se precisar exibir em algum lugar */ },
+                            onTopBarActionsChange = {
+                                alunosActions = it
+                            },
                             onImportPhoto = { onResultado ->
                                 val activity = context as androidx.fragment.app.FragmentActivity
                                 com.ap.pautaa.foto.DialogImportarFoto.newInstance(

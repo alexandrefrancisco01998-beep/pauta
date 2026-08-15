@@ -2,6 +2,10 @@ package com.ap.pautaa.main.navigation
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bolt
@@ -9,7 +13,11 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.UnfoldLess
+import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.DropdownMenu
@@ -26,8 +34,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
@@ -41,6 +52,7 @@ fun AppTopBar(
     onMenuEscola: () -> Unit = {},
     notasActions: NotasTopBarActions = NotasTopBarActions(),
     pautaActions: com.ap.pautaa.main.ui.pauta.PautaTopBarActions = com.ap.pautaa.main.ui.pauta.PautaTopBarActions(),
+    alunosActions: com.ap.pautaa.main.ui.alunos.AlunosTopBarActions = com.ap.pautaa.main.ui.alunos.AlunosTopBarActions(),
     perfilPrecisaLogin: Boolean = false,
     perfilModoCadastro: Boolean = false,
     perfilNome: String = "",
@@ -54,6 +66,7 @@ fun AppTopBar(
     val isNotas = currentDestination?.hasRoute<Notas>() == true
     val isPerfil = currentDestination?.hasRoute<Perfil>() == true
     val isPauta = currentDestination?.hasRoute<Pauta>() == true
+    val isAlunos = currentDestination?.hasRoute<AlunosDaTurma>() == true
     val isRoot = isHome ||
         currentDestination?.hasRoute<Turmas>() == true ||
         currentDestination?.hasRoute<Mapas>() == true ||
@@ -128,6 +141,43 @@ fun AppTopBar(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            } else if (isAlunos && alunosActions.ativo) {
+                // Título, campo de busca e aviso de exportação dividem o
+                // mesmo espaço da TopAppBar — a AlunosScreen não tem mais
+                // barra própria, então tudo isso agora vive aqui, com a
+                // mesma animação de troca de conteúdo usada no resto da
+                // barra (fadeIn/fadeOut).
+                androidx.compose.animation.AnimatedContent(
+                    targetState = when {
+                        alunosActions.modoExportacao -> "export"
+                        alunosActions.mostrarBuscaEPdf -> "search"
+                        else -> "title"
+                    },
+                    transitionSpec = {
+                        androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220))
+                            .togetherWith(androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)))
+                    },
+                    label = "alunosTopBarContent"
+                ) { state ->
+                    when (state) {
+                        "export" -> Text(
+                            "Exportar lista de alunos",
+                            style = MaterialTheme.typography.titleLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        "search" -> AlunosSearchField(
+                            value = alunosActions.searchQuery,
+                            onChange = alunosActions.onSearchChange
+                        )
+                        else -> Text(
+                            text = alunosActions.titulo ?: "Alunos",
+                            style = MaterialTheme.typography.titleLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             } else if (isRoot) {
                 Text(
                     text = "Escola",
@@ -145,6 +195,12 @@ fun AppTopBar(
                 // Dentro do editor de pauta em branco, voltar fecha o editor
                 // em vez de sair da tela de Pauta.
                 IconButton(onClick = pautaActions.onFechar) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar")
+                }
+            } else if (isAlunos && alunosActions.onVoltarSubTela != null) {
+                // Dentro de Estatísticas/Órfãos/Deficiência, voltar retorna
+                // à lista em vez de sair da tela de Alunos.
+                IconButton(onClick = alunosActions.onVoltarSubTela) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar")
                 }
             } else if (!isRoot && navController.previousBackStackEntry != null) {
@@ -204,6 +260,43 @@ fun AppTopBar(
                         onClick = { menuExportarAberto = false; notasActions.onExportarExcel() }
                     )
                 }
+            } else if (isAlunos && alunosActions.ativo) {
+                // Pílulas ligadas/desligadas: mostra/esconde a fileira de
+                // atalhos (Estatísticas/Órfãos/Deficiência) na lista.
+                if (alunosActions.mostrarBuscaEPdf) {
+                    IconButton(onClick = alunosActions.onTogglePilulas) {
+                        Icon(
+                            imageVector = if (alunosActions.pilhasVisiveis) {
+                                Icons.Default.UnfoldLess
+                            } else {
+                                Icons.Default.UnfoldMore
+                            },
+                            contentDescription = if (alunosActions.pilhasVisiveis) {
+                                "Ocultar atalhos"
+                            } else {
+                                "Mostrar atalhos"
+                            }
+                        )
+                    }
+                    // PDF no lugar do sino de notificações — com a mesma
+                    // animação de rotação/troca que a barra própria tinha.
+                    IconButton(onClick = alunosActions.onToggleExportacao) {
+                        val rotation by androidx.compose.animation.core.animateFloatAsState(
+                            targetValue = if (alunosActions.modoExportacao) 90f else 0f,
+                            animationSpec = androidx.compose.animation.core.tween(250),
+                            label = "alunosPdfIconRotate"
+                        )
+                        Icon(
+                            imageVector = if (alunosActions.modoExportacao) {
+                                Icons.Default.Close
+                            } else {
+                                Icons.Default.PictureAsPdf
+                            },
+                            contentDescription = "Exportar PDF",
+                            modifier = Modifier.graphicsLayer { rotationZ = rotation }
+                        )
+                    }
+                }
             } else if (!isPauta) {
                 IconButton(onClick = { }) {
                     Icon(Icons.Default.Notifications, contentDescription = "Notificações")
@@ -228,4 +321,49 @@ private fun childTitle(destination: NavDestination?): String = when {
     destination?.hasRoute<MapaTurma>() == true -> "Mapas"
     destination?.hasRoute<AlunosDaTurma>() == true -> "Alunos"
     else -> "Escola"
+}
+
+@Composable
+private fun AlunosSearchField(value: String, onChange: (String) -> Unit) {
+    val cor = MaterialTheme.colorScheme.onSurface
+    androidx.compose.foundation.layout.Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Icon(
+            Icons.Default.Search,
+            contentDescription = null,
+            tint = cor.copy(alpha = 0.7f),
+            modifier = Modifier.size(20.dp)
+        )
+        androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+        BasicTextField(
+            value = value,
+            onValueChange = onChange,
+            singleLine = true,
+            textStyle = MaterialTheme.typography.titleMedium.copy(color = cor),
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(cor),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            modifier = Modifier.weight(1f),
+            decorationBox = { inner ->
+                if (value.isEmpty()) {
+                    Text(
+                        "Pesquisar aluno...",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = cor.copy(alpha = 0.5f)
+                    )
+                }
+                inner()
+            }
+        )
+        androidx.compose.animation.AnimatedVisibility(
+            visible = value.isNotEmpty(),
+            enter = androidx.compose.animation.fadeIn(),
+            exit = androidx.compose.animation.fadeOut()
+        ) {
+            IconButton(onClick = { onChange("") }, modifier = Modifier.size(28.dp)) {
+                Icon(Icons.Default.Close, contentDescription = "Limpar", tint = cor, modifier = Modifier.size(16.dp))
+            }
+        }
+    }
 }
