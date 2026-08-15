@@ -1,4 +1,5 @@
 package com.ap.pautaa.main.navigation
+import androidx.compose.animation.togetherWith
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -293,7 +294,7 @@ fun AppTopBar(
                                 Icons.Default.PictureAsPdf
                             },
                             contentDescription = "Exportar PDF",
-                            modifier = Modifier.graphicsLayer { rotationZ = rotation }
+                            modifier = Modifier.graphicsLayer(rotationZ = rotation)
                         )
                     }
                 }
