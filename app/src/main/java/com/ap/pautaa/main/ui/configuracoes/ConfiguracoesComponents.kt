@@ -8,7 +8,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ChevronRight
+import androidx.compose.material.icons.filled.ChevronRight
+
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -34,7 +35,9 @@ internal fun Header(onBack: () -> Unit) {
     ) {
         IconButton(
             onClick = onBack,
-            modifier = Modifier.align(Alignment.CenterStart).size(40.dp)
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .size(40.dp)
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -42,6 +45,7 @@ internal fun Header(onBack: () -> Unit) {
                 tint = MaterialTheme.colorScheme.onSurface
             )
         }
+
         Text(
             text = stringResource(R.string.settings),
             color = MaterialTheme.colorScheme.onSurface,
@@ -55,23 +59,39 @@ internal fun Header(onBack: () -> Unit) {
 internal fun cardBackgroundModifier(): Modifier = Modifier
     .clip(RoundedCornerShape(12.dp))
     .background(MaterialTheme.colorScheme.surface)
-    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+    .border(
+        1.dp,
+        MaterialTheme.colorScheme.outlineVariant,
+        RoundedCornerShape(12.dp)
+    )
 
 @Composable
-internal fun SettingsCardBackground(content: @Composable RowScope.() -> Unit) {
+internal fun SettingsCardBackground(
+    content: @Composable RowScope.() -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 10.dp, top = 10.dp, end = 10.dp)
+            .padding(
+                start = 10.dp,
+                top = 10.dp,
+                end = 10.dp
+            )
             .then(cardBackgroundModifier())
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(
+                horizontal = 16.dp,
+                vertical = 12.dp
+            ),
         verticalAlignment = Alignment.CenterVertically,
         content = content
     )
 }
 
 @Composable
-internal fun LanguageToggleCard(currentLang: String, onLangSelected: (String) -> Unit) {
+internal fun LanguageToggleCard(
+    currentLang: String,
+    onLangSelected: (String) -> Unit
+) {
     SettingsCardBackground {
         Text(
             text = stringResource(R.string.language),
@@ -80,8 +100,13 @@ internal fun LanguageToggleCard(currentLang: String, onLangSelected: (String) ->
             fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f)
         )
+
         SegmentedToggle(
-            options = listOf("pt" to "PT", "en" to "EN", "fr" to "FR"),
+            options = listOf(
+                "pt" to "PT",
+                "en" to "EN",
+                "fr" to "FR"
+            ),
             selected = currentLang,
             onSelected = onLangSelected
         )
@@ -89,7 +114,10 @@ internal fun LanguageToggleCard(currentLang: String, onLangSelected: (String) ->
 }
 
 @Composable
-internal fun ThemeToggleCard(currentTheme: ThemeMode, onThemeSelected: (ThemeMode) -> Unit) {
+internal fun ThemeToggleCard(
+    currentTheme: ThemeMode,
+    onThemeSelected: (ThemeMode) -> Unit
+) {
     SettingsCardBackground {
         Text(
             text = stringResource(R.string.dark_mode),
@@ -98,6 +126,7 @@ internal fun ThemeToggleCard(currentTheme: ThemeMode, onThemeSelected: (ThemeMod
             fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f)
         )
+
         SegmentedToggle(
             options = listOf(
                 ThemeMode.SISTEMA to stringResource(R.string.theme_system),
@@ -124,6 +153,7 @@ internal fun <T> SegmentedToggle(
     ) {
         options.forEach { (value, label) ->
             val isSelected = value == selected
+
             Box(
                 modifier = Modifier
                     .fillMaxHeight()
@@ -131,13 +161,24 @@ internal fun <T> SegmentedToggle(
                         if (isSelected) {
                             Modifier
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(MaterialTheme.colorScheme.primary)
-                        } else Modifier
+                                .background(
+                                    MaterialTheme.colorScheme.primary
+                                )
+                        } else {
+                            Modifier
+                        }
                     )
                     .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = ripple(bounded = true, color = MaterialTheme.colorScheme.primary),
-                        onClick = { onSelected(value) }
+                        interactionSource = remember {
+                            MutableInteractionSource()
+                        },
+                        indication = ripple(
+                            bounded = true,
+                            color = MaterialTheme.colorScheme.primary
+                        ),
+                        onClick = {
+                            onSelected(value)
+                        }
                     )
                     .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.Center
@@ -146,7 +187,11 @@ internal fun <T> SegmentedToggle(
                     text = label,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (isSelected) {
+                        MaterialTheme.colorScheme.onPrimary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
                 )
             }
         }
@@ -154,26 +199,52 @@ internal fun <T> SegmentedToggle(
 }
 
 @Composable
-internal fun MenuItemCard(title: String, subtitle: String, onClick: () -> Unit) {
+internal fun MenuItemCard(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 10.dp, top = 10.dp, end = 10.dp)
+            .padding(
+                start = 10.dp,
+                top = 10.dp,
+                end = 10.dp
+            )
             .then(cardBackgroundModifier())
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(color = MaterialTheme.colorScheme.primary),
+                interactionSource = remember {
+                    MutableInteractionSource()
+                },
+                indication = ripple(
+                    color = MaterialTheme.colorScheme.primary
+                ),
                 onClick = onClick
             )
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            Text(text = subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
+        Column(
+            modifier = Modifier.weight(1f)
+        ) {
+            Text(
+                text = title,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                text = subtitle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(top = 2.dp)
+            )
         }
+
         Icon(
-            imageVector = Icons.AutoMirrored.Filled.ChevronRight,
+            imageVector = Icons.Filled.ChevronRight,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(20.dp)

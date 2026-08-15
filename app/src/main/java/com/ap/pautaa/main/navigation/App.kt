@@ -2,6 +2,7 @@ package com.ap.pautaa.main.navigation
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
@@ -45,6 +46,7 @@ import com.ap.pautaa.main.ui.configuracoes.ConfiguracoesScreen
 import com.ap.pautaa.main.ui.professores.TodosProfessoresScreen
 import com.ap.pautaa.main.ui.professores.PerfilProfessorScreen
 import com.ap.pautaa.main.ui.seguidores.SeguidoresScreen
+import com.ap.pautaa.main.ui.notificacoes.NotificacoesScreen
 import com.google.firebase.auth.FirebaseAuth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.unit.dp
@@ -404,7 +406,15 @@ fun App() {
                     }
 
                     composable<ConfigConta> {
-                        ContaScreen(onBack = { navController.popBackStack() })
+                        ContaScreen(
+                            onBack = { navController.popBackStack() },
+                            onSessaoTerminada = {
+                                // Volta ao topo da pilha (rota Perfil), onde o
+                                // PerfilViewModel já reage ao signOut() sozinho
+                                // e passa a mostrar LoginScreen.
+                                navController.popBackStack(Perfil, inclusive = false)
+                            }
+                        )
                     }
 
                     composable<TodosProfessores> {
@@ -423,6 +433,12 @@ fun App() {
 
                     composable<Payment> {
                         com.ap.pautaa.payment.ui.PaymentScreen(
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable<Notificacoes> {
+                        NotificacoesScreen(
                             onBack = { navController.popBackStack() }
                         )
                     }
@@ -483,3 +499,4 @@ private fun AppBottomBar(
         }
     }
 }
+

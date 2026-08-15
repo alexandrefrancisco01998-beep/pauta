@@ -60,6 +60,9 @@ object ConfigEscolaTrabalho
 object ConfigConta
 
 @Serializable
+object Notificacoes
+
+@Serializable
 object TodosProfessores
 
 @Serializable

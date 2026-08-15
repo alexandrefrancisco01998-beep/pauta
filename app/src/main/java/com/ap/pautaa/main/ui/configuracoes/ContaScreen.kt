@@ -27,10 +27,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ap.pautaa.Main
 import com.ap.pautaa.R
 import com.ap.pautaa.repositorio.PresenceManager
-import com.app.beee.PerfilDialogHelper
+import com.ap.pautaa.PerfilDialogHelper
 import com.google.firebase.auth.FirebaseAuth
 
 /**
@@ -38,7 +37,7 @@ import com.google.firebase.auth.FirebaseAuth
  * Ações: Alterar palavra-passe, Políticas de privacidade, Terminar sessão, Eliminar conta.
  */
 @Composable
-fun ContaScreen(onBack: () -> Unit) {
+fun ContaScreen(onBack: () -> Unit, onSessaoTerminada: () -> Unit = onBack) {
     val context = LocalContext.current
     var mostrarDialogoSair by remember { mutableStateOf(false) }
 
@@ -69,7 +68,8 @@ fun ContaScreen(onBack: () -> Unit) {
 
         ContaAcaoItem("Eliminar conta", corDestrutiva = true) {
             val activity = context.findActivity() ?: return@ContaAcaoItem
-            PerfilDialogHelper(activity).deletarTodosOsDadosEDeslogar(FirebaseAuth.getInstance())
+            PerfilDialogHelper(activity, onContaApagada = onSessaoTerminada)
+                .deletarTodosOsDadosEDeslogar(FirebaseAuth.getInstance())
         }
     }
 
@@ -81,7 +81,7 @@ fun ContaScreen(onBack: () -> Unit) {
             confirmButton = {
                 TextButton(onClick = {
                     mostrarDialogoSair = false
-                    terminarSessao(context)
+                    terminarSessao(context, onSessaoTerminada)
                 }) { Text("Sair") }
             },
             dismissButton = {
@@ -91,15 +91,17 @@ fun ContaScreen(onBack: () -> Unit) {
     }
 }
 
-/** Idêntico ao fluxo do fragment antigo: marca offline no RTDB, só depois faz signOut e volta ao ecrã de login. */
-private fun terminarSessao(context: Context) {
+/**
+ * Marca offline no RTDB, só depois faz signOut. Não reinicia Activity nenhuma —
+ * LoginScreen já não é uma Activity separada, é a própria rota Perfil do NavHost
+ * reagindo ao signOut() (ver PerfilViewModel.iniciar: uid == null -> precisaLogin = true).
+ * onSessaoTerminada apenas fecha as telas de Configurações/Conta para voltar à
+ * rota Perfil, onde o LoginScreen já aparece sozinho.
+ */
+private fun terminarSessao(context: Context, onSessaoTerminada: () -> Unit) {
     val uid = FirebaseAuth.getInstance().currentUser?.uid
     val irParaLogin = {
-        val intent = Intent(context, Main::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-        }
-        context.startActivity(intent)
-        context.findActivity()?.finish()
+        onSessaoTerminada()
     }
     if (uid != null) {
         PresenceManager.pararComCallback(uid) {
