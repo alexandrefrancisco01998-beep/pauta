@@ -1,59 +1,99 @@
 package com.ap.pautaa.main.ui.configuracoes
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.ap.pautaa.R
+import com.ap.pautaa.main.theme.AppSettings
+import com.ap.pautaa.main.theme.AppTheme
 
 /**
- * Ecrã de Configurações (rota Configuracoes, aberta a partir do ícone de
- * engrenagem na TopBar do Perfil). Placeholder por agora — quando a rota
- * for implementada de facto, entram aqui: dados da conta, notificações,
- * tema, idioma, privacidade e logout.
+ * Ecrã de Configurações — 100% Compose.
+ * Orquestra os componentes definidos em ConfiguracoesComponents.kt.
  */
 @Composable
-fun ConfiguracoesScreen() {
-    Box(
-        modifier = Modifier.fillMaxSize().padding(32.dp),
-        contentAlignment = Alignment.Center
+fun ConfiguracoesScreen(
+    onBack: () -> Unit = {},
+    onOpenPublicProfile: () -> Unit = {},
+    onOpenContactInfo: () -> Unit = {},
+    onOpenPersonalData: () -> Unit = {},
+    onOpenSchoolWork: () -> Unit = {},
+    onOpenAccount: () -> Unit = {},
+) {
+    val context = LocalContext.current
+    var currentLang by remember { mutableStateOf(AppSettings.idiomaAtual()) }
+    val currentTheme = AppSettings.temaModo
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = 24.dp)
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(
-                imageVector = Icons.Default.Settings,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(56.dp)
-            )
-            Text(
-                text = "Configurações",
-                style = MaterialTheme.typography.titleLarge,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 20.dp)
-            )
-            Text(
-                text = "Conta, notificações, tema e privacidade vão aparecer aqui.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 8.dp)
-            )
-            Text(
-                text = "Em breve",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(top = 16.dp)
-            )
-        }
+        Header(onBack = onBack)
+
+        LanguageToggleCard(
+            currentLang = currentLang,
+            onLangSelected = { lang ->
+                if (lang != currentLang) {
+                    currentLang = lang
+                    AppSettings.definirIdioma(context, lang)
+                }
+            }
+        )
+
+        ThemeToggleCard(
+            currentTheme = currentTheme,
+            onThemeSelected = { modo -> AppSettings.definirTema(context, modo) }
+        )
+
+        MenuItemCard(
+            title = stringResource(R.string.public_profile),
+            subtitle = stringResource(R.string.public_profile_subtitle),
+            onClick = onOpenPublicProfile
+        )
+        MenuItemCard(
+            title = stringResource(R.string.contact_information),
+            subtitle = stringResource(R.string.contact_information_subtitle),
+            onClick = onOpenContactInfo
+        )
+        MenuItemCard(
+            title = stringResource(R.string.personal_data),
+            subtitle = stringResource(R.string.personal_data_subtitle),
+            onClick = onOpenPersonalData
+        )
+        MenuItemCard(
+            title = stringResource(R.string.school_work),
+            subtitle = stringResource(R.string.school_work_subtitle),
+            onClick = onOpenSchoolWork
+        )
+        MenuItemCard(
+            title = stringResource(R.string.account),
+            subtitle = stringResource(R.string.account_subtitle),
+            onClick = onOpenAccount
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ConfiguracoesScreenPreview() {
+    AppTheme {
+        ConfiguracoesScreen()
     }
 }

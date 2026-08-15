@@ -45,6 +45,21 @@ object Perfil
 object Configuracoes
 
 @Serializable
+object ConfigPerfilPublico
+
+@Serializable
+object ConfigInfoContacto
+
+@Serializable
+object ConfigDadosPessoais
+
+@Serializable
+object ConfigEscolaTrabalho
+
+@Serializable
+object ConfigConta
+
+@Serializable
 object TodosProfessores
 
 @Serializable

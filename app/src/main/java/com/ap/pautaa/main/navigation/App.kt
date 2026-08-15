@@ -50,7 +50,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import com.ap.pautaa.main.theme.AppTheme
+import com.ap.pautaa.main.theme.AppSettings
+import com.ap.pautaa.main.theme.ThemeMode
 import com.ap.pautaa.main.theme.TemaPrefs
+import com.ap.pautaa.main.ui.configuracoes.PerfilPublicoScreen
+import com.ap.pautaa.main.ui.configuracoes.InfoContactoScreen
+import com.ap.pautaa.main.ui.configuracoes.DadosPessoaisScreen
+import com.ap.pautaa.main.ui.configuracoes.EscolaTrabalhoScreen
+import com.ap.pautaa.main.ui.configuracoes.ContaScreen
+import androidx.compose.foundation.isSystemInDarkTheme
 
 @Composable
 fun App() {
@@ -68,6 +76,18 @@ fun App() {
     var perfilRolado by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
+
+    // Inicializar uma vez — carrega o modo guardado (claro/escuro/sistema)
+    AppSettings.inicializar(context)
+
+    // Resolve se a app fica escura ou clara consoante a preferência
+    val sistemaEscuro = isSystemInDarkTheme()
+    val temaEscuro = when (AppSettings.temaModo) {
+        ThemeMode.CLARO  -> false
+        ThemeMode.ESCURO -> true
+        ThemeMode.SISTEMA -> sistemaEscuro
+    }
+
     var perfilCorTema by remember {
         mutableStateOf(
             TemaPrefs.ler(
@@ -84,7 +104,15 @@ fun App() {
     var pautaActions by remember { mutableStateOf(com.ap.pautaa.main.ui.pauta.PautaTopBarActions()) }
     var alunosActions by remember { mutableStateOf(com.ap.pautaa.main.ui.alunos.AlunosTopBarActions()) }
 
-    AppTheme(accentColor = perfilCorTema) {
+    // Nome da escola — lido do EscolaHelper ao arrancar e atualizado quando
+    // o utilizador o altera em Configurações > Escola e Trabalho.
+    var escolaNome by remember {
+        mutableStateOf(
+            com.ap.pautaa.EscolaHelper(context).getNomeEscola() ?: "E.P.Q-Laranjeiras"
+        )
+    }
+
+    AppTheme(darkTheme = temaEscuro, accentColor = perfilCorTema) {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -92,6 +120,7 @@ fun App() {
                 AppTopBar(
                     navController = navController,
                     currentDestination = currentDestination,
+                    escolaNome = escolaNome,
                     notasActions = notasActions,
                     pautaActions = pautaActions,
                     alunosActions = alunosActions,
@@ -107,7 +136,9 @@ fun App() {
                     },
                     onAbrirConfiguracoes = {
                         navController.navigate(Configuracoes)
-                    
+                    },
+                    onAbrirNotificacoes = {
+                        navController.navigate(Notificacoes)
                     }
                 )
             },
@@ -139,6 +170,7 @@ fun App() {
                 ) {
                     composable<Home> {
                         HomeScreen(
+                            escolaNome = escolaNome,
                             onEntrarNaTurma = {
                                 navController.navigate(Turmas)
                             },
@@ -342,7 +374,37 @@ fun App() {
                     }
 
                     composable<Configuracoes> {
-                        ConfiguracoesScreen()
+                        ConfiguracoesScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenPublicProfile = { navController.navigate(ConfigPerfilPublico) },
+                            onOpenContactInfo   = { navController.navigate(ConfigInfoContacto) },
+                            onOpenPersonalData  = { navController.navigate(ConfigDadosPessoais) },
+                            onOpenSchoolWork    = { navController.navigate(ConfigEscolaTrabalho) },
+                            onOpenAccount       = { navController.navigate(ConfigConta) }
+                        )
+                    }
+
+                    composable<ConfigPerfilPublico> {
+                        PerfilPublicoScreen(onBack = { navController.popBackStack() })
+                    }
+
+                    composable<ConfigInfoContacto> {
+                        InfoContactoScreen(onBack = { navController.popBackStack() })
+                    }
+
+                    composable<ConfigDadosPessoais> {
+                        DadosPessoaisScreen(onBack = { navController.popBackStack() })
+                    }
+
+                    composable<ConfigEscolaTrabalho> {
+                        EscolaTrabalhoScreen(
+                            onBack = { navController.popBackStack() },
+                            onEscolaAlterada = { novoNome -> escolaNome = novoNome }
+                        )
+                    }
+
+                    composable<ConfigConta> {
+                        ContaScreen(onBack = { navController.popBackStack() })
                     }
 
                     composable<TodosProfessores> {

@@ -61,7 +61,8 @@ fun AppTopBar(
     perfilRolado: Boolean = false,
     perfilCorTema: androidx.compose.ui.graphics.Color = com.ap.pautaa.main.ui.perfil.CoresTemaPerfil.first(),
     onPerfilCorTemaChange: (androidx.compose.ui.graphics.Color) -> Unit = {},
-    onAbrirConfiguracoes: () -> Unit = {}
+    onAbrirConfiguracoes: () -> Unit = {},
+    onAbrirNotificacoes: () -> Unit = {}
 ) {
     val isHome = currentDestination?.hasRoute<Home>() == true
     val isNotas = currentDestination?.hasRoute<Notas>() == true
@@ -104,23 +105,39 @@ fun AppTopBar(
                     }
                 }
             } else if (isHome) {
-                // O cabeçalho "ESCOLA / Nome" vive na própria TopAppBar,
-                // igual ao card de topo da imagem de referência — assim fica
-                // sempre visível e no lugar correto, mesmo com a lista de
-                // turmas rolando por baixo.
-                Column {
+                if (escolaNome.isBlank()) {
+                    // Sem escola definida — saudação por hora do dia
+                    val hora = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
+                    val saudacao = remember(hora) {
+                        when (hora) {
+                            in 5..11  -> "Bom dia, professor"
+                            in 12..17 -> "Boa tarde, professor"
+                            else      -> "Boa noite, professor"
+                        }
+                    }
                     Text(
-                        text = "ESCOLA",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = escolaNome,
+                        text = saudacao,
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                } else {
+                    // Nome da escola vindo do banco / estado partilhado
+                    Column {
+                        Text(
+                            text = "ESCOLA",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = escolaNome,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             } else if (isNotas && notasActions.disciplinaNome.isNotBlank()) {
                 Text(
@@ -299,7 +316,7 @@ fun AppTopBar(
                     }
                 }
             } else if (!isPauta) {
-                IconButton(onClick = { }) {
+                IconButton(onClick = onAbrirNotificacoes) {
                     Icon(Icons.Default.Notifications, contentDescription = "Notificações")
                 }
             }

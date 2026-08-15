@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -66,9 +65,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.dao.TurmaViewModel
 import com.ap.pautaa.entity.Turma as TurmaEntity
+import java.util.Calendar
 
 @Composable
 fun HomeScreen(
+    escolaNome: String = "",
     onEntrarNaTurma: () -> Unit,
     onCriarNaEscola: () -> Unit,
     onCriarLocalmente: () -> Unit,
@@ -104,6 +105,13 @@ fun HomeScreen(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp)
         ) {
+            item {
+                CabecalhoEscola(
+                    escolaNome = escolaNome,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                )
+            }
+
             if (turmasLocais.isNotEmpty()) {
                 items(turmasLocais, key = { it.id }) { turma ->
                     CardTurma(
@@ -148,6 +156,41 @@ fun HomeScreen(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(end = 16.dp, bottom = 16.dp)
+        )
+    }
+}
+
+// ─────────────────────────────────────────────────────────
+//  CABEÇALHO — escola ou saudação por hora do dia
+// ─────────────────────────────────────────────────────────
+
+@Composable
+private fun CabecalhoEscola(escolaNome: String, modifier: Modifier = Modifier) {
+    // Quando não há escola definida, a TopBar mostra "Escola" genérico
+    // e aqui mostramos a saudação personalizada por hora do dia.
+    // Quando há escola, a TopBar já a mostra — não duplicamos aqui.
+    if (escolaNome.isNotBlank()) return
+
+    val hora = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
+    val saudacao = remember(hora) {
+        when (hora) {
+            in 5..11  -> "Bom dia, senhor professor"
+            in 12..17 -> "Boa tarde, senhor professor"
+            else      -> "Boa noite, senhor professor"
+        }
+    }
+
+    Column(modifier = modifier) {
+        Text(
+            text = saudacao,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+        Text(
+            text = "Defina a sua escola em Configurações",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
