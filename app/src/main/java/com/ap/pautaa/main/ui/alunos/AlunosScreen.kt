@@ -117,7 +117,7 @@ data class AlunosTopBarActions(
     val titulo: String? = null,
     val searchQuery: String = "",
     val modoExportacao: Boolean = false,
-    val pilhasVisiveis: Boolean = true,
+    val pilhasVisiveis: Boolean = false,
     val mostrarBuscaEPdf: Boolean = true,
     val onSearchChange: (String) -> Unit = {},
     val onToggleExportacao: () -> Unit = {},
@@ -174,7 +174,7 @@ data class AlunosTopBarActions(
      var searchQuery by remember { mutableStateOf("") }
      var currentScreen by remember { mutableStateOf(AlunoScreen.LISTA) }
      var modoExportacao by remember { mutableStateOf(false) }
-     var pilhasVisiveis by remember { mutableStateOf(true) }
+     var pilhasVisiveis by remember { mutableStateOf(false) }
      var nomeTurma by remember { mutableStateOf("") }
      var nomeClasse by remember { mutableStateOf("") }
  
@@ -545,7 +545,7 @@ data class AlunosTopBarActions(
              LazyColumn(
                  state = listState,
                  modifier = Modifier.fillMaxSize(),
-                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                 contentPadding = PaddingValues(horizontal = 12.dp, top = 0.dp, bottom = 8.dp),
                  verticalArrangement = Arrangement.spacedBy(8.dp)
              ) {
                  itemsIndexed(alunos, key = { _, a -> a.id }) { index, aluno ->
@@ -589,7 +589,7 @@ data class AlunosTopBarActions(
          modifier = Modifier
              .fillMaxWidth()
              .horizontalScroll(rememberScrollState())
-             .padding(horizontal = 16.dp, vertical = 4.dp),
+             .padding(horizontal = 16.dp),
          horizontalArrangement = Arrangement.spacedBy(8.dp)
      ) {
          ActionChip(
