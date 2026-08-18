@@ -18,7 +18,7 @@ data class BottomNavItem(
 /** Navegação principal. Alunos pertence à área Escola e não ao menu inferior. */
 val bottomNavItems = listOf(
     BottomNavItem("Home", Icons.Filled.Home, Home, Home::class),
-    BottomNavItem("Escola", Icons.Filled.School, Turmas, Turmas::class),
+    BottomNavItem("Escola", Icons.Filled.School, Escola, Escola::class),
     BottomNavItem("Mapas", Icons.Filled.Map, Mapas, Mapas::class),
     BottomNavItem("Perfil", Icons.Filled.Person, Perfil, Perfil::class)
 )

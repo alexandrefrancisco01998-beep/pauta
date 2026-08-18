@@ -41,7 +41,9 @@ import com.ap.pautaa.main.ui.pauta.PautaScreen
 import com.ap.pautaa.main.ui.perfil.PerfilScreen
 import com.ap.pautaa.main.ui.mapas.MapasScreen
 import com.ap.pautaa.main.ui.presenca.PresencaScreen
-import com.ap.pautaa.main.ui.turmas.TurmasScreen
+import com.ap.pautaa.escola.EscolaScreen
+import com.ap.pautaa.escola.mapas.MapaEstatisticoScreen
+import com.ap.pautaa.escola.mapas.MapaAproveitamentoScreen
 import com.ap.pautaa.main.ui.configuracoes.ConfiguracoesScreen
 import com.ap.pautaa.main.ui.professores.TodosProfessoresScreen
 import com.ap.pautaa.main.ui.professores.PerfilProfessorScreen
@@ -105,6 +107,7 @@ fun App() {
     var notasActions by remember { mutableStateOf(NotasTopBarActions()) }
     var pautaActions by remember { mutableStateOf(com.ap.pautaa.main.ui.pauta.PautaTopBarActions()) }
     var alunosActions by remember { mutableStateOf(com.ap.pautaa.main.ui.alunos.AlunosTopBarActions()) }
+    var escolaActions by remember { mutableStateOf(EscolaTopBarActions()) }
 
     // Nome da escola — lido do EscolaHelper ao arrancar e atualizado quando
     // o utilizador o altera em Configurações > Escola e Trabalho.
@@ -123,6 +126,7 @@ fun App() {
                     navController = navController,
                     currentDestination = currentDestination,
                     escolaNome = escolaNome,
+                    escolaActions = escolaActions,
                     notasActions = notasActions,
                     pautaActions = pautaActions,
                     alunosActions = alunosActions,
@@ -174,13 +178,13 @@ fun App() {
                         HomeScreen(
                             escolaNome = escolaNome,
                             onEntrarNaTurma = {
-                                navController.navigate(Turmas)
+                                navController.navigate(Escola)
                             },
                             onCriarNaEscola = {
-                                navController.navigate(Turmas)
+                                navController.navigate(Escola)
                             },
                             onCriarLocalmente = {
-                                navController.navigate(Turmas)
+                                navController.navigate(Escola)
                             },
                             onDisciplina = { turma ->
                                 navController.navigate(
@@ -220,14 +224,52 @@ fun App() {
                         )
                     }
 
-                    composable<Turmas> {
-                        TurmasScreen(
-                            onCriarTurma = {
-                                navController.navigate(Turmas)
-                            },
-                            onAbrirTurma = { turmaId ->
+                    composable<Escola> {
+                        EscolaScreen(
+                            onAbrirTurma = { turmaId, _, _ ->
                                 navController.navigate(Disciplinas(turmaId))
                             },
+                            onAbrirPerfilProfessor = { professorId, souEu ->
+                                if (souEu) {
+                                    navController.navigate(Perfil)
+                                } else {
+                                    navController.navigate(PerfilProfessor(professorId))
+                                }
+                            },
+                            onAbrirListaCredenciais = { _, _ ->
+                                // TODO: ligar à tela/lista de credenciais de
+                                // professores quando essa rota existir no NavHost.
+                            },
+                            onAbrirMapaEstatistico = { escolaId ->
+                                navController.navigate(MapaEstatistico(escolaId))
+                            },
+                            onAbrirMapaAproveitamento = { escolaId ->
+                                navController.navigate(MapaAproveitamento(escolaId))
+                            },
+                            verificarStatusProEExecutar = { acao ->
+                                // TODO: ligar ao ProDelegate real do projeto
+                                // (com.ap.pautaa.bottomnavapp.fragments.home.ProDelegate)
+                                acao()
+                            },
+                            onTopBarActionsChange = {
+                                escolaActions = it
+                            }
+                        )
+                    }
+
+                    composable<MapaEstatistico> { backStackEntry ->
+                        val rota: MapaEstatistico = backStackEntry.toRoute()
+                        MapaEstatisticoScreen(
+                            escolaId = rota.escolaId,
+                            onVoltar = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable<MapaAproveitamento> { backStackEntry ->
+                        val rota: MapaAproveitamento = backStackEntry.toRoute()
+                        MapaAproveitamentoScreen(
+                            escolaId = rota.escolaId,
+                            onVoltar = { navController.popBackStack() }
                         )
                     }
 

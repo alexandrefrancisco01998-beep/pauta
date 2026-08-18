@@ -6,7 +6,13 @@ import kotlinx.serialization.Serializable
 object Home
 
 @Serializable
-object Turmas
+object Escola
+
+@Serializable
+data class MapaEstatistico(val escolaId: String)
+
+@Serializable
+data class MapaAproveitamento(val escolaId: String)
 
 @Serializable
 object Alunos

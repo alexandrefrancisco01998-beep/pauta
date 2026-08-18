@@ -51,6 +51,7 @@ fun AppTopBar(
     currentDestination: NavDestination?,
     escolaNome: String = "E.P.Q-Laranjeiras",
     onMenuEscola: () -> Unit = {},
+    escolaActions: EscolaTopBarActions = EscolaTopBarActions(),
     notasActions: NotasTopBarActions = NotasTopBarActions(),
     pautaActions: com.ap.pautaa.main.ui.pauta.PautaTopBarActions = com.ap.pautaa.main.ui.pauta.PautaTopBarActions(),
     alunosActions: com.ap.pautaa.main.ui.alunos.AlunosTopBarActions = com.ap.pautaa.main.ui.alunos.AlunosTopBarActions(),
@@ -69,8 +70,9 @@ fun AppTopBar(
     val isPerfil = currentDestination?.hasRoute<Perfil>() == true
     val isPauta = currentDestination?.hasRoute<Pauta>() == true
     val isAlunos = currentDestination?.hasRoute<AlunosDaTurma>() == true
+    val isEscola = currentDestination?.hasRoute<Escola>() == true
     val isRoot = isHome ||
-        currentDestination?.hasRoute<Turmas>() == true ||
+        currentDestination?.hasRoute<Escola>() == true ||
         currentDestination?.hasRoute<Mapas>() == true ||
         currentDestination?.hasRoute<Perfil>() == true
 
@@ -191,6 +193,35 @@ fun AppTopBar(
                         else -> Text(
                             text = alunosActions.titulo ?: "Alunos",
                             style = MaterialTheme.typography.titleLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            } else if (isEscola && escolaActions.ativo) {
+                // Nome real da escola (Firestore, via EscolaViewModel) —
+                // publicado pela EscolaScreen assim que carrega, com o
+                // mesmo padrão visual usado na Home (rótulo "ESCOLA" +
+                // nome em destaque).
+                if (!escolaActions.temEscola) {
+                    Text(
+                        text = "Criar Minha Escola",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                } else {
+                    Column {
+                        Text(
+                            text = "ESCOLA",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = escolaActions.escolaNome.ifBlank { "Minha Escola" },
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -337,6 +368,8 @@ private fun childTitle(destination: NavDestination?): String = when {
     destination?.hasRoute<Presenca>() == true -> "Presença"
     destination?.hasRoute<Exames>() == true -> "Exames"
     destination?.hasRoute<MapaTurma>() == true -> "Mapas"
+    destination?.hasRoute<MapaEstatistico>() == true -> "Mapa Estatístico"
+    destination?.hasRoute<MapaAproveitamento>() == true -> "Mapa de Aproveitamento"
     destination?.hasRoute<AlunosDaTurma>() == true -> "Alunos"
     else -> "Escola"
 }
