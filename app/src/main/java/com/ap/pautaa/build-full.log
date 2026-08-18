@@ -1,0 +1,421 @@
+build	Set up job	﻿2026-08-18T07:30:22.1340890Z Current runner version: '2.336.0'
+build	Set up job	2026-08-18T07:30:22.1371694Z ##[group]Runner Image Provisioner
+build	Set up job	2026-08-18T07:30:22.1372748Z Hosted Compute Agent
+build	Set up job	2026-08-18T07:30:22.1374279Z Version: 20260729.566
+build	Set up job	2026-08-18T07:30:22.1375116Z Commit: cf7153fe6e25b664e8693c24944bf2b00355d109
+build	Set up job	2026-08-18T07:30:22.1375960Z Build Date: 2026-07-29T19:17:02Z
+build	Set up job	2026-08-18T07:30:22.1376904Z Worker ID: {c2493af8-ec0c-45e7-be8d-3b4ed39a0fd5}
+build	Set up job	2026-08-18T07:30:22.1377802Z Azure Region: westus3
+build	Set up job	2026-08-18T07:30:22.1378612Z ##[endgroup]
+build	Set up job	2026-08-18T07:30:22.1380742Z ##[group]Operating System
+build	Set up job	2026-08-18T07:30:22.1381522Z Ubuntu
+build	Set up job	2026-08-18T07:30:22.1382236Z 24.04.4
+build	Set up job	2026-08-18T07:30:22.1382920Z LTS
+build	Set up job	2026-08-18T07:30:22.1383591Z ##[endgroup]
+build	Set up job	2026-08-18T07:30:22.1384566Z ##[group]Runner Image
+build	Set up job	2026-08-18T07:30:22.1385311Z Image: ubuntu-24.04
+build	Set up job	2026-08-18T07:30:22.1386031Z Version: 20260810.271.1
+build	Set up job	2026-08-18T07:30:22.1387379Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20260810.271/images/ubuntu/Ubuntu2404-Readme.md
+build	Set up job	2026-08-18T07:30:22.1389451Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20260810.271
+build	Set up job	2026-08-18T07:30:22.1390662Z ##[endgroup]
+build	Set up job	2026-08-18T07:30:22.1392055Z ##[group]GITHUB_TOKEN Permissions
+build	Set up job	2026-08-18T07:30:22.1394932Z Contents: write
+build	Set up job	2026-08-18T07:30:22.1395732Z Metadata: read
+build	Set up job	2026-08-18T07:30:22.1396458Z ##[endgroup]
+build	Set up job	2026-08-18T07:30:22.1399024Z Secret source: Actions
+build	Set up job	2026-08-18T07:30:22.1400778Z Prepare workflow directory
+build	Set up job	2026-08-18T07:30:22.1793690Z Prepare all required actions
+build	Set up job	2026-08-18T07:30:22.1852790Z Getting action download info
+build	Set up job	2026-08-18T07:30:22.5432211Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+build	Set up job	2026-08-18T07:30:22.6747599Z Download action repository 'actions/setup-java@v5' (SHA:b6effb05e454b25005698d916606bdc6ffcbf961)
+build	Set up job	2026-08-18T07:30:23.8421238Z Download action repository 'gradle/actions@v4' (SHA:ed408507eac070d1f99cc633dbcf757c94c7933a)
+build	Set up job	2026-08-18T07:30:29.2185366Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+build	Set up job	2026-08-18T07:30:29.4241258Z Download action repository 'softprops/action-gh-release@v2' (SHA:3bb12739c298aeb8a4eeaf626c5b8d85266b0e65)
+build	Set up job	2026-08-18T07:30:29.9778774Z Complete job name: build
+build	Baixar código	﻿2026-08-18T07:30:30.0355377Z Node 20 is being deprecated. This workflow is running with Node 24 by default. If you need to temporarily use Node 20, you can set the ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION=true environment variable. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+build	Baixar código	2026-08-18T07:30:30.0362812Z ##[group]Run actions/checkout@v4
+build	Baixar código	2026-08-18T07:30:30.0363423Z with:
+build	Baixar código	2026-08-18T07:30:30.0364068Z   repository: alexandrefrancisco01998-beep/pauta
+build	Baixar código	2026-08-18T07:30:30.0366895Z   token: ***
+build	Baixar código	2026-08-18T07:30:30.0367249Z   ssh-strict: true
+build	Baixar código	2026-08-18T07:30:30.0367573Z   ssh-user: git
+build	Baixar código	2026-08-18T07:30:30.0367941Z   persist-credentials: true
+build	Baixar código	2026-08-18T07:30:30.0368276Z   clean: true
+build	Baixar código	2026-08-18T07:30:30.0368678Z   sparse-checkout-cone-mode: true
+build	Baixar código	2026-08-18T07:30:30.0369056Z   fetch-depth: 1
+build	Baixar código	2026-08-18T07:30:30.0369355Z   fetch-tags: false
+build	Baixar código	2026-08-18T07:30:30.0369704Z   show-progress: true
+build	Baixar código	2026-08-18T07:30:30.0370042Z   lfs: false
+build	Baixar código	2026-08-18T07:30:30.0370341Z   submodules: false
+build	Baixar código	2026-08-18T07:30:30.0370770Z   set-safe-directory: true
+build	Baixar código	2026-08-18T07:30:30.0371132Z   allow-unsafe-pr-checkout: false
+build	Baixar código	2026-08-18T07:30:30.0371642Z ##[endgroup]
+build	Baixar código	2026-08-18T07:30:30.1403548Z Syncing repository: alexandrefrancisco01998-beep/pauta
+build	Baixar código	2026-08-18T07:30:30.1406215Z ##[group]Getting Git version info
+build	Baixar código	2026-08-18T07:30:30.1406852Z Working directory is '/home/runner/work/pauta/pauta'
+build	Baixar código	2026-08-18T07:30:30.1407986Z [command]/usr/bin/git version
+build	Baixar código	2026-08-18T07:30:30.1525551Z git version 2.54.0
+build	Baixar código	2026-08-18T07:30:30.1529150Z ##[endgroup]
+build	Baixar código	2026-08-18T07:30:30.1553236Z Temporarily overriding HOME='/home/runner/work/_temp/60852725-e68a-4657-aa3c-66840b8f1541' before making global git config changes
+build	Baixar código	2026-08-18T07:30:30.1555094Z Adding repository directory to the temporary git global config as a safe directory
+build	Baixar código	2026-08-18T07:30:30.1556621Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/pauta/pauta
+build	Baixar código	2026-08-18T07:30:30.1614499Z Deleting the contents of '/home/runner/work/pauta/pauta'
+build	Baixar código	2026-08-18T07:30:30.1615762Z ##[group]Initializing the repository
+build	Baixar código	2026-08-18T07:30:30.1616696Z [command]/usr/bin/git init /home/runner/work/pauta/pauta
+build	Baixar código	2026-08-18T07:30:30.2942234Z hint: Using 'master' as the name for the initial branch. This default branch name
+build	Baixar código	2026-08-18T07:30:30.2943334Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+build	Baixar código	2026-08-18T07:30:30.2944255Z hint: to use in all of your new repositories, which will suppress this warning,
+build	Baixar código	2026-08-18T07:30:30.2944819Z hint: call:
+build	Baixar código	2026-08-18T07:30:30.2945191Z hint:
+build	Baixar código	2026-08-18T07:30:30.2945958Z hint: 	git config --global init.defaultBranch <name>
+build	Baixar código	2026-08-18T07:30:30.2946430Z hint:
+build	Baixar código	2026-08-18T07:30:30.2946845Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+build	Baixar código	2026-08-18T07:30:30.2947586Z hint: 'development'. The just-created branch can be renamed via this command:
+build	Baixar código	2026-08-18T07:30:30.2948277Z hint:
+build	Baixar código	2026-08-18T07:30:30.2948706Z hint: 	git branch -m <name>
+build	Baixar código	2026-08-18T07:30:30.2949160Z hint:
+build	Baixar código	2026-08-18T07:30:30.2949777Z hint: Disable this message with "git config set advice.defaultBranchName false"
+build	Baixar código	2026-08-18T07:30:30.2950626Z Initialized empty Git repository in /home/runner/work/pauta/pauta/.git/
+build	Baixar código	2026-08-18T07:30:30.2952526Z [command]/usr/bin/git remote add origin https://github.com/alexandrefrancisco01998-beep/pauta
+build	Baixar código	2026-08-18T07:30:30.2954561Z ##[endgroup]
+build	Baixar código	2026-08-18T07:30:30.2955399Z ##[group]Disabling automatic garbage collection
+build	Baixar código	2026-08-18T07:30:30.2956030Z [command]/usr/bin/git config --local gc.auto 0
+build	Baixar código	2026-08-18T07:30:30.2957642Z ##[endgroup]
+build	Baixar código	2026-08-18T07:30:30.2958867Z ##[group]Setting up auth
+build	Baixar código	2026-08-18T07:30:30.2959495Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+build	Baixar código	2026-08-18T07:30:30.2961335Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+build	Baixar código	2026-08-18T07:30:30.2963537Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+build	Baixar código	2026-08-18T07:30:30.2965947Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+build	Baixar código	2026-08-18T07:30:30.2967609Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+build	Baixar código	2026-08-18T07:30:30.2972093Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+build	Baixar código	2026-08-18T07:30:30.3140848Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+build	Baixar código	2026-08-18T07:30:30.3165351Z ##[endgroup]
+build	Baixar código	2026-08-18T07:30:30.3166913Z ##[group]Fetching the repository
+build	Baixar código	2026-08-18T07:30:30.3176170Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +396b6232b4ea526edc4af0bce3f8ea5f22bd339c:refs/remotes/origin/master
+build	Baixar código	2026-08-18T07:30:33.4671700Z From https://github.com/alexandrefrancisco01998-beep/pauta
+build	Baixar código	2026-08-18T07:30:33.4685302Z  * [new ref]         396b6232b4ea526edc4af0bce3f8ea5f22bd339c -> origin/master
+build	Baixar código	2026-08-18T07:30:33.4725483Z ##[endgroup]
+build	Baixar código	2026-08-18T07:30:33.4726686Z ##[group]Determining the checkout info
+build	Baixar código	2026-08-18T07:30:33.4730162Z ##[endgroup]
+build	Baixar código	2026-08-18T07:30:33.4733161Z [command]/usr/bin/git sparse-checkout disable
+build	Baixar código	2026-08-18T07:30:33.4768709Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+build	Baixar código	2026-08-18T07:30:33.4815443Z ##[group]Checking out the ref
+build	Baixar código	2026-08-18T07:30:33.4817122Z [command]/usr/bin/git checkout --progress --force -B master refs/remotes/origin/master
+build	Baixar código	2026-08-18T07:30:33.7268147Z Reset branch 'master'
+build	Baixar código	2026-08-18T07:30:33.7276902Z branch 'master' set up to track 'origin/master'.
+build	Baixar código	2026-08-18T07:30:33.7286910Z ##[endgroup]
+build	Baixar código	2026-08-18T07:30:33.7352107Z [command]/usr/bin/git log -1 --format=%H
+build	Baixar código	2026-08-18T07:30:33.7380634Z 396b6232b4ea526edc4af0bce3f8ea5f22bd339c
+build	Configurar JDK	﻿2026-08-18T07:30:33.7657514Z ##[group]Run actions/setup-java@v5
+build	Configurar JDK	2026-08-18T07:30:33.7657875Z with:
+build	Configurar JDK	2026-08-18T07:30:33.7658137Z   distribution: temurin
+build	Configurar JDK	2026-08-18T07:30:33.7658426Z   java-version: 17
+build	Configurar JDK	2026-08-18T07:30:33.7658701Z   cache: gradle
+build	Configurar JDK	2026-08-18T07:30:33.7659011Z   java-package: jdk
+build	Configurar JDK	2026-08-18T07:30:33.7659281Z   check-latest: false
+build	Configurar JDK	2026-08-18T07:30:33.7659561Z   set-default: true
+build	Configurar JDK	2026-08-18T07:30:33.7659863Z   verify-signature: false
+build	Configurar JDK	2026-08-18T07:30:33.7660134Z   server-id: github
+build	Configurar JDK	2026-08-18T07:30:33.7660447Z   server-username: GITHUB_ACTOR
+build	Configurar JDK	2026-08-18T07:30:33.7660759Z   server-password: GITHUB_TOKEN
+build	Configurar JDK	2026-08-18T07:30:33.7661054Z   overwrite-settings: true
+build	Configurar JDK	2026-08-18T07:30:33.7661382Z   job-status: success
+build	Configurar JDK	2026-08-18T07:30:33.7663458Z   token: ***
+build	Configurar JDK	2026-08-18T07:30:33.7664097Z   show-download-progress: false
+build	Configurar JDK	2026-08-18T07:30:33.7664652Z ##[endgroup]
+build	Configurar JDK	2026-08-18T07:30:33.9055935Z ##[group]Installed distributions
+build	Configurar JDK	2026-08-18T07:30:33.9114710Z Resolved Java 17.0.20+8 from tool-cache
+build	Configurar JDK	2026-08-18T07:30:33.9115925Z Setting Java 17.0.20+8 as the default
+build	Configurar JDK	2026-08-18T07:30:33.9121644Z Creating toolchains.xml for JDK version 17 from temurin
+build	Configurar JDK	2026-08-18T07:30:33.9182534Z Writing to /home/runner/.m2/toolchains.xml
+build	Configurar JDK	2026-08-18T07:30:33.9183266Z 
+build	Configurar JDK	2026-08-18T07:30:33.9183705Z Java configuration:
+build	Configurar JDK	2026-08-18T07:30:33.9184649Z   Distribution: temurin
+build	Configurar JDK	2026-08-18T07:30:33.9185199Z   Version: 17.0.20+8
+build	Configurar JDK	2026-08-18T07:30:33.9185882Z   Path: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.20-8/x64
+build	Configurar JDK	2026-08-18T07:30:33.9186558Z 
+build	Configurar JDK	2026-08-18T07:30:33.9187202Z ##[endgroup]
+build	Configurar JDK	2026-08-18T07:30:33.9229700Z Creating settings.xml with server-id: github
+build	Configurar JDK	2026-08-18T07:30:33.9249092Z Writing to /home/runner/.m2/settings.xml
+build	Configurar JDK	2026-08-18T07:30:33.9265580Z Configured MAVEN_ARGS to include -ntp to suppress Maven transfer progress logs. Set 'show-download-progress: true' to keep the download progress output.
+build	Configurar JDK	2026-08-18T07:30:34.3673128Z Cache hit for: setup-java-Linux-x64-gradle-11686c1efc211572a5a30c5b2894627f2df469ae37dc85350eb1f0058f4e2224
+build	Configurar JDK	2026-08-18T07:30:35.6366174Z Received 6128573 of 10322877 (59.4%), 5.8 MBs/sec
+build	Configurar JDK	2026-08-18T07:30:35.6828938Z Received 10322877 of 10322877 (100.0%), 9.4 MBs/sec
+build	Configurar JDK	2026-08-18T07:30:35.6830052Z Cache Size: ~10 MB (10322877 B)
+build	Configurar JDK	2026-08-18T07:30:35.6854004Z [command]/usr/bin/tar -xf /home/runner/work/_temp/fedf9809-bfcc-436f-8348-893d8ac2c78b/cache.tzst -P -C /home/runner/work/pauta/pauta --use-compress-program unzstd
+build	Configurar JDK	2026-08-18T07:30:35.8377637Z Cache restored successfully
+build	Configurar JDK	2026-08-18T07:30:35.8388017Z Cache restored from key: setup-java-Linux-x64-gradle-11686c1efc211572a5a30c5b2894627f2df469ae37dc85350eb1f0058f4e2224
+build	Configurar JDK	2026-08-18T07:30:36.1240637Z Cache hit for: setup-java-Linux-x64-gradle-wrapper-90aad88bddc2370c16035bf7f87f89b4d77c39059b21951e86e951ce87872c78
+build	Configurar JDK	2026-08-18T07:30:36.6105978Z Received 550 of 550 (100.0%), 0.0 MBs/sec
+build	Configurar JDK	2026-08-18T07:30:36.6106936Z Cache Size: ~0 MB (550 B)
+build	Configurar JDK	2026-08-18T07:30:36.6122406Z [command]/usr/bin/tar -xf /home/runner/work/_temp/ef5d1cb6-1e8d-4ce4-b2a4-40d002d185d1/cache.tzst -P -C /home/runner/work/pauta/pauta --use-compress-program unzstd
+build	Configurar JDK	2026-08-18T07:30:36.6165678Z Cache restored successfully
+build	Configurar JDK	2026-08-18T07:30:36.6185400Z gradle-wrapper cache restored from key: setup-java-Linux-x64-gradle-wrapper-90aad88bddc2370c16035bf7f87f89b4d77c39059b21951e86e951ce87872c78
+build	Configurar Gradle	﻿2026-08-18T07:30:36.6414794Z Node 20 is being deprecated. This workflow is running with Node 24 by default. If you need to temporarily use Node 20, you can set the ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION=true environment variable. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+build	Configurar Gradle	2026-08-18T07:30:36.6415935Z ##[group]Run gradle/actions/setup-gradle@v4
+build	Configurar Gradle	2026-08-18T07:30:36.6416318Z with:
+build	Configurar Gradle	2026-08-18T07:30:36.6416582Z   cache-disabled: false
+build	Configurar Gradle	2026-08-18T07:30:36.6417074Z   cache-read-only: false
+build	Configurar Gradle	2026-08-18T07:30:36.6417373Z   cache-write-only: false
+build	Configurar Gradle	2026-08-18T07:30:36.6417721Z   cache-overwrite-existing: false
+build	Configurar Gradle	2026-08-18T07:30:36.6418075Z   cache-cleanup: on-success
+build	Configurar Gradle	2026-08-18T07:30:36.6418444Z   gradle-home-cache-includes: caches
+build	Configurar Gradle	notifications
+build	Configurar Gradle	
+build	Configurar Gradle	2026-08-18T07:30:36.6418839Z   add-job-summary: always
+build	Configurar Gradle	2026-08-18T07:30:36.6419150Z   add-job-summary-as-pr-comment: never
+build	Configurar Gradle	2026-08-18T07:30:36.6419534Z   dependency-graph: disabled
+build	Configurar Gradle	2026-08-18T07:30:36.6419904Z   dependency-graph-report-dir: dependency-graph-reports
+build	Configurar Gradle	2026-08-18T07:30:36.6420438Z   dependency-graph-continue-on-failure: true
+build	Configurar Gradle	2026-08-18T07:30:36.6420820Z   build-scan-publish: false
+build	Configurar Gradle	2026-08-18T07:30:36.6421138Z   validate-wrappers: true
+build	Configurar Gradle	2026-08-18T07:30:36.6421476Z   allow-snapshot-wrappers: false
+build	Configurar Gradle	2026-08-18T07:30:36.6421868Z   gradle-home-cache-strict-match: false
+build	Configurar Gradle	2026-08-18T07:30:36.6422208Z   workflow-job-context: null
+build	Configurar Gradle	2026-08-18T07:30:36.6424543Z   github-token: ***
+build	Configurar Gradle	2026-08-18T07:30:36.6424824Z env:
+build	Configurar Gradle	2026-08-18T07:30:36.6425234Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.20-8/x64
+build	Configurar Gradle	2026-08-18T07:30:36.6425768Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.20-8/x64
+build	Configurar Gradle	2026-08-18T07:30:36.6426189Z   MAVEN_ARGS: -ntp
+build	Configurar Gradle	2026-08-18T07:30:36.6426501Z ##[endgroup]
+build	Configurar Gradle	2026-08-18T07:30:37.2291155Z Gradle User Home already exists at /home/runner/.gradle
+build	Configurar Gradle	2026-08-18T07:30:37.2300485Z Gradle User Home already exists: will not restore from cache.
+build	Configurar Gradle	2026-08-18T07:30:37.2318949Z Merged default JDK locations into /home/runner/.m2/toolchains.xml
+build	Configurar Gradle	2026-08-18T07:30:37.2525865Z ##[group]All Gradle Wrapper jars are valid
+build	Configurar Gradle	2026-08-18T07:30:37.2528961Z ✓ Found known Gradle Wrapper JAR files:
+build	Configurar Gradle	2026-08-18T07:30:37.2530046Z   cb0da6751c2b753a16ac168bb354870ebb1e162e9083f116729cec9c781156b8 gradle/wrapper/gradle-wrapper.jar
+build	Configurar Gradle	2026-08-18T07:30:37.2531962Z ##[endgroup]
+build	Dar permissão ao Gradle	﻿2026-08-18T07:30:37.2622580Z ##[group]Run chmod +x ./gradlew
+build	Dar permissão ao Gradle	2026-08-18T07:30:37.2623151Z ^[[36;1mchmod +x ./gradlew^[[0m
+build	Dar permissão ao Gradle	2026-08-18T07:30:37.2647776Z shell: /usr/bin/bash -e {0}
+build	Dar permissão ao Gradle	2026-08-18T07:30:37.2648128Z env:
+build	Dar permissão ao Gradle	2026-08-18T07:30:37.2648602Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.20-8/x64
+build	Dar permissão ao Gradle	2026-08-18T07:30:37.2649129Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.20-8/x64
+build	Dar permissão ao Gradle	2026-08-18T07:30:37.2649607Z   MAVEN_ARGS: -ntp
+build	Dar permissão ao Gradle	2026-08-18T07:30:37.2649936Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+build	Dar permissão ao Gradle	2026-08-18T07:30:37.2650373Z   GRADLE_USER_HOME: /home/runner/.gradle
+build	Dar permissão ao Gradle	2026-08-18T07:30:37.2650738Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+build	Dar permissão ao Gradle	2026-08-18T07:30:37.2651122Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+build	Dar permissão ao Gradle	2026-08-18T07:30:37.2651649Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+build	Dar permissão ao Gradle	2026-08-18T07:30:37.2652159Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+build	Dar permissão ao Gradle	2026-08-18T07:30:37.2652600Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+build	Dar permissão ao Gradle	2026-08-18T07:30:37.2653025Z ##[endgroup]
+build	Restaurar keystore	﻿2026-08-18T07:30:37.2786619Z ##[group]Run echo "***" | base64 --decode > "$RUNNER_TEMP/pauta.jks"
+build	Restaurar keystore	2026-08-18T07:30:37.2802194Z ^[[36;1mecho "***" | base64 --decode > "$RUNNER_TEMP/pauta.jks"^[[0m
+build	Restaurar keystore	2026-08-18T07:30:37.2820453Z shell: /usr/bin/bash -e {0}
+build	Restaurar keystore	2026-08-18T07:30:37.2820868Z env:
+build	Restaurar keystore	2026-08-18T07:30:37.2821273Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.20-8/x64
+build	Restaurar keystore	2026-08-18T07:30:37.2821842Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.20-8/x64
+build	Restaurar keystore	2026-08-18T07:30:37.2822305Z   MAVEN_ARGS: -ntp
+build	Restaurar keystore	2026-08-18T07:30:37.2822649Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+build	Restaurar keystore	2026-08-18T07:30:37.2823059Z   GRADLE_USER_HOME: /home/runner/.gradle
+build	Restaurar keystore	2026-08-18T07:30:37.2823396Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+build	Restaurar keystore	2026-08-18T07:30:37.2823894Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+build	Restaurar keystore	2026-08-18T07:30:37.2824372Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+build	Restaurar keystore	2026-08-18T07:30:37.2824936Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+build	Restaurar keystore	2026-08-18T07:30:37.2825400Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+build	Restaurar keystore	2026-08-18T07:30:37.2825905Z ##[endgroup]
+build	Configurar assinatura	﻿2026-08-18T07:30:37.2995155Z ##[group]Run echo "RELEASE_STORE_FILE=$RUNNER_TEMP/pauta.jks" >> "$GITHUB_WORKSPACE/gradle.properties"
+build	Configurar assinatura	2026-08-18T07:30:37.2995830Z ^[[36;1mecho "RELEASE_STORE_FILE=$RUNNER_TEMP/pauta.jks" >> "$GITHUB_WORKSPACE/gradle.properties"^[[0m
+build	Configurar assinatura	2026-08-18T07:30:37.2996561Z ^[[36;1mecho "RELEASE_STORE_PASSWORD=***" >> "$GITHUB_WORKSPACE/gradle.properties"^[[0m
+build	Configurar assinatura	2026-08-18T07:30:37.2997123Z ^[[36;1mecho "RELEASE_KEY_ALIAS=***" >> "$GITHUB_WORKSPACE/gradle.properties"^[[0m
+build	Configurar assinatura	2026-08-18T07:30:37.2997717Z ^[[36;1mecho "RELEASE_KEY_PASSWORD=***" >> "$GITHUB_WORKSPACE/gradle.properties"^[[0m
+build	Configurar assinatura	2026-08-18T07:30:37.3014021Z shell: /usr/bin/bash -e {0}
+build	Configurar assinatura	2026-08-18T07:30:37.3014329Z env:
+build	Configurar assinatura	2026-08-18T07:30:37.3014802Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.20-8/x64
+build	Configurar assinatura	2026-08-18T07:30:37.3015306Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.20-8/x64
+build	Configurar assinatura	2026-08-18T07:30:37.3015760Z   MAVEN_ARGS: -ntp
+build	Configurar assinatura	2026-08-18T07:30:37.3016083Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+build	Configurar assinatura	2026-08-18T07:30:37.3016560Z   GRADLE_USER_HOME: /home/runner/.gradle
+build	Configurar assinatura	2026-08-18T07:30:37.3016956Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+build	Configurar assinatura	2026-08-18T07:30:37.3017343Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+build	Configurar assinatura	2026-08-18T07:30:37.3017796Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+build	Configurar assinatura	2026-08-18T07:30:37.3018314Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+build	Configurar assinatura	2026-08-18T07:30:37.3018700Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+build	Configurar assinatura	2026-08-18T07:30:37.3019046Z ##[endgroup]
+build	Compilar APK Release	﻿2026-08-18T07:30:37.3078569Z ##[group]Run set +e
+build	Compilar APK Release	2026-08-18T07:30:37.3078915Z ^[[36;1mset +e^[[0m
+build	Compilar APK Release	2026-08-18T07:30:37.3079328Z ^[[36;1m./gradlew assembleRelease --no-daemon 2>&1 | tee build.log^[[0m
+build	Compilar APK Release	2026-08-18T07:30:37.3079735Z ^[[36;1mEXIT_CODE=${PIPESTATUS[0]}^[[0m
+build	Compilar APK Release	2026-08-18T07:30:37.3080090Z ^[[36;1m^[[0m
+build	Compilar APK Release	2026-08-18T07:30:37.3080408Z ^[[36;1mif [ "$EXIT_CODE" -ne 0 ]; then^[[0m
+build	Compilar APK Release	2026-08-18T07:30:37.3080723Z ^[[36;1m  echo ""^[[0m
+build	Compilar APK Release	2026-08-18T07:30:37.3081073Z ^[[36;1m  echo "========================================"^[[0m
+build	Compilar APK Release	2026-08-18T07:30:37.3081422Z ^[[36;1m  echo "BUILD ANDROID FALHOU"^[[0m
+build	Compilar APK Release	2026-08-18T07:30:37.3081821Z ^[[36;1m  echo "========================================"^[[0m
+build	Compilar APK Release	2026-08-18T07:30:37.3082269Z ^[[36;1m  echo ""^[[0m
+build	Compilar APK Release	2026-08-18T07:30:37.3082612Z ^[[36;1m  echo "MOTIVO:"^[[0m
+build	Compilar APK Release	2026-08-18T07:30:37.3083105Z ^[[36;1m  grep -E 'What went wrong:|Execution failed for task|error:|ERROR|FAILURE:|Caused by:' build.log | head -20 || true^[[0m
+build	Compilar APK Release	2026-08-18T07:30:37.3083675Z ^[[36;1m  echo ""^[[0m
+build	Compilar APK Release	2026-08-18T07:30:37.3084218Z ^[[36;1m  echo "========================================"^[[0m
+build	Compilar APK Release	2026-08-18T07:30:37.3084672Z ^[[36;1m  exit "$EXIT_CODE"^[[0m
+build	Compilar APK Release	2026-08-18T07:30:37.3084960Z ^[[36;1mfi^[[0m
+build	Compilar APK Release	2026-08-18T07:30:37.3100549Z shell: /usr/bin/bash -e {0}
+build	Compilar APK Release	2026-08-18T07:30:37.3100942Z env:
+build	Compilar APK Release	2026-08-18T07:30:37.3101321Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.20-8/x64
+build	Compilar APK Release	2026-08-18T07:30:37.3101914Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.20-8/x64
+build	Compilar APK Release	2026-08-18T07:30:37.3102348Z   MAVEN_ARGS: -ntp
+build	Compilar APK Release	2026-08-18T07:30:37.3102683Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+build	Compilar APK Release	2026-08-18T07:30:37.3103066Z   GRADLE_USER_HOME: /home/runner/.gradle
+build	Compilar APK Release	2026-08-18T07:30:37.3103464Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+build	Compilar APK Release	2026-08-18T07:30:37.3104092Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+build	Compilar APK Release	2026-08-18T07:30:37.3104562Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+build	Compilar APK Release	2026-08-18T07:30:37.3105123Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+build	Compilar APK Release	2026-08-18T07:30:37.3105488Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+build	Compilar APK Release	2026-08-18T07:30:37.3105907Z ##[endgroup]
+build	Compilar APK Release	2026-08-18T07:30:37.5583301Z Downloading https://services.gradle.org/distributions/gradle-8.13-bin.zip
+build	Compilar APK Release	2026-08-18T07:30:39.3456432Z .............10%.............20%.............30%.............40%.............50%.............60%.............70%.............80%.............90%.............100%
+build	Compilar APK Release	2026-08-18T07:30:40.6639558Z 
+build	Compilar APK Release	2026-08-18T07:30:40.6674951Z Welcome to Gradle 8.13!
+build	Compilar APK Release	2026-08-18T07:30:40.6694132Z 
+build	Compilar APK Release	2026-08-18T07:30:40.6734832Z Here are the highlights of this release:
+build	Compilar APK Release	2026-08-18T07:30:40.6754752Z  - Daemon JVM auto-provisioning
+build	Compilar APK Release	2026-08-18T07:30:40.6794676Z  - Enhancements for Scala plugin and JUnit testing
+build	Compilar APK Release	2026-08-18T07:30:40.6814721Z  - Improvements for build authors and plugin developers
+build	Compilar APK Release	2026-08-18T07:30:40.6834181Z 
+build	Compilar APK Release	2026-08-18T07:30:40.6854619Z For more details see https://docs.gradle.org/8.13/release-notes.html
+build	Compilar APK Release	2026-08-18T07:30:40.6874115Z 
+build	Compilar APK Release	2026-08-18T07:30:40.7621422Z To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.13/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+build	Compilar APK Release	2026-08-18T07:30:42.0625433Z Daemon will be stopped at the end of the build 
+build	Compilar APK Release	2026-08-18T07:31:38.0615176Z 
+build	Compilar APK Release	2026-08-18T07:31:38.0647726Z > Configure project :app
+build	Compilar APK Release	2026-08-18T07:31:38.0674514Z WARNING: The option setting 'android.experimental.lint.version=8.8.2' is experimental.
+build	Compilar APK Release	2026-08-18T07:31:45.4634500Z 
+build	Compilar APK Release	2026-08-18T07:31:45.4645741Z > Task :app:buildKotlinToolingMetadata
+build	Compilar APK Release	2026-08-18T07:31:45.4678405Z > Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+build	Compilar APK Release	2026-08-18T07:31:45.4685746Z > Task :app:preBuild UP-TO-DATE
+build	Compilar APK Release	2026-08-18T07:31:45.5634298Z > Task :app:preReleaseBuild UP-TO-DATE
+build	Compilar APK Release	2026-08-18T07:31:55.6614119Z > Task :app:generateReleaseResValues
+build	Compilar APK Release	2026-08-18T07:31:55.6635271Z > Task :app:dataBindingMergeDependencyArtifactsRelease
+build	Compilar APK Release	2026-08-18T07:31:55.7615533Z > Task :app:generateReleaseResources
+build	Compilar APK Release	2026-08-18T07:31:55.7636294Z > Task :app:injectCrashlyticsMappingFileIdRelease
+build	Compilar APK Release	2026-08-18T07:31:55.8625361Z > Task :app:extractReleaseVersionControlInfo
+build	Compilar APK Release	2026-08-18T07:31:55.8655146Z > Task :app:injectCrashlyticsVersionControlInfoRelease
+build	Compilar APK Release	2026-08-18T07:31:55.8684832Z > Task :app:processReleaseGoogleServices
+build	Compilar APK Release	2026-08-18T07:32:00.0655159Z > Task :app:generateReleaseBuildConfig
+build	Compilar APK Release	2026-08-18T07:32:02.0612022Z > Task :app:checkReleaseAarMetadata
+build	Compilar APK Release	2026-08-18T07:32:02.0635095Z > Task :app:mapReleaseSourceSetPaths
+build	Compilar APK Release	2026-08-18T07:32:02.1614119Z > Task :app:createReleaseCompatibleScreenManifests
+build	Compilar APK Release	2026-08-18T07:32:02.1616009Z > Task :app:extractDeepLinksRelease
+build	Compilar APK Release	2026-08-18T07:32:03.5610909Z 
+build	Compilar APK Release	2026-08-18T07:32:03.5612374Z > Task :app:processReleaseMainManifest
+build	Compilar APK Release	2026-08-18T07:32:03.5635500Z package="com.ap.pautaa" found in source AndroidManifest.xml: /home/runner/work/pauta/pauta/app/src/main/AndroidManifest.xml.
+build	Compilar APK Release	2026-08-18T07:32:03.5655240Z Setting the namespace via the package attribute in the source AndroidManifest.xml is no longer supported, and the value is ignored.
+build	Compilar APK Release	2026-08-18T07:32:03.5675139Z Recommendation: remove package="com.ap.pautaa" from the source AndroidManifest.xml: /home/runner/work/pauta/pauta/app/src/main/AndroidManifest.xml.
+build	Compilar APK Release	2026-08-18T07:32:03.7615348Z 
+build	Compilar APK Release	2026-08-18T07:32:03.7692577Z > Task :app:processReleaseManifest
+build	Compilar APK Release	2026-08-18T07:32:03.7754864Z > Task :app:processReleaseManifestForPackage
+build	Compilar APK Release	2026-08-18T07:32:07.6628515Z > Task :app:mergeReleaseResources
+build	Compilar APK Release	2026-08-18T07:32:07.6664323Z > Task :app:javaPreCompileRelease
+build	Compilar APK Release	2026-08-18T07:32:07.9614668Z > Task :app:packageReleaseResources
+build	Compilar APK Release	2026-08-18T07:32:08.7630487Z > Task :app:extractProguardFiles
+build	Compilar APK Release	2026-08-18T07:32:08.7676610Z > Task :app:mergeReleaseJniLibFolders
+build	Compilar APK Release	2026-08-18T07:32:09.0632870Z > Task :app:parseReleaseLocalResources
+build	Compilar APK Release	2026-08-18T07:32:10.3618871Z > Task :app:mergeReleaseNativeLibs
+build	Compilar APK Release	2026-08-18T07:32:11.2618601Z > Task :app:dataBindingGenBaseClassesRelease
+build	Compilar APK Release	2026-08-18T07:32:11.3626677Z 
+build	Compilar APK Release	2026-08-18T07:32:11.3628805Z > Task :app:stripReleaseDebugSymbols
+build	Compilar APK Release	2026-08-18T07:32:11.3645303Z Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so.
+build	Compilar APK Release	2026-08-18T07:32:11.3664289Z 
+build	Compilar APK Release	2026-08-18T07:32:11.3684584Z > Task :app:extractReleaseNativeSymbolTables
+build	Compilar APK Release	2026-08-18T07:32:11.3704795Z > Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+build	Compilar APK Release	2026-08-18T07:32:15.0625422Z > Task :app:processReleaseResources
+build	Compilar APK Release	2026-08-18T07:32:17.3615413Z > Task :app:checkReleaseDuplicateClasses
+build	Compilar APK Release	2026-08-18T07:32:24.9615981Z > Task :app:mergeReleaseArtProfile
+build	Compilar APK Release	2026-08-18T07:32:25.0614195Z > Task :app:mergeReleaseStartupProfile
+build	Compilar APK Release	2026-08-18T07:32:25.0625131Z > Task :app:mergeReleaseShaders
+build	Compilar APK Release	2026-08-18T07:32:25.0645115Z > Task :app:compileReleaseShaders NO-SOURCE
+build	Compilar APK Release	2026-08-18T07:32:25.0651379Z > Task :app:generateReleaseAssets UP-TO-DATE
+build	Compilar APK Release	2026-08-18T07:32:25.3648805Z > Task :app:mergeReleaseAssets
+build	Compilar APK Release	2026-08-18T07:32:25.3665035Z > Task :app:compressReleaseAssets
+build	Compilar APK Release	2026-08-18T07:32:26.8624189Z > Task :app:convertLinkedResourcesToProtoRelease
+build	Compilar APK Release	2026-08-18T07:32:27.2641140Z > Task :app:collectReleaseDependencies
+build	Compilar APK Release	2026-08-18T07:32:27.3628055Z > Task :app:sdkReleaseDependencyData
+build	Compilar APK Release	2026-08-18T07:32:27.3675018Z > Task :app:validateSigningRelease
+build	Compilar APK Release	2026-08-18T07:32:27.4634352Z > Task :app:writeReleaseAppMetadata
+build	Compilar APK Release	2026-08-18T07:32:27.4654918Z > Task :app:writeReleaseSigningConfigVersions
+build	Compilar APK Release	2026-08-18T07:32:39.2616599Z 
+build	Compilar APK Release	2026-08-18T07:32:39.2647586Z > Task :app:kaptGenerateStubsReleaseKotlin FAILED
+build	Compilar APK Release	2026-08-18T07:32:39.2664977Z w: Kapt currently doesn't support language version 2.0+. Falling back to 1.9.
+build	Compilar APK Release	2026-08-18T07:32:39.2684748Z e: Could not load module <Error module>
+build	Compilar APK Release	2026-08-18T07:32:39.3613046Z gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1787038245687.json
+build	Compilar APK Release	2026-08-18T07:32:39.3621137Z 
+build	Compilar APK Release	2026-08-18T07:32:39.3624227Z [Incubating] Problems report is available at: file:///home/runner/work/pauta/pauta/build/reports/problems/problems-report.html
+build	Compilar APK Release	2026-08-18T07:32:39.4637134Z 
+build	Compilar APK Release	2026-08-18T07:32:39.4666151Z FAILURE: Build failed with an exception.
+build	Compilar APK Release	2026-08-18T07:32:39.4674589Z 
+build	Compilar APK Release	2026-08-18T07:32:39.4734722Z * What went wrong:
+build	Compilar APK Release	2026-08-18T07:32:39.4735707Z Execution failed for task ':app:kaptGenerateStubsReleaseKotlin'.
+build	Compilar APK Release	2026-08-18T07:32:39.4757507Z > A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+build	Compilar APK Release	2026-08-18T07:32:39.4763185Z    > Compilation error. See log for more details
+build	Compilar APK Release	2026-08-18T07:32:39.4763645Z 
+build	Compilar APK Release	2026-08-18T07:32:39.4764311Z * Try:
+build	Compilar APK Release	2026-08-18T07:32:39.4764888Z > Run with --stacktrace option to get the stack trace.
+build	Compilar APK Release	2026-08-18T07:32:39.4765570Z > Run with --info or --debug option to get more log output.
+build	Compilar APK Release	2026-08-18T07:32:39.4766296Z > Run with --scan to get full insights.
+build	Compilar APK Release	2026-08-18T07:32:39.4774321Z > Get more help at https://help.gradle.org.
+build	Compilar APK Release	2026-08-18T07:32:39.4774964Z 
+build	Compilar APK Release	2026-08-18T07:32:39.4775451Z Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+build	Compilar APK Release	2026-08-18T07:32:39.4776001Z 
+build	Compilar APK Release	2026-08-18T07:32:39.4776636Z You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+build	Compilar APK Release	2026-08-18T07:32:39.4777405Z 
+build	Compilar APK Release	2026-08-18T07:32:39.4778148Z For more on this, please refer to https://docs.gradle.org/8.13/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+build	Compilar APK Release	2026-08-18T07:32:39.4778934Z 
+build	Compilar APK Release	2026-08-18T07:32:39.4779192Z BUILD FAILED in 2m 2s
+build	Compilar APK Release	2026-08-18T07:32:39.4779663Z 40 actionable tasks: 40 executed
+build	Compilar APK Release	2026-08-18T07:32:39.8083850Z 
+build	Compilar APK Release	2026-08-18T07:32:39.8085033Z ========================================
+build	Compilar APK Release	2026-08-18T07:32:39.8086015Z BUILD ANDROID FALHOU
+build	Compilar APK Release	2026-08-18T07:32:39.8086532Z ========================================
+build	Compilar APK Release	2026-08-18T07:32:39.8086921Z 
+build	Compilar APK Release	2026-08-18T07:32:39.8087200Z MOTIVO:
+build	Compilar APK Release	2026-08-18T07:32:39.8100918Z FAILURE: Build failed with an exception.
+build	Compilar APK Release	2026-08-18T07:32:39.8102634Z * What went wrong:
+build	Compilar APK Release	2026-08-18T07:32:39.8103885Z Execution failed for task ':app:kaptGenerateStubsReleaseKotlin'.
+build	Compilar APK Release	2026-08-18T07:32:39.8105235Z 
+build	Compilar APK Release	2026-08-18T07:32:39.8105528Z ========================================
+build	Compilar APK Release	2026-08-18T07:32:39.8118676Z ##[error]Process completed with exit code 1.
+build	Falha resumida	﻿2026-08-18T07:32:39.8183029Z ##[group]Run echo "O APK não foi gerado."
+build	Falha resumida	2026-08-18T07:32:39.8183446Z ^[[36;1mecho "O APK não foi gerado."^[[0m
+build	Falha resumida	2026-08-18T07:32:39.8184062Z ^[[36;1mecho "Veja o bloco MOTIVO acima para identificar o erro."^[[0m
+build	Falha resumida	2026-08-18T07:32:39.8184476Z ^[[36;1mexit 1^[[0m
+build	Falha resumida	2026-08-18T07:32:39.8205616Z shell: /usr/bin/bash -e {0}
+build	Falha resumida	2026-08-18T07:32:39.8205979Z env:
+build	Falha resumida	2026-08-18T07:32:39.8206502Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.20-8/x64
+build	Falha resumida	2026-08-18T07:32:39.8207016Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.20-8/x64
+build	Falha resumida	2026-08-18T07:32:39.8207502Z   MAVEN_ARGS: -ntp
+build	Falha resumida	2026-08-18T07:32:39.8207805Z   GRADLE_ACTION_ID: gradle/actions/setup-gradle
+build	Falha resumida	2026-08-18T07:32:39.8208222Z   GRADLE_USER_HOME: /home/runner/.gradle
+build	Falha resumida	2026-08-18T07:32:39.8208561Z   GRADLE_BUILD_ACTION_SETUP_COMPLETED: true
+build	Falha resumida	2026-08-18T07:32:39.8208946Z   GRADLE_BUILD_ACTION_CACHE_RESTORED: true
+build	Falha resumida	2026-08-18T07:32:39.8209451Z   DEVELOCITY_INJECTION_INIT_SCRIPT_NAME: gradle-actions.inject-develocity.init.gradle
+build	Falha resumida	2026-08-18T07:32:39.8210093Z   DEVELOCITY_INJECTION_CUSTOM_VALUE: gradle-actions
+build	Falha resumida	2026-08-18T07:32:39.8210486Z   GITHUB_DEPENDENCY_GRAPH_ENABLED: false
+build	Falha resumida	2026-08-18T07:32:39.8210872Z ##[endgroup]
+build	Falha resumida	2026-08-18T07:32:39.8255341Z O APK não foi gerado.
+build	Falha resumida	2026-08-18T07:32:39.8256547Z Veja o bloco MOTIVO acima para identificar o erro.
+build	Falha resumida	2026-08-18T07:32:39.8258418Z ##[error]Process completed with exit code 1.
+build	Post Configurar Gradle	﻿2026-08-18T07:32:39.8382763Z Node 20 is being deprecated. This workflow is running with Node 24 by default. If you need to temporarily use Node 20, you can set the ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION=true environment variable. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+build	Post Configurar Gradle	2026-08-18T07:32:39.8383955Z Post job cleanup.
+build	Post Configurar Gradle	2026-08-18T07:32:40.0663114Z In post-action step
+build	Post Configurar Gradle	2026-08-18T07:32:40.0679843Z Cache will not be saved: not restored in main action step.
+build	Post Configurar Gradle	2026-08-18T07:32:40.0705251Z Generating Job Summary
+build	Post Configurar Gradle	2026-08-18T07:32:40.0735730Z Completed post-action step
+build	Post Configurar JDK	﻿2026-08-18T07:32:40.0980360Z Post job cleanup.
+build	Post Baixar código	﻿2026-08-18T07:32:40.2626932Z Node 20 is being deprecated. This workflow is running with Node 24 by default. If you need to temporarily use Node 20, you can set the ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION=true environment variable. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+build	Post Baixar código	2026-08-18T07:32:40.2628614Z Post job cleanup.
+build	Post Baixar código	2026-08-18T07:32:40.3510310Z [command]/usr/bin/git version
+build	Post Baixar código	2026-08-18T07:32:40.3583083Z git version 2.54.0
+build	Post Baixar código	2026-08-18T07:32:40.3632150Z Temporarily overriding HOME='/home/runner/work/_temp/44a257ad-534f-4f43-a793-16b8cd594d35' before making global git config changes
+build	Post Baixar código	2026-08-18T07:32:40.3633142Z Adding repository directory to the temporary git global config as a safe directory
+build	Post Baixar código	2026-08-18T07:32:40.3634524Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/pauta/pauta
+build	Post Baixar código	2026-08-18T07:32:40.3712794Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+build	Post Baixar código	2026-08-18T07:32:40.3725095Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+build	Post Baixar código	2026-08-18T07:32:40.4084635Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+build	Post Baixar código	2026-08-18T07:32:40.4117775Z http.https://github.com/.extraheader
+build	Post Baixar código	2026-08-18T07:32:40.4136043Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+build	Post Baixar código	2026-08-18T07:32:40.4193262Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+build	Post Baixar código	2026-08-18T07:32:40.4454510Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+build	Post Baixar código	2026-08-18T07:32:40.4496994Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+build	Complete job	﻿2026-08-18T07:32:40.4905969Z Cleaning up orphan processes
+build	Complete job	2026-08-18T07:32:40.5100921Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, gradle/actions/setup-gradle@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
