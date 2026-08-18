@@ -240,6 +240,7 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
                 if (data != null) {
                     val turmas = parseTurmasList(data)
                     val professores = parseProfessoresList(data)
+                    Log.d(TAG, "buscarDadosEscola: turmas=${turmas.size} professores=${professores.size} chaveProfessoresPresente=${data.containsKey("professores")}")
                     val novoCoordenador = data["isCoordenador"] as? Boolean ?: false
                     val novoProfessor = data["isProfessor"] as? Boolean ?: false
 
@@ -528,8 +529,8 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
 
     @Suppress("UNCHECKED_CAST")
     private fun parseProfessoresList(data: Map<String, Any>): List<ProfessorStory> {
-        val raw = data["professores"] as? List<Map<String, Any>> ?: return emptyList()
-        return raw.mapNotNull { map ->
+        val rawList = data["professores"] as? List<*> ?: return emptyList()
+        return rawList.mapNotNull { it as? Map<String, Any> }.mapNotNull { map ->
             runCatching {
                 val id = map["id"] as? String ?: return@mapNotNull null
                 ProfessorStory(

@@ -95,7 +95,6 @@ fun EscolaScreen(
 
     var mostrarDialogAdicionarProfessor by remember { mutableStateOf(false) }
     var mostrarSheetCriarEscola by remember { mutableStateOf(false) }
-    var mostrarSheetCriarTurma by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { viewModel.onEntrarNaTela() }
 
@@ -138,7 +137,7 @@ fun EscolaScreen(
                 mostrarIcones = mostrarIconesTopBar,
                 onAdicionar = {
                     if (state.escolaAtual == null) mostrarSheetCriarEscola = true
-                    else mostrarSheetCriarTurma = true
+                    else mostrarDialogAdicionarProfessor = true
                 },
                 onAbrirProfessores = { mostrarSheetProfessores = true },
                 onAbrirMapaFimDeAno = {
@@ -229,16 +228,6 @@ fun EscolaScreen(
         )
     }
 
-    if (mostrarSheetCriarTurma) {
-        CriarTurmaBottomSheet(
-            escolaId = state.escolaAtual?.id.orEmpty(),
-            onDismiss = { mostrarSheetCriarTurma = false },
-            onTurmaCriada = {
-                mostrarSheetCriarTurma = false
-                viewModel.forcarAtualizacao()
-            }
-        )
-    }
 }
 
 // ==================== CONTEÚDO PRINCIPAL ====================
@@ -611,33 +600,6 @@ private fun CriarEscolaBottomSheet(
                 } else {
                     Text("Criar Escola")
                 }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun CriarTurmaBottomSheet(
-    escolaId: String,
-    onDismiss: () -> Unit,
-    onTurmaCriada: () -> Unit
-) {
-    val sheetState = rememberModalBottomSheetState()
-
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
-            Text("Criar Turma", style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(16.dp))
-            Text(
-                "Fluxo de criação de turma reaproveita o formulário existente da app " +
-                    "(ligação a preencher onde o fluxo de criação de Sala for chamado).",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(20.dp))
-            Button(onClick = onTurmaCriada, modifier = Modifier.fillMaxWidth()) {
-                Text("Concluir")
             }
         }
     }
