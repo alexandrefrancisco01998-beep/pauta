@@ -1,4 +1,4 @@
-package com.ap.pautaa.notas
+package com.ap.pautaa.main.ui.notas
 
 import android.util.Log
 import androidx.compose.runtime.getValue
