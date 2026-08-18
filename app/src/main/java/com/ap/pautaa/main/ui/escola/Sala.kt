@@ -1,6 +1,6 @@
 package com.ap.pautaa.escola
 
-import com.ap.pautaa.sala.Disciplina
+
 import com.google.firebase.Timestamp
 
 data class Sala(
