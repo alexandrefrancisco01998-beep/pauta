@@ -1,6 +1,6 @@
 import { onCall, CallableRequest, HttpsError } from "firebase-functions/v2/https";
 import { db } from "../shared/admin";
-import { exigirAuth } from "../shared/helpers";
+import { exigirAuth, chunkArray } from "../shared/helpers";
 import { EscolaData, SalaData, MembroSala } from "../shared/types";
 
 export const buscarDadosEscola = onCall(async (request: CallableRequest) => {
@@ -60,30 +60,47 @@ export const buscarDadosEscola = onCall(async (request: CallableRequest) => {
     if (membrosKeys.includes(userId)) isProfessor = true;
   }
 
-  const membrosSet = new Set(membrosVinculadosIds);
-  const professoresMap = new Map<string, object>();
+  // ─── PROFESSORES ────────────────────────────────────────────────────────────
+  // Fonte de verdade: professoresIds guardados diretamente na escola.
+  // Busca em lotes de 30 (limite do Firestore) e devolve todos, mesmo
+  // que ainda não tenham entrado em nenhuma sala.
+  const professores: object[] = [];
 
-  for (const doc of snapSalas.docs) {
-    if (!turmasIds.has(doc.id)) continue;
-    const sala = doc.data() as SalaData;
-    const membros = sala.membros ?? {};
+  if (professoresIds.length > 0) {
+    // Mapa auxiliar: turma do professor (primeira sala onde aparece como membro)
+    const turmaDoProf = new Map<string, string>();
+    for (const doc of snapSalas.docs) {
+      if (!turmasIds.has(doc.id)) continue;
+      const sala = doc.data() as SalaData;
+      const membros = sala.membros ?? {};
+      for (const membro of Object.values(membros) as MembroSala[]) {
+        if (membro.userId && !turmaDoProf.has(membro.userId)) {
+          turmaDoProf.set(membro.userId, sala.nome ?? "");
+        }
+      }
+    }
 
-    for (const membro of Object.values(membros) as MembroSala[]) {
-      if (!membro.userId || professoresMap.has(membro.userId)) continue;
-      if (!membrosSet.has(membro.userId)) continue;
-      professoresMap.set(membro.userId, {
-        id: membro.userId,
-        nome: membro.nome ?? "",
-        foto: membro.foto ?? "",
-        turma: sala.nome ?? "",
-        vinculadoEscola: true,
-      });
+    // Busca os dados reais de cada professor pelo userId
+    const chunks = chunkArray(professoresIds, 30);
+    for (const chunk of chunks) {
+      const snap = await db.collection("users").where("id", "in", chunk).get();
+      for (const doc of snap.docs) {
+        const data = doc.data() as Record<string, string>;
+        const id = data["id"] ?? doc.id;
+        professores.push({
+          id,
+          nome: data["nome"] ?? data["name"] ?? "",
+          foto: data["foto"] ?? data["photoUrl"] ?? "",
+          turma: turmaDoProf.get(id) ?? "",
+          vinculadoEscola: true,
+        });
+      }
     }
   }
 
   return {
     turmas,
-    professores: [...professoresMap.values()],
+    professores,
     isCoordenador,
     isProfessor,
   };
