@@ -35,21 +35,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ap.pautaa.Aluno
-import com.ap.pautaa.R
 import kotlinx.coroutines.delay
 import java.text.DecimalFormat
 import kotlin.math.absoluteValue
-
-private val CORES_AVATAR = listOf(
-    Color(0xFF1A73E8), Color(0xFF34A853), Color(0xFFEA4335),
-    Color(0xFFFBBC04), Color(0xFF9334E6), Color(0xFF00ACC1)
-)
 
 /**
  * Resumo individual do aluno — substitui o NotaResumoDialog (Dialog + TableLayout).
@@ -73,7 +66,7 @@ fun ResumoAlunoSheet(
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 ) {
     val fmt = remember { DecimalFormat("#0.0") }
-    val corTexto = colorResource(R.color.color_text)
+    val corTexto = MaterialTheme.colorScheme.onSurface
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
@@ -113,14 +106,30 @@ private fun CabecalhoAluno(aluno: Aluno, corTexto: Color) {
     val iniciais = nome.trim().split("\\s+".toRegex())
         .let { p -> listOfNotNull(p.firstOrNull()?.firstOrNull(), p.lastOrNull()?.firstOrNull()) }
         .joinToString("") { it.uppercase() }
-    val cor = CORES_AVATAR[nome.hashCode().absoluteValue % CORES_AVATAR.size]
+
+    // Paleta de avatar derivada do tema (em vez de cores fixas), para variar
+    // por aluno mas continuar a acompanhar a cor de destaque do Perfil e o
+    // modo claro/escuro.
+    val coresAvatar = listOf(
+        MaterialTheme.colorScheme.primary,
+        MaterialTheme.colorScheme.secondary,
+        MaterialTheme.colorScheme.tertiary,
+        MaterialTheme.colorScheme.primaryContainer,
+        MaterialTheme.colorScheme.secondaryContainer,
+        MaterialTheme.colorScheme.tertiaryContainer
+    )
+    val cor = coresAvatar[nome.hashCode().absoluteValue % coresAvatar.size]
+    val corIniciais = if (cor == MaterialTheme.colorScheme.primaryContainer ||
+        cor == MaterialTheme.colorScheme.secondaryContainer ||
+        cor == MaterialTheme.colorScheme.tertiaryContainer
+    ) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.surface
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier.size(52.dp).background(cor, CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Text(iniciais, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text(iniciais, color = corIniciais, fontWeight = FontWeight.Bold, fontSize = 18.sp)
         }
         Spacer(Modifier.width(16.dp))
         Column {
@@ -233,7 +242,7 @@ private fun MediaFinalAnimada(media: Float?, fmt: DecimalFormat, corTexto: Color
     val cor = when {
         media == null -> corTexto.copy(alpha = 0.5f)
         media < 10f -> MaterialTheme.colorScheme.error
-        else -> Color(0xFF1E8E3E)
+        else -> MaterialTheme.colorScheme.tertiary
     }
 
     Row(

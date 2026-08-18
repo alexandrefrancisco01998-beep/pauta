@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -35,7 +34,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ap.pautaa.R
 
 /**
  * Curvas de movimento consistentes com o "motion" das apps Google (Calendar,
@@ -56,7 +54,7 @@ fun AnelProgresso(
     diametro: Dp = 32.dp,
     espessura: Dp = 3.dp,
     corTrilha: Color = MaterialTheme.colorScheme.surfaceVariant,
-    corProgresso: Color = colorResource(R.color.color_primary)
+    corProgresso: Color = MaterialTheme.colorScheme.primary
 ) {
     val alvo = if (total > 0) preenchidos.toFloat() / total.toFloat() else 0f
     val progresso by animateFloatAsState(
@@ -123,7 +121,7 @@ fun NotaCell(
     largura: Dp = 72.dp,
     altura: Dp = 52.dp
 ) {
-    val corTexto = colorResource(R.color.color_text)
+    val corTexto = MaterialTheme.colorScheme.onSurface
     val corGrelha = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
 
     Box(

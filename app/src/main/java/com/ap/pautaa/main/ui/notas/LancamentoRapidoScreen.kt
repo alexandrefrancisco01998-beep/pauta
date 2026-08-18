@@ -37,12 +37,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ap.pautaa.Aluno
-import com.ap.pautaa.R
 import kotlinx.coroutines.delay
 
 private val ITENS_TRIMESTRE = listOf("1º Trimestre", "2º Trimestre", "3º Trimestre")
@@ -160,7 +158,7 @@ private fun SeletorChips(
                 label = {
                     Text(
                         text = texto,
-                        color = colorResource(R.color.color_text),
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Center,
@@ -169,7 +167,7 @@ private fun SeletorChips(
                 },
                 modifier = Modifier.weight(1f),
                 colors = FilterChipDefaults.filterChipColors(
-                    containerColor = colorResource(R.color.cardes),
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
                     selectedContainerColor = MaterialTheme.colorScheme.primaryContainer
                 )
             )
@@ -222,7 +220,7 @@ private fun LinhaLancamentoRapido(
                 AnelProgresso(preenchidos = preenchidos, total = total, modifier = Modifier.size(44.dp))
                 Text(
                     text = "${index + 1}",
-                    color = colorResource(R.color.color_text),
+                    color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.labelMedium
                 )
             }
@@ -230,7 +228,7 @@ private fun LinhaLancamentoRapido(
             Text(
                 text = abreviarNome(aluno.nome ?: ""),
                 style = MaterialTheme.typography.bodyMedium,
-                color = colorResource(R.color.color_text),
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 modifier = Modifier.weight(1f)
             )

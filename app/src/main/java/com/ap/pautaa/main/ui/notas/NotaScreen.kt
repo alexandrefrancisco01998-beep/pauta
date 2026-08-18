@@ -54,13 +54,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ap.pautaa.Aluno
-import com.ap.pautaa.R
 
 private val LARGURA_NUM        = 52.dp
 private val LARGURA_NOME       = 160.dp
@@ -68,7 +66,6 @@ private val LARGURA_CELULA     = 68.dp
 private val ALTURA_CABECALHO   = 38.dp
 private val ALTURA_LINHA       = 56.dp
 private val ROTULOS_TRIMESTRE  = listOf("1ºACS", "2ºACS", "3ºACS", "MACS", "AT", "MT")
-private val COR_MEDIA_POSITIVA = Color(0xFF2E7D32)
 
 private val ITENS_TRIMESTRE = listOf("1º Trimestre", "2º Trimestre", "3º Trimestre")
 private val ITENS_CAMPO     = listOf("1ºACS", "2ºACS", "3ºACS", "AT")
@@ -182,7 +179,7 @@ private fun EstadoCarregando() {
             Text(
                 text  = "Estou a organizar as notas…",
                 style = MaterialTheme.typography.bodyMedium,
-                color = colorResource(R.color.color_text),
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(top = 12.dp)
             )
         }
@@ -210,7 +207,7 @@ private fun TabelaModoRapido(
     // Lida uma única vez por composição da tela (em vez de uma vez por
     // LinhaRapida, a cada linha visível) — mesmo padrão já usado para
     // corGrelha em TabelaModoNormal.
-    val corTexto = colorResource(R.color.color_text)
+    val corTexto = MaterialTheme.colorScheme.onSurface
 
     Column(modifier = Modifier.fillMaxSize()) {
         CabecalhoRapido(
@@ -261,7 +258,7 @@ private fun TabelaModoNormal(
     // LinhaFixa + uma vez por LinhaCelulas, a cada linha visível), e passadas
     // para baixo — menos trabalho repetido durante o scroll com listas grandes.
     val corGrelha = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-    val corTexto  = colorResource(R.color.color_text)
+    val corTexto  = MaterialTheme.colorScheme.onSurface
 
     // A "pinha" entre Nome e Notas só aparece quando o utilizador começa a
     // arrastar horizontalmente — em repouso (scrollHorizontal.value == 0)
@@ -286,7 +283,7 @@ private fun TabelaModoNormal(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(colorResource(R.color.color_surface))
+                .background(MaterialTheme.colorScheme.surface)
         ) {
             CabecalhoFixo(alturaTotal = alturaCabecalho)
             VerticalDivider(modifier = Modifier.height(alturaCabecalho).alpha(alphaDivisor))
@@ -384,7 +381,7 @@ private fun CabecalhoRapido(
         modifier = Modifier
             .fillMaxWidth()
             .height(alturaTotal)
-            .background(colorResource(R.color.color_surface))
+            .background(MaterialTheme.colorScheme.surface)
     ) {
         Row(
             modifier = Modifier
@@ -420,7 +417,7 @@ private fun CabecalhoRapido(
                 Text(
                     text       = ITENS_CAMPO[campoRapidoIndex],
                     style      = MaterialTheme.typography.labelMedium,
-                    color      = colorResource(R.color.color_text),
+                    color      = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold,
                     maxLines   = 1
                 )
@@ -443,21 +440,21 @@ private fun CabecalhoFixo(alturaTotal: Dp) {
     }
 }
 
-// Uma cor Capulana por trimestre, para o cabeçalho ficar imediatamente
-// legível ao arrastar horizontalmente (qual bloco de 6 células pertence a
-// qual trimestre), sem ter de contar colunas.
-private val CORES_TRIMESTRE = listOf(
-    Color(0xFF443B3B), // 1º Trimestre — vermelho
-    Color(0xFFB45309), // 2º Trimestre — âmbar
-    Color(0xFF443B3B)  // 3º Trimestre — verde
-)
-
 @Composable
 private fun CabecalhoCelulas(alturaTotal: Dp) {
+    // Uma cor tonal do tema por trimestre (primary/secondary/tertiary), para
+    // o cabeçalho ficar imediatamente legível ao arrastar horizontalmente
+    // (qual bloco de 6 células pertence a qual trimestre) — e acompanhar a
+    // cor de destaque escolhida no Perfil e o modo claro/escuro.
+    val coresTrimestre = listOf(
+        MaterialTheme.colorScheme.primary,
+        MaterialTheme.colorScheme.secondary,
+        MaterialTheme.colorScheme.tertiary
+    )
     Column(modifier = Modifier.width(LARGURA_TABELA_CELULAS).height(alturaTotal)) {
         Row(Modifier.width(LARGURA_TABELA_CELULAS).height(ALTURA_CABECALHO)) {
             ITENS_TRIMESTRE.forEachIndexed { i, tri ->
-                CelulaCabecalhoTrimestre(texto = tri, largura = LARGURA_CELULA * 6, cor = CORES_TRIMESTRE[i])
+                CelulaCabecalhoTrimestre(texto = tri, largura = LARGURA_CELULA * 6, cor = coresTrimestre[i])
             }
             CelulaCabecalho("MF", LARGURA_CELULA, negrito = true)
         }
@@ -526,7 +523,7 @@ private fun DropdownCabecalho(
             Text(
                 text       = itens[selecionado],
                 style      = MaterialTheme.typography.labelMedium,
-                color      = colorResource(R.color.color_text),
+                color      = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
                 maxLines   = 1,
                 overflow   = TextOverflow.Ellipsis,
@@ -535,7 +532,7 @@ private fun DropdownCabecalho(
             Icon(
                 imageVector         = Icons.Filled.ArrowDropDown,
                 contentDescription  = null,
-                tint                = colorResource(R.color.color_text),
+                tint                = MaterialTheme.colorScheme.onSurface,
                 modifier            = Modifier.size(20.dp)
             )
         }
@@ -543,7 +540,7 @@ private fun DropdownCabecalho(
         DropdownMenu(
             expanded = aberto,
             onDismissRequest = { aberto = false },
-            containerColor = colorResource(R.color.color_text_secondary) // Aplicação da sua cor específica[span_2](start_span)[span_2](end_span)
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh // Aplicação da sua cor específica[span_2](start_span)[span_2](end_span)
         ) {
             itens.forEachIndexed { i, texto ->
                 DropdownMenuItem(
@@ -572,7 +569,7 @@ private fun CelulaCabecalho(texto: String, largura: Dp, negrito: Boolean = false
         Text(
             text       = texto,
             style      = MaterialTheme.typography.labelMedium,
-            color      = colorResource(R.color.color_text),
+            color      = MaterialTheme.colorScheme.onSurface,
             fontWeight = if (negrito) FontWeight.Bold else FontWeight.SemiBold,
             modifier   = Modifier.padding(end = 4.dp)
         )
@@ -758,7 +755,7 @@ private fun LinhaCelulas(
                     when {
                         mf == null -> Color.Transparent
                         mf < 10f   -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)
-                        else       -> COR_MEDIA_POSITIVA.copy(alpha = 0.15f)
+                        else       -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.35f)
                     }
                 )
                 .grelhaCelula(corGrelha),
@@ -771,7 +768,7 @@ private fun LinhaCelulas(
                 color      = when {
                     mf == null -> MaterialTheme.colorScheme.onSurfaceVariant
                     mf < 10f   -> MaterialTheme.colorScheme.error
-                    else       -> COR_MEDIA_POSITIVA
+                    else       -> MaterialTheme.colorScheme.tertiary
                 }
             )
         }
@@ -798,7 +795,7 @@ private fun CartaoDica(onFechar: () -> Unit) {
             Text(
                 text       = "Como usar esta tela",
                 style      = MaterialTheme.typography.titleSmall,
-                color      = colorResource(R.color.color_text),
+                color      = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold
             )
             IconButton(onClick = onFechar) {
@@ -807,12 +804,12 @@ private fun CartaoDica(onFechar: () -> Unit) {
         }
         Text("Preenche os campos ACS e AT de cada trimestre.",
             style = MaterialTheme.typography.bodySmall,
-            color = colorResource(R.color.color_text))
+            color = MaterialTheme.colorScheme.onSurface)
         Text("A MACS e a MT são calculadas automaticamente.",
             style = MaterialTheme.typography.bodySmall,
-            color = colorResource(R.color.color_text))
+            color = MaterialTheme.colorScheme.onSurface)
         Text("Toca no ícone de progresso circular para ver o resumo individual do aluno.",
             style = MaterialTheme.typography.bodySmall,
-            color = colorResource(R.color.color_text))
+            color = MaterialTheme.colorScheme.onSurface)
     }
 }

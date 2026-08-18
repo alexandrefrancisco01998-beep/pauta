@@ -18,7 +18,6 @@ import androidx.compose.ui.unit.dp
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
-import com.ap.pautaa.main.theme.AppTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.Collator
@@ -35,18 +34,21 @@ fun AlunosScreen(
     onImprimirAluno: (Aluno) -> Unit = {},
     onFinish: () -> Unit
 ) {
-    AppTheme {
-        AlunosScreenContent(
-            turmaId = turmaId,
-            alunoHelper = alunoHelper,
-            onTotalChange = onTotalChange,
-            onImportPhoto = onImportPhoto,
-            onTopBarActionsChange = onTopBarActionsChange,
-            onVerCodigoAluno = onVerCodigoAluno,
-            onImprimirAluno = onImprimirAluno,
-            onFinish = onFinish
-        )
-    }
+    // Sem AppTheme aqui: esta tela já é chamada dentro do AppTheme(darkTheme =
+    // temaEscuro, accentColor = perfilCorTema) definido em App.kt. Reaninhar
+    // AppTheme() sem argumentos reiniciava darkTheme para isSystemInDarkTheme()
+    // (ignorando o modo escuro/claro escolhido pelo utilizador) e accentColor
+    // para null — daí o container voltar ao esquema claro em modo escuro.
+    AlunosScreenContent(
+        turmaId = turmaId,
+        alunoHelper = alunoHelper,
+        onTotalChange = onTotalChange,
+        onImportPhoto = onImportPhoto,
+        onTopBarActionsChange = onTopBarActionsChange,
+        onVerCodigoAluno = onVerCodigoAluno,
+        onImprimirAluno = onImprimirAluno,
+        onFinish = onFinish
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
