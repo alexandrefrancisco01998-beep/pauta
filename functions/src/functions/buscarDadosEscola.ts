@@ -62,8 +62,11 @@ export const buscarDadosEscola = onCall(async (request: CallableRequest) => {
 
   // ─── PROFESSORES ────────────────────────────────────────────────────────────
   // Fonte de verdade: professoresIds guardados diretamente na escola.
-  // Busca em lotes de 30 (limite do Firestore) e devolve todos, mesmo
-  // que ainda não tenham entrado em nenhuma sala.
+  // Estes IDs são UIDs de documento (users/{uid}), por isso a busca é feita
+  // com getAll() pelas referências diretas — NÃO com where("id", "in", ...),
+  // que dependia de um campo "id" espelhado dentro do doc e falhava sempre
+  // que esse campo estava ausente ou desatualizado (ex.: professores
+  // adicionados via adicionarProfessor, que nunca escreve esse campo).
   const professores: object[] = [];
 
   if (professoresIds.length > 0) {
@@ -80,18 +83,22 @@ export const buscarDadosEscola = onCall(async (request: CallableRequest) => {
       }
     }
 
-    // Busca os dados reais de cada professor pelo userId
+    // Busca os dados reais de cada professor pelo UID do documento.
+    // getAll() aceita até 500 refs por chamada, mas mantemos o chunk de 30
+    // por segurança/consistência com o resto do código.
     const chunks = chunkArray(professoresIds, 30);
     for (const chunk of chunks) {
-      const snap = await db.collection("users").where("id", "in", chunk).get();
-      for (const doc of snap.docs) {
+      const refs = chunk.map((id) => db.collection("users").doc(id));
+      const snaps = await db.getAll(...refs);
+
+      for (const doc of snaps) {
+        if (!doc.exists) continue;
         const data = doc.data() as Record<string, string>;
-        const id = data["id"] ?? doc.id;
         professores.push({
-          id,
+          id: doc.id,
           nome: data["nome"] ?? data["name"] ?? "",
           foto: data["foto"] ?? data["photoUrl"] ?? "",
-          turma: turmaDoProf.get(id) ?? "",
+          turma: turmaDoProf.get(doc.id) ?? "",
           vinculadoEscola: true,
         });
       }
