@@ -1,10 +1,25 @@
 package com.ap.pautaa.main.navigation
 import androidx.compose.animation.togetherWith
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Map
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -71,11 +86,14 @@ fun AppTopBar(
     val isPauta = currentDestination?.hasRoute<Pauta>() == true
     val isAlunos = currentDestination?.hasRoute<AlunosDaTurma>() == true
     val isEscola = currentDestination?.hasRoute<Escola>() == true
+    val mostrarBarraEscola = isEscola && escolaActions.ativo &&
+        escolaActions.temEscola && escolaActions.isPedagogico
     val isRoot = isHome ||
         currentDestination?.hasRoute<Escola>() == true ||
         currentDestination?.hasRoute<Mapas>() == true ||
         currentDestination?.hasRoute<Perfil>() == true
 
+    Column {
     TopAppBar(
         title = {
             if (isPerfil) {
@@ -125,7 +143,9 @@ fun AppTopBar(
                         overflow = TextOverflow.Ellipsis
                     )
                 } else {
-                    // Nome da escola vindo do banco / estado partilhado
+                    // Nome da escola vindo do banco / estado partilhado — abreviado
+                    // (ex.: "Escola Primária de Ramique" -> "E.P.RAMIQUE") para
+                    // caber numa única linha na TopBar.
                     Column {
                         Text(
                             text = "ESCOLA",
@@ -133,7 +153,7 @@ fun AppTopBar(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = escolaNome,
+                            text = com.ap.pautaa.escola.abreviarNomeEscola(escolaNome),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.ExtraBold,
                             maxLines = 1,
@@ -219,7 +239,8 @@ fun AppTopBar(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = escolaActions.escolaNome.ifBlank { "Minha Escola" },
+                            text = escolaActions.escolaNome.ifBlank { "Minha Escola" }
+                                .let { com.ap.pautaa.escola.abreviarNomeEscola(it) },
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.ExtraBold,
                             maxLines = 1,
@@ -274,6 +295,10 @@ fun AppTopBar(
                 IconButton(onClick = onMenuEscola) {
                     Icon(Icons.Default.MoreVert, contentDescription = "Mais opções")
                 }
+            } else if (isEscola) {
+                // Sem sino de notificações aqui — a fileira de ícones
+                // (Add/Professores/Mapas/Estatísticas) abaixo do título
+                // substitui-o e substitui o antigo FAB da EscolaScreen.
             } else if (isNotas && notasActions.ativo) {
                 // Ícones próprios de Notas: ligados diretamente ao estado
                 // publicado pela NotasScreen (ver NotasTopBarActions).
@@ -358,6 +383,72 @@ fun AppTopBar(
         ),
         windowInsets = TopAppBarDefaults.windowInsets
     )
+
+    // ---------- Fileira de atalhos da Escola ----------
+    // Substitui o antigo cabeçalho interno e o FAB da EscolaScreen. Fica
+    // escondida quando o utilizador faz scroll para baixo na grid de turmas
+    // (controlado por `escolaActions.mostrarIcones`, publicado pela própria
+    // EscolaScreen a partir do estado de scroll da LazyVerticalGrid) e
+    // volta a aparecer ao rolar para cima.
+    AnimatedVisibility(
+        visible = mostrarBarraEscola && escolaActions.mostrarIcones,
+        enter = expandVertically() + fadeIn(),
+        exit = shrinkVertically() + fadeOut()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            EscolaAtalhoIcone(
+                icone = Icons.Default.Add,
+                label = "Adicionar",
+                onClick = escolaActions.onAdicionar
+            )
+            EscolaAtalhoIcone(
+                icone = Icons.Default.Groups,
+                label = "Professores",
+                onClick = escolaActions.onAbrirProfessores
+            )
+            EscolaAtalhoIcone(
+                icone = Icons.Default.Map,
+                label = "Mapas",
+                onClick = escolaActions.onAbrirMapaFimDeAno
+            )
+            EscolaAtalhoIcone(
+                icone = Icons.Default.BarChart,
+                label = "Estatísticas",
+                onClick = escolaActions.onAbrirEstatisticas
+            )
+        }
+    }
+    }
+}
+
+@Composable
+private fun EscolaAtalhoIcone(
+    icone: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+    ) {
+        Icon(icone, contentDescription = label, tint = MaterialTheme.colorScheme.primary)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
 }
 
 private fun childTitle(destination: NavDestination?): String = when {
