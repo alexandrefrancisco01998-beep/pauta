@@ -1,231 +1,191 @@
-package com.ap.pautaa.main.ui.notas
+package com.ap.pautaa.notas
 
-import android.net.Uri
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
+import android.util.Log
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
-import com.ap.pautaa.Aluno
-import com.ap.pautaa.AlunoHelper
-import com.ap.pautaa.MTHelper
-import com.ap.pautaa.main.navigation.NotasTopBarActions
-import com.ap.pautaa.repositorio.NotaRepository
-import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.snapshots.SnapshotStateMap
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.text.Collator
-import java.util.Locale
+import java.text.DecimalFormat
+import kotlin.math.round
 
 /**
- * Substitui a antiga NotaActivity: nada de Activity/toolbar/menu próprios —
- * este composable já vive dentro do NavHost/Scaffold do App.kt, que já dá
- * TopBar e BottomBar. Ele só monta o estado (repositório, cache, store,
- * exportador) e delega o desenho para [NotaScreen] (NotaScreen.kt, ficheiro
- * portado do pacote `notas` original).
+ * Camada reativa sobre o [NotasCache].
  *
- * Os ícones de "Lançamento Rápido" e "Exportar" (que na Activity viviam na
- * toolbar) agora são publicados via [onTopBarActionsChange] — quem desenha
- * os botões de facto é a AppTopBar (navigation/TopBar.kt), que só lê o
- * [NotasTopBarActions] mais recente. Ao sair da rota, publicamos
- * `NotasTopBarActions()` (estado neutro) para os ícones desaparecerem da
- * TopBar assim que o utilizador navega para outro ecrã.
+ * O NotasCache original guarda tudo em HashMap "burro" — ótimo para performance,
+ * mas invisível para o Compose (não dispara recomposição). Este store espelha
+ * o cache num SnapshotStateMap: qualquer ecrã que leia `valor(alunoId, campo)`
+ * recompõe automaticamente quando esse valor muda, seja por escrita do próprio
+ * utilizador, seja por um recálculo de MACS/MT.
  *
- * [disciplinaNome] já vem preenchido pela rota `Notas` (ver Routes.kt),
- * passado por DisciplinasScreen/PautaScreen no momento da navegação.
- *
- * TODO: [turmaNome] e [professorNome] ainda não vêm na rota `Notas` atual
- * (Routes.kt só tem turmaId/disciplinaId/disciplinaNome). São precisos em
- * `sincronizarPendentes()` para a notificação ao encarregado. Mesma solução
- * usada para disciplinaNome: acrescentar os campos à rota `Notas` a partir
- * de quem já tem esses valores em mãos (DisciplinasScreen/PautaScreen/TurmasScreen).
- * Deixei placeholders "" para o projeto compilar entretanto.
+ * Nota importante: o NotaRepository já devolve TODOS os campos (0..17) de um
+ * aluno de uma só vez — por isso só é preciso chamar `carregar()` UMA vez,
+ * mesmo que o utilizador troque de trimestre/campo depois. Isto elimina o
+ * recarregamento (e o "piscar" de loading) que existia no Fragment original
+ * sempre que o dropdown de trimestre/campo mudava.
  */
-@Composable
-fun NotasScreen(
-    turmaId: String,
-    disciplinaId: String,
-    disciplinaNome: String = "",
-    turmaNome: String = "",
-    professorNome: String = "",
-    onTopBarActionsChange: (NotasTopBarActions) -> Unit = {},
+class NotasStore(
+    private val cache: NotasCache,
+    private val disciplinaId: Long,
+    private val scope: CoroutineScope,
+    private val syncRemoto: NotasSyncRemoto = NotasSyncRemoto()
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val porAluno = mutableStateMapOf<Long, SnapshotStateMap<Int, String>>()
+    var pronto by mutableStateOf(false)
+        private set
 
-    val turmaIdLong = remember(turmaId) { turmaId.toLongOrNull() ?: -1L }
-    val disciplinaIdLong = remember(disciplinaId) { disciplinaId.toLongOrNull() ?: -1L }
+    private val fmt = DecimalFormat("#0.0")
+    private val debounceJobs = HashMap<String, Job>()
 
-    // Nome vem da rota Notas (preenchido em DisciplinasScreen/PautaScreen ao navegar).
-    var disciplinaNome by remember(disciplinaNome) {
-        mutableStateOf(disciplinaNome.ifBlank { "Disciplina" })
-    }
+    // ── Pendências de sincronização remota ──────────────────────────────
+    // Só entram aqui edições DIRETAS do professor (via `editar`). Valores
+    // recalculados automaticamente (MACS/MT, via `gravarImediato`) nunca
+    // entram — senão a notificação ao encarregado voltaria a ser genérica
+    // ("3 notas atualizadas") em vez de apontar exatamente o campo editado.
+    // Chave do mapa = "$alunoId:$campo", para o valor mais recente substituir
+    // o anterior se o professor editar o mesmo campo várias vezes seguidas.
+    private val pendentes = LinkedHashMap<String, NotaPendente>()
 
-    val collator = remember { Collator.getInstance(Locale("pt", "MZ")).apply { strength = Collator.PRIMARY } }
-
-    val notaRepository = remember { NotaRepository(context) }
-    val notasCache = remember { NotasCache(notaRepository) }
-    val mtHelper = remember { MTHelper(context) }
-    val alunoHelper = remember { AlunoHelper(context) }
-    val store = remember(disciplinaIdLong) { NotasStore(notasCache, disciplinaIdLong, scope) }
-
-    // Busca dos alunos passa a ser assíncrona (fora da UI thread) e com
-    // estado próprio de carregamento — antes rodava direto no remember{},
-    // que é síncrono: se o Room demorasse, a tela desenhava a tabela vazia
-    // sem nenhum spinner. Agora EstadoCarregando cobre esse intervalo também.
-    var alunosList by remember { mutableStateOf<List<Aluno>>(emptyList()) }
-    var carregandoAlunos by remember { mutableStateOf(true) }
-
-    LaunchedEffect(turmaIdLong) {
-        carregandoAlunos = true
-        alunosList = withContext(Dispatchers.IO) {
-            alunoHelper.getAlunosByTurma(turmaIdLong)
-                .sortedWith { a, b -> collator.compare(a.nome.trim(), b.nome.trim()) }
+    suspend fun carregar(alunoIds: List<Long>) {
+        pronto = false
+        if (alunoIds.isNotEmpty()) {
+            cache.preCarregar(alunoIds, disciplinaId)
+            alunoIds.forEach { id ->
+                val mapa = mutableStateMapOf<Int, String>()
+                mapa.putAll(cache.getAluno(id))
+                porAluno[id] = mapa
+            }
         }
-        carregandoAlunos = false
+        pronto = true
     }
 
-    val exportador = remember(alunosList, disciplinaNome, turmaIdLong) {
-        CadernetaExporter(
-            context = context,
-            notasCache = notasCache,
-            alunosList = { alunosList },
-            disciplinaNome = { disciplinaNome },
-            turmaId = { turmaIdLong }
-        )
+    fun valor(alunoId: Long, campo: Int): String = porAluno[alunoId]?.get(campo) ?: ""
+
+    /**
+     * Atualiza o estado (UI reage já) e persiste localmente com debounce de 600ms.
+     * Também marca a nota como pendente de sincronização remota — é o único
+     * ponto de entrada do buffer que alimenta [sincronizarPendentes].
+     */
+    fun editar(alunoId: Long, alunoNome: String, campo: Int, valor: String) {
+        porAluno.getOrPut(alunoId) { mutableStateMapOf() }[campo] = valor
+        val chave = "$alunoId:$campo"
+        debounceJobs[chave]?.cancel()
+        debounceJobs[chave] = scope.launch {
+            delay(600L)
+            cache.set(alunoId, disciplinaId, campo, valor)
+        }
+        pendentes[chave] = NotaPendente(alunoId, alunoNome, campo, valor)
     }
 
-    var mostrarDica by remember { mutableStateOf(false) }
-    var modoRapido by remember { mutableStateOf(false) }
-    var bytesPendentes by remember { mutableStateOf<ByteArray?>(null) }
-
-    // Substitui a leitura/escrita de SharedPreferences do onCreate original.
-    LaunchedEffect(Unit) {
-        val prefs = context.getSharedPreferences("pautaa_banners_prefs", android.content.Context.MODE_PRIVATE)
-        mostrarDica = !prefs.getBoolean("banner_nota_activity", false)
+    /**
+     * Grava já, sem debounce e SEM entrar no buffer de pendências — usada só
+     * para valores calculados automaticamente (MACS/MT). Estes nunca geram
+     * notificação própria; a nota que os originou (ACS/AT) já notifica.
+     */
+    private fun gravarImediato(alunoId: Long, campo: Int, valor: String) {
+        porAluno.getOrPut(alunoId) { mutableStateMapOf() }[campo] = valor
+        scope.launch { cache.set(alunoId, disciplinaId, campo, valor) }
     }
 
-    // Só dispara depois que os alunos chegaram (evita chamar store.carregar
-    // com lista vazia enquanto a busca real ainda está em curso).
-    LaunchedEffect(alunosList, carregandoAlunos) {
-        if (!carregandoAlunos) {
-            store.carregar(alunosList.map { it.id })
+    /** Recalcula MACS e MT de um trimestre e notifica o MTHelper (via callback). */
+    fun recalcularTrimestre(
+        alunoId: Long,
+        nome: String,
+        trimestre: Int,
+        onMTAtualizada: suspend (alunoId: Long, nome: String, trimestre: Int, mt: Float?) -> Unit
+    ) {
+        val base = (trimestre - 1) * 6
+        val acsVals = listOf(0, 1, 2).mapNotNull {
+            valor(alunoId, base + it).replace(",", ".").toFloatOrNull()
+        }
+        val macsStr = if (acsVals.isNotEmpty()) fmt.format(acsVals.average()) else ""
+        gravarImediato(alunoId, base + 3, macsStr)
+
+        val macs = macsStr.replace(",", ".").toFloatOrNull()
+        val at = valor(alunoId, base + 4).replace(",", ".").toFloatOrNull()
+
+        if (macs != null || at != null) {
+            val mt = round(((macs ?: 0f) * 2f + (at ?: 0f)) / 3f)
+            val mtStr = fmt.format(mt)
+            gravarImediato(alunoId, base + 5, mtStr)
+            scope.launch { onMTAtualizada(alunoId, nome, trimestre, mt) }
+        } else {
+            gravarImediato(alunoId, base + 5, "")
+            scope.launch { onMTAtualizada(alunoId, nome, trimestre, null) }
         }
     }
 
-    // Substitui o onPause() da Activity: dispara ao sair da composição
-    // (trocar de aba, voltar atrás), igual à sincronização original. Também
-    // "limpa" as ações da TopBar para os ícones de Notas não ficarem
-    // pendurados quando o utilizador navega para outro ecrã.
-    DisposableEffect(Unit) {
-        onDispose {
-            store.sincronizarPendentes(
-                turmaId = turmaIdLong,
-                turmaNome = turmaNome,
-                disciplinaNome = disciplinaNome,
-                professorNome = professorNome
-            )
-            onTopBarActionsChange(NotasTopBarActions())
-        }
+    /** Média final = média das 3 MTs (trimestres 1, 2 e 3). */
+    fun mediaFinal(alunoId: Long): Float? {
+        val vals = listOf(5, 11, 17).mapNotNull { valor(alunoId, it).replace(",", ".").toFloatOrNull() }
+        return if (vals.isNotEmpty()) round(vals.average().toFloat()) else null
     }
 
-    // ── Exportação: PDF direto; Word/Excel passam por gerarCadernetaRemota
-    // (assíncrono) e só abrem o seletor de local quando os bytes chegam ──
-    val escolherLocalPdf = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/pdf")
-    ) { uri: Uri? ->
-        uri?.let {
-            scope.launch {
-                exportador.exportarPdf(it)
-                    .onSuccess { Toast.makeText(context, "PDF exportado com sucesso", Toast.LENGTH_LONG).show() }
-                    .onFailure { e -> Toast.makeText(context, "Erro: ${e.message}", Toast.LENGTH_LONG).show() }
+    /** Progresso de preenchimento — 9 campos "de entrada" (ACS1/2/3 + AT × 3 trimestres). */
+    fun progresso(alunoId: Long): Pair<Int, Int> {
+        val relevantes = listOf(0, 1, 4, 6, 7, 10, 12, 13, 16)
+        val preenchidos = relevantes.count { valor(alunoId, it).isNotEmpty() }
+        return preenchidos to relevantes.size
+    }
+
+    /**
+     * Envia ao backend todas as notas editadas pelo professor desde o último
+     * envio (ou desde que o ecrã abriu), para o encarregado ser notificado
+     * campo a campo. Chamar ao sair do ecrã de notas (ex: onPause/onStop da
+     * Activity) — nunca a cada tecla, para não disparar uma chamada de rede
+     * por dígito.
+     *
+     * Não bloqueante para o professor: se falhar (sem rede, etc.), as notas
+     * voltam para o buffer e tentamos de novo na próxima chamada. O valor já
+     * está seguro localmente de qualquer forma — só a notificação em tempo
+     * real ao encarregado é que atrasa.
+     *
+     * ATENÇÃO: se [scope] for o `lifecycleScope` da Activity e ela for
+     * destruída logo a seguir (ex: usuário sai muito rápido depois de
+     * `onPause`), esta corrotina pode ser cancelada a meio do envio. Ver
+     * `NotaActivity.onPause` para o padrão recomendado (scope próprio de
+     * ciclo de vida mais longo, tipo `applicationScope` ou WorkManager, se
+     * isto se mostrar um problema real em uso).
+     */
+    fun sincronizarPendentes(
+        turmaId: Long,
+        turmaNome: String,
+        disciplinaNome: String,
+        professorNome: String
+    ) {
+        if (pendentes.isEmpty()) return
+
+        val lote = pendentes.values.toList()
+        pendentes.clear()
+
+        scope.launch {
+            try {
+                syncRemoto.lancarNotas(
+                    turmaId = turmaId,
+                    turmaNome = turmaNome,
+                    disciplinaId = disciplinaId,
+                    disciplinaNome = disciplinaNome,
+                    professorNome = professorNome,
+                    notas = lote
+                )
+            } catch (e: Exception) {
+                Log.w("NotasStore", "Falha ao sincronizar notas — tentando de novo no próximo envio", e)
+                // Devolve ao buffer sem apagar o que possa ter entrado entretanto.
+                lote.forEach { n -> pendentes.putIfAbsent("${n.alunoId}:${n.campo}", n) }
             }
         }
     }
+}
 
-    fun gravarPendentes(uri: Uri, tipo: String) {
-        val bytes = bytesPendentes ?: return
-        scope.launch {
-            exportador.gravarBytes(uri, bytes)
-                .onSuccess { Toast.makeText(context, "$tipo guardado!", Toast.LENGTH_LONG).show() }
-                .onFailure { e -> Toast.makeText(context, "Erro: ${e.message}", Toast.LENGTH_LONG).show() }
-            bytesPendentes = null
-        }
+/** Abrevia nomes do meio: "Ana Paula Silva Nkomo" → "Ana P. S. Nkomo". */
+fun abreviarNome(nome: String): String {
+    val p = nome.trim().split("\\s+".toRegex())
+    return when {
+        p.size <= 2 -> nome
+        else -> "${p.first()} ${p.subList(1, p.size - 1).joinToString(" ") { it.first().uppercaseChar() + "." }} ${p.last()}"
     }
-
-    val escolherLocalExcel = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument(
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        )
-    ) { uri: Uri? -> uri?.let { gravarPendentes(it, "Excel") } }
-
-    val escolherLocalWord = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument(
-            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-        )
-    ) { uri: Uri? -> uri?.let { gravarPendentes(it, "Word") } }
-
-    fun baixarCadernetaRemota(formato: String) {
-        val ext = if (formato == "xlsx") "xlsx" else "docx"
-        Toast.makeText(context, "A gerar $ext…", Toast.LENGTH_SHORT).show()
-        scope.launch {
-            exportador.gerarCadernetaRemota(formato)
-                .onSuccess { bytes ->
-                    bytesPendentes = bytes
-                    val nome = exportador.nomeArquivoRemoto(formato)
-                    if (formato == "xlsx") escolherLocalExcel.launch(nome) else escolherLocalWord.launch(nome)
-                }
-                .onFailure { e ->
-                    bytesPendentes = null
-                    Toast.makeText(context, "Erro: ${e.message}", Toast.LENGTH_LONG).show()
-                }
-        }
-    }
-
-    // Publica as ações mais atuais para a TopBar sempre que algo relevante
-    // mudar (ex.: `modoRapido` liga/desliga o próprio ícone destacado).
-    LaunchedEffect(modoRapido, disciplinaNome) {
-        onTopBarActionsChange(
-            NotasTopBarActions(
-                ativo = true,
-                disciplinaNome = disciplinaNome,
-                modoRapido = modoRapido,
-                onToggleModoRapido = { modoRapido = !modoRapido },
-                onExportarPdf = { escolherLocalPdf.launch(exportador.nomeArquivoPdf()) },
-                onExportarWord = { baixarCadernetaRemota("docx") },
-                onExportarExcel = { baixarCadernetaRemota("xlsx") }
-            )
-        )
-    }
-
-    NotaScreen(
-        alunos = alunosList,
-        store = store,
-        carregandoAlunos = carregandoAlunos,
-        mostrarDica = mostrarDica,
-        modoRapido = modoRapido,
-        onFecharDica = {
-            mostrarDica = false
-            context.getSharedPreferences("pautaa_banners_prefs", android.content.Context.MODE_PRIVATE)
-                .edit().putBoolean("banner_nota_activity", true).apply()
-        },
-        onMTAtualizada = { alunoId, nome, tri, mt ->
-            mtHelper.atualizarMTTrimestre(
-                alunoId, nome, turmaIdLong, disciplinaIdLong, disciplinaNome, tri, mt
-            )
-        }
-    )
-
-    // TODO: na Activity original, voltar atrás com `modoRapido = true`
-    // fechava o modo rápido em vez de sair do ecrã (onBackPressedDispatcher).
-    // Se quiser o mesmo comportamento aqui, adicione um
-    // `BackHandler(enabled = modoRapido) { modoRapido = false }`
-    // (import androidx.activity.compose.BackHandler).
 }
