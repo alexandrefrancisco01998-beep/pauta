@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
@@ -22,9 +23,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -32,9 +31,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -70,8 +67,11 @@ import kotlinx.coroutines.launch
  * Mantém toda a funcionalidade original:
  *  - stories de professores (LazyRow)
  *  - grid de turmas com filtro por classe (tabs)
- *  - stats (professores / alunos / aulas) com verificação PRO delegada à camada de chamada
- *  - adicionar professor (dialog)
+ *  - lista de professores (bottom sheet, com atalho para adicionar) e mapas
+ *    de fim de ano / estatísticas, com verificação PRO delegada à camada de
+ *    chamada — acionados pela fileira de ícones da TopBar (ver
+ *    [EscolaTopBarActions]), não mais por um header ou FAB dentro do ecrã
+ *  - adicionar professor (dialog, aberto a partir da lista de professores)
  *  - criar escola / criar turma (bottom sheets)
  *  - estado vazio quando não há escola
  *
@@ -103,12 +103,54 @@ fun EscolaScreen(
     // por NotasScreen/AlunosScreen/PautaScreen com os seus *TopBarActions).
     // Ao sair da rota, o DisposableEffect limpa o estado para o título não
     // ficar "pendurado" quando o utilizador navega para outro ecrã.
-    LaunchedEffect(state.carregando, state.temEscola, state.escolaAtual?.nome) {
+    // Estado de scroll da grid de turmas: controla se a fileira de ícones
+    // (Add/Professores/Mapas/Estatísticas) fica visível na TopBar — some ao
+    // rolar para baixo, volta ao rolar para cima.
+    val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    var mostrarIconesTopBar by remember { mutableStateOf(true) }
+    var ultimoOffsetScroll by remember { mutableStateOf(0) }
+    LaunchedEffect(gridState) {
+        androidx.compose.runtime.snapshotFlow {
+            gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset
+        }.collect { (indice, offset) ->
+            val posicaoAtual = indice * 10_000 + offset
+            if (posicaoAtual > ultimoOffsetScroll + 10) {
+                mostrarIconesTopBar = false
+            } else if (posicaoAtual < ultimoOffsetScroll - 10) {
+                mostrarIconesTopBar = true
+            }
+            ultimoOffsetScroll = posicaoAtual
+        }
+    }
+
+    var mostrarSheetProfessores by remember { mutableStateOf(false) }
+
+    LaunchedEffect(
+        state.carregando, state.temEscola, state.escolaAtual?.nome,
+        state.isPedagogico, mostrarIconesTopBar
+    ) {
         onTopBarActionsChange(
             EscolaTopBarActions(
                 ativo = true,
                 escolaNome = state.escolaAtual?.nome.orEmpty(),
-                temEscola = state.temEscola
+                temEscola = state.temEscola,
+                isPedagogico = state.isPedagogico,
+                mostrarIcones = mostrarIconesTopBar,
+                onAdicionar = {
+                    if (state.escolaAtual == null) mostrarSheetCriarEscola = true
+                    else mostrarSheetCriarTurma = true
+                },
+                onAbrirProfessores = { mostrarSheetProfessores = true },
+                onAbrirMapaFimDeAno = {
+                    verificarStatusProEExecutar {
+                        state.escolaAtual?.let { onAbrirMapaAproveitamento(it.id) }
+                    }
+                },
+                onAbrirEstatisticas = {
+                    verificarStatusProEExecutar {
+                        state.escolaAtual?.let { onAbrirMapaEstatistico(it.id) }
+                    }
+                }
             )
         )
     }
@@ -131,39 +173,33 @@ fun EscolaScreen(
             )
             else -> EscolaConteudo(
                 state = state,
+                gridState = gridState,
                 onSelecionarTab = viewModel::filtrarTurmasPorClasse,
                 onAbrirTurma = { turma -> onAbrirTurma(turma.id, turma.nome, turma.criadorId) },
                 onAbrirPerfilProfessor = { professor ->
                     onAbrirPerfilProfessor(professor.id, professor.id == state.userId)
-                },
-                onClickStatProfessores = {
-                    verificarStatusProEExecutar {
-                        state.escolaAtual?.let { onAbrirListaCredenciais(it.id, it.nome) }
-                    }
-                },
-                onClickStatAlunos = {
-                    verificarStatusProEExecutar {
-                        state.escolaAtual?.let { onAbrirMapaEstatistico(it.id) }
-                    }
-                },
-                onClickStatAulas = {
-                    verificarStatusProEExecutar {
-                        state.escolaAtual?.let { onAbrirMapaAproveitamento(it.id) }
-                    }
-                },
-                onAdicionarProfessor = { mostrarDialogAdicionarProfessor = true }
+                }
             )
         }
 
         SnackbarHost(hostState = snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
+    }
 
-        FloatingActionButton(
-            onClick = {
-                if (state.escolaAtual == null) mostrarSheetCriarEscola = true
-                else mostrarSheetCriarTurma = true
+    if (mostrarSheetProfessores) {
+        ProfessoresBottomSheet(
+            professores = state.professores,
+            userId = state.userId,
+            isPedagogico = state.isPedagogico,
+            onDismiss = { mostrarSheetProfessores = false },
+            onAbrirPerfil = { professor ->
+                mostrarSheetProfessores = false
+                onAbrirPerfilProfessor(professor.id, professor.id == state.userId)
             },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
-        ) { Icon(Icons.Default.Add, contentDescription = "Adicionar") }
+            onAdicionarProfessor = {
+                mostrarSheetProfessores = false
+                mostrarDialogAdicionarProfessor = true
+            }
+        )
     }
 
     if (mostrarDialogAdicionarProfessor) {
@@ -210,68 +246,14 @@ fun EscolaScreen(
 @Composable
 private fun EscolaConteudo(
     state: EscolaUiState,
+    gridState: androidx.compose.foundation.lazy.grid.LazyGridState,
     onSelecionarTab: (Int?) -> Unit,
     onAbrirTurma: (Sala) -> Unit,
-    onAbrirPerfilProfessor: (ProfessorStory) -> Unit,
-    onClickStatProfessores: () -> Unit,
-    onClickStatAlunos: () -> Unit,
-    onClickStatAulas: () -> Unit,
-    onAdicionarProfessor: () -> Unit
+    onAbrirPerfilProfessor: (ProfessorStory) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
 
-        // ---------- Cabeçalho com nome da escola ----------
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = state.escolaAtual?.nome ?: "Minha Escola",
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "${state.turmasCompleta.size} turmas",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            if (state.isPedagogico) {
-                IconButton(onClick = onAdicionarProfessor) {
-                    Icon(Icons.Default.PersonAdd, contentDescription = "Adicionar professor")
-                }
-            }
-        }
-
-        // ---------- Stats (só para pedagógico) ----------
-        if (state.isPedagogico) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                StatCard(
-                    titulo = "Professores",
-                    valor = state.professores.size.toString(),
-                    modifier = Modifier.weight(1f),
-                    onClick = onClickStatProfessores
-                )
-                StatCard(
-                    titulo = "Alunos",
-                    valor = "Ver mapa",
-                    modifier = Modifier.weight(1f),
-                    onClick = onClickStatAlunos
-                )
-                StatCard(
-                    titulo = "Aproveit.",
-                    valor = "Ver mapa",
-                    modifier = Modifier.weight(1f),
-                    onClick = onClickStatAulas
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-        }
+        Spacer(Modifier.height(8.dp))
 
         // ---------- Stories de professores ----------
         if (state.professores.isNotEmpty()) {
@@ -315,8 +297,9 @@ private fun EscolaConteudo(
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
+                state = gridState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 100.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -391,18 +374,94 @@ private fun TurmaCard(turma: Sala, onClick: () -> Unit) {
     }
 }
 
+// ==================== LISTA DE PROFESSORES ====================
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun StatCard(titulo: String, valor: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Card(
-        modifier = modifier.clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+private fun ProfessoresBottomSheet(
+    professores: List<ProfessorStory>,
+    userId: String,
+    isPedagogico: Boolean,
+    onDismiss: () -> Unit,
+    onAbrirPerfil: (ProfessorStory) -> Unit,
+    onAdicionarProfessor: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState()
+
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Professores", style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        "${professores.size} professor${if (professores.size == 1) "" else "es"} nesta escola",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (isPedagogico) {
+                    TextButton(onClick = onAdicionarProfessor) { Text("Adicionar") }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+
+            if (professores.isEmpty()) {
+                Text(
+                    "Ainda não há professores adicionados.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 24.dp)
+                )
+            } else {
+                androidx.compose.foundation.lazy.LazyColumn(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
+                    contentPadding = PaddingValues(bottom = 24.dp)
+                ) {
+                    items(professores, key = { it.id }) { professor ->
+                        ProfessorListItem(
+                            professor = professor,
+                            souEu = professor.id == userId,
+                            onClick = { onAbrirPerfil(professor) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfessorListItem(professor: ProfessorStory, souEu: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(valor, style = MaterialTheme.typography.titleMedium)
-            Text(titulo, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        AsyncImage(
+            model = professor.foto.ifBlank { null },
+            contentDescription = professor.nome,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.size(48.dp).clip(CircleShape)
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = if (souEu) "${professor.nome} (eu)" else professor.nome,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (professor.turma.isNotBlank()) {
+                Text(
+                    text = professor.turma,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
