@@ -1,511 +1,546 @@
 package com.ap.pautaa.main.navigation
-import androidx.compose.animation.togetherWith
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Map
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.UnfoldLess
-import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import com.ap.pautaa.main.ui.alunos.AlunosScreen
+import com.ap.pautaa.main.ui.disciplinas.DisciplinasScreen
+import com.ap.pautaa.main.ui.exames.ExamesScreen
+import com.ap.pautaa.main.ui.home.HomeScreen
+import com.ap.pautaa.main.ui.horario.HorarioScreen
+import com.ap.pautaa.main.ui.notas.NotasScreen
+import com.ap.pautaa.main.ui.pauta.PautaScreen
+import com.ap.pautaa.main.ui.perfil.PerfilScreen
+import com.ap.pautaa.main.ui.mapas.MapasScreen
+import com.ap.pautaa.main.ui.presenca.PresencaScreen
+import com.ap.pautaa.escola.EscolaScreen
+import com.ap.pautaa.escola.mapas.MapaEstatisticoScreen
+import com.ap.pautaa.escola.mapas.MapaAproveitamentoScreen
+import com.ap.pautaa.main.ui.configuracoes.ConfiguracoesScreen
+import com.ap.pautaa.main.ui.professores.TodosProfessoresScreen
+import com.ap.pautaa.main.ui.professores.PerfilProfessorScreen
+import com.ap.pautaa.main.ui.seguidores.SeguidoresScreen
+import com.ap.pautaa.main.ui.notificacoes.NotificacoesScreen
+import com.google.firebase.auth.FirebaseAuth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import com.ap.pautaa.main.theme.AppTheme
+import com.ap.pautaa.main.theme.AppSettings
+import com.ap.pautaa.main.theme.ThemeMode
+import com.ap.pautaa.main.theme.TemaPrefs
+import com.ap.pautaa.main.ui.configuracoes.PerfilPublicoScreen
+import com.ap.pautaa.main.ui.configuracoes.InfoContactoScreen
+import com.ap.pautaa.main.ui.configuracoes.DadosPessoaisScreen
+import com.ap.pautaa.main.ui.configuracoes.EscolaTrabalhoScreen
+import com.ap.pautaa.main.ui.configuracoes.ContaScreen
+import androidx.compose.foundation.isSystemInDarkTheme
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
-fun AppTopBar(
-    navController: NavHostController,
-    currentDestination: NavDestination?,
-    escolaNome: String = "E.P.Q-Laranjeiras",
-    onMenuEscola: () -> Unit = {},
-    escolaActions: EscolaTopBarActions = EscolaTopBarActions(),
-    notasActions: NotasTopBarActions = NotasTopBarActions(),
-    pautaActions: com.ap.pautaa.main.ui.pauta.PautaTopBarActions = com.ap.pautaa.main.ui.pauta.PautaTopBarActions(),
-    alunosActions: com.ap.pautaa.main.ui.alunos.AlunosTopBarActions = com.ap.pautaa.main.ui.alunos.AlunosTopBarActions(),
-    perfilPrecisaLogin: Boolean = false,
-    perfilModoCadastro: Boolean = false,
-    perfilNome: String = "",
-    perfilFotoUrl: String = "",
-    perfilRolado: Boolean = false,
-    perfilCorTema: androidx.compose.ui.graphics.Color = com.ap.pautaa.main.ui.perfil.CoresTemaPerfil.first(),
-    onPerfilCorTemaChange: (androidx.compose.ui.graphics.Color) -> Unit = {},
-    onAbrirConfiguracoes: () -> Unit = {},
-    onAbrirNotificacoes: () -> Unit = {}
-) {
-    val isHome = currentDestination?.hasRoute<Home>() == true
-    val isNotas = currentDestination?.hasRoute<Notas>() == true
+fun App() {
+    val navController = rememberNavController()
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = navBackStackEntry?.destination
     val isPerfil = currentDestination?.hasRoute<Perfil>() == true
-    val isPauta = currentDestination?.hasRoute<Pauta>() == true
-    val isAlunos = currentDestination?.hasRoute<AlunosDaTurma>() == true
-    val isEscola = currentDestination?.hasRoute<Escola>() == true
-    val mostrarBarraEscola = isEscola && escolaActions.ativo &&
-        escolaActions.temEscola && escolaActions.isPedagogico
-    val isRoot = isHome ||
-        currentDestination?.hasRoute<Escola>() == true ||
-        currentDestination?.hasRoute<Mapas>() == true ||
-        currentDestination?.hasRoute<Perfil>() == true
 
-    Column {
-    TopAppBar(
-        title = {
-            if (isPerfil) {
-                if (perfilPrecisaLogin) {
-                    Text(
-                        text = if (perfilModoCadastro) "Criar conta" else "Login",
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                } else {
-                    // Enquanto o cabeçalho está visível, mostra só "Perfil".
-                    // Ao rolar, a pílula com foto + seletor de cor entra com
-                    // animação no mesmo lugar — por isso os dois dividem um
-                    // Box, evitando que um empurre o layout do outro.
-                    androidx.compose.foundation.layout.Box(contentAlignment = Alignment.CenterStart) {
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = !perfilRolado,
-                            enter = androidx.compose.animation.fadeIn(),
-                            exit = androidx.compose.animation.fadeOut()
-                        ) {
-                            Text(text = "Perfil", style = MaterialTheme.typography.titleLarge)
-                        }
-                        com.ap.pautaa.main.ui.perfil.PerfilPill(
-                            fotoUrl = perfilFotoUrl,
-                            nome = perfilNome,
-                            visivel = perfilRolado,
-                            corSelecionada = perfilCorTema,
-                            onCorSelecionada = onPerfilCorTemaChange
-                        )
-                    }
-                }
-            } else if (isHome) {
-                if (escolaNome.isBlank()) {
-                    // Sem escola definida — saudação por hora do dia
-                    val hora = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
-                    val saudacao = remember(hora) {
-                        when (hora) {
-                            in 5..11  -> "Bom dia, professor"
-                            in 12..17 -> "Boa tarde, professor"
-                            else      -> "Boa noite, professor"
-                        }
-                    }
-                    Text(
-                        text = saudacao,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                } else {
-                    // Nome da escola vindo do banco / estado partilhado — abreviado
-                    // (ex.: "Escola Primária de Ramique" -> "E.P.RAMIQUE") para
-                    // caber numa única linha na TopBar.
-                    Column {
-                        Text(
-                            text = "ESCOLA",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = com.ap.pautaa.escola.abreviarNomeEscola(escolaNome),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            } else if (isNotas && notasActions.disciplinaNome.isNotBlank()) {
-                Text(
-                    text = "Notas — ${notasActions.disciplinaNome}",
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            } else if (isPauta) {
-                Text(
-                    text = if (pautaActions.ativo) {
-                        pautaActions.titulo
-                    } else if (pautaActions.nomeTurma.isNotBlank()) {
-                        "Pauta de ${pautaActions.nomeTurma}"
-                    } else {
-                        "Pauta"
+    var perfilPrecisaLogin by remember {
+        mutableStateOf(FirebaseAuth.getInstance().currentUser == null)
+    }
+    var perfilModoCadastro by remember { mutableStateOf(false) }
+    var perfilNome by remember { mutableStateOf("") }
+    var perfilFotoUrl by remember { mutableStateOf("") }
+    var perfilRolado by remember { mutableStateOf(false) }
+
+    val context = LocalContext.current
+
+    // Inicializar uma vez — carrega o modo guardado (claro/escuro/sistema)
+    AppSettings.inicializar(context)
+
+    // Resolve se a app fica escura ou clara consoante a preferência
+    val sistemaEscuro = isSystemInDarkTheme()
+    val temaEscuro = when (AppSettings.temaModo) {
+        ThemeMode.CLARO  -> false
+        ThemeMode.ESCURO -> true
+        ThemeMode.SISTEMA -> sistemaEscuro
+    }
+
+    var perfilCorTema by remember {
+        mutableStateOf(
+            TemaPrefs.ler(
+                context,
+                com.ap.pautaa.main.ui.perfil.CoresTemaPerfil.first()
+            )
+        )
+    }
+
+
+
+
+    var notasActions by remember { mutableStateOf(NotasTopBarActions()) }
+    var pautaActions by remember { mutableStateOf(com.ap.pautaa.main.ui.pauta.PautaTopBarActions()) }
+    var alunosActions by remember { mutableStateOf(com.ap.pautaa.main.ui.alunos.AlunosTopBarActions()) }
+    var escolaActions by remember { mutableStateOf(EscolaTopBarActions()) }
+
+    // Nome da escola — lido do EscolaHelper ao arrancar e atualizado quando
+    // o utilizador o altera em Configurações > Escola e Trabalho. Vazio
+    // quando não há escola configurada, para a TopBar mostrar a saudação
+    // dinâmica (Bom dia/Boa tarde/Boa noite) em vez de um nome fictício.
+    var escolaNome by remember {
+        mutableStateOf(
+            com.ap.pautaa.EscolaHelper(context).getNomeEscola().orEmpty()
+        )
+    }
+
+    AppTheme(darkTheme = temaEscuro, accentColor = perfilCorTema) {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            topBar = {
+                AppTopBar(
+                    navController = navController,
+                    currentDestination = currentDestination,
+                    escolaNome = escolaNome,
+                    escolaActions = escolaActions,
+                    notasActions = notasActions,
+                    pautaActions = pautaActions,
+                    alunosActions = alunosActions,
+                    perfilPrecisaLogin = isPerfil && perfilPrecisaLogin,
+                    perfilModoCadastro = perfilModoCadastro,
+                    perfilNome = perfilNome,
+                    perfilFotoUrl = perfilFotoUrl,
+                    perfilRolado = perfilRolado,
+                    perfilCorTema = perfilCorTema,
+                    onPerfilCorTemaChange = { novaCor ->
+                        perfilCorTema = novaCor
+                        TemaPrefs.guardar(context, novaCor)
                     },
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            } else if (isAlunos && alunosActions.ativo) {
-                // Título, campo de busca e aviso de exportação dividem o
-                // mesmo espaço da TopAppBar — a AlunosScreen não tem mais
-                // barra própria, então tudo isso agora vive aqui, com a
-                // mesma animação de troca de conteúdo usada no resto da
-                // barra (fadeIn/fadeOut).
-                androidx.compose.animation.AnimatedContent(
-                    targetState = when {
-                        alunosActions.modoExportacao -> "export"
-                        alunosActions.mostrarBuscaEPdf -> "search"
-                        else -> "title"
+                    onAbrirConfiguracoes = {
+                        navController.navigate(Configuracoes)
                     },
-                    transitionSpec = {
-                        androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220))
-                            .togetherWith(androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)))
-                    },
-                    label = "alunosTopBarContent"
-                ) { state ->
-                    when (state) {
-                        "export" -> Text(
-                            "Exportar lista de alunos",
-                            style = MaterialTheme.typography.titleLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        "search" -> AlunosSearchField(
-                            value = alunosActions.searchQuery,
-                            onChange = alunosActions.onSearchChange
-                        )
-                        else -> Text(
-                            text = alunosActions.titulo ?: "Alunos",
-                            style = MaterialTheme.typography.titleLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    onAbrirNotificacoes = {
+                        navController.navigate(Notificacoes)
                     }
-                }
-            } else if (isEscola && escolaActions.ativo) {
-                // Nome real da escola (Firestore, via EscolaViewModel) —
-                // publicado pela EscolaScreen assim que carrega, com o
-                // mesmo padrão visual usado na Home (rótulo "ESCOLA" +
-                // nome em destaque).
-                if (!escolaActions.temEscola) {
-                    Text(
-                        text = "Criar Minha Escola",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                } else {
-                    Column {
-                        Text(
-                            text = "ESCOLA",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = escolaActions.escolaNome.ifBlank { "Minha Escola" }
-                                .let { com.ap.pautaa.escola.abreviarNomeEscola(it) },
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            } else if (isRoot) {
-                Text(
-                    text = "Escola",
-                    style = MaterialTheme.typography.titleLarge
                 )
-            } else {
-                Text(
-                    text = childTitle(currentDestination),
-                    style = MaterialTheme.typography.titleLarge
-                )
-            }
-        },
-        navigationIcon = {
-            if (isPauta && pautaActions.ativo) {
-                // Dentro do editor de pauta em branco, voltar fecha o editor
-                // em vez de sair da tela de Pauta.
-                IconButton(onClick = pautaActions.onFechar) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar")
-                }
-            } else if (isAlunos && alunosActions.onVoltarSubTela != null) {
-                // Dentro de Estatísticas/Órfãos/Deficiência, voltar retorna
-                // à lista em vez de sair da tela de Alunos.
-                IconButton(onClick = alunosActions.onVoltarSubTela) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar")
-                }
-            } else if (!isRoot && navController.previousBackStackEntry != null) {
-                IconButton(onClick = { navController.popBackStack() }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar")
+            },
+            bottomBar = {
+                if (!(isPerfil && perfilPrecisaLogin)) {
+                    AppBottomBar(navController, currentDestination)
                 }
             }
-        },
-        actions = {
-            if (isPauta && pautaActions.ativo) {
-                IconButton(onClick = pautaActions.onGerarPdf) {
-                    Icon(Icons.Default.FileDownload, contentDescription = "Baixar PDF")
+        ) { paddingValues ->
+
+            Box(
+                modifier = if (isPerfil && perfilPrecisaLogin) {
+                    Modifier
+                        .padding(paddingValues)
+                        .fillMaxSize()
+                } else {
+                    Modifier
+                        .padding(paddingValues)
+                        .fillMaxSize()
+                        .padding(horizontal = 4.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(MaterialTheme.colorScheme.background)
                 }
-                IconButton(onClick = pautaActions.onResetar) {
-                    Icon(Icons.Default.Close, contentDescription = "Resetar")
-                }
-            } else if (isPerfil && !perfilPrecisaLogin) {
-                IconButton(onClick = onAbrirConfiguracoes) {
-                    Icon(Icons.Default.Settings, contentDescription = "Configurações")
-                }
-            } else if (isHome) {
-                IconButton(onClick = onMenuEscola) {
-                    Icon(Icons.Default.MoreVert, contentDescription = "Mais opções")
-                }
-            } else if (isEscola) {
-                // Sem sino de notificações aqui — a fileira de ícones
-                // (Add/Professores/Mapas/Estatísticas) abaixo do título
-                // substitui-o e substitui o antigo FAB da EscolaScreen.
-            } else if (isNotas && notasActions.ativo) {
-                // Ícones próprios de Notas: ligados diretamente ao estado
-                // publicado pela NotasScreen (ver NotasTopBarActions).
-                IconButton(onClick = notasActions.onToggleModoRapido) {
-                    Icon(
-                        Icons.Default.Bolt,
-                        contentDescription = "Lançamento rápido",
-                        tint = if (notasActions.modoRapido) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        }
-                    )
-                }
-                var menuExportarAberto by remember { mutableStateOf(false) }
-                IconButton(onClick = { menuExportarAberto = true }) {
-                    Icon(Icons.Default.FileDownload, contentDescription = "Exportar")
-                }
-                DropdownMenu(
-                    expanded = menuExportarAberto,
-                    onDismissRequest = { menuExportarAberto = false }
+            ) {
+                NavHost(
+                    navController = navController,
+                    startDestination = Home,
+                    modifier = Modifier.fillMaxSize()
                 ) {
-                    DropdownMenuItem(
-                        text = { Text("Exportar PDF") },
-                        onClick = { menuExportarAberto = false; notasActions.onExportarPdf() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Exportar Word") },
-                        onClick = { menuExportarAberto = false; notasActions.onExportarWord() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Exportar Excel") },
-                        onClick = { menuExportarAberto = false; notasActions.onExportarExcel() }
-                    )
-                }
-            } else if (isAlunos && alunosActions.ativo) {
-                // Pílulas ligadas/desligadas: mostra/esconde a fileira de
-                // atalhos (Estatísticas/Órfãos/Deficiência) na lista.
-                if (alunosActions.mostrarBuscaEPdf) {
-                    IconButton(onClick = alunosActions.onTogglePilulas) {
-                        Icon(
-                            imageVector = if (alunosActions.pilhasVisiveis) {
-                                Icons.Default.UnfoldLess
-                            } else {
-                                Icons.Default.UnfoldMore
+                    composable<Home> {
+                        HomeScreen(
+                            escolaNome = escolaNome,
+                            onEntrarNaTurma = {
+                                navController.navigate(Escola)
                             },
-                            contentDescription = if (alunosActions.pilhasVisiveis) {
-                                "Ocultar atalhos"
-                            } else {
-                                "Mostrar atalhos"
+                            onCriarNaEscola = {
+                                navController.navigate(Escola)
+                            },
+                            onCriarLocalmente = {
+                                navController.navigate(Escola)
+                            },
+                            onDisciplina = { turma ->
+                                navController.navigate(
+                                    Disciplinas(turma.id.toString())
+                                )
+                            },
+                            onAlunos = { turma ->
+                                navController.navigate(
+                                    AlunosDaTurma(turma.id.toString())
+                                )
+                            },
+                            onPauta = { turma ->
+                                navController.navigate(
+                                    Pauta(turma.id.toString())
+                                )
+                            },
+                            onPresenca = { turma ->
+                                navController.navigate(
+                                    Presenca(turma.id.toString())
+                                )
+                            },
+                            onExames = { turma ->
+                                navController.navigate(
+                                    Exames(turma.id.toString())
+                                )
+                            },
+                            onMapas = { turma ->
+                                navController.navigate(
+                                    MapaTurma(turma.id.toString())
+                                )
+                            },
+                            onHorario = { turma ->
+                                navController.navigate(
+                                    Horario(turma.id.toString())
+                                )
                             }
                         )
                     }
-                    // PDF no lugar do sino de notificações — com a mesma
-                    // animação de rotação/troca que a barra própria tinha.
-                    IconButton(onClick = alunosActions.onToggleExportacao) {
-                        val rotation by androidx.compose.animation.core.animateFloatAsState(
-                            targetValue = if (alunosActions.modoExportacao) 90f else 0f,
-                            animationSpec = androidx.compose.animation.core.tween(250),
-                            label = "alunosPdfIconRotate"
-                        )
-                        Icon(
-                            imageVector = if (alunosActions.modoExportacao) {
-                                Icons.Default.Close
-                            } else {
-                                Icons.Default.PictureAsPdf
+
+                    composable<Escola> {
+                        EscolaScreen(
+                            onAbrirTurma = { turmaId, _, _ ->
+                                navController.navigate(Disciplinas(turmaId))
                             },
-                            contentDescription = "Exportar PDF",
-                            modifier = Modifier.graphicsLayer(rotationZ = rotation)
+                            onAbrirPerfilProfessor = { professorId, souEu ->
+                                if (souEu) {
+                                    navController.navigate(Perfil)
+                                } else {
+                                    navController.navigate(PerfilProfessor(professorId))
+                                }
+                            },
+                            onAbrirListaCredenciais = { _, _ ->
+                                // TODO: ligar à tela/lista de credenciais de
+                                // professores quando essa rota existir no NavHost.
+                            },
+                            onAbrirMapaEstatistico = { escolaId ->
+                                navController.navigate(MapaEstatistico(escolaId))
+                            },
+                            onAbrirMapaAproveitamento = { escolaId ->
+                                navController.navigate(MapaAproveitamento(escolaId))
+                            },
+                            verificarStatusProEExecutar = { acao ->
+                                // TODO: ligar ao ProDelegate real do projeto
+                                // (com.ap.pautaa.bottomnavapp.fragments.home.ProDelegate)
+                                acao()
+                            },
+                            onTopBarActionsChange = {
+                                escolaActions = it
+                            }
+                        )
+                    }
+
+                    composable<MapaEstatistico> { backStackEntry ->
+                        val rota: MapaEstatistico = backStackEntry.toRoute()
+                        MapaEstatisticoScreen(
+                            escolaId = rota.escolaId,
+                            onVoltar = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable<MapaAproveitamento> { backStackEntry ->
+                        val rota: MapaAproveitamento = backStackEntry.toRoute()
+                        MapaAproveitamentoScreen(
+                            escolaId = rota.escolaId,
+                            onVoltar = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable<Mapas> {
+                        MapasScreen()
+                    }
+
+                    composable<Horario> { backStackEntry ->
+                        val horario: Horario = backStackEntry.toRoute()
+                        HorarioScreen(turmaId = horario.turmaId)
+                    }
+
+                    composable<Presenca> { backStackEntry ->
+                        val presenca: Presenca = backStackEntry.toRoute()
+                        PresencaScreen(turmaId = presenca.turmaId)
+                    }
+
+                    composable<Exames> { backStackEntry ->
+                        val exames: Exames = backStackEntry.toRoute()
+                        ExamesScreen(turmaId = exames.turmaId)
+                    }
+
+                    composable<MapaTurma> { backStackEntry ->
+                        val mapaTurma: MapaTurma = backStackEntry.toRoute()
+                        MapasScreen(turmaId = mapaTurma.turmaId)
+                    }
+
+                    composable<AlunosDaTurma> { backStackEntry ->
+                        val alunos: AlunosDaTurma = backStackEntry.toRoute()
+                        val turmaIdLong = alunos.turmaId.toLong()
+
+                        AlunosScreen(
+                            turmaId = turmaIdLong,
+                            alunoHelper = remember { com.ap.pautaa.AlunoHelper(context) },
+                            onTotalChange = { /* total de alunos, se precisar exibir em algum lugar */ },
+                            onTopBarActionsChange = {
+                                alunosActions = it
+                            },
+                            onImportPhoto = { onResultado ->
+                                val activity = context as androidx.fragment.app.FragmentActivity
+                                com.ap.pautaa.foto.DialogImportarFoto.newInstance(
+                                    turmaIdLong,
+                                    object : com.ap.pautaa.foto.DialogImportarFoto.ImportListener {
+                                        override fun onNomesImportados(nomes: List<String>) {
+                                            onResultado(nomes.map { it to "" })
+                                        }
+                                        override fun onNomesComGeneroImportados(
+                                            nomes: List<Pair<String, String>>
+                                        ) {
+                                            onResultado(nomes)
+                                        }
+                                    }
+                                ).apply {
+                                    onAbrirPagamento = {
+                                        navController.navigate(Payment)
+                                    }
+                                    onAbrirLogin = {
+                                        navController.navigate(Perfil)
+                                    }
+                                }.show(activity.supportFragmentManager, "DialogImportarFoto")
+                            },
+                            onFinish = {
+                                navController.popBackStack()
+                            }
+                        )
+                    }
+
+                    // ALTERADO SOMENTE ESTE BLOCO
+                    composable<Pauta> { backStackEntry ->
+                        val pauta: Pauta = backStackEntry.toRoute()
+
+                        PautaScreen(
+                            turmaId = pauta.turmaId,
+                            onBack = {
+                                navController.popBackStack()
+                            },
+                            onTopBarActionsChange = {
+                                pautaActions = it
+                            }
+                        )
+                    }
+
+                    composable<Disciplinas> { backStackEntry ->
+                        val disciplinas: Disciplinas = backStackEntry.toRoute()
+
+                        DisciplinasScreen(
+                            turmaId = disciplinas.turmaId,
+                            onAdicionarDisciplina = { nova ->
+                                /* nova.nome, nova.professor,
+                                   nova.cargaHoraria, nova.detalhes —
+                                   ligar ao Firestore/Room aqui */
+                            },
+                            onAbrirDisciplina = { disciplinaId, disciplinaNome ->
+                                navController.navigate(
+                                    Notas(
+                                        disciplinas.turmaId,
+                                        disciplinaId,
+                                        disciplinaNome
+                                    )
+                                )
+                            }
+                        )
+                    }
+
+                    composable<Notas> { backStackEntry ->
+                        val notas: Notas = backStackEntry.toRoute()
+
+                        NotasScreen(
+                            turmaId = notas.turmaId,
+                            disciplinaId = notas.disciplinaId,
+                            disciplinaNome = notas.disciplinaNome,
+                            onTopBarActionsChange = {
+                                notasActions = it
+                            }
+                        )
+                    }
+
+                    composable<Perfil> {
+                        PerfilScreen(
+                            onLoginStateChange = { precisaLogin, modoCadastro ->
+                                perfilPrecisaLogin = precisaLogin
+                                perfilModoCadastro = modoCadastro
+                            },
+                            onNomeChange = {
+                                perfilNome = it
+                            },
+                            onFotoUrlChange = {
+                                perfilFotoUrl = it
+                            },
+                            onScrollChange = {
+                                perfilRolado = it
+                            },
+                            onAbrirConfiguracoes = {
+                                navController.navigate(Configuracoes)
+                            },
+                            onAbrirTodosProfessores = {
+                                navController.navigate(TodosProfessores)
+                            },
+                            onAbrirProfessor = { professorId ->
+                                navController.navigate(PerfilProfessor(professorId))
+                            },
+                            onAbrirSeguidores = { aba ->
+                                navController.navigate(Seguidores(userId = "me", aba = aba))
+                            }
+                        )
+                    }
+
+                    composable<Configuracoes> {
+                        ConfiguracoesScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenPublicProfile = { navController.navigate(ConfigPerfilPublico) },
+                            onOpenContactInfo   = { navController.navigate(ConfigInfoContacto) },
+                            onOpenPersonalData  = { navController.navigate(ConfigDadosPessoais) },
+                            onOpenSchoolWork    = { navController.navigate(ConfigEscolaTrabalho) },
+                            onOpenAccount       = { navController.navigate(ConfigConta) }
+                        )
+                    }
+
+                    composable<ConfigPerfilPublico> {
+                        PerfilPublicoScreen(onBack = { navController.popBackStack() })
+                    }
+
+                    composable<ConfigInfoContacto> {
+                        InfoContactoScreen(onBack = { navController.popBackStack() })
+                    }
+
+                    composable<ConfigDadosPessoais> {
+                        DadosPessoaisScreen(onBack = { navController.popBackStack() })
+                    }
+
+                    composable<ConfigEscolaTrabalho> {
+                        EscolaTrabalhoScreen(
+                            onBack = { navController.popBackStack() },
+                            onEscolaAlterada = { novoNome -> escolaNome = novoNome }
+                        )
+                    }
+
+                    composable<ConfigConta> {
+                        ContaScreen(
+                            onBack = { navController.popBackStack() },
+                            onSessaoTerminada = {
+                                // Volta ao topo da pilha (rota Perfil), onde o
+                                // PerfilViewModel já reage ao signOut() sozinho
+                                // e passa a mostrar LoginScreen.
+                                navController.popBackStack(Perfil, inclusive = false)
+                            }
+                        )
+                    }
+
+                    composable<TodosProfessores> {
+                        TodosProfessoresScreen()
+                    }
+
+                    composable<PerfilProfessor> { backStackEntry ->
+                        val perfilProfessor: PerfilProfessor = backStackEntry.toRoute()
+                        PerfilProfessorScreen(professorId = perfilProfessor.professorId)
+                    }
+
+                    composable<Seguidores> { backStackEntry ->
+                        val seguidores: Seguidores = backStackEntry.toRoute()
+                        SeguidoresScreen(userId = seguidores.userId, aba = seguidores.aba)
+                    }
+
+                    composable<Payment> {
+                        com.ap.pautaa.payment.ui.PaymentScreen(
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable<Notificacoes> {
+                        NotificacoesScreen(
+                            onBack = { navController.popBackStack() }
                         )
                     }
                 }
-            } else if (!isPauta) {
-                IconButton(onClick = onAbrirNotificacoes) {
-                    Icon(Icons.Default.Notifications, contentDescription = "Notificações")
-                }
             }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        ),
-        windowInsets = TopAppBarDefaults.windowInsets
-    )
-
-    // ---------- Fileira de atalhos da Escola ----------
-    // Substitui o antigo cabeçalho interno e o FAB da EscolaScreen. Fica
-    // escondida quando o utilizador faz scroll para baixo na grid de turmas
-    // (controlado por `escolaActions.mostrarIcones`, publicado pela própria
-    // EscolaScreen a partir do estado de scroll da LazyVerticalGrid) e
-    // volta a aparecer ao rolar para cima.
-    AnimatedVisibility(
-        visible = mostrarBarraEscola && escolaActions.mostrarIcones,
-        enter = expandVertically() + fadeIn(),
-        exit = shrinkVertically() + fadeOut()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            EscolaAtalhoIcone(
-                icone = Icons.Default.Add,
-                label = "Adicionar",
-                onClick = escolaActions.onAdicionar
-            )
-            EscolaAtalhoIcone(
-                icone = Icons.Default.Groups,
-                label = "Professores",
-                onClick = escolaActions.onAbrirProfessores
-            )
-            EscolaAtalhoIcone(
-                icone = Icons.Default.Map,
-                label = "Mapas",
-                onClick = escolaActions.onAbrirMapaFimDeAno
-            )
-            EscolaAtalhoIcone(
-                icone = Icons.Default.BarChart,
-                label = "Estatísticas",
-                onClick = escolaActions.onAbrirEstatisticas
-            )
         }
-    }
     }
 }
 
 @Composable
-private fun EscolaAtalhoIcone(
-    icone: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    onClick: () -> Unit
+private fun AppBottomBar(
+    navController: NavHostController,
+    currentDestination: NavDestination?
 ) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .clip(MaterialTheme.shapes.medium)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+    NavigationBar(
+        windowInsets = WindowInsets.navigationBars,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 0.dp
     ) {
-        Icon(icone, contentDescription = label, tint = MaterialTheme.colorScheme.primary)
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
+        bottomNavItems.forEach { item ->
 
-private fun childTitle(destination: NavDestination?): String = when {
-    destination?.hasRoute<Disciplinas>() == true -> "Disciplinas"
-    destination?.hasRoute<Pauta>() == true -> "Pauta"
-    destination?.hasRoute<Notas>() == true -> "Notas"
-    destination?.hasRoute<Horario>() == true -> "Horário"
-    destination?.hasRoute<Presenca>() == true -> "Presença"
-    destination?.hasRoute<Exames>() == true -> "Exames"
-    destination?.hasRoute<MapaTurma>() == true -> "Mapas"
-    destination?.hasRoute<MapaEstatistico>() == true -> "Mapa Estatístico"
-    destination?.hasRoute<MapaAproveitamento>() == true -> "Mapa de Aproveitamento"
-    destination?.hasRoute<AlunosDaTurma>() == true -> "Alunos"
-    else -> "Escola"
-}
+            val selected = currentDestination?.hierarchy?.any {
+                it.route == item.route
+            } == true
 
-@Composable
-private fun AlunosSearchField(value: String, onChange: (String) -> Unit) {
-    val cor = MaterialTheme.colorScheme.onSurface
-    androidx.compose.foundation.layout.Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Icon(
-            Icons.Default.Search,
-            contentDescription = null,
-            tint = cor.copy(alpha = 0.7f),
-            modifier = Modifier.size(20.dp)
-        )
-        androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
-        BasicTextField(
-            value = value,
-            onValueChange = onChange,
-            singleLine = true,
-            textStyle = MaterialTheme.typography.titleMedium.copy(color = cor),
-            cursorBrush = androidx.compose.ui.graphics.SolidColor(cor),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            modifier = Modifier.weight(1f),
-            decorationBox = { inner ->
-                if (value.isEmpty()) {
-                    Text(
-                        "Pesquisar aluno...",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = cor.copy(alpha = 0.5f)
+            NavigationBarItem(
+                selected = selected,
+                onClick = {
+                    navController.navigate(item.route) {
+                        popUpTo(
+                            navController.graph.findStartDestination().id
+                        ) {
+                            saveState = false
+                            inclusive = true
+                        }
+
+                        launchSingleTop = true
+                        restoreState = false
+                    }
+                },
+                icon = {
+                    Icon(
+                        item.icon,
+                        contentDescription = item.label
                     )
-                }
-                inner()
-            }
-        )
-        androidx.compose.animation.AnimatedVisibility(
-            visible = value.isNotEmpty(),
-            enter = androidx.compose.animation.fadeIn(),
-            exit = androidx.compose.animation.fadeOut()
-        ) {
-            IconButton(onClick = { onChange("") }, modifier = Modifier.size(28.dp)) {
-                Icon(Icons.Default.Close, contentDescription = "Limpar", tint = cor, modifier = Modifier.size(16.dp))
-            }
+                },
+                label = {
+                    Text(item.label)
+                },
+                colors = NavigationBarItemDefaults.colors(
+                    indicatorColor = MaterialTheme.colorScheme.background,
+                    selectedIconColor = MaterialTheme.colorScheme.onSurface,
+                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            )
         }
     }
 }
+
