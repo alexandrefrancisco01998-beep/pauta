@@ -210,9 +210,7 @@ private fun AlunosScreenContent(
                     )
                     Spacer(Modifier.height(12.dp))
                     LargeFloatingActionButton(
-                        onClick = { showAddDialog = true },
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor   = MaterialTheme.colorScheme.onPrimary
+                        onClick = { showAddDialog = true }
                     ) { Icon(Icons.Default.Add, contentDescription = "Adicionar aluno") }
                 }
             }
