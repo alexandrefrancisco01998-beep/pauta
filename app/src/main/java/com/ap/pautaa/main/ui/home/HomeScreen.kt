@@ -113,25 +113,33 @@ fun HomeScreen(
     val uiState by viewModel.uiState.collectAsState()
 
     // Manager e estado das salas remotas (criadas na escola + onde sou membro)
-    val salaManager = remember { SalaManager(context) }
+    val salaManager = remember {
+        runCatching { SalaManager(context) }.getOrNull()
+    }
     var salasCriadas by remember { mutableStateOf<List<Sala>>(emptyList()) }
     var salasMembro by remember { mutableStateOf<List<Sala>>(emptyList()) }
 
     // Fluxo em tempo real: assim que "entrar por código" ou "criar na escola"
     // grava a referência no Firestore, este listener dispara sozinho e
     // atualiza o HomeScreen — não é preciso recarregar manualmente.
-    LaunchedEffect(Unit) {
-        salaManager.fluxoMinhasSalas()
-            .catch { /* sem sessão ou erro de rede — mantém últimas salas conhecidas */ }
-            .collect { refs ->
-                val salasCompletas = salaManager.buscarSalasPorRefs(refs)
-                salasCriadas = salasCompletas.filter { sala ->
-                    refs.find { it.salaId == sala.id }?.tipo == "criador"
+    // Protegido: sem Firebase inicializado ou sem sessão, o Home mostra só
+    // as turmas locais em vez de crashar.
+    LaunchedEffect(salaManager) {
+        if (salaManager == null) return@LaunchedEffect
+        runCatching {
+            salaManager.fluxoMinhasSalas()
+                .catch { /* sem sessão ou erro de rede — mantém últimas salas conhecidas */ }
+                .collect { refs ->
+                    val salasCompletas = runCatching { salaManager.buscarSalasPorRefs(refs) }
+                        .getOrDefault(emptyList())
+                    salasCriadas = salasCompletas.filter { sala ->
+                        refs.find { it.salaId == sala.id }?.tipo == "criador"
+                    }
+                    salasMembro = salasCompletas.filter { sala ->
+                        refs.find { it.salaId == sala.id }?.tipo != "criador"
+                    }
                 }
-                salasMembro = salasCompletas.filter { sala ->
-                    refs.find { it.salaId == sala.id }?.tipo != "criador"
-                }
-            }
+        }
     }
 
     // Estado do diálogo "Criar localmente"
@@ -193,16 +201,21 @@ fun HomeScreen(
             carregando = entrandoNaSala,
             mensagemErro = erroEntrar,
             onConfirmar = { codigo ->
-                erroEntrar = null
-                entrandoNaSala = true
-                coroutineScope.launch {
-                    val resultado = salaManager.entrarNaSala(codigo)
-                    entrandoNaSala = false
-                    resultado.onSuccess {
-                        mostrarDialogoEntrar = false
-                    }
-                    resultado.onFailure { erro ->
-                        erroEntrar = erro.message ?: "Não foi possível entrar na sala"
+                if (salaManager == null) {
+                    erroEntrar = "Serviço indisponível no momento. Tente novamente."
+                } else {
+                    erroEntrar = null
+                    entrandoNaSala = true
+                    coroutineScope.launch {
+                        val resultado = runCatching { salaManager.entrarNaSala(codigo) }
+                            .getOrElse { Result.failure(it) }
+                        entrandoNaSala = false
+                        resultado.onSuccess {
+                            mostrarDialogoEntrar = false
+                        }
+                        resultado.onFailure { erro ->
+                            erroEntrar = erro.message ?: "Não foi possível entrar na sala"
+                        }
                     }
                 }
             },
@@ -220,17 +233,23 @@ fun HomeScreen(
             carregando = criandoSala,
             mensagemErro = erroCriarSala,
             onConfirmar = { nome, classe, descricao ->
-                erroCriarSala = null
-                criandoSala = true
-                coroutineScope.launch {
-                    val resultado = salaManager.criarSala(nome = nome, classe = classe, descricao = descricao)
-                    criandoSala = false
-                    resultado.onSuccess { sala ->
-                        mostrarDialogoCriarNaEscola = false
-                        salaCriadaComSucesso = sala
-                    }
-                    resultado.onFailure { erro ->
-                        erroCriarSala = erro.message ?: "Não foi possível criar a sala"
+                if (salaManager == null) {
+                    erroCriarSala = "Serviço indisponível no momento. Tente novamente."
+                } else {
+                    erroCriarSala = null
+                    criandoSala = true
+                    coroutineScope.launch {
+                        val resultado = runCatching {
+                            salaManager.criarSala(nome = nome, classe = classe, descricao = descricao)
+                        }.getOrElse { Result.failure(it) }
+                        criandoSala = false
+                        resultado.onSuccess { sala ->
+                            mostrarDialogoCriarNaEscola = false
+                            salaCriadaComSucesso = sala
+                        }
+                        resultado.onFailure { erro ->
+                            erroCriarSala = erro.message ?: "Não foi possível criar a sala"
+                        }
                     }
                 }
             },
