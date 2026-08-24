@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.SyncAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFloatingActionButton
 import androidx.compose.material3.MaterialTheme
@@ -47,10 +48,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,14 +68,36 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.dao.TurmaViewModel
 import com.ap.pautaa.entity.Turma as TurmaEntity
+import com.ap.pautaa.sala.Sala
+import com.ap.pautaa.sala.SalaManager
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.launch
 import java.util.Calendar
+
+// ─────────────────────────────────────────────────────────
+//  MODELO UNIFICADO — turma local, sala criada ou sala onde entrei
+// ─────────────────────────────────────────────────────────
+
+private enum class OrigemItemHome { LOCAL, CRIADA_NA_ESCOLA, MEMBRO_NA_ESCOLA }
+
+private data class ItemHome(
+    val origem: OrigemItemHome,
+    val nome: String,
+    val classe: String,
+    val descricao: String,
+    val turmaLocal: TurmaEntity? = null,
+    val sala: Sala? = null
+) {
+    val chaveUnica: String
+        get() = when (origem) {
+            OrigemItemHome.LOCAL -> "local_${turmaLocal?.id}"
+            else -> "sala_${sala?.id}"
+        }
+}
 
 @Composable
 fun HomeScreen(
     escolaNome: String = "",
-    onEntrarNaTurma: () -> Unit,
-    onCriarNaEscola: () -> Unit,
-    onCriarLocalmente: () -> Unit,
     onDisciplina: (TurmaEntity) -> Unit,
     onAlunos: (TurmaEntity) -> Unit,
     onPauta: (TurmaEntity) -> Unit,
@@ -82,13 +107,76 @@ fun HomeScreen(
     onHorario: (TurmaEntity) -> Unit
 ) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+
     val viewModel: TurmaViewModel = viewModel(factory = TurmaViewModel.Factory(context))
     val uiState by viewModel.uiState.collectAsState()
+
+    // Manager e estado das salas remotas (criadas na escola + onde sou membro)
+    val salaManager = remember { SalaManager(context) }
+    var salasCriadas by remember { mutableStateOf<List<Sala>>(emptyList()) }
+    var salasMembro by remember { mutableStateOf<List<Sala>>(emptyList()) }
+
+    // Fluxo em tempo real: assim que "entrar por código" ou "criar na escola"
+    // grava a referência no Firestore, este listener dispara sozinho e
+    // atualiza o HomeScreen — não é preciso recarregar manualmente.
+    LaunchedEffect(Unit) {
+        salaManager.fluxoMinhasSalas()
+            .catch { /* sem sessão ou erro de rede — mantém últimas salas conhecidas */ }
+            .collect { refs ->
+                val salasCompletas = salaManager.buscarSalasPorRefs(refs)
+                salasCriadas = salasCompletas.filter { sala ->
+                    refs.find { it.salaId == sala.id }?.tipo == "criador"
+                }
+                salasMembro = salasCompletas.filter { sala ->
+                    refs.find { it.salaId == sala.id }?.tipo != "criador"
+                }
+            }
+    }
 
     // Estado do diálogo "Criar localmente"
     var mostrarDialogoCriar by remember { mutableStateOf(false) }
 
+    // Estado do diálogo "Entrar por código"
+    var mostrarDialogoEntrar by remember { mutableStateOf(false) }
+    var entrandoNaSala by remember { mutableStateOf(false) }
+    var erroEntrar by remember { mutableStateOf<String?>(null) }
+
+    // Estado do diálogo "Criar na minha escola"
+    var mostrarDialogoCriarNaEscola by remember { mutableStateOf(false) }
+    var criandoSala by remember { mutableStateOf(false) }
+    var erroCriarSala by remember { mutableStateOf<String?>(null) }
+    var salaCriadaComSucesso by remember { mutableStateOf<Sala?>(null) }
+
     val turmasLocais = uiState.turmas
+
+    val itensHome = remember(turmasLocais, salasCriadas, salasMembro) {
+        turmasLocais.map { turma ->
+            ItemHome(
+                origem = OrigemItemHome.LOCAL,
+                nome = turma.nome,
+                classe = turma.classe,
+                descricao = turma.descricao,
+                turmaLocal = turma
+            )
+        } + salasCriadas.map { sala ->
+            ItemHome(
+                origem = OrigemItemHome.CRIADA_NA_ESCOLA,
+                nome = sala.nome,
+                classe = sala.classe,
+                descricao = sala.descricao,
+                sala = sala
+            )
+        } + salasMembro.map { sala ->
+            ItemHome(
+                origem = OrigemItemHome.MEMBRO_NA_ESCOLA,
+                nome = sala.nome,
+                classe = sala.classe,
+                descricao = sala.descricao,
+                sala = sala
+            )
+        }
+    }
 
     if (mostrarDialogoCriar) {
         DialogoCriarTurma(
@@ -97,6 +185,68 @@ fun HomeScreen(
                 mostrarDialogoCriar = false
             },
             onDismiss = { mostrarDialogoCriar = false }
+        )
+    }
+
+    if (mostrarDialogoEntrar) {
+        DialogoEntrarSala(
+            carregando = entrandoNaSala,
+            mensagemErro = erroEntrar,
+            onConfirmar = { codigo ->
+                erroEntrar = null
+                entrandoNaSala = true
+                coroutineScope.launch {
+                    val resultado = salaManager.entrarNaSala(codigo)
+                    entrandoNaSala = false
+                    resultado.onSuccess {
+                        mostrarDialogoEntrar = false
+                    }
+                    resultado.onFailure { erro ->
+                        erroEntrar = erro.message ?: "Não foi possível entrar na sala"
+                    }
+                }
+            },
+            onDismiss = {
+                if (!entrandoNaSala) {
+                    mostrarDialogoEntrar = false
+                    erroEntrar = null
+                }
+            }
+        )
+    }
+
+    if (mostrarDialogoCriarNaEscola) {
+        DialogoCriarSalaNaEscola(
+            carregando = criandoSala,
+            mensagemErro = erroCriarSala,
+            onConfirmar = { nome, classe, descricao ->
+                erroCriarSala = null
+                criandoSala = true
+                coroutineScope.launch {
+                    val resultado = salaManager.criarSala(nome = nome, classe = classe, descricao = descricao)
+                    criandoSala = false
+                    resultado.onSuccess { sala ->
+                        mostrarDialogoCriarNaEscola = false
+                        salaCriadaComSucesso = sala
+                    }
+                    resultado.onFailure { erro ->
+                        erroCriarSala = erro.message ?: "Não foi possível criar a sala"
+                    }
+                }
+            },
+            onDismiss = {
+                if (!criandoSala) {
+                    mostrarDialogoCriarNaEscola = false
+                    erroCriarSala = null
+                }
+            }
+        )
+    }
+
+    salaCriadaComSucesso?.let { sala ->
+        DialogoCodigoSalaCriada(
+            sala = sala,
+            onFechar = { salaCriadaComSucesso = null }
         )
     }
 
@@ -112,19 +262,31 @@ fun HomeScreen(
                 )
             }
 
-            if (turmasLocais.isNotEmpty()) {
-                items(turmasLocais, key = { it.id }) { turma ->
-                    CardTurma(
-                        turma = turma,
-                        onDisciplina = { onDisciplina(turma) },
-                        onAlunos = { onAlunos(turma) },
-                        onPauta = { onPauta(turma) },
-                        onPresenca = { onPresenca(turma) },
-                        onExames = { onExames(turma) },
-                        onMapas = { onMapas(turma) },
-                        onHorario = { onHorario(turma) },
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-                    )
+            if (itensHome.isNotEmpty()) {
+                items(itensHome, key = { it.chaveUnica }) { item ->
+                    when (item.origem) {
+                        OrigemItemHome.LOCAL -> {
+                            val turma = item.turmaLocal!!
+                            CardTurma(
+                                turma = turma,
+                                onDisciplina = { onDisciplina(turma) },
+                                onAlunos = { onAlunos(turma) },
+                                onPauta = { onPauta(turma) },
+                                onPresenca = { onPresenca(turma) },
+                                onExames = { onExames(turma) },
+                                onMapas = { onMapas(turma) },
+                                onHorario = { onHorario(turma) },
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                            )
+                        }
+                        OrigemItemHome.CRIADA_NA_ESCOLA, OrigemItemHome.MEMBRO_NA_ESCOLA -> {
+                            CardSala(
+                                sala = item.sala!!,
+                                souCriador = item.origem == OrigemItemHome.CRIADA_NA_ESCOLA,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
                 }
             }
 
@@ -147,8 +309,14 @@ fun HomeScreen(
         HomeSpeedDial(
             expandido = speedDialExpandido,
             onExpandidoChange = { speedDialExpandido = it },
-            onEntrarNaTurma = onEntrarNaTurma,
-            onCriarNaEscola = onCriarNaEscola,
+            onEntrarNaTurma = {
+                speedDialExpandido = false
+                mostrarDialogoEntrar = true
+            },
+            onCriarNaEscola = {
+                speedDialExpandido = false
+                mostrarDialogoCriarNaEscola = true
+            },
             onCriarLocalmente = {
                 speedDialExpandido = false
                 mostrarDialogoCriar = true
@@ -274,6 +442,214 @@ private fun DialogoCriarTurma(
 }
 
 // ─────────────────────────────────────────────────────────
+//  DIÁLOGO ENTRAR NUMA TURMA POR CÓDIGO
+// ─────────────────────────────────────────────────────────
+
+@Composable
+private fun DialogoEntrarSala(
+    carregando: Boolean,
+    mensagemErro: String?,
+    onConfirmar: (codigo: String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var codigo by remember { mutableStateOf("") }
+    var erroCodigo by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Entrar numa turma") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = "Peça o código de acesso ao professor que criou a turma na escola.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = codigo,
+                    onValueChange = {
+                        codigo = it.uppercase()
+                        erroCodigo = false
+                    },
+                    label = { Text("Código da sala *") },
+                    isError = erroCodigo,
+                    supportingText = if (erroCodigo) ({ Text("Informe o código") }) else null,
+                    singleLine = true,
+                    enabled = !carregando,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (mensagemErro != null) {
+                    Text(
+                        text = mensagemErro,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                if (carregando) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        Text("Entrando na sala...", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !carregando,
+                onClick = {
+                    val codigoTrim = codigo.trim()
+                    erroCodigo = codigoTrim.isBlank()
+                    if (!erroCodigo) {
+                        onConfirmar(codigoTrim)
+                    }
+                }
+            ) {
+                Text("Entrar")
+            }
+        },
+        dismissButton = {
+            TextButton(enabled = !carregando, onClick = onDismiss) { Text("Cancelar") }
+        }
+    )
+}
+
+// ─────────────────────────────────────────────────────────
+//  DIÁLOGO CRIAR SALA NA ESCOLA
+// ─────────────────────────────────────────────────────────
+
+@Composable
+private fun DialogoCriarSalaNaEscola(
+    carregando: Boolean,
+    mensagemErro: String?,
+    onConfirmar: (nome: String, classe: String, descricao: String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var nome by remember { mutableStateOf("") }
+    var classe by remember { mutableStateOf("") }
+    var descricao by remember { mutableStateOf("") }
+    var erroNome by remember { mutableStateOf(false) }
+    var erroClasse by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Criar na minha escola") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = nome,
+                    onValueChange = { nome = it; erroNome = false },
+                    label = { Text("Nome da turma *") },
+                    isError = erroNome,
+                    supportingText = if (erroNome) ({ Text("Campo obrigatório") }) else null,
+                    singleLine = true,
+                    enabled = !carregando,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = classe,
+                    onValueChange = { classe = it; erroClasse = false },
+                    label = { Text("Classe *") },
+                    isError = erroClasse,
+                    supportingText = if (erroClasse) ({ Text("Campo obrigatório") }) else null,
+                    singleLine = true,
+                    placeholder = { Text("Ex: 6ª Classe") },
+                    enabled = !carregando,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = descricao,
+                    onValueChange = { descricao = it },
+                    label = { Text("Período / Descrição") },
+                    singleLine = true,
+                    placeholder = { Text("Ex: Manhã") },
+                    enabled = !carregando,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (mensagemErro != null) {
+                    Text(
+                        text = mensagemErro,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                if (carregando) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        Text("Criando sala...", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !carregando,
+                onClick = {
+                    erroNome = nome.isBlank()
+                    erroClasse = classe.isBlank()
+                    if (!erroNome && !erroClasse) {
+                        onConfirmar(nome.trim(), classe.trim(), descricao.trim())
+                    }
+                }
+            ) {
+                Text("Criar")
+            }
+        },
+        dismissButton = {
+            TextButton(enabled = !carregando, onClick = onDismiss) { Text("Cancelar") }
+        }
+    )
+}
+
+// ─────────────────────────────────────────────────────────
+//  DIÁLOGO CÓDIGO DA SALA CRIADA
+// ─────────────────────────────────────────────────────────
+
+@Composable
+private fun DialogoCodigoSalaCriada(
+    sala: Sala,
+    onFechar: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onFechar,
+        title = { Text("Sala criada") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Nome: ${sala.nome}")
+                Text("Classe: ${sala.classe}")
+                Text(
+                    text = "Código de acesso:",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = sala.codigo,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "Compartilhe este código com outros professores.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onFechar) { Text("OK") }
+        }
+    )
+}
+
+// ─────────────────────────────────────────────────────────
 //  SPEED DIAL
 // ─────────────────────────────────────────────────────────
 
@@ -294,7 +670,6 @@ private fun HomeSpeedDial(
 ) {
     val opcoes = listOf(
         SpeedDialOpcao("Entrar numa turma", Icons.AutoMirrored.Filled.Login) {
-            onExpandidoChange(false)
             onEntrarNaTurma()
         },
         SpeedDialOpcao("Criar na minha escola", Icons.Default.School) {
@@ -463,6 +838,83 @@ private fun CardTurma(
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────
+//  CARD SALA (Firestore) — criada na escola ou onde sou membro
+// ─────────────────────────────────────────────────────────
+
+@Composable
+private fun CardSala(
+    sala: Sala,
+    souCriador: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val atalhosLabels = listOf(
+        "Disciplinas" to Icons.Default.MenuBook,
+        "Alunos" to Icons.Default.Groups,
+        "Pauta" to Icons.Default.Assignment,
+        "Presença" to Icons.Default.EventAvailable,
+        "Exames" to Icons.Default.Quiz,
+        "Mapas" to Icons.Default.Map
+    )
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = sala.nome,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Text(
+                        text = sala.classe,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    sala.descricao.takeIf { it.isNotBlank() }?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Text(
+                        text = if (souCriador) "Criada por mim na escola" else "Sala em que participo",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Default.School,
+                    contentDescription = "Sala da escola",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                atalhosLabels.forEach { (label, icon) ->
+                    AtalhoBotao(AtalhoTurma(label, icon) { /* navegação ainda não implementada */ })
+                }
             }
         }
     }
