@@ -199,15 +199,17 @@ private fun AlunosScreenContent(
                 exit    = scaleOut() + fadeOut()
             ) {
                 Column(horizontalAlignment = Alignment.End) {
-                    SmallFloatingActionButton(
+                    ExtendedFloatingActionButton(
                         onClick = {
                             onImportPhoto { nomes -> handleMassAdd(alunoHelper, turmaId, nomeClasse, nomes) { reload() } }
                         },
                         containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor   = MaterialTheme.colorScheme.onTertiaryContainer
-                    ) { Icon(Icons.Default.CameraAlt, contentDescription = "Importar foto") }
+                        contentColor   = MaterialTheme.colorScheme.onTertiaryContainer,
+                        icon = { Icon(Icons.Default.CameraAlt, contentDescription = null) },
+                        text = { Text("Importar foto") }
+                    )
                     Spacer(Modifier.height(12.dp))
-                    FloatingActionButton(
+                    LargeFloatingActionButton(
                         onClick = { showAddDialog = true },
                         containerColor = MaterialTheme.colorScheme.primary,
                         contentColor   = MaterialTheme.colorScheme.onPrimary
