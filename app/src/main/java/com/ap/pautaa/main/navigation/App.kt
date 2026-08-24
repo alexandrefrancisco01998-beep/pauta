@@ -179,15 +179,6 @@ fun App() {
                     composable<Home> {
                         HomeScreen(
                             escolaNome = escolaNome,
-                            onEntrarNaTurma = {
-                                navController.navigate(Escola)
-                            },
-                            onCriarNaEscola = {
-                                navController.navigate(Escola)
-                            },
-                            onCriarLocalmente = {
-                                navController.navigate(Escola)
-                            },
                             onDisciplina = { turma ->
                                 navController.navigate(
                                     Disciplinas(turma.id.toString())
