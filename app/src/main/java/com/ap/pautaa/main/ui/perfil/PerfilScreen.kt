@@ -78,6 +78,12 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import com.google.firebase.auth.FirebaseAuth
+import com.ap.pautaa.perfil.repositorio.PerfilProfessorData
+// CardInteracao, InteracaoCard, FullScreenBottomSheet e os *BottomSheet
+// (UltimaAvaliacao, Certificados, MinhaZip, Escalao, AnosServico,
+// Especialidade) vivem agora no mesmo pacote deste ficheiro
+// (main/ui/perfil) — não precisam de import.
 
 /**
  * Ecrã de Perfil em Compose puro (rota do NavHost novo, main/navigation/App.kt).
@@ -112,6 +118,19 @@ fun PerfilScreen(
     )
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+
+    // Id do perfil sendo visto: o passado por parâmetro (perfil de outro
+    // professor) ou, na ausência dele, o do utilizador autenticado (o
+    // próprio perfil) — necessário para o InteracaoCard/vitrine e seus
+    // bottom sheets, que trabalham diretamente com o userId.
+    val perfilUserId = userId ?: FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+
+    // Controla qual bottom sheet da vitrine profissional está aberto
+    // (Última Avaliação, Certificados, Zip, Escalão, Anos de Serviço,
+    // Especialidade) e guarda os dados atuais devolvidos pelo InteracaoCard
+    // para pré-preencher esses sheets.
+    var cardInteracaoSelecionado by remember { mutableStateOf<CardInteracao?>(null) }
+    var perfilProfessorData by remember { mutableStateOf(PerfilProfessorData()) }
 
     LaunchedEffect(userId) { viewModel.iniciar(userId) }
 
@@ -171,8 +190,16 @@ fun PerfilScreen(
 
                 Spacer(Modifier.height(PerfilSpacing.secao))
 
-                // Seção 2 — Card de métricas de interação
-                InteracaoCard(uiState = uiState)
+                // Seção 2 — Vitrine profissional: última avaliação, certificados,
+                // zip, escalão, anos de serviço e especialidade — cada card abre
+                // o respetivo bottom sheet com o histórico completo.
+                InteracaoCard(
+                    userId = perfilUserId,
+                    onAbrirCard = { card, data ->
+                        perfilProfessorData = data
+                        cardInteracaoSelecionado = card
+                    }
+                )
 
                 Spacer(Modifier.height(PerfilSpacing.secao))
 
@@ -209,6 +236,44 @@ fun PerfilScreen(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
         )
+
+        // Bottom sheets da vitrine — um por card do InteracaoCard.
+        when (cardInteracaoSelecionado) {
+            CardInteracao.ULTIMA_AVALIACAO -> UltimaAvaliacaoBottomSheet(
+                userId = perfilUserId,
+                ehDono = uiState.donoDoPerfil,
+                onDismiss = { cardInteracaoSelecionado = null }
+            )
+            CardInteracao.CERTIFICADOS -> CertificadosBottomSheet(
+                userId = perfilUserId,
+                ehDono = uiState.donoDoPerfil,
+                onDismiss = { cardInteracaoSelecionado = null }
+            )
+            CardInteracao.ZIP -> MinhaZipBottomSheet(
+                userId = perfilUserId,
+                ehDono = uiState.donoDoPerfil,
+                onDismiss = { cardInteracaoSelecionado = null }
+            )
+            CardInteracao.ESCALAO -> EscalaoBottomSheet(
+                userId = perfilUserId,
+                escalaoAtual = perfilProfessorData.escalaoAtual,
+                ehDono = uiState.donoDoPerfil,
+                onDismiss = { cardInteracaoSelecionado = null }
+            )
+            CardInteracao.ANOS_SERVICO -> AnosServicoBottomSheet(
+                userId = perfilUserId,
+                anoInicioAtual = perfilProfessorData.anoInicioServico,
+                ehDono = uiState.donoDoPerfil,
+                onDismiss = { cardInteracaoSelecionado = null }
+            )
+            CardInteracao.ESPECIALIDADE -> EspecialidadeBottomSheet(
+                userId = perfilUserId,
+                especialidadeAtual = perfilProfessorData.especialidade,
+                ehDono = uiState.donoDoPerfil,
+                onDismiss = { cardInteracaoSelecionado = null }
+            )
+            null -> Unit
+        }
     }
 }
 
@@ -360,66 +425,6 @@ private fun formatarContador(count: Int): String = when {
     count >= 1_000_000 -> String.format("%.1fM", count / 1_000_000.0)
     count >= 1_000 -> String.format("%.1fK", count / 1_000.0)
     else -> "$count"
-}
-
-// ─────────────────────────────────────────────────────────
-//  CARD DE INTERAÇÃO — métricas do professor (equivalente ao card
-//  "Interação" das imagens de referência, com dados reais do Pautaa)
-// ─────────────────────────────────────────────────────────
-
-@Composable
-private fun InteracaoCard(uiState: PerfilUiState) {
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Interação", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.weight(1f))
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.TrendingUp,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-
-            val totalMateriais = if (uiState.publicacoes.isNotEmpty()) uiState.publicacoes.size else uiState.materiaisRecentes.size
-            val metricas = listOf(
-                Triple(Icons.Default.Groups, "${uiState.seguidores}", "Seguidores"),
-                Triple(Icons.Default.PersonAdd, "${uiState.seguindo}", "Seguindo"),
-                Triple(Icons.Default.Description, "$totalMateriais", "Materiais"),
-                Triple(Icons.Default.WorkspacePremium, if (uiState.isPro) "Sim" else "Não", "Conta Pro")
-            )
-
-            Row(modifier = Modifier.fillMaxWidth()) {
-                metricas.forEach { (icon, valor, label) ->
-                    MetricaItem(icon = icon, valor = valor, label = label, modifier = Modifier.weight(1f))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MetricaItem(icon: ImageVector, valor: String, label: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.padding(4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.height(6.dp))
-        Text(valor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Text(
-            label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
 }
 
 // ─────────────────────────────────────────────────────────
