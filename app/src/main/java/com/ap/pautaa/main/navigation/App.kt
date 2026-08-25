@@ -88,6 +88,12 @@ fun App() {
         currentDestination?.hasRoute<ConfigDadosPessoais>() == true ||
         currentDestination?.hasRoute<ConfigEscolaTrabalho>() == true ||
         currentDestination?.hasRoute<ConfigConta>() == true
+    // Todos os Professores e Perfil de Professor têm a sua própria
+    // TopAppBar (com o input de busca M3, no caso da lista) — escondem
+    // a AppTopBar e a bottom navigation globais, tal como Configurações
+    // e Notificações.
+    val isProfessoresOuPerfilProfessor = currentDestination?.hasRoute<TodosProfessores>() == true ||
+        currentDestination?.hasRoute<PerfilProfessor>() == true
 
     var perfilPrecisaLogin by remember {
         mutableStateOf(FirebaseAuth.getInstance().currentUser == null)
@@ -155,6 +161,7 @@ fun App() {
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
+                if (!isProfessoresOuPerfilProfessor) {
                 AppTopBar(
                     navController = navController,
                     currentDestination = currentDestination,
@@ -183,9 +190,12 @@ fun App() {
                     mapasActions = mapasActions,
                     presencaActions = presencaActions
                 )
+                }
             },
             bottomBar = {
-                if (!(isPerfil && perfilPrecisaLogin) && !isNotificacoes && !isConfigOuSub) {
+                if (!(isPerfil && perfilPrecisaLogin) && !isNotificacoes && !isConfigOuSub &&
+                    !isProfessoresOuPerfilProfessor
+                ) {
                     AppBottomBar(navController, currentDestination)
                 }
             }
@@ -520,12 +530,27 @@ fun App() {
                     }
 
                     composable<TodosProfessores> {
-                        TodosProfessoresScreen()
+                        TodosProfessoresScreen(
+                            onVoltar = { navController.popBackStack() },
+                            onAbrirProfessor = { professorId ->
+                                navController.navigate(PerfilProfessor(professorId))
+                            }
+                        )
                     }
 
                     composable<PerfilProfessor> { backStackEntry ->
                         val perfilProfessor: PerfilProfessor = backStackEntry.toRoute()
-                        PerfilProfessorScreen(professorId = perfilProfessor.professorId)
+                        PerfilProfessorScreen(
+                            professorId = perfilProfessor.professorId,
+                            onAbrirSeguidores = { aba ->
+                                navController.navigate(
+                                    Seguidores(userId = perfilProfessor.professorId, aba = aba)
+                                )
+                            },
+                            onAbrirProfessor = { outroId ->
+                                navController.navigate(PerfilProfessor(outroId))
+                            }
+                        )
                     }
 
                     composable<Seguidores> { backStackEntry ->
