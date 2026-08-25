@@ -48,8 +48,6 @@ fun DadosPessoaisScreen(onBack: () -> Unit) {
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
     ) {
-        SubScreenHeader(title = stringResource(R.string.personal_data), onBack = onBack)
-
         EditableFieldCard(
             label = "Especialidade",
             value = especialidade,

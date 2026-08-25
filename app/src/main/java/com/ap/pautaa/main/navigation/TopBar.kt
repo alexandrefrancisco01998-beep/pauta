@@ -106,6 +106,16 @@ fun AppTopBar(
         currentDestination?.hasRoute<Escola>() == true ||
         currentDestination?.hasRoute<Mapas>() == true ||
         currentDestination?.hasRoute<Perfil>() == true
+    // Configurações e os seus sub-ecrãs, e Notificações — deixaram de ter
+    // cabeçalho próprio (Header/SubScreenHeader); usam só esta AppTopBar
+    // única, por isso não mostram o sino de notificações nas suas ações.
+    val isConfigOuSub = currentDestination?.hasRoute<Configuracoes>() == true ||
+        currentDestination?.hasRoute<ConfigPerfilPublico>() == true ||
+        currentDestination?.hasRoute<ConfigInfoContacto>() == true ||
+        currentDestination?.hasRoute<ConfigDadosPessoais>() == true ||
+        currentDestination?.hasRoute<ConfigEscolaTrabalho>() == true ||
+        currentDestination?.hasRoute<ConfigConta>() == true
+    val isNotificacoes = currentDestination?.hasRoute<Notificacoes>() == true
 
     Column {
     TopAppBar(
@@ -428,7 +438,7 @@ fun AppTopBar(
                 IconButton(onClick = onAbrirConfiguracoes) {
                     Icon(Icons.Default.Tune, contentDescription = "Regras de avaliação")
                 }
-            } else if (!isPauta) {
+            } else if (!isPauta && !isConfigOuSub && !isNotificacoes) {
                 IconButton(onClick = onAbrirNotificacoes) {
                     Icon(Icons.Default.Notifications, contentDescription = "Notificações")
                 }
@@ -519,6 +529,15 @@ private fun childTitle(destination: NavDestination?): String = when {
     destination?.hasRoute<MapaEstatistico>() == true -> "Mapa Estatístico"
     destination?.hasRoute<MapaAproveitamento>() == true -> "Mapa de Aproveitamento"
     destination?.hasRoute<AlunosDaTurma>() == true -> "Alunos"
+    // Configurações e sub-ecrãs — títulos que antes vinham do Header /
+    // SubScreenHeader próprios de cada ecrã (agora removidos).
+    destination?.hasRoute<Configuracoes>() == true -> "Configurações"
+    destination?.hasRoute<ConfigPerfilPublico>() == true -> "Perfil Público"
+    destination?.hasRoute<ConfigInfoContacto>() == true -> "Informações de Contacto"
+    destination?.hasRoute<ConfigDadosPessoais>() == true -> "Dados Pessoais"
+    destination?.hasRoute<ConfigEscolaTrabalho>() == true -> "Escola e Trabalho"
+    destination?.hasRoute<ConfigConta>() == true -> "Conta"
+    destination?.hasRoute<Notificacoes>() == true -> "Notificações"
     else -> "Escola"
 }
 

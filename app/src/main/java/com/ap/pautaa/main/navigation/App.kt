@@ -70,6 +70,7 @@ fun App() {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     val isPerfil = currentDestination?.hasRoute<Perfil>() == true
+    val isNotificacoes = currentDestination?.hasRoute<Notificacoes>() == true
 
     var perfilPrecisaLogin by remember {
         mutableStateOf(FirebaseAuth.getInstance().currentUser == null)
@@ -163,7 +164,7 @@ fun App() {
                 )
             },
             bottomBar = {
-                if (!(isPerfil && perfilPrecisaLogin)) {
+                if (!(isPerfil && perfilPrecisaLogin) && !isNotificacoes) {
                     AppBottomBar(navController, currentDestination)
                 }
             }

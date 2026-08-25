@@ -64,8 +64,6 @@ fun EscolaTrabalhoScreen(
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
     ) {
-        SubScreenHeader(title = stringResource(R.string.school_work), onBack = onBack)
-
         EditableFieldCard(
             label = "Escola",
             value = escola,

@@ -138,8 +138,6 @@ fun PerfilPublicoScreen(onBack: () -> Unit) {
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
     ) {
-        SubScreenHeader(title = stringResource(R.string.public_profile), onBack = onBack)
-
         Box(
             modifier = Modifier.fillMaxWidth().padding(24.dp),
             contentAlignment = Alignment.Center
@@ -295,3 +293,4 @@ private fun rotateIfNeeded(context: Context, bmp: Bitmap, uri: Uri): Bitmap {
         bmp
     }
 }
+"
