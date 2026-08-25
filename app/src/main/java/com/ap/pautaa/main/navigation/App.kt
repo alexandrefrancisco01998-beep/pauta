@@ -15,6 +15,9 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,11 +68,26 @@ import com.ap.pautaa.main.ui.configuracoes.ContaScreen
 import androidx.compose.foundation.isSystemInDarkTheme
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 fun App() {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
+    // Topbar deixa de ser fixa: esconde ao rolar para baixo, volta a
+    // aparecer ao rolar para cima — ligada ao scroll do conteúdo via
+    // nestedScroll no Scaffold.
+    val topBarScrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val isPerfil = currentDestination?.hasRoute<Perfil>() == true
+    val isNotificacoes = currentDestination?.hasRoute<Notificacoes>() == true
+    // Configurações e os seus sub-ecrãs (Perfil Público, Info Contacto,
+    // Dados Pessoais, Escola e Trabalho, Conta) — sem bottom navigation,
+    // tal como Notificações.
+    val isConfigOuSub = currentDestination?.hasRoute<Configuracoes>() == true ||
+        currentDestination?.hasRoute<ConfigPerfilPublico>() == true ||
+        currentDestination?.hasRoute<ConfigInfoContacto>() == true ||
+        currentDestination?.hasRoute<ConfigDadosPessoais>() == true ||
+        currentDestination?.hasRoute<ConfigEscolaTrabalho>() == true ||
+        currentDestination?.hasRoute<ConfigConta>() == true
 
     var perfilPrecisaLogin by remember {
         mutableStateOf(FirebaseAuth.getInstance().currentUser == null)
@@ -133,12 +151,14 @@ fun App() {
 
     AppTheme(darkTheme = temaEscuro, accentColor = perfilCorTema) {
         Scaffold(
+            modifier = Modifier.nestedScroll(topBarScrollBehavior.nestedScrollConnection),
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
                 AppTopBar(
                     navController = navController,
                     currentDestination = currentDestination,
+                    scrollBehavior = topBarScrollBehavior,
                     escolaNome = escolaNome,
                     escolaActions = escolaActions,
                     notasActions = notasActions,
@@ -165,7 +185,7 @@ fun App() {
                 )
             },
             bottomBar = {
-                if (!(isPerfil && perfilPrecisaLogin)) {
+                if (!(isPerfil && perfilPrecisaLogin) && !isNotificacoes && !isConfigOuSub) {
                     AppBottomBar(navController, currentDestination)
                 }
             }

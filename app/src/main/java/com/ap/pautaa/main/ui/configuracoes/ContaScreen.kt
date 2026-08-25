@@ -47,8 +47,6 @@ fun ContaScreen(onBack: () -> Unit, onSessaoTerminada: () -> Unit = onBack) {
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
     ) {
-        SubScreenHeader(title = stringResource(R.string.account), onBack = onBack)
-
         ContaAcaoItem("Alterar palavra-passe") {
             val email = FirebaseAuth.getInstance().currentUser?.email
             if (!email.isNullOrEmpty()) {

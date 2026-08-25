@@ -45,8 +45,6 @@ fun ConfiguracoesScreen(
             .verticalScroll(rememberScrollState())
             .padding(bottom = 24.dp)
     ) {
-        Header(onBack = onBack)
-
         LanguageToggleCard(
             currentLang = currentLang,
             onLangSelected = { lang ->

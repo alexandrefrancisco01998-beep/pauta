@@ -54,8 +54,6 @@ fun InfoContactoScreen(onBack: () -> Unit) {
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
     ) {
-        SubScreenHeader(title = stringResource(R.string.contact_information), onBack = onBack)
-
         EditableFieldCard(
             label = "Email",
             value = email,
