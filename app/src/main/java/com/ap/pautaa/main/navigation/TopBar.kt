@@ -28,6 +28,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
@@ -84,7 +86,8 @@ fun AppTopBar(
     onPerfilCorTemaChange: (androidx.compose.ui.graphics.Color) -> Unit = {},
     onAbrirConfiguracoes: () -> Unit = {},
     onAbrirNotificacoes: () -> Unit = {},
-    mapasActions: com.ap.pautaa.main.ui.mapas.MapasTopBarActions = com.ap.pautaa.main.ui.mapas.MapasTopBarActions()
+    mapasActions: com.ap.pautaa.main.ui.mapas.MapasTopBarActions = com.ap.pautaa.main.ui.mapas.MapasTopBarActions(),
+    presencaActions: com.ap.pautaa.main.ui.presenca.PresencaTopBarActions = com.ap.pautaa.main.ui.presenca.PresencaTopBarActions()
 ) {
     val isHome = currentDestination?.hasRoute<Home>() == true
     val isNotas = currentDestination?.hasRoute<Notas>() == true
@@ -92,6 +95,7 @@ fun AppTopBar(
     val isPauta = currentDestination?.hasRoute<Pauta>() == true
     val isAlunos = currentDestination?.hasRoute<AlunosDaTurma>() == true
     val isEscola = currentDestination?.hasRoute<Escola>() == true
+    val isPresenca = currentDestination?.hasRoute<Presenca>() == true && presencaActions.ativo
     val isMapa = currentDestination?.hasRoute<Mapas>() == true ||
         currentDestination?.hasRoute<MapaTurma>() == true ||
         currentDestination?.hasRoute<MapaEstatistico>() == true ||
@@ -297,6 +301,13 @@ fun AppTopBar(
                         }
                     }
                 }
+            } else if (isPresenca) {
+                Text(
+                    text = presencaActions.tituloMes,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             } else if (isRoot) {
                 Text(
                     text = "Escola",
@@ -427,6 +438,25 @@ fun AppTopBar(
             } else if (isMapa) {
                 IconButton(onClick = onAbrirConfiguracoes) {
                     Icon(Icons.Default.Tune, contentDescription = "Regras de avaliação")
+                }
+            } else if (isPresenca) {
+                // Relógio — escolher mês
+                IconButton(onClick = presencaActions.onEscolherDia) {
+                    Icon(Icons.Default.CalendarMonth, contentDescription = "Escolher mês")
+                }
+                // Download — exportar PDF
+                IconButton(
+                    onClick = presencaActions.onBaixarPdf,
+                    enabled = !presencaActions.exportando
+                ) {
+                    if (presencaActions.exportando) {
+                        androidx.compose.material3.CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Icon(Icons.Default.Download, contentDescription = "Baixar PDF")
+                    }
                 }
             } else if (!isPauta) {
                 IconButton(onClick = onAbrirNotificacoes) {

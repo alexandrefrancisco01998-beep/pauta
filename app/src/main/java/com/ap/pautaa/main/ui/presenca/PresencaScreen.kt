@@ -1,5 +1,7 @@
 package com.ap.pautaa.main.ui.presenca
 
+import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,17 +13,23 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,13 +56,17 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
-// Quantos dias de cada lado do dia de hoje entram no buffer do grid.
-private const val DIAS_PASSADO = 120
-private const val DIAS_FUTURO = 60
-
 private val LARGURA_COL_NOME = 120.dp
 private val LARGURA_COL_DIA = 44.dp
 private val ALTURA_LINHA = 48.dp
+
+data class PresencaTopBarActions(
+    val ativo: Boolean = false,
+    val tituloMes: String = "",
+    val exportando: Boolean = false,
+    val onEscolherDia: () -> Unit = {},
+    val onBaixarPdf: () -> Unit = {}
+)
 
 private data class PresencaUiState(
     val alunos: List<Aluno> = emptyList(),
@@ -63,13 +75,18 @@ private data class PresencaUiState(
 )
 
 /**
- * Grid de presença de uma turma: alunos nas linhas, dias nas colunas.
- * A coluna de dias tem scroll horizontal — arrasta para trás para ver dias
- * passados, para a frente para ver dias futuros. Toca numa célula para
- * alternar Presente → Falta → (vazio).
+ * Grid de presença de uma turma: alunos nas linhas, dias do mês selecionado
+ * nas colunas (dia 1 até o último dia do mês). O cabeçalho mostra o mês/ano
+ * atual, um botão para escolher outro dia (que também troca o mês exibido,
+ * se necessário) e um botão para baixar as presenças do mês em PDF.
+ * Toca numa célula para alternar Presente → Falta → (vazio).
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PresencaScreen(turmaId: String) {
+fun PresencaScreen(
+    turmaId: String,
+    onTopBarActionsChange: (PresencaTopBarActions) -> Unit = {}
+) {
     val context = LocalContext.current
     val turmaIdLong = turmaId.toLongOrNull() ?: -1L
     val scope = rememberCoroutineScope()
@@ -82,6 +99,21 @@ fun PresencaScreen(turmaId: String) {
 
     var uiState by remember { mutableStateOf(PresencaUiState()) }
 
+    // Mês/ano atualmente exibido no grid. Começa no mês de hoje.
+    var mesReferencia by remember { mutableStateOf(mesBase()) }
+    var mostrarDatePicker by remember { mutableStateOf(false) }
+    var exportando by remember { mutableStateOf(false) }
+
+    // Scroll horizontal partilhado entre cabeçalho de dias e todas as linhas
+    val scrollHorizontal = rememberScrollState()
+
+    // Formata o título do mês para a TopBar
+    val sdfMesAnoTopBar = remember { SimpleDateFormat("MMMM yyyy", Locale("pt", "BR")) }
+
+    fun tituloMesFormatado(): String =
+        sdfMesAnoTopBar.format(mesReferencia.time)
+            .replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale("pt", "BR")) else it.toString() }
+
     suspend fun recarregar() {
         val (alunos, presencas) = withContext(Dispatchers.IO) {
             val listaAlunos = alunoHelper.getAlunosByTurma(turmaIdLong)
@@ -92,24 +124,56 @@ fun PresencaScreen(turmaId: String) {
         uiState = uiState.copy(alunos = alunos, presencas = presencas, carregando = false)
     }
 
+    // Publica ações para a TopBar sempre que o estado relevante mudar
+    LaunchedEffect(mesReferencia, exportando) {
+        onTopBarActionsChange(
+            PresencaTopBarActions(
+                ativo = true,
+                tituloMes = tituloMesFormatado(),
+                exportando = exportando,
+                onEscolherDia = { mostrarDatePicker = true },
+                onBaixarPdf = {
+                    if (uiState.alunos.isEmpty()) {
+                        // Toast não é possível aqui sem context — será tratado abaixo
+                    } else {
+                        exportando = true
+                        scope.launch(Dispatchers.IO) {
+                            val sucesso = runCatching {
+                                exportarPresencasMesPdf(
+                                    context = context,
+                                    mesReferencia = mesReferencia,
+                                    alunos = uiState.alunos,
+                                    presencas = uiState.presencas
+                                )
+                            }
+                            withContext(Dispatchers.Main) {
+                                exportando = false
+                                if (sucesso.isSuccess) {
+                                    Toast.makeText(context, "PDF de presença gerado com sucesso.", Toast.LENGTH_SHORT).show()
+                                } else {
+                                    Toast.makeText(context, "Erro ao gerar o PDF. Tente novamente.", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        }
+                    }
+                }
+            )
+        )
+    }
+
     LaunchedEffect(turmaIdLong) { recarregar() }
 
-    val dias = remember {
-        val hoje = diaBase()
-        (-DIAS_PASSADO..DIAS_FUTURO).map { offset ->
-            (hoje.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, offset) }
+    // Dias do mês selecionado: do dia 1 ao último dia, sem transbordar para outros meses.
+    val diasDoMes = remember(mesReferencia) {
+        val inicio = (mesReferencia.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, 1) }
+        val totalDias = inicio.getActualMaximum(Calendar.DAY_OF_MONTH)
+        (0 until totalDias).map { offset ->
+            (inicio.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, offset) }
         }
     }
-    val indiceHoje = DIAS_PASSADO
-    val listaEstadoDias = rememberLazyListState(initialFirstVisibleItemIndex = maxOf(indiceHoje - 2, 0))
+    val hoje = remember { diaBase() }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Text(
-            text = "Presença",
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.padding(16.dp)
-        )
-
         when {
             uiState.carregando -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
 
@@ -122,10 +186,17 @@ fun PresencaScreen(turmaId: String) {
             }
 
             else -> {
+                // Cabeçalho dos dias — usa o mesmo scrollHorizontal de todas as linhas
                 Row(modifier = Modifier.fillMaxWidth()) {
                     Box(modifier = Modifier.width(LARGURA_COL_NOME).height(56.dp))
-                    LazyRow(state = listaEstadoDias, modifier = Modifier.weight(1f)) {
-                        items(dias.size) { index -> DiaCabecalho(dias[index], ehHoje = index == indiceHoje) }
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .horizontalScroll(scrollHorizontal, enabled = false)
+                    ) {
+                        diasDoMes.forEach { dia ->
+                            DiaCabecalho(dia, ehHoje = mesmoDia(dia, hoje))
+                        }
                     }
                 }
                 HorizontalDivider()
@@ -134,9 +205,9 @@ fun PresencaScreen(turmaId: String) {
                     items(uiState.alunos, key = { it.id }) { aluno ->
                         LinhaAluno(
                             aluno = aluno,
-                            dias = dias,
+                            dias = diasDoMes,
                             presencas = uiState.presencas,
-                            listaEstadoDias = listaEstadoDias,
+                            scrollHorizontal = scrollHorizontal,
                             onCelulaClicada = { dia, novoEstado ->
                                 val chave = "${aluno.id}_${dia.timeInMillis}"
                                 uiState = uiState.copy(
@@ -161,7 +232,39 @@ fun PresencaScreen(turmaId: String) {
             }
         }
     }
+
+    if (mostrarDatePicker) {
+        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = mesReferencia.timeInMillis)
+        DatePickerDialog(
+            onDismissRequest = { mostrarDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    datePickerState.selectedDateMillis?.let { millis ->
+                        val novoDia = Calendar.getInstance().apply {
+                            timeInMillis = millis
+                            set(Calendar.HOUR_OF_DAY, 0)
+                            set(Calendar.MINUTE, 0)
+                            set(Calendar.SECOND, 0)
+                            set(Calendar.MILLISECOND, 0)
+                        }
+                        mesReferencia = novoDia
+                    }
+                    mostrarDatePicker = false
+                }) {
+                    Text("OK")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarDatePicker = false }) {
+                    Text("Cancelar")
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
 }
+
 
 @Composable
 private fun DiaCabecalho(dia: Calendar, ehHoje: Boolean) {
@@ -195,7 +298,7 @@ private fun LinhaAluno(
     aluno: Aluno,
     dias: List<Calendar>,
     presencas: Map<String, Boolean>,
-    listaEstadoDias: LazyListState,
+    scrollHorizontal: androidx.compose.foundation.ScrollState,
     onCelulaClicada: (dia: Calendar, novoEstado: Boolean?) -> Unit
 ) {
     Row(modifier = Modifier.fillMaxWidth().height(ALTURA_LINHA), verticalAlignment = Alignment.CenterVertically) {
@@ -207,15 +310,13 @@ private fun LinhaAluno(
             fontSize = 13.sp
         )
 
-        LazyRow(
-            state = listaEstadoDias,
-            modifier = Modifier.weight(1f),
-            userScrollEnabled = false // o scroll acontece pelo cabeçalho; as linhas seguem-no
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .horizontalScroll(scrollHorizontal)
         ) {
-            items(dias.size) { index ->
-                val dia = dias[index]
+            dias.forEach { dia ->
                 val estado = presencas["${aluno.id}_${dia.timeInMillis}"]
-
                 CelulaPresenca(
                     estado = estado,
                     onClick = {
@@ -263,4 +364,89 @@ private fun diaBase(): Calendar = Calendar.getInstance().apply {
     set(Calendar.MINUTE, 0)
     set(Calendar.SECOND, 0)
     set(Calendar.MILLISECOND, 0)
+}
+
+private fun mesBase(): Calendar = diaBase().apply { set(Calendar.DAY_OF_MONTH, 1) }
+
+private fun mesmoDia(a: Calendar, b: Calendar): Boolean =
+    a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
+
+/**
+ * Gera um PDF com a presença do mês selecionado (alunos x dias) e o salva
+ * na pasta de Downloads pública do dispositivo.
+ *
+ * NOTA: usa iText, já presente no stack do projeto. Ajuste o nome do
+ * ficheiro/turma conforme os campos reais disponíveis em [Aluno] se
+ * precisar incluir o nome da turma/escola no cabeçalho do PDF.
+ */
+private fun exportarPresencasMesPdf(
+    context: Context,
+    mesReferencia: Calendar,
+    alunos: List<Aluno>,
+    presencas: Map<String, Boolean>
+) {
+    val inicio = (mesReferencia.clone() as Calendar).apply { set(Calendar.DAY_OF_MONTH, 1) }
+    val totalDias = inicio.getActualMaximum(Calendar.DAY_OF_MONTH)
+    val dias = (0 until totalDias).map { offset ->
+        (inicio.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, offset) }
+    }
+
+    val sdfMesAno = SimpleDateFormat("MMMM_yyyy", Locale("pt", "BR"))
+    val nomeMes = sdfMesAno.format(inicio.time)
+    val nomeArquivo = "presenca_${nomeMes}.pdf"
+
+    val document = com.itextpdf.text.Document(com.itextpdf.text.PageSize.A4.rotate(), 24f, 24f, 24f, 24f)
+    val downloadsDir = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
+    if (!downloadsDir.exists()) downloadsDir.mkdirs()
+    val arquivo = java.io.File(downloadsDir, nomeArquivo)
+
+    com.itextpdf.text.pdf.PdfWriter.getInstance(document, java.io.FileOutputStream(arquivo))
+    document.open()
+
+    val sdfTitulo = SimpleDateFormat("MMMM 'de' yyyy", Locale("pt", "BR"))
+    val titulo = com.itextpdf.text.Paragraph(
+        "Presença — ${sdfTitulo.format(inicio.time).replaceFirstChar { it.uppercase() }}",
+        com.itextpdf.text.Font(com.itextpdf.text.Font.FontFamily.HELVETICA, 16f, com.itextpdf.text.Font.BOLD)
+    )
+    document.add(titulo)
+    document.add(com.itextpdf.text.Paragraph(" "))
+
+    val tabela = com.itextpdf.text.pdf.PdfPTable(totalDias + 1)
+    tabela.widthPercentage = 100f
+    val larguras = FloatArray(totalDias + 1)
+    larguras[0] = 3f
+    for (i in 1..totalDias) larguras[i] = 1f
+    tabela.setWidths(larguras)
+
+    val fonteCabecalho = com.itextpdf.text.Font(com.itextpdf.text.Font.FontFamily.HELVETICA, 8f, com.itextpdf.text.Font.BOLD)
+    val fonteCelula = com.itextpdf.text.Font(com.itextpdf.text.Font.FontFamily.HELVETICA, 8f)
+
+    tabela.addCell(com.itextpdf.text.pdf.PdfPCell(com.itextpdf.text.Phrase("Aluno", fonteCabecalho)))
+    dias.forEach { dia ->
+        tabela.addCell(
+            com.itextpdf.text.pdf.PdfPCell(
+                com.itextpdf.text.Phrase(dia.get(Calendar.DAY_OF_MONTH).toString(), fonteCabecalho)
+            ).apply { horizontalAlignment = com.itextpdf.text.Element.ALIGN_CENTER }
+        )
+    }
+
+    alunos.forEach { aluno ->
+        tabela.addCell(com.itextpdf.text.pdf.PdfPCell(com.itextpdf.text.Phrase(aluno.nome, fonteCelula)))
+        dias.forEach { dia ->
+            val estado = presencas["${aluno.id}_${dia.timeInMillis}"]
+            val texto = when (estado) {
+                true -> "P"
+                false -> "F"
+                null -> "-"
+            }
+            tabela.addCell(
+                com.itextpdf.text.pdf.PdfPCell(com.itextpdf.text.Phrase(texto, fonteCelula)).apply {
+                    horizontalAlignment = com.itextpdf.text.Element.ALIGN_CENTER
+                }
+            )
+        }
+    }
+
+    document.add(tabela)
+    document.close()
 }

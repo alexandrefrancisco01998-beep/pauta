@@ -109,6 +109,7 @@ fun App() {
     var alunosActions by remember { mutableStateOf(com.ap.pautaa.main.ui.alunos.AlunosTopBarActions()) }
     var escolaActions by remember { mutableStateOf(EscolaTopBarActions()) }
     var mapasActions by remember { mutableStateOf(com.ap.pautaa.main.ui.mapas.MapasTopBarActions()) }
+    var presencaActions by remember { mutableStateOf(com.ap.pautaa.main.ui.presenca.PresencaTopBarActions()) }
 
     // Trimestre selecionado nas telas de Mapas do trimestre — controlado
     // pelo dropdown na AppTopBar (o MapasScreen não desenha mais tabs
@@ -159,7 +160,8 @@ fun App() {
                     onAbrirNotificacoes = {
                         navController.navigate(Notificacoes)
                     },
-                    mapasActions = mapasActions
+                    mapasActions = mapasActions,
+                    presencaActions = presencaActions
                 )
             },
             bottomBar = {
@@ -308,7 +310,10 @@ fun App() {
 
                     composable<Presenca> { backStackEntry ->
                         val presenca: Presenca = backStackEntry.toRoute()
-                        PresencaScreen(turmaId = presenca.turmaId)
+                        PresencaScreen(
+                            turmaId = presenca.turmaId,
+                            onTopBarActionsChange = { presencaActions = it }
+                        )
                     }
 
                     composable<Exames> { backStackEntry ->
