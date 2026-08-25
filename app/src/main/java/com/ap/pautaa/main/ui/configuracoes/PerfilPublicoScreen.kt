@@ -293,4 +293,3 @@ private fun rotateIfNeeded(context: Context, bmp: Bitmap, uri: Uri): Bitmap {
         bmp
     }
 }
-"
