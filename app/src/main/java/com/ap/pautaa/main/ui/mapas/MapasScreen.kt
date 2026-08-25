@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.DisciplinaHelper
-import com.ap.pautaa.dao.AppDatabase
+import com.ap.pautaa.AppDatabase
 import com.ap.pautaa.mapas.mapas.AproveitamentoPedagogico
 import com.ap.pautaa.mapas.mapas.ClasseData
 import com.ap.pautaa.mapas.mapas.CriterioAprovacao
@@ -60,8 +60,8 @@ import java.util.Locale
  * herdado do AppTheme aplicado mais acima na árvore (App.kt) — esta tela não define
  * tema próprio, só consome MaterialTheme.colorScheme / typography.
  *
- * NOTA: assume `AppDatabase.getInstance(context).turmaDao()` seguindo o padrão Room
- * já usado no projeto (ver TurmaDao.kt). Ajuste aqui se o singleton tiver outro nome.
+ * Usa `AppDatabase.getDatabase(context).turmaDao()` (com.ap.pautaa.AppDatabase),
+ * confirmado no AppDatabase.kt real do projeto.
  */
 @Composable
 fun MapasScreen(turmaId: String? = null) {
@@ -126,7 +126,7 @@ fun MapasScreen(turmaId: String? = null) {
 
         val turma = withContext(Dispatchers.IO) {
             runCatching {
-                AppDatabase.getInstance(context).turmaDao().getTurmaById(turmaIdLong)
+                AppDatabase.getDatabase(context).turmaDao().getTurmaById(turmaIdLong)
             }.getOrNull()
         }
 
