@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Map
@@ -60,6 +61,8 @@ import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 
+private val trimestreTitulos = listOf("1º Trimestre", "2º Trimestre", "3º Trimestre")
+
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 fun AppTopBar(
@@ -79,7 +82,8 @@ fun AppTopBar(
     perfilCorTema: androidx.compose.ui.graphics.Color = com.ap.pautaa.main.ui.perfil.CoresTemaPerfil.first(),
     onPerfilCorTemaChange: (androidx.compose.ui.graphics.Color) -> Unit = {},
     onAbrirConfiguracoes: () -> Unit = {},
-    onAbrirNotificacoes: () -> Unit = {}
+    onAbrirNotificacoes: () -> Unit = {},
+    mapasActions: com.ap.pautaa.main.ui.mapas.MapasTopBarActions = com.ap.pautaa.main.ui.mapas.MapasTopBarActions()
 ) {
     val isHome = currentDestination?.hasRoute<Home>() == true
     val isNotas = currentDestination?.hasRoute<Notas>() == true
@@ -91,6 +95,10 @@ fun AppTopBar(
         currentDestination?.hasRoute<MapaTurma>() == true ||
         currentDestination?.hasRoute<MapaEstatistico>() == true ||
         currentDestination?.hasRoute<MapaAproveitamento>() == true
+    // Só Mapas/MapaTurma têm trimestre e o dialog de regras (mapasActions);
+    // MapaEstatistico/MapaAproveitamento são telas fixas sem trimestre.
+    val isMapaComTrimestre = (currentDestination?.hasRoute<Mapas>() == true ||
+        currentDestination?.hasRoute<MapaTurma>() == true) && mapasActions.ativo
     val mostrarBarraEscola = isEscola && escolaActions.ativo &&
         escolaActions.temEscola && escolaActions.isPedagogico
     val isRoot = isHome ||
@@ -253,6 +261,41 @@ fun AppTopBar(
                         )
                     }
                 }
+            } else if (isMapaComTrimestre) {
+                var menuTrimestreAberto by remember { mutableStateOf(false) }
+                Box {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable { menuTrimestreAberto = true }
+                    ) {
+                        Text(
+                            text = "Mapas · ${trimestreTitulos.getOrElse(mapasActions.trimestreAtual - 1) { "1º Trimestre" }}" +
+                                if (mapasActions.turmaNome.isNotBlank()) " — ${mapasActions.turmaNome}" else "",
+                            style = MaterialTheme.typography.titleLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Icon(
+                            Icons.Default.ArrowDropDown,
+                            contentDescription = "Trocar trimestre",
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = menuTrimestreAberto,
+                        onDismissRequest = { menuTrimestreAberto = false }
+                    ) {
+                        trimestreTitulos.forEachIndexed { index, titulo ->
+                            DropdownMenuItem(
+                                text = { Text(titulo) },
+                                onClick = {
+                                    menuTrimestreAberto = false
+                                    mapasActions.onTrimestreChange(index + 1)
+                                }
+                            )
+                        }
+                    }
+                }
             } else if (isRoot) {
                 Text(
                     text = "Escola",
@@ -375,6 +418,10 @@ fun AppTopBar(
                             modifier = Modifier.graphicsLayer(rotationZ = rotation)
                         )
                     }
+                }
+            } else if (isMapaComTrimestre) {
+                IconButton(onClick = mapasActions.onAbrirRegras) {
+                    Icon(Icons.Default.Tune, contentDescription = "Regras de avaliação")
                 }
             } else if (isMapa) {
                 IconButton(onClick = onAbrirConfiguracoes) {

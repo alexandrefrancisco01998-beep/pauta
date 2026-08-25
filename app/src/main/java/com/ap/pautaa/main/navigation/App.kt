@@ -108,6 +108,12 @@ fun App() {
     var pautaActions by remember { mutableStateOf(com.ap.pautaa.main.ui.pauta.PautaTopBarActions()) }
     var alunosActions by remember { mutableStateOf(com.ap.pautaa.main.ui.alunos.AlunosTopBarActions()) }
     var escolaActions by remember { mutableStateOf(EscolaTopBarActions()) }
+    var mapasActions by remember { mutableStateOf(com.ap.pautaa.main.ui.mapas.MapasTopBarActions()) }
+
+    // Trimestre selecionado nas telas de Mapas do trimestre — controlado
+    // pelo dropdown na AppTopBar (o MapasScreen não desenha mais tabs
+    // próprias, só mostra o conteúdo do trimestre recebido aqui).
+    var mapaTrimestre by remember { mutableStateOf(1) }
 
     // A engrenagem da AppTopBar, nas telas de Mapas do trimestre, abre o
     // dialog de "Regras de avaliação da turma" que vivia antes na topbar
@@ -148,17 +154,12 @@ fun App() {
                         TemaPrefs.guardar(context, novaCor)
                     },
                     onAbrirConfiguracoes = {
-                        val isMapaComRegras = currentDestination?.hasRoute<Mapas>() == true ||
-                            currentDestination?.hasRoute<MapaTurma>() == true
-                        if (isMapaComRegras) {
-                            mapaAbrirRegras = true
-                        } else {
-                            navController.navigate(Configuracoes)
-                        }
+                        navController.navigate(Configuracoes)
                     },
                     onAbrirNotificacoes = {
                         navController.navigate(Notificacoes)
-                    }
+                    },
+                    mapasActions = mapasActions
                 )
             },
             bottomBar = {
@@ -288,8 +289,15 @@ fun App() {
 
                     composable<Mapas> {
                         MapasScreen(
-                            abrirConfiguracoes = mapaAbrirRegras,
-                            onConfiguracoesAbertas = { mapaAbrirRegras = false }
+                            trimestre = mapaTrimestre,
+                            abrirRegras = mapaAbrirRegras,
+                            onRegrasAbertas = { mapaAbrirRegras = false },
+                            onTopBarActionsChange = { actions ->
+                                mapasActions = actions.copy(
+                                    onTrimestreChange = { novoTrimestre -> mapaTrimestre = novoTrimestre },
+                                    onAbrirRegras = { mapaAbrirRegras = true }
+                                )
+                            }
                         )
                     }
 
@@ -312,8 +320,15 @@ fun App() {
                         val mapaTurma: MapaTurma = backStackEntry.toRoute()
                         MapasScreen(
                             turmaId = mapaTurma.turmaId,
-                            abrirConfiguracoes = mapaAbrirRegras,
-                            onConfiguracoesAbertas = { mapaAbrirRegras = false }
+                            trimestre = mapaTrimestre,
+                            abrirRegras = mapaAbrirRegras,
+                            onRegrasAbertas = { mapaAbrirRegras = false },
+                            onTopBarActionsChange = { actions ->
+                                mapasActions = actions.copy(
+                                    onTrimestreChange = { novoTrimestre -> mapaTrimestre = novoTrimestre },
+                                    onAbrirRegras = { mapaAbrirRegras = true }
+                                )
+                            }
                         )
                     }
 

@@ -9,8 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -66,8 +64,10 @@ import java.util.Locale
 @Composable
 fun MapasScreen(
     turmaId: String? = null,
-    abrirConfiguracoes: Boolean = false,
-    onConfiguracoesAbertas: () -> Unit = {}
+    trimestre: Int = 1,
+    abrirRegras: Boolean = false,
+    onRegrasAbertas: () -> Unit = {},
+    onTopBarActionsChange: (MapasTopBarActions) -> Unit = {}
 ) {
     val context = LocalContext.current
     val turmaIdLong = turmaId?.toLongOrNull() ?: -1L
@@ -153,6 +153,26 @@ fun MapasScreen(
         for (t in 1..3) carregarDados(t, turma.nome)
     }
 
+    // Publica o nome da turma e o controlo de trimestre assim que a turma
+    // carrega — é isso que a AppTopBar usa para montar o título e o dropdown
+    // de trimestre, já que esta tela não desenha mais o próprio cabeçalho.
+    LaunchedEffect(turmaNome, trimestre) {
+        if (turmaNome != null) {
+            onTopBarActionsChange(
+                MapasTopBarActions(
+                    ativo = true,
+                    turmaNome = turmaNome.orEmpty(),
+                    trimestreAtual = trimestre,
+                    onTrimestreChange = {}, // ligado de fora via App.kt (rota já sabe o trimestre)
+                    onAbrirRegras = {}
+                )
+            )
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose { onTopBarActionsChange(MapasTopBarActions(ativo = false)) }
+    }
+
     when {
         turmaNaoEncontrada -> MapasEstadoVazio()
         turmaNome == null -> {
@@ -161,13 +181,13 @@ fun MapasScreen(
             }
         }
         else -> {
-            MapaTrimestreScreen(
-                turmaNome = turmaNome.orEmpty(),
-                estados = estados,
+            MapaConteudoComFab(
+                estado = estados[trimestre] ?: TrimestreState(),
+                trimestre = trimestre,
+                abrirRegras = abrirRegras,
+                onRegrasAbertas = onRegrasAbertas,
                 regras = regras,
-                abrirConfiguracoes = abrirConfiguracoes,
-                onConfiguracoesAbertas = onConfiguracoesAbertas,
-                onExportarPdf = { trimestre ->
+                onExportarPdf = {
                     trimestreParaExportar = trimestre
                     val ts = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
                     val nomeTrim = when (trimestre) { 1 -> "T1"; 2 -> "T2"; else -> "T3" }
@@ -402,6 +422,19 @@ private class TrimestreState {
     val carregando = mutableStateOf(true)
 }
 
+/**
+ * Publicado pelo MapasScreen para a AppTopBar montar o título
+ * "Mapas · {trimestre} — {turma}" e o dropdown de troca de trimestre.
+ * Segue o mesmo padrão de NotasTopBarActions/PautaTopBarActions.
+ */
+data class MapasTopBarActions(
+    val ativo: Boolean = false,
+    val turmaNome: String = "",
+    val trimestreAtual: Int = 1,
+    val onTrimestreChange: (Int) -> Unit = {},
+    val onAbrirRegras: () -> Unit = {}
+)
+
 // ─────────────────────────────────────────────────────────────────────────────
 // UI principal — cores vêm do MaterialTheme herdado do AppTheme (App.kt),
 // respeitando dark mode e a cor de destaque escolhida no Perfil.
@@ -409,109 +442,49 @@ private class TrimestreState {
 
 private val trimestreTitulos = listOf("1º Trimestre", "2º Trimestre", "3º Trimestre")
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Conteúdo puro da tela de mapas: só as tabelas do trimestre atual + o FAB
+ * de exportar PDF. Sem Scaffold, sem título, sem tabs — tudo isso agora
+ * vive na AppTopBar (App.kt / TopBar.kt).
+ */
 @Composable
-private fun MapaTrimestreScreen(
-    turmaNome: String,
-    estados: Map<Int, TrimestreState>,
+private fun MapaConteudoComFab(
+    estado: TrimestreState,
+    trimestre: Int,
     regras: RegrasAvaliacaoTurma,
-    abrirConfiguracoes: Boolean = false,
-    onConfiguracoesAbertas: () -> Unit = {},
-    onExportarPdf: (Int) -> Unit,
+    abrirRegras: Boolean,
+    onRegrasAbertas: () -> Unit,
+    onExportarPdf: () -> Unit,
     onSalvarRegras: (RegrasAvaliacaoTurma) -> Unit
 ) {
-    val pagerState = rememberPagerState(pageCount = { 3 })
-    val scope = rememberCoroutineScope()
     var mostrarConfiguracoes by remember { mutableStateOf(false) }
     val corTexto = MaterialTheme.colorScheme.onSurface
 
-    // A engrenagem que abre este dialog agora vive na AppTopBar (fora desta
-    // tela). Quando ela é tocada, o App.kt liga `abrirConfiguracoes = true`;
-    // aqui só reagimos a essa mudança e devolvemos o controlo com o callback.
-    LaunchedEffect(abrirConfiguracoes) {
-        if (abrirConfiguracoes) {
+    // A engrenagem que abre este dialog vive na AppTopBar. Quando ela é
+    // tocada, o App.kt liga `abrirRegras = true`; aqui só reagimos.
+    LaunchedEffect(abrirRegras) {
+        if (abrirRegras) {
             mostrarConfiguracoes = true
-            onConfiguracoesAbertas()
+            onRegrasAbertas()
         }
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 12.dp, bottom = 12.dp)
-            ) {
-                Text(
-                    text = "Mapas do trimestre",
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = corTexto
-                )
-                if (turmaNome.isNotBlank()) {
-                    Text(
-                        text = turmaNome,
-                        fontSize = 14.sp,
-                        color = corTexto.copy(alpha = 0.6f),
-                        modifier = Modifier.padding(top = 2.dp)
-                    )
-                }
+    Box(Modifier.fillMaxSize()) {
+        val pronto = !estado.carregando.value
+        TrimestreConteudo(estado)
 
-                Spacer(Modifier.height(12.dp))
-
-                TabRow(
-                    selectedTabIndex = pagerState.currentPage,
-                    containerColor = MaterialTheme.colorScheme.background,
-                    contentColor = MaterialTheme.colorScheme.primary,
-                    divider = {}
-                ) {
-                    trimestreTitulos.forEachIndexed { index, titulo ->
-                        Tab(
-                            selected = pagerState.currentPage == index,
-                            onClick = { scope.launch { pagerState.animateScrollToPage(index, animationSpec = tween(250)) } },
-                            text = {
-                                Text(
-                                    titulo,
-                                    fontSize = 13.sp,
-                                    color = corTexto,
-                                    fontWeight = if (pagerState.currentPage == index) FontWeight.SemiBold else FontWeight.Normal
-                                )
-                            }
-                        )
-                    }
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
-            }
-        },
-        floatingActionButton = {
-            val trimestreAtual = pagerState.currentPage + 1
-            val estado = estados[trimestreAtual]
-            val pronto = estado?.carregando?.value == false
-            ExtendedFloatingActionButton(
-                onClick = { if (pronto) onExportarPdf(trimestreAtual) },
-                icon = { Icon(Icons.Filled.FileDownload, contentDescription = null) },
-                text = { Text("Exportar PDF") },
-                containerColor = if (pronto) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = if (pronto) MaterialTheme.colorScheme.onPrimary
-                else corTexto.copy(alpha = 0.4f)
-            )
-        }
-    ) { padding ->
-        // A ESTRUTURA da tabela (colunas, cabeçalhos, grupos) é fixa — trocar de
-        // tab só troca os NÚMEROS que vêm do TrimestreState de cada trimestre.
-        HorizontalPager(
-            state = pagerState,
+        ExtendedFloatingActionButton(
+            onClick = { if (pronto) onExportarPdf() },
+            icon = { Icon(Icons.Filled.FileDownload, contentDescription = null) },
+            text = { Text("Exportar PDF") },
+            containerColor = if (pronto) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = if (pronto) MaterialTheme.colorScheme.onPrimary
+            else corTexto.copy(alpha = 0.4f),
             modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) { page ->
-            val trimestre = page + 1
-            val estado = estados[trimestre] ?: return@HorizontalPager
-            TrimestreConteudo(estado)
-        }
+                .align(Alignment.BottomEnd)
+                .padding(16.dp)
+        )
     }
 
     if (mostrarConfiguracoes) {
