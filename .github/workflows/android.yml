@@ -5,7 +5,6 @@ on:
     branches:
       - main
       - master
-
   pull_request:
     branches:
       - main
@@ -61,7 +60,7 @@ jobs:
             echo "========================================"
             echo ""
             echo "MOTIVO:"
-            grep -E 'What went wrong:|Execution failed for task|error:|ERROR|FAILURE:|Caused by:' build.log | head -20 || true
+            grep -E 'What went wrong:|Execution failed for task|e: |error:|ERROR|FAILURE:|Caused by:' build.log | head -20 || echo "Erro não identificado"
             echo ""
             echo "========================================"
             exit "$EXIT_CODE"
@@ -83,6 +82,30 @@ jobs:
           name: APK Build ${{ github.run_number }}
           files: app/build/outputs/apk/release/*.apk
           generate_release_notes: true
+
+      - name: Extrair erro para notificação
+        id: error_log
+        if: steps.build.outcome == 'failure'
+        run: |
+          echo "error_msg<<EOF" >> $GITHUB_OUTPUT
+          grep -E 'e: |error:|ERROR|FAILURE:|What went wrong:|Caused by:' build.log | head -15 >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
+      - name: Notificação Telegram - Sucesso
+        if: steps.build.outcome == 'success'
+        run: |
+          curl -s -X POST https://api.telegram.org/bot${{ secrets.TELEGRAM_TOKEN }}/sendMessage \
+            -d chat_id=${{ secrets.TELEGRAM_CHAT_ID }} \
+            -d text="✅ *BUILD CONCLUÍDO COM SUCESSO!*%0A%0A📱 *Pauta App*%0A📦 Repo: ${{ github.repository }}%0A🔀 Branch: ${{ github.ref_name }}%0A📝 Commit: ${{ github.sha }}%0A🏷️ Build: #${{ github.run_number }}%0A%0A📲 APK disponível para download:%0A🔗 ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            -d parse_mode="Markdown"
+
+      - name: Notificação Telegram - Falha
+        if: steps.build.outcome == 'failure'
+        run: |
+          curl -s -X POST https://api.telegram.org/bot${{ secrets.TELEGRAM_TOKEN }}/sendMessage \
+            -d chat_id=${{ secrets.TELEGRAM_CHAT_ID }} \
+            -d text="❌ *BUILD FALHOU!*%0A%0A📱 *Pauta App*%0A📦 Repo: ${{ github.repository }}%0A🔀 Branch: ${{ github.ref_name }}%0A📝 Commit: ${{ github.sha }}%0A🏷️ Build: #${{ github.run_number }}%0A%0A*🔴 ERRO:*%0A\`\`\`%0A${{ steps.error_log.outputs.error_msg }}%0A\`\`\`%0A%0A🔗 Detalhes: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            -d parse_mode="Markdown"
 
       - name: Falha resumida
         if: steps.build.outcome == 'failure'
