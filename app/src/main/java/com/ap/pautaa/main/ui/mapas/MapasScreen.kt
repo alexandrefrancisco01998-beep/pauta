@@ -1,568 +1,938 @@
-package com.ap.pautaa.main.navigation
-import androidx.compose.animation.togetherWith
+package com.ap.pautaa.main.ui.mapas
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Map
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.UnfoldLess
-import androidx.compose.material.icons.filled.UnfoldMore
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavDestination
-import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavHostController
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import com.ap.pautaa.AlunoHelper
+import com.ap.pautaa.DisciplinaHelper
+import com.ap.pautaa.AppDatabase
+import com.ap.pautaa.mapas.mapas.AproveitamentoPedagogico
+import com.ap.pautaa.mapas.mapas.ClasseData
+import com.ap.pautaa.mapas.mapas.CriterioAprovacao
+import com.ap.pautaa.mapas.mapas.CriterioAvaliado
+import com.ap.pautaa.mapas.mapas.DisciplinaResultado
+import com.ap.pautaa.mapas.mapas.RegrasAvaliacaoRepository
+import com.ap.pautaa.mapas.mapas.RegrasAvaliacaoTurma
+import com.ap.pautaa.mapas.mapas.ResultadoAvaliacao
+import com.ap.pautaa.repositorio.NotaRepository
+import com.itextpdf.text.*
+import com.itextpdf.text.pdf.PdfPCell
+import com.itextpdf.text.pdf.PdfPTable
+import com.itextpdf.text.pdf.PdfWriter
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Tela "Mapas do trimestre" — 100% Compose, sem Activity/Fragment/XML próprios.
+ * Chamada a partir do NavHost com o turmaId da rota. As cores vêm do MaterialTheme
+ * herdado do AppTheme aplicado mais acima na árvore (App.kt) — esta tela não define
+ * tema próprio, só consome MaterialTheme.colorScheme / typography.
+ *
+ * Usa `AppDatabase.getDatabase(context).turmaDao()` (com.ap.pautaa.AppDatabase),
+ * confirmado no AppDatabase.kt real do projeto.
+ */
+@Composable
+fun MapasScreen(
+    turmaId: String? = null,
+    trimestre: Int = 1,
+    abrirRegras: Boolean = false,
+    onRegrasAbertas: () -> Unit = {},
+    onTopBarActionsChange: (MapasTopBarActions) -> Unit = {}
+) {
+    val context = LocalContext.current
+    val turmaIdLong = turmaId?.toLongOrNull() ?: -1L
+    val scope = rememberCoroutineScope()
+
+    var turmaNome by remember(turmaIdLong) { mutableStateOf<String?>(null) }
+    var turmaNaoEncontrada by remember(turmaIdLong) { mutableStateOf(false) }
+
+    val estados = remember(turmaIdLong) {
+        mapOf(1 to TrimestreState(), 2 to TrimestreState(), 3 to TrimestreState())
+    }
+    var regras by remember(turmaIdLong) { mutableStateOf(RegrasAvaliacaoTurma()) }
+    var trimestreParaExportar by remember { mutableStateOf(1) }
+
+    val criarPdfLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        uri?.let { destino ->
+            gerarPdf(
+                context = context,
+                trimestre = trimestreParaExportar,
+                uri = destino,
+                turmaNome = turmaNome.orEmpty(),
+                estado = estados[trimestreParaExportar]
+            )
+        }
+    }
+
+    fun carregarDados(trimestre: Int, nomeTurma: String) {
+        val estado = estados[trimestre] ?: return
+        scope.launch(Dispatchers.IO) {
+            val alunoHelper = AlunoHelper(context)
+            val disciplinaHelper = DisciplinaHelper(context)
+            val notaRepository = NotaRepository(context)
+
+            val disciplinas = ResultadoAvaliacao.calcular(
+                turmaIdLong, trimestre, alunoHelper, notaRepository, disciplinaHelper, regras
+            )
+            val classe = AproveitamentoPedagogico.calcular(
+                turmaIdLong, trimestre, nomeTurma, alunoHelper, disciplinas, regras
+            )
+
+            withContext(Dispatchers.Main) {
+                estado.classe.value = classe
+                estado.disciplinas.value = disciplinas
+                estado.carregando.value = false
+            }
+        }
+    }
+
+    // Carrega a turma (nome), depois as regras e os dados dos 3 trimestres.
+    LaunchedEffect(turmaIdLong) {
+        if (turmaIdLong <= 0L) {
+            turmaNaoEncontrada = true
+            return@LaunchedEffect
+        }
+
+        RegrasAvaliacaoRepository.configurarPersistenciaFirebase()
+        RegrasAvaliacaoRepository.manterSincronizado(turmaIdLong)
+
+        val turma = withContext(Dispatchers.IO) {
+            runCatching {
+                AppDatabase.getDatabase(context).turmaDao().getTurmaById(turmaIdLong)
+            }.getOrNull()
+        }
+
+        if (turma == null) {
+            turmaNaoEncontrada = true
+            return@LaunchedEffect
+        }
+        turmaNome = turma.nome
+
+        val local = withContext(Dispatchers.IO) {
+            RegrasAvaliacaoRepository.buscarLocal(context, turmaIdLong)
+        }
+        regras = local
+        for (t in 1..3) carregarDados(t, turma.nome)
+
+        val sincronizadas = withContext(Dispatchers.IO) {
+            RegrasAvaliacaoRepository.sincronizar(context, turmaIdLong)
+        }
+        regras = sincronizadas
+        for (t in 1..3) carregarDados(t, turma.nome)
+    }
+
+    // Publica o nome da turma e o controlo de trimestre assim que a turma
+    // carrega — é isso que a AppTopBar usa para montar o título e o dropdown
+    // de trimestre, já que esta tela não desenha mais o próprio cabeçalho.
+    LaunchedEffect(turmaNome, trimestre) {
+        if (turmaNome != null) {
+            onTopBarActionsChange(
+                MapasTopBarActions(
+                    ativo = true,
+                    turmaNome = turmaNome.orEmpty(),
+                    trimestreAtual = trimestre,
+                    onTrimestreChange = {}, // ligado de fora via App.kt (rota já sabe o trimestre)
+                    onAbrirRegras = {}
+                )
+            )
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose { onTopBarActionsChange(MapasTopBarActions(ativo = false)) }
+    }
+
+    when {
+        turmaNaoEncontrada -> MapasEstadoVazio()
+        turmaNome == null -> {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(strokeWidth = 2.dp)
+            }
+        }
+        else -> {
+            MapaConteudoComFab(
+                estado = estados[trimestre] ?: TrimestreState(),
+                trimestre = trimestre,
+                abrirRegras = abrirRegras,
+                onRegrasAbertas = onRegrasAbertas,
+                regras = regras,
+                onExportarPdf = {
+                    trimestreParaExportar = trimestre
+                    val ts = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
+                    val nomeTrim = when (trimestre) { 1 -> "T1"; 2 -> "T2"; else -> "T3" }
+                    criarPdfLauncher.launch(
+                        "MapaCompleto_${turmaNome.orEmpty().replace(" ", "_")}_${nomeTrim}_$ts.pdf"
+                    )
+                },
+                onSalvarRegras = { novasRegras ->
+                    regras = novasRegras
+                    scope.launch(Dispatchers.IO) {
+                        RegrasAvaliacaoRepository.salvar(context, turmaIdLong, novasRegras)
+                        withContext(Dispatchers.Main) {
+                            Toast.makeText(context, "Regras guardadas.", Toast.LENGTH_SHORT).show()
+                        }
+                        val nome = turmaNome.orEmpty()
+                        for (t in 1..3) carregarDados(t, nome)
+                    }
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun MapasEstadoVazio() {
+    Box(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(
+                Icons.Filled.Map,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(8.dp)
+            )
+            Text("Mapas", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                "Selecione uma turma para ver os mapas pedagógicos.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+// ─── geração de PDF ─────────────────────────────────────────────────────────
+private fun gerarPdf(
+    context: android.content.Context,
+    trimestre: Int,
+    uri: Uri,
+    turmaNome: String,
+    estado: TrimestreState?
+) {
+    val c = estado?.classe?.value ?: return
+    val discs = estado.disciplinas.value
+
+    CoroutineScope(Dispatchers.IO).launch {
+        try {
+            context.contentResolver.openOutputStream(uri)?.use { out ->
+                val document = Document(PageSize.A4.rotate())
+                document.setMargins(36f, 36f, 36f, 36f)
+                PdfWriter.getInstance(document, out)
+                document.open()
+
+                val anoAtual = Calendar.getInstance().get(Calendar.YEAR)
+                val nomeTrimestre = when (trimestre) {
+                    1 -> "1º Trimestre"; 2 -> "2º Trimestre"
+                    3 -> "3º Trimestre"; else -> "Avaliação Final"
+                }
+                val fTitulo = Font(Font.FontFamily.HELVETICA, 14f, Font.BOLD, BaseColor.BLACK)
+                val fSub = Font(Font.FontFamily.HELVETICA, 10f, Font.NORMAL, BaseColor.BLACK)
+
+                Paragraph("MAPA DE APROVEITAMENTO PEDAGÓGICO", fTitulo).apply {
+                    alignment = Element.ALIGN_CENTER; spacingAfter = 4f
+                    document.add(this)
+                }
+                Paragraph("Turma: $turmaNome   |   Ano Lectivo $anoAtual   |   $nomeTrimestre", fSub).apply {
+                    alignment = Element.ALIGN_CENTER; spacingAfter = 10f
+                    document.add(this)
+                }
+
+                val tbl1 = PdfPTable(27).apply {
+                    widthPercentage = 100f
+                    setWidths(floatArrayOf(
+                        8f,
+                        3f, 3f, 3f, 3f, 3f, 3f,
+                        3f, 3f, 3f, 3f, 3f, 3f, 3f, 3f,
+                        3f, 3f, 3f, 3f, 3f, 3f,
+                        4f, 4f, 4f, 4f, 4f, 4f
+                    ))
+                }
+                adicionarCabecalhoAproveitamentoPDF(tbl1)
+                adicionarLinhaAproveitamentoPDF(tbl1, c, false)
+                adicionarLinhaAproveitamentoPDF(tbl1, c.copy(nome = "TOTAIS"), true)
+                document.add(tbl1)
+
+                document.add(Paragraph("\n"))
+
+                Paragraph("RESULTADO DE AVALIAÇÃO", fTitulo).apply {
+                    alignment = Element.ALIGN_CENTER; spacingAfter = 4f
+                    document.add(this)
+                }
+                Paragraph("Turma: $turmaNome   |   Ano Lectivo $anoAtual   |   $nomeTrimestre", fSub).apply {
+                    alignment = Element.ALIGN_CENTER; spacingAfter = 10f
+                    document.add(this)
+                }
+
+                val numCols2 = 1 + discs.size * 4 + 4
+                val tbl2 = PdfPTable(numCols2).apply {
+                    widthPercentage = 100f
+                    val w = FloatArray(numCols2)
+                    w[0] = 6f
+                    for (i in 1 until numCols2) w[i] = 2.5f
+                    setWidths(w)
+                }
+                adicionarCabecalhoResultadoPDF(tbl2, discs)
+                adicionarLinhaResultadoPDF(tbl2, turmaNome, discs, false)
+                adicionarLinhaResultadoPDF(tbl2, "TOTAIS", discs, true)
+                document.add(tbl2)
+
+                document.close()
+            }
+            withContext(Dispatchers.Main) {
+                Toast.makeText(context, "PDF gerado com sucesso.", Toast.LENGTH_SHORT).show()
+            }
+        } catch (e: Exception) {
+            withContext(Dispatchers.Main) {
+                Toast.makeText(context, "Erro: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+}
+
+private fun adicionarCabecalhoAproveitamentoPDF(table: PdfPTable) {
+    val fH = Font(Font.FontFamily.HELVETICA, 7f, Font.BOLD, BaseColor.BLACK)
+    val fS = Font(Font.FontFamily.HELVETICA, 6f, Font.BOLD, BaseColor.BLACK)
+
+    table.addCell(celulaPdf("CLASSE", fH, colspan = 1, rowspan = 2))
+    table.addCell(celulaPdf("MATRÍCULAS\naté 03/03", fH, colspan = 2))
+    table.addCell(celulaPdf("ENTRADAS\ndepois de 03/03", fH, colspan = 2))
+    table.addCell(celulaPdf("TOTAL", fH, colspan = 2))
+    table.addCell(celulaPdf("SAÍDAS depois de 03/03", fH, colspan = 8))
+    table.addCell(celulaPdf("AVALIADOS", fH, colspan = 2))
+    table.addCell(celulaPdf("POSITIVOS", fH, colspan = 2))
+    table.addCell(celulaPdf("APROVADOS", fH, colspan = 2))
+    table.addCell(celulaPdf("% Rel.03/03\n(Aval/Mat)", fH, colspan = 2))
+    table.addCell(celulaPdf("% Fim\n(Pos/Aval)", fH, colspan = 2))
+    table.addCell(celulaPdf("% Aprov\n(Aprov/Aval)", fH, colspan = 2))
+
+    listOf(
+        "M", "HM", "M", "HM", "M", "HM",
+        "Desist.\nM", "Desist.\nHM", "Transf.\nM", "Transf.\nHM",
+        "Outros\nM", "Outros\nHM", "Total\nM", "Total\nHM",
+        "M", "HM", "M", "HM", "M", "HM", "M", "HM", "M", "HM", "M", "HM"
+    ).forEach { table.addCell(celulaPdf(it, fS)) }
+}
+
+private fun adicionarLinhaAproveitamentoPDF(table: PdfPTable, c: ClasseData, bold: Boolean) {
+    val estilo = if (bold) Font.BOLD else Font.NORMAL
+    val f = Font(Font.FontFamily.HELVETICA, 7f, estilo, BaseColor.BLACK)
+    table.addCell(celulaPdf(c.nome, f, alinhamento = Element.ALIGN_LEFT))
+    listOf(
+        c.matM, c.matHM, c.entM, c.entHM, c.totalM, c.totalHM,
+        c.desM, c.desHM, c.transM, c.transHM, c.outrosM, c.outrosHM,
+        c.totalSaidasM, c.totalSaidasHM, c.avalM, c.avalHM,
+        c.posM, c.posHM, c.aprovM, c.aprovHM
+    ).forEach { table.addCell(celulaPdf(it.toString(), f)) }
+    listOf(
+        "${c.percRelM}%", "${c.percRelHM}%",
+        "${c.percFimM}%", "${c.percFimHM}%",
+        "${c.percAprovM}%", "${c.percAprovHM}%"
+    ).forEach { table.addCell(celulaPdf(it, f)) }
+}
+
+private fun adicionarCabecalhoResultadoPDF(table: PdfPTable, discs: List<DisciplinaResultado>) {
+    val fH = Font(Font.FontFamily.HELVETICA, 7f, Font.BOLD, BaseColor.BLACK)
+    val fS = Font(Font.FontFamily.HELVETICA, 6f, Font.BOLD, BaseColor.BLACK)
+
+    table.addCell(celulaPdf("TURMA", fH, rowspan = 3))
+    discs.forEach { d -> table.addCell(celulaPdf(d.nome.uppercase(), fH, colspan = 4)) }
+    table.addCell(celulaPdf("GERAL", fH, colspan = 4))
+
+    repeat(discs.size + 1) {
+        table.addCell(celulaPdf("Avaliados", fH, colspan = 2))
+        table.addCell(celulaPdf("N° de Positivas", fH, colspan = 2))
+    }
+    repeat(discs.size + 1) {
+        listOf("M", "HM", "M", "HM").forEach { table.addCell(celulaPdf(it, fS)) }
+    }
+}
+
+private fun adicionarLinhaResultadoPDF(
+    table: PdfPTable, nome: String,
+    discs: List<DisciplinaResultado>, bold: Boolean
+) {
+    val estilo = if (bold) Font.BOLD else Font.NORMAL
+    val f = Font(Font.FontFamily.HELVETICA, 7f, estilo, BaseColor.BLACK)
+    table.addCell(celulaPdf(nome, f, alinhamento = Element.ALIGN_LEFT))
+    discs.forEach { d ->
+        table.addCell(celulaPdf(d.avalM.toString(), f))
+        table.addCell(celulaPdf(d.avalHM.toString(), f))
+        table.addCell(celulaPdf(d.posM.toString(), f))
+        table.addCell(celulaPdf(d.posHM.toString(), f))
+    }
+    table.addCell(celulaPdf(discs.sumOf { it.avalM }.toString(), f))
+    table.addCell(celulaPdf(discs.sumOf { it.avalHM }.toString(), f))
+    table.addCell(celulaPdf(discs.sumOf { it.posM }.toString(), f))
+    table.addCell(celulaPdf(discs.sumOf { it.posHM }.toString(), f))
+}
+
+private fun celulaPdf(
+    texto: String,
+    font: Font,
+    colspan: Int = 1,
+    rowspan: Int = 1,
+    alinhamento: Int = Element.ALIGN_CENTER
+) = PdfPCell(Phrase(texto, font)).apply {
+    horizontalAlignment = alinhamento
+    verticalAlignment = Element.ALIGN_MIDDLE
+    this.colspan = colspan
+    this.rowspan = rowspan
+    setPadding(3f)
+    backgroundColor = BaseColor.WHITE
+    borderWidth = 0.5f
+    borderColor = BaseColor.BLACK
+}
+
+/** Estado observável (por trimestre) usado pela UI Compose. */
+private class TrimestreState {
+    val classe = mutableStateOf<ClasseData?>(null)
+    val disciplinas = mutableStateOf<List<DisciplinaResultado>>(emptyList())
+    val carregando = mutableStateOf(true)
+}
+
+/**
+ * Publicado pelo MapasScreen para a AppTopBar montar o título
+ * "Mapas · {trimestre} — {turma}" e o dropdown de troca de trimestre.
+ * Segue o mesmo padrão de NotasTopBarActions/PautaTopBarActions.
+ */
+data class MapasTopBarActions(
+    val ativo: Boolean = false,
+    val turmaNome: String = "",
+    val trimestreAtual: Int = 1,
+    val onTrimestreChange: (Int) -> Unit = {},
+    val onAbrirRegras: () -> Unit = {}
+)
+
+// ─────────────────────────────────────────────────────────────────────────────
+// UI principal — cores vêm do MaterialTheme herdado do AppTheme (App.kt),
+// respeitando dark mode e a cor de destaque escolhida no Perfil.
+// ─────────────────────────────────────────────────────────────────────────────
 
 private val trimestreTitulos = listOf("1º Trimestre", "2º Trimestre", "3º Trimestre")
 
+/**
+ * Conteúdo puro da tela de mapas: só as tabelas do trimestre atual + o FAB
+ * de exportar PDF. Sem Scaffold, sem título, sem tabs — tudo isso agora
+ * vive na AppTopBar (App.kt / TopBar.kt).
+ */
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
-fun AppTopBar(
-    navController: NavHostController,
-    currentDestination: NavDestination?,
-    escolaNome: String = "E.P.Q-Laranjeiras",
-    onMenuEscola: () -> Unit = {},
-    escolaActions: EscolaTopBarActions = EscolaTopBarActions(),
-    notasActions: NotasTopBarActions = NotasTopBarActions(),
-    pautaActions: com.ap.pautaa.main.ui.pauta.PautaTopBarActions = com.ap.pautaa.main.ui.pauta.PautaTopBarActions(),
-    alunosActions: com.ap.pautaa.main.ui.alunos.AlunosTopBarActions = com.ap.pautaa.main.ui.alunos.AlunosTopBarActions(),
-    perfilPrecisaLogin: Boolean = false,
-    perfilModoCadastro: Boolean = false,
-    perfilNome: String = "",
-    perfilFotoUrl: String = "",
-    perfilRolado: Boolean = false,
-    perfilCorTema: androidx.compose.ui.graphics.Color = com.ap.pautaa.main.ui.perfil.CoresTemaPerfil.first(),
-    onPerfilCorTemaChange: (androidx.compose.ui.graphics.Color) -> Unit = {},
-    onAbrirConfiguracoes: () -> Unit = {},
-    onAbrirNotificacoes: () -> Unit = {},
-    mapasActions: com.ap.pautaa.main.ui.mapas.MapasTopBarActions = com.ap.pautaa.main.ui.mapas.MapasTopBarActions()
+private fun MapaConteudoComFab(
+    estado: TrimestreState,
+    trimestre: Int,
+    regras: RegrasAvaliacaoTurma,
+    abrirRegras: Boolean,
+    onRegrasAbertas: () -> Unit,
+    onExportarPdf: () -> Unit,
+    onSalvarRegras: (RegrasAvaliacaoTurma) -> Unit
 ) {
-    val isHome = currentDestination?.hasRoute<Home>() == true
-    val isNotas = currentDestination?.hasRoute<Notas>() == true
-    val isPerfil = currentDestination?.hasRoute<Perfil>() == true
-    val isPauta = currentDestination?.hasRoute<Pauta>() == true
-    val isAlunos = currentDestination?.hasRoute<AlunosDaTurma>() == true
-    val isEscola = currentDestination?.hasRoute<Escola>() == true
-    val isMapa = currentDestination?.hasRoute<Mapas>() == true ||
-        currentDestination?.hasRoute<MapaTurma>() == true ||
-        currentDestination?.hasRoute<MapaEstatistico>() == true ||
-        currentDestination?.hasRoute<MapaAproveitamento>() == true
-    // Só Mapas/MapaTurma têm trimestre e o dialog de regras (mapasActions);
-    // MapaEstatistico/MapaAproveitamento são telas fixas sem trimestre.
-    val isMapaComTrimestre = (currentDestination?.hasRoute<Mapas>() == true ||
-        currentDestination?.hasRoute<MapaTurma>() == true) && mapasActions.ativo
-    val mostrarBarraEscola = isEscola && escolaActions.ativo &&
-        escolaActions.temEscola && escolaActions.isPedagogico
-    val isRoot = isHome ||
-        currentDestination?.hasRoute<Escola>() == true ||
-        currentDestination?.hasRoute<Mapas>() == true ||
-        currentDestination?.hasRoute<Perfil>() == true
+    var mostrarConfiguracoes by remember { mutableStateOf(false) }
+    val corTexto = MaterialTheme.colorScheme.onSurface
 
-    Column {
-    TopAppBar(
-        title = {
-            if (isPerfil) {
-                if (perfilPrecisaLogin) {
-                    Text(
-                        text = if (perfilModoCadastro) "Criar conta" else "Login",
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                } else {
-                    // Enquanto o cabeçalho está visível, mostra só "Perfil".
-                    // Ao rolar, a pílula com foto + seletor de cor entra com
-                    // animação no mesmo lugar — por isso os dois dividem um
-                    // Box, evitando que um empurre o layout do outro.
-                    androidx.compose.foundation.layout.Box(contentAlignment = Alignment.CenterStart) {
-                        androidx.compose.animation.AnimatedVisibility(
-                            visible = !perfilRolado,
-                            enter = androidx.compose.animation.fadeIn(),
-                            exit = androidx.compose.animation.fadeOut()
-                        ) {
-                            Text(text = "Perfil", style = MaterialTheme.typography.titleLarge)
-                        }
-                        com.ap.pautaa.main.ui.perfil.PerfilPill(
-                            fotoUrl = perfilFotoUrl,
-                            nome = perfilNome,
-                            visivel = perfilRolado,
-                            corSelecionada = perfilCorTema,
-                            onCorSelecionada = onPerfilCorTemaChange
-                        )
-                    }
-                }
-            } else if (isHome) {
-                if (escolaNome.isBlank()) {
-                    // Sem escola definida — saudação por hora do dia
-                    val hora = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
-                    val saudacao = remember(hora) {
-                        when (hora) {
-                            in 5..11  -> "Bom dia, professor"
-                            in 12..17 -> "Boa tarde, professor"
-                            else      -> "Boa noite, professor"
-                        }
-                    }
-                    Text(
-                        text = saudacao,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                } else {
-                    // Nome da escola vindo do banco / estado partilhado — abreviado
-                    // (ex.: "Escola Primária de Ramique" -> "E.P.RAMIQUE") para
-                    // caber numa única linha na TopBar.
-                    Column {
-                        Text(
-                            text = "ESCOLA",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = com.ap.pautaa.escola.abreviarNomeEscola(escolaNome),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            } else if (isNotas && notasActions.disciplinaNome.isNotBlank()) {
-                Text(
-                    text = "Notas — ${notasActions.disciplinaNome}",
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            } else if (isPauta) {
-                Text(
-                    text = if (pautaActions.ativo) {
-                        pautaActions.titulo
-                    } else if (pautaActions.nomeTurma.isNotBlank()) {
-                        "Pauta de ${pautaActions.nomeTurma}"
-                    } else {
-                        "Pauta"
-                    },
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            } else if (isAlunos && alunosActions.ativo) {
-                // Título, campo de busca e aviso de exportação dividem o
-                // mesmo espaço da TopAppBar — a AlunosScreen não tem mais
-                // barra própria, então tudo isso agora vive aqui, com a
-                // mesma animação de troca de conteúdo usada no resto da
-                // barra (fadeIn/fadeOut).
-                androidx.compose.animation.AnimatedContent(
-                    targetState = when {
-                        alunosActions.modoExportacao -> "export"
-                        alunosActions.mostrarBuscaEPdf -> "search"
-                        else -> "title"
-                    },
-                    transitionSpec = {
-                        androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220))
-                            .togetherWith(androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)))
-                    },
-                    label = "alunosTopBarContent"
-                ) { state ->
-                    when (state) {
-                        "export" -> Text(
-                            "Exportar lista de alunos",
-                            style = MaterialTheme.typography.titleLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        "search" -> AlunosSearchField(
-                            value = alunosActions.searchQuery,
-                            onChange = alunosActions.onSearchChange
-                        )
-                        else -> Text(
-                            text = alunosActions.titulo ?: "Alunos",
-                            style = MaterialTheme.typography.titleLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            } else if (isEscola && escolaActions.ativo) {
-                // Nome real da escola (Firestore, via EscolaViewModel) —
-                // publicado pela EscolaScreen assim que carrega, com o
-                // mesmo padrão visual usado na Home (rótulo "ESCOLA" +
-                // nome em destaque).
-                if (!escolaActions.temEscola) {
-                    Text(
-                        text = "Criar Minha Escola",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                } else {
-                    Column {
-                        Text(
-                            text = "ESCOLA",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = escolaActions.escolaNome.ifBlank { "Minha Escola" }
-                                .let { com.ap.pautaa.escola.abreviarNomeEscola(it) },
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            } else if (isMapaComTrimestre) {
-                var menuTrimestreAberto by remember { mutableStateOf(false) }
-                Box {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.clickable { menuTrimestreAberto = true }
-                    ) {
-                        Text(
-                            text = "Mapas · ${trimestreTitulos.getOrElse(mapasActions.trimestreAtual - 1) { "1º Trimestre" }}" +
-                                if (mapasActions.turmaNome.isNotBlank()) " — ${mapasActions.turmaNome}" else "",
-                            style = MaterialTheme.typography.titleLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Icon(
-                            Icons.Default.ArrowDropDown,
-                            contentDescription = "Trocar trimestre",
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = menuTrimestreAberto,
-                        onDismissRequest = { menuTrimestreAberto = false }
-                    ) {
-                        trimestreTitulos.forEachIndexed { index, titulo ->
-                            DropdownMenuItem(
-                                text = { Text(titulo) },
-                                onClick = {
-                                    menuTrimestreAberto = false
-                                    mapasActions.onTrimestreChange(index + 1)
-                                }
-                            )
-                        }
-                    }
-                }
-            } else if (isRoot) {
-                Text(
-                    text = "Escola",
-                    style = MaterialTheme.typography.titleLarge
-                )
-            } else {
-                Text(
-                    text = childTitle(currentDestination),
-                    style = MaterialTheme.typography.titleLarge
-                )
-            }
-        },
-        navigationIcon = {
-            if (isPauta && pautaActions.ativo) {
-                // Dentro do editor de pauta em branco, voltar fecha o editor
-                // em vez de sair da tela de Pauta.
-                IconButton(onClick = pautaActions.onFechar) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar")
-                }
-            } else if (isAlunos && alunosActions.onVoltarSubTela != null) {
-                // Dentro de Estatísticas/Órfãos/Deficiência, voltar retorna
-                // à lista em vez de sair da tela de Alunos.
-                IconButton(onClick = alunosActions.onVoltarSubTela) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar")
-                }
-            } else if (!isRoot && navController.previousBackStackEntry != null) {
-                IconButton(onClick = { navController.popBackStack() }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar")
-                }
-            }
-        },
-        actions = {
-            if (isPauta && pautaActions.ativo) {
-                IconButton(onClick = pautaActions.onGerarPdf) {
-                    Icon(Icons.Default.FileDownload, contentDescription = "Baixar PDF")
-                }
-                IconButton(onClick = pautaActions.onResetar) {
-                    Icon(Icons.Default.Close, contentDescription = "Resetar")
-                }
-            } else if (isPerfil && !perfilPrecisaLogin) {
-                IconButton(onClick = onAbrirConfiguracoes) {
-                    Icon(Icons.Default.Settings, contentDescription = "Configurações")
-                }
-            } else if (isHome) {
-                IconButton(onClick = onMenuEscola) {
-                    Icon(Icons.Default.MoreVert, contentDescription = "Mais opções")
-                }
-            } else if (isEscola) {
-                // Sem sino de notificações aqui — a fileira de ícones
-                // (Add/Professores/Mapas/Estatísticas) abaixo do título
-                // substitui-o e substitui o antigo FAB da EscolaScreen.
-            } else if (isNotas && notasActions.ativo) {
-                // Ícones próprios de Notas: ligados diretamente ao estado
-                // publicado pela NotasScreen (ver NotasTopBarActions).
-                IconButton(onClick = notasActions.onToggleModoRapido) {
-                    Icon(
-                        Icons.Default.Bolt,
-                        contentDescription = "Lançamento rápido",
-                        tint = if (notasActions.modoRapido) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        }
-                    )
-                }
-                var menuExportarAberto by remember { mutableStateOf(false) }
-                IconButton(onClick = { menuExportarAberto = true }) {
-                    Icon(Icons.Default.FileDownload, contentDescription = "Exportar")
-                }
-                DropdownMenu(
-                    expanded = menuExportarAberto,
-                    onDismissRequest = { menuExportarAberto = false }
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("Exportar PDF") },
-                        onClick = { menuExportarAberto = false; notasActions.onExportarPdf() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Exportar Word") },
-                        onClick = { menuExportarAberto = false; notasActions.onExportarWord() }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Exportar Excel") },
-                        onClick = { menuExportarAberto = false; notasActions.onExportarExcel() }
-                    )
-                }
-            } else if (isAlunos && alunosActions.ativo) {
-                // Pílulas ligadas/desligadas: mostra/esconde a fileira de
-                // atalhos (Estatísticas/Órfãos/Deficiência) na lista.
-                if (alunosActions.mostrarBuscaEPdf) {
-                    IconButton(onClick = alunosActions.onTogglePilulas) {
-                        Icon(
-                            imageVector = if (alunosActions.pilhasVisiveis) {
-                                Icons.Default.UnfoldLess
-                            } else {
-                                Icons.Default.UnfoldMore
-                            },
-                            contentDescription = if (alunosActions.pilhasVisiveis) {
-                                "Ocultar atalhos"
-                            } else {
-                                "Mostrar atalhos"
-                            }
-                        )
-                    }
-                    // PDF no lugar do sino de notificações — com a mesma
-                    // animação de rotação/troca que a barra própria tinha.
-                    IconButton(onClick = alunosActions.onToggleExportacao) {
-                        val rotation by androidx.compose.animation.core.animateFloatAsState(
-                            targetValue = if (alunosActions.modoExportacao) 90f else 0f,
-                            animationSpec = androidx.compose.animation.core.tween(250),
-                            label = "alunosPdfIconRotate"
-                        )
-                        Icon(
-                            imageVector = if (alunosActions.modoExportacao) {
-                                Icons.Default.Close
-                            } else {
-                                Icons.Default.PictureAsPdf
-                            },
-                            contentDescription = "Exportar PDF",
-                            modifier = Modifier.graphicsLayer(rotationZ = rotation)
-                        )
-                    }
-                }
-            } else if (isMapaComTrimestre) {
-                IconButton(onClick = mapasActions.onAbrirRegras) {
-                    Icon(Icons.Default.Tune, contentDescription = "Regras de avaliação")
-                }
-            } else if (isMapa) {
-                IconButton(onClick = onAbrirConfiguracoes) {
-                    Icon(Icons.Default.Tune, contentDescription = "Regras de avaliação")
-                }
-            } else if (!isPauta) {
-                IconButton(onClick = onAbrirNotificacoes) {
-                    Icon(Icons.Default.Notifications, contentDescription = "Notificações")
-                }
-            }
-        },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        ),
-        windowInsets = TopAppBarDefaults.windowInsets
-    )
+    // A engrenagem que abre este dialog vive na AppTopBar. Quando ela é
+    // tocada, o App.kt liga `abrirRegras = true`; aqui só reagimos.
+    LaunchedEffect(abrirRegras) {
+        if (abrirRegras) {
+            mostrarConfiguracoes = true
+            onRegrasAbertas()
+        }
+    }
 
-    // ---------- Fileira de atalhos da Escola ----------
-    // Substitui o antigo cabeçalho interno e o FAB da EscolaScreen. Fica
-    // escondida quando o utilizador faz scroll para baixo na grid de turmas
-    // (controlado por `escolaActions.mostrarIcones`, publicado pela própria
-    // EscolaScreen a partir do estado de scroll da LazyVerticalGrid) e
-    // volta a aparecer ao rolar para cima.
-    AnimatedVisibility(
-        visible = mostrarBarraEscola && escolaActions.mostrarIcones,
-        enter = expandVertically() + fadeIn(),
-        exit = shrinkVertically() + fadeOut()
-    ) {
-        Row(
+    Box(Modifier.fillMaxSize()) {
+        val pronto = !estado.carregando.value
+        TrimestreConteudo(estado)
+
+        ExtendedFloatingActionButton(
+            onClick = { if (pronto) onExportarPdf() },
+            icon = { Icon(Icons.Filled.FileDownload, contentDescription = null) },
+            text = { Text("Exportar PDF") },
+            containerColor = if (pronto) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = if (pronto) MaterialTheme.colorScheme.onPrimary
+            else corTexto.copy(alpha = 0.4f),
             modifier = Modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            EscolaAtalhoIcone(
-                icone = Icons.Default.Add,
-                label = "Adicionar",
-                onClick = escolaActions.onAdicionar
-            )
-            EscolaAtalhoIcone(
-                icone = Icons.Default.Groups,
-                label = "Professores",
-                onClick = escolaActions.onAbrirProfessores
-            )
-            EscolaAtalhoIcone(
-                icone = Icons.Default.Map,
-                label = "Mapas",
-                onClick = escolaActions.onAbrirMapaFimDeAno
-            )
-            EscolaAtalhoIcone(
-                icone = Icons.Default.BarChart,
-                label = "Estatísticas",
-                onClick = escolaActions.onAbrirEstatisticas
-            )
-        }
+                .align(Alignment.BottomEnd)
+                .padding(16.dp)
+        )
     }
+
+    if (mostrarConfiguracoes) {
+        DialogRegrasAvaliacao(
+            regrasAtuais = regras,
+            onDismiss = { mostrarConfiguracoes = false },
+            onSalvar = { novasRegras ->
+                onSalvarRegras(novasRegras)
+                mostrarConfiguracoes = false
+            }
+        )
     }
 }
 
 @Composable
-private fun EscolaAtalhoIcone(
-    icone: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    onClick: () -> Unit
-) {
+private fun TrimestreConteudo(estado: TrimestreState) {
+    val carregando by estado.carregando
+    val classe by estado.classe
+    val disciplinas by estado.disciplinas
+    val corTexto = MaterialTheme.colorScheme.onSurface
+
+    if (carregando) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(strokeWidth = 2.dp, color = corTexto)
+        }
+        return
+    }
+
+    if (classe == null) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text("Sem dados para este trimestre", color = corTexto.copy(alpha = 0.6f), fontSize = 14.sp)
+        }
+        return
+    }
+
     Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .clip(MaterialTheme.shapes.medium)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(top = 4.dp)
     ) {
-        Icon(icone, contentDescription = label, tint = MaterialTheme.colorScheme.primary)
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
+        SecaoTitulo("Aproveitamento pedagógico")
+        TabelaAproveitamento(classe!!)
 
-private fun childTitle(destination: NavDestination?): String = when {
-    destination?.hasRoute<Disciplinas>() == true -> "Disciplinas"
-    destination?.hasRoute<Pauta>() == true -> "Pauta"
-    destination?.hasRoute<Notas>() == true -> "Notas"
-    destination?.hasRoute<Horario>() == true -> "Horário"
-    destination?.hasRoute<Presenca>() == true -> "Presença"
-    destination?.hasRoute<Exames>() == true -> "Exames"
-    destination?.hasRoute<MapaTurma>() == true -> "Mapas"
-    destination?.hasRoute<MapaEstatistico>() == true -> "Mapa Estatístico"
-    destination?.hasRoute<MapaAproveitamento>() == true -> "Mapa de Aproveitamento"
-    destination?.hasRoute<AlunosDaTurma>() == true -> "Alunos"
-    else -> "Escola"
+        Spacer(Modifier.height(28.dp))
+
+        SecaoTitulo("Resultado de avaliação")
+        TabelaResultado(classe!!.nome, disciplinas)
+
+        Spacer(Modifier.height(100.dp))
+    }
 }
 
 @Composable
-private fun AlunosSearchField(value: String, onChange: (String) -> Unit) {
-    val cor = MaterialTheme.colorScheme.onSurface
-    androidx.compose.foundation.layout.Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth()
+private fun SecaoTitulo(texto: String) {
+    Text(
+        text = texto,
+        fontSize = 15.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
+    )
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Grade profissional: bordas finas em todas as células
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Célula base com borda fina em todos os lados — usada em TODAS as células da grade. */
+@Composable
+private fun CelulaGrade(
+    texto: String,
+    largura: Int,
+    altura: Int,
+    negrito: Boolean = false,
+    fundo: Color = Color.Transparent,
+    tamanhoFonte: Int = 12,
+    maxLinhas: Int = 2
+) {
+    val corTexto = MaterialTheme.colorScheme.onSurface
+    val corBorda = corTexto.copy(alpha = 0.15f)
+    Box(
+        modifier = Modifier
+            .width(largura.dp)
+            .height(altura.dp)
+            .background(fundo)
+            .border(0.75.dp, corBorda),
+        contentAlignment = Alignment.Center
     ) {
-        Icon(
-            Icons.Default.Search,
-            contentDescription = null,
-            tint = cor.copy(alpha = 0.7f),
-            modifier = Modifier.size(20.dp)
+        Text(
+            texto,
+            fontSize = tamanhoFonte.sp,
+            fontWeight = if (negrito) FontWeight.SemiBold else FontWeight.Normal,
+            color = corTexto,
+            maxLines = maxLinhas,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            lineHeight = (tamanhoFonte + 1).sp,
+            modifier = Modifier.padding(horizontal = 3.dp)
         )
-        androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
-        BasicTextField(
-            value = value,
-            onValueChange = onChange,
-            singleLine = true,
-            textStyle = MaterialTheme.typography.titleMedium.copy(color = cor),
-            cursorBrush = androidx.compose.ui.graphics.SolidColor(cor),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            modifier = Modifier.weight(1f),
-            decorationBox = { inner ->
-                if (value.isEmpty()) {
-                    Text(
-                        "Pesquisar aluno...",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = cor.copy(alpha = 0.5f)
-                    )
-                }
-                inner()
-            }
-        )
-        androidx.compose.animation.AnimatedVisibility(
-            visible = value.isNotEmpty(),
-            enter = androidx.compose.animation.fadeIn(),
-            exit = androidx.compose.animation.fadeOut()
+    }
+}
+
+// ── Tabela 1: Aproveitamento Pedagógico ─────────────────────────────────────
+
+private const val LARGURA_ROTULO = 92
+private const val LARGURA_COL = 46
+private const val ALTURA_HEADER_GRUPO = 32
+private const val ALTURA_HEADER_SUB = 30
+private const val ALTURA_DADOS = 42
+
+private data class GrupoColunas(val titulo: String, val subColunas: List<String>)
+
+private fun gruposAproveitamento(): List<GrupoColunas> = listOf(
+    GrupoColunas("Matrículas até 03/03", listOf("M", "HM")),
+    GrupoColunas("Entradas depois de 03/03", listOf("M", "HM")),
+    GrupoColunas("Total", listOf("M", "HM")),
+    GrupoColunas("Saídas depois de 03/03", listOf("Des. M", "Des. HM", "Trf. M", "Trf. HM", "Out. M", "Out. HM", "Tot. M", "Tot. HM")),
+    GrupoColunas("Avaliados", listOf("M", "HM")),
+    GrupoColunas("Positivos", listOf("M", "HM")),
+    GrupoColunas("Aprovados", listOf("M", "HM")),
+    GrupoColunas("% Aval/Mat", listOf("M", "HM")),
+    GrupoColunas("% Pos/Aval", listOf("M", "HM")),
+    GrupoColunas("% Aprov/Aval", listOf("M", "HM"))
+)
+
+/** Cabeçalhos fixos — nunca mudam ao trocar de trimestre. */
+private val GRUPOS_APROVEITAMENTO = gruposAproveitamento()
+
+private fun valoresAproveitamento(c: ClasseData): List<String> = listOf(
+    c.matM, c.matHM, c.entM, c.entHM, c.totalM, c.totalHM,
+    c.desM, c.desHM, c.transM, c.transHM, c.outrosM, c.outrosHM, c.totalSaidasM, c.totalSaidasHM,
+    c.avalM, c.avalHM, c.posM, c.posHM, c.aprovM, c.aprovHM
+).map { it.toString() } + listOf(
+    "${c.percRelM}%", "${c.percRelHM}%",
+    "${c.percFimM}%", "${c.percFimHM}%",
+    "${c.percAprovM}%", "${c.percAprovHM}%"
+)
+
+@Composable
+private fun TabelaAproveitamento(c: ClasseData) {
+    val valores = remember(c) { valoresAproveitamento(c) }
+    val scrollState = rememberScrollState()
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(scrollState)
+            .padding(horizontal = 20.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .background(MaterialTheme.colorScheme.background)
+                .zIndex(2f)
         ) {
-            IconButton(onClick = { onChange("") }, modifier = Modifier.size(28.dp)) {
-                Icon(Icons.Default.Close, contentDescription = "Limpar", tint = cor, modifier = Modifier.size(16.dp))
+            Row {
+                CelulaGrade("Classe", largura = LARGURA_ROTULO, altura = ALTURA_HEADER_GRUPO + ALTURA_HEADER_SUB, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
+                GRUPOS_APROVEITAMENTO.forEach { grupo -> GrupoCabecalho(grupo) }
+            }
+        }
+
+        LinhaAproveitamentoGrade(c.nome, valores, negrito = false)
+        LinhaAproveitamentoGrade("Totais", valores, negrito = true)
+    }
+}
+
+@Composable
+private fun GrupoCabecalho(grupo: GrupoColunas) {
+    Column {
+        CelulaGrade(
+            texto = grupo.titulo,
+            largura = grupo.subColunas.size * LARGURA_COL,
+            altura = ALTURA_HEADER_GRUPO,
+            negrito = true,
+            fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+            tamanhoFonte = 10,
+            maxLinhas = 2
+        )
+        Row {
+            grupo.subColunas.forEach { sub ->
+                CelulaGrade(
+                    texto = sub,
+                    largura = LARGURA_COL,
+                    altura = ALTURA_HEADER_SUB,
+                    negrito = true,
+                    fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                    tamanhoFonte = 10,
+                    maxLinhas = 1
+                )
             }
         }
     }
+}
+
+@Composable
+private fun LinhaAproveitamentoGrade(nome: String, valores: List<String>, negrito: Boolean) {
+    val fundo = if (negrito) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f) else Color.Transparent
+    Row {
+        CelulaGrade(nome, largura = LARGURA_ROTULO, altura = ALTURA_DADOS, negrito = negrito, fundo = fundo, tamanhoFonte = 12, maxLinhas = 1)
+        valores.forEach { valor ->
+            CelulaGrade(valor, largura = LARGURA_COL, altura = ALTURA_DADOS, negrito = negrito, fundo = fundo, tamanhoFonte = 12, maxLinhas = 1)
+        }
+    }
+}
+
+// ── Tabela 2: Resultado de Avaliação ────────────────────────────────────────
+
+private const val LARGURA_ROTULO_TURMA = 100
+private const val LARGURA_SUBCOL = 46
+private val SUBCOLUNAS_RESULTADO = listOf("Aval. M", "Aval. HM", "Pos. M", "Pos. HM")
+
+@Composable
+private fun TabelaResultado(turmaNome: String, disciplinas: List<DisciplinaResultado>) {
+    if (disciplinas.isEmpty()) {
+        Text(
+            "Sem disciplinas para mostrar",
+            fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+            modifier = Modifier.padding(horizontal = 20.dp)
+        )
+        return
+    }
+
+    val totalAvalM = disciplinas.sumOf { it.avalM }
+    val totalAvalHM = disciplinas.sumOf { it.avalHM }
+    val totalPosM = disciplinas.sumOf { it.posM }
+    val totalPosHM = disciplinas.sumOf { it.posHM }
+
+    val scrollState = rememberScrollState()
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(scrollState)
+            .padding(horizontal = 20.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .background(MaterialTheme.colorScheme.background)
+                .zIndex(2f)
+        ) {
+            Row {
+                CelulaGrade("Turma", largura = LARGURA_ROTULO_TURMA, altura = ALTURA_HEADER_GRUPO + ALTURA_HEADER_SUB, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
+                disciplinas.forEach { d -> GrupoCabecalhoResultado(d.nome) }
+                GrupoCabecalhoResultado("Geral")
+            }
+        }
+
+        val valoresLinha = disciplinas.flatMap { listOf(it.avalM, it.avalHM, it.posM, it.posHM) } +
+                listOf(totalAvalM, totalAvalHM, totalPosM, totalPosHM)
+        val valoresTexto = valoresLinha.map { it.toString() }
+
+        LinhaResultadoGrade(turmaNome, valoresTexto, negrito = false)
+        LinhaResultadoGrade("Totais", valoresTexto, negrito = true)
+    }
+}
+
+@Composable
+private fun GrupoCabecalhoResultado(titulo: String) {
+    Column {
+        CelulaGrade(
+            texto = titulo,
+            largura = SUBCOLUNAS_RESULTADO.size * LARGURA_SUBCOL,
+            altura = ALTURA_HEADER_GRUPO,
+            negrito = true,
+            fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+            tamanhoFonte = 10,
+            maxLinhas = 1
+        )
+        Row {
+            SUBCOLUNAS_RESULTADO.forEach { sub ->
+                CelulaGrade(
+                    texto = sub,
+                    largura = LARGURA_SUBCOL,
+                    altura = ALTURA_HEADER_SUB,
+                    negrito = true,
+                    fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                    tamanhoFonte = 10,
+                    maxLinhas = 1
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LinhaResultadoGrade(nome: String, valores: List<String>, negrito: Boolean) {
+    val fundo = if (negrito) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f) else Color.Transparent
+    Row {
+        CelulaGrade(nome, largura = LARGURA_ROTULO_TURMA, altura = ALTURA_DADOS, negrito = negrito, fundo = fundo, tamanhoFonte = 12, maxLinhas = 1)
+        valores.forEach { valor ->
+            CelulaGrade(valor, largura = LARGURA_SUBCOL, altura = ALTURA_DADOS, negrito = negrito, fundo = fundo, tamanhoFonte = 12, maxLinhas = 1)
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Dialog de configuração de regras (por turma)
+// ─────────────────────────────────────────────────────────────────────────────
+@Composable
+private fun DialogRegrasAvaliacao(
+    regrasAtuais: RegrasAvaliacaoTurma,
+    onDismiss: () -> Unit,
+    onSalvar: (RegrasAvaliacaoTurma) -> Unit
+) {
+    var criterioAvaliado by remember { mutableStateOf(regrasAtuais.criterioAvaliado) }
+    var notaMinimaPositiva by remember { mutableStateOf(regrasAtuais.notaMinimaPositiva.toString()) }
+    var criterioAprovacao by remember { mutableStateOf(regrasAtuais.criterioAprovacao) }
+    var mediaMinimaAprovacao by remember { mutableStateOf(regrasAtuais.mediaMinimaAprovacao.toString()) }
+    var maxDisciplinasNegativas by remember { mutableStateOf(regrasAtuais.maxDisciplinasNegativas.toString()) }
+    val corTexto = MaterialTheme.colorScheme.onSurface
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Regras de avaliação da turma",
+                color = corTexto,
+                fontWeight = FontWeight.SemiBold
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
+
+                RotuloSecao("Quando o aluno está avaliado")
+
+                SeletorOpcao(
+                    opcoes = listOf(
+                        CriterioAvaliado.APENAS_AT to "Só com nota AT lançada",
+                        CriterioAvaliado.QUALQUER_NOTA_LANCADA to "Qualquer nota lançada no trimestre"
+                    ),
+                    selecionado = criterioAvaliado,
+                    onSelecionar = { criterioAvaliado = it }
+                )
+
+                Spacer(Modifier.height(16.dp))
+
+                RotuloSecao("Nota mínima para positiva")
+
+                CampoNumero(valor = notaMinimaPositiva, onValor = { notaMinimaPositiva = it })
+
+                Spacer(Modifier.height(16.dp))
+
+                RotuloSecao("Critério de aprovação")
+
+                SeletorOpcao(
+                    opcoes = listOf(
+                        CriterioAprovacao.MEDIA_GERAL to "Média geral mínima",
+                        CriterioAprovacao.MAX_DISCIPLINAS_NEGATIVAS to "Nº máximo de disciplinas negativas",
+                        CriterioAprovacao.TODAS_POSITIVAS to "Todas as disciplinas positivas"
+                    ),
+                    selecionado = criterioAprovacao,
+                    onSelecionar = { criterioAprovacao = it }
+                )
+
+                Spacer(Modifier.height(12.dp))
+
+                when (criterioAprovacao) {
+                    CriterioAprovacao.MEDIA_GERAL -> {
+                        RotuloSecao("Média geral mínima")
+                        CampoNumero(valor = mediaMinimaAprovacao, onValor = { mediaMinimaAprovacao = it })
+                    }
+                    CriterioAprovacao.MAX_DISCIPLINAS_NEGATIVAS -> {
+                        RotuloSecao("Nº máximo de disciplinas negativas")
+                        CampoNumero(valor = maxDisciplinasNegativas, onValor = { maxDisciplinasNegativas = it })
+                    }
+                    CriterioAprovacao.TODAS_POSITIVAS -> {
+                        Text(
+                            text = "Usa a nota mínima para positiva definida acima.",
+                            color = corTexto.copy(alpha = 0.6f),
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val regras = RegrasAvaliacaoTurma(
+                        criterioAvaliado = criterioAvaliado,
+                        notaMinimaPositiva = notaMinimaPositiva.toFloatOrNull() ?: 7f,
+                        criterioAprovacao = criterioAprovacao,
+                        mediaMinimaAprovacao = mediaMinimaAprovacao.toFloatOrNull() ?: 7f,
+                        maxDisciplinasNegativas = maxDisciplinasNegativas.toIntOrNull() ?: 0
+                    )
+                    onSalvar(regras)
+                }
+            ) {
+                Text(text = "Guardar", color = corTexto, fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = "Cancelar", color = corTexto.copy(alpha = 0.6f))
+            }
+        }
+    )
+}
+
+@Composable
+private fun RotuloSecao(texto: String) {
+    Text(
+        texto,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Medium,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.padding(bottom = 6.dp)
+    )
+}
+
+@Composable
+private fun <T> SeletorOpcao(
+    opcoes: List<Pair<T, String>>,
+    selecionado: T,
+    onSelecionar: (T) -> Unit
+) {
+    Column {
+        opcoes.forEach { (valor, rotulo) ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 2.dp)
+            ) {
+                RadioButton(selected = selecionado == valor, onClick = { onSelecionar(valor) })
+                Text(rotulo, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CampoNumero(valor: String, onValor: (String) -> Unit) {
+    val corTexto = MaterialTheme.colorScheme.onSurface
+    OutlinedTextField(
+        value = valor,
+        onValueChange = { novo -> if (novo.all { it.isDigit() || it == '.' }) onValor(novo) },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        singleLine = true,
+        textStyle = androidx.compose.ui.text.TextStyle(color = corTexto, fontSize = 14.sp),
+        modifier = Modifier.fillMaxWidth(0.5f)
+
+
+
+
+    )
 }
