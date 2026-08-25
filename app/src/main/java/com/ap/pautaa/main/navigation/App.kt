@@ -109,6 +109,11 @@ fun App() {
     var alunosActions by remember { mutableStateOf(com.ap.pautaa.main.ui.alunos.AlunosTopBarActions()) }
     var escolaActions by remember { mutableStateOf(EscolaTopBarActions()) }
 
+    // A engrenagem da AppTopBar, nas telas de Mapas do trimestre, abre o
+    // dialog de "Regras de avaliação da turma" que vivia antes na topbar
+    // própria do MapasScreen (removida — ver MapasScreen.kt).
+    var mapaAbrirRegras by remember { mutableStateOf(false) }
+
     // Nome da escola — lido do EscolaHelper ao arrancar e atualizado quando
     // o utilizador o altera em Configurações > Escola e Trabalho. Vazio
     // quando não há escola configurada, para a TopBar mostrar a saudação
@@ -143,7 +148,13 @@ fun App() {
                         TemaPrefs.guardar(context, novaCor)
                     },
                     onAbrirConfiguracoes = {
-                        navController.navigate(Configuracoes)
+                        val isMapaComRegras = currentDestination?.hasRoute<Mapas>() == true ||
+                            currentDestination?.hasRoute<MapaTurma>() == true
+                        if (isMapaComRegras) {
+                            mapaAbrirRegras = true
+                        } else {
+                            navController.navigate(Configuracoes)
+                        }
                     },
                     onAbrirNotificacoes = {
                         navController.navigate(Notificacoes)
@@ -276,7 +287,10 @@ fun App() {
                     }
 
                     composable<Mapas> {
-                        MapasScreen()
+                        MapasScreen(
+                            abrirConfiguracoes = mapaAbrirRegras,
+                            onConfiguracoesAbertas = { mapaAbrirRegras = false }
+                        )
                     }
 
                     composable<Horario> { backStackEntry ->
@@ -296,7 +310,11 @@ fun App() {
 
                     composable<MapaTurma> { backStackEntry ->
                         val mapaTurma: MapaTurma = backStackEntry.toRoute()
-                        MapasScreen(turmaId = mapaTurma.turmaId)
+                        MapasScreen(
+                            turmaId = mapaTurma.turmaId,
+                            abrirConfiguracoes = mapaAbrirRegras,
+                            onConfiguracoesAbertas = { mapaAbrirRegras = false }
+                        )
                     }
 
                     composable<AlunosDaTurma> { backStackEntry ->

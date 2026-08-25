@@ -64,7 +64,11 @@ import java.util.Locale
  * confirmado no AppDatabase.kt real do projeto.
  */
 @Composable
-fun MapasScreen(turmaId: String? = null) {
+fun MapasScreen(
+    turmaId: String? = null,
+    abrirConfiguracoes: Boolean = false,
+    onConfiguracoesAbertas: () -> Unit = {}
+) {
     val context = LocalContext.current
     val turmaIdLong = turmaId?.toLongOrNull() ?: -1L
     val scope = rememberCoroutineScope()
@@ -161,6 +165,8 @@ fun MapasScreen(turmaId: String? = null) {
                 turmaNome = turmaNome.orEmpty(),
                 estados = estados,
                 regras = regras,
+                abrirConfiguracoes = abrirConfiguracoes,
+                onConfiguracoesAbertas = onConfiguracoesAbertas,
                 onExportarPdf = { trimestre ->
                     trimestreParaExportar = trimestre
                     val ts = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
@@ -409,6 +415,8 @@ private fun MapaTrimestreScreen(
     turmaNome: String,
     estados: Map<Int, TrimestreState>,
     regras: RegrasAvaliacaoTurma,
+    abrirConfiguracoes: Boolean = false,
+    onConfiguracoesAbertas: () -> Unit = {},
     onExportarPdf: (Int) -> Unit,
     onSalvarRegras: (RegrasAvaliacaoTurma) -> Unit
 ) {
@@ -417,43 +425,41 @@ private fun MapaTrimestreScreen(
     var mostrarConfiguracoes by remember { mutableStateOf(false) }
     val corTexto = MaterialTheme.colorScheme.onSurface
 
+    // A engrenagem que abre este dialog agora vive na AppTopBar (fora desta
+    // tela). Quando ela é tocada, o App.kt liga `abrirConfiguracoes = true`;
+    // aqui só reagimos a essa mudança e devolvemos o controlo com o callback.
+    LaunchedEffect(abrirConfiguracoes) {
+        if (abrirConfiguracoes) {
+            mostrarConfiguracoes = true
+            onConfiguracoesAbertas()
+        }
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            Column {
-                CenterAlignedTopAppBar(
-                    title = {},
-                    actions = {
-                        IconButton(onClick = { mostrarConfiguracoes = true }) {
-                            Icon(Icons.Filled.Settings, contentDescription = "Configurar regras de avaliação", tint = corTexto)
-                        }
-                    },
-                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background
-                    )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 12.dp, bottom = 12.dp)
+            ) {
+                Text(
+                    text = "Mapas do trimestre",
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = corTexto
                 )
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp)
-                        .padding(bottom = 12.dp)
-                ) {
+                if (turmaNome.isNotBlank()) {
                     Text(
-                        text = "Mapas do trimestre",
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = corTexto
+                        text = turmaNome,
+                        fontSize = 14.sp,
+                        color = corTexto.copy(alpha = 0.6f),
+                        modifier = Modifier.padding(top = 2.dp)
                     )
-                    if (turmaNome.isNotBlank()) {
-                        Text(
-                            text = turmaNome,
-                            fontSize = 14.sp,
-                            color = corTexto.copy(alpha = 0.6f),
-                            modifier = Modifier.padding(top = 2.dp)
-                        )
-                    }
                 }
+
+                Spacer(Modifier.height(12.dp))
 
                 TabRow(
                     selectedTabIndex = pagerState.currentPage,

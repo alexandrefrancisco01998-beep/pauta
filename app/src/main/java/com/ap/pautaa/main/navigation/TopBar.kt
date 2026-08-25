@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.UnfoldLess
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material3.Icon
@@ -86,6 +87,10 @@ fun AppTopBar(
     val isPauta = currentDestination?.hasRoute<Pauta>() == true
     val isAlunos = currentDestination?.hasRoute<AlunosDaTurma>() == true
     val isEscola = currentDestination?.hasRoute<Escola>() == true
+    val isMapa = currentDestination?.hasRoute<Mapas>() == true ||
+        currentDestination?.hasRoute<MapaTurma>() == true ||
+        currentDestination?.hasRoute<MapaEstatistico>() == true ||
+        currentDestination?.hasRoute<MapaAproveitamento>() == true
     val mostrarBarraEscola = isEscola && escolaActions.ativo &&
         escolaActions.temEscola && escolaActions.isPedagogico
     val isRoot = isHome ||
@@ -370,6 +375,10 @@ fun AppTopBar(
                             modifier = Modifier.graphicsLayer(rotationZ = rotation)
                         )
                     }
+                }
+            } else if (isMapa) {
+                IconButton(onClick = onAbrirConfiguracoes) {
+                    Icon(Icons.Default.Tune, contentDescription = "Regras de avaliação")
                 }
             } else if (!isPauta) {
                 IconButton(onClick = onAbrirNotificacoes) {
