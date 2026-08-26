@@ -99,6 +99,7 @@ import com.ap.pautaa.perfil.repositorio.PerfilProfessorData
  *   implementation("io.coil-kt:coil-compose:2.6.0")
  */
 @Composable
+@OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
 fun PerfilScreen(
     userId: String? = null,
     onAbrirSeguidores: (aba: Int) -> Unit = {},
