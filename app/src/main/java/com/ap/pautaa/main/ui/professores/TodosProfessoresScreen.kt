@@ -1,190 +1,538 @@
 package com.ap.pautaa.main.ui.professores
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewModelScope
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.database.DataSnapshot
-import com.google.firebase.database.DatabaseError
-import com.google.firebase.database.FirebaseDatabase
-import com.google.firebase.database.ValueEventListener
-import com.google.firebase.firestore.FirebaseFirestore
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.AnimatedContentScope
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
+
+/** Keys dos elementos partilhados com PerfilProfessorScreen — mesmo padrão de
+ *  key nos dois lados (foto/nome) é o que faz o Compose animar a transição. */
+private fun fotoKey(id: String) = "foto_professor_$id"
+private fun nomeKey(id: String) = "nome_professor_$id"
 
 /**
- * Presença de um professor na tela de "Todos os Professores".
- */
-data class ProfessorItem(
-    val id: String = "",
-    val name: String = "",
-    val specialty: String = "",
-    val photoUrl: String = "",
-    val followersCount: Int = 0,
-    var isFollowing: Boolean = false,
-    var isOnline: Boolean = false,
-    var lastActive: Long = 0L
-)
-
-const val ATIVO_THRESHOLD_MS = 30 * 60 * 1000L // 30 minutos
-
-data class TodosProfessoresUiState(
-    val carregando: Boolean = true,
-    val professores: List<ProfessorItem> = emptyList(),
-    val query: String = ""
-)
-
-/**
- * ViewModel da tela "Todos os Professores" — escopado à entry da rota
- * TodosProfessores no NavHost (App.kt), não à composable em si.
+ * Ecrã "Todos os Professores" (rota TodosProfessores), aberto a partir do
+ * botão "Encontrar Colegas" no cabeçalho do Perfil e do link "Ver todos"
+ * da secção "Outros Professores".
  *
- * Isto é o que resolve o "buscar de novo toda hora": o Compose Navigation
- * descompõe a tela quando se navega para o perfil de um professor
- * (PerfilProfessor), então qualquer `remember`/`DisposableEffect` dentro da
- * própria composable é perdido e volta a rodar do zero ao voltar. Um
- * ViewModel obtido com o `NavBackStackEntry` da rota, em vez de dentro da
- * composable, só é destruído quando essa entry sai mesmo do back stack
- * (ex.: o usuário volta até sair da tela) — enquanto ela ficar lá (ida e
- * volta até o perfil do amigo), os dados carregados aqui continuam vivos e
- * a UI só precisa reler o último estado, sem nova consulta ao Firestore.
+ * Mostra, no topo, um carrossel dos colegas ativos/online agora (ou
+ * ativos nos últimos 30 minutos) e, abaixo, a lista completa de
+ * professores da escola com busca e botão seguir/deixar de seguir.
+ * Ao tocar num professor, a foto e o nome fazem uma transição de
+ * elemento partilhado até o cabeçalho do perfil dele
+ * (PerfilProfessorScreen), em vez de trocar de tela de forma abrupta.
+ *
+ * Sem seta de voltar na barra: o campo de busca é o único elemento da
+ * TopAppBar, sem nada disputando toque ao lado dele.
+ *
+ * Os dados (lista de professores, quem já segue, presença online) vivem
+ * num TodosProfessoresViewModel escopado à entry desta rota no NavHost —
+ * não dentro da composable. Isso é o que faz a tela reaparecer do jeito
+ * que a pessoa deixou (mesma lista, mesma busca, sem "piscar" de
+ * carregando) ao voltar do perfil de um colega: o ViewModel continua vivo
+ * enquanto a rota estiver no back stack, então `carregarSeNecessario()` só
+ * busca no Firestore uma vez, na primeira entrada.
  */
-class TodosProfessoresViewModel(application: Application) : AndroidViewModel(application) {
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
+@Composable
+fun TodosProfessoresScreen(
+    onAbrirProfessor: (String) -> Unit = {},
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedContentScope: AnimatedContentScope? = null
+) {
+    val context = LocalContext.current
+    val viewModel: TodosProfessoresViewModel = viewModel(
+        factory = TodosProfessoresViewModel.factory(context.applicationContext as android.app.Application)
+    )
+    val uiState by viewModel.uiState.collectAsState()
 
-    private val firestore = FirebaseFirestore.getInstance()
-    private val database = FirebaseDatabase.getInstance()
-    private val currentUserId = FirebaseAuth.getInstance().currentUser?.uid
+    LaunchedEffect(Unit) { viewModel.carregarSeNecessario() }
 
-    private val _uiState = MutableStateFlow(TodosProfessoresUiState())
-    val uiState: StateFlow<TodosProfessoresUiState> = _uiState.asStateFlow()
+    val professores = uiState.professores
+    val query = uiState.query
 
-    private var statusListener: ValueEventListener? = null
-    private val statusRef = database.getReference("status")
-    private var carregouUmaVez = false
+    val ativos = remember(professores) {
+        professores
+            .filter { it.isOnline || (System.currentTimeMillis() - it.lastActive) < ATIVO_THRESHOLD_MS }
+            .sortedWith(compareBy<ProfessorItem> { !it.isOnline }.thenBy { it.name.lowercase() })
+            .take(10)
+    }
 
-    /**
-     * Chamado a partir de um LaunchedEffect(Unit) na composable. Só busca no
-     * Firestore da primeira vez que este ViewModel existe — se a tela for
-     * revisitada com a mesma instância (ex.: voltar do perfil do amigo),
-     * não refaz a consulta; a lista e o estado do campo de busca já estão
-     * no uiState tal como a pessoa deixou.
-     */
-    fun carregarSeNecessario() {
-        if (carregouUmaVez) return
-        carregouUmaVez = true
-
-        val uid = currentUserId
-        if (uid == null) {
-            _uiState.update { it.copy(carregando = false) }
-            return
+    val listaFiltrada = remember(query, professores) {
+        if (query.isBlank()) {
+            professores.filter { !it.isFollowing }
+        } else {
+            professores.filter {
+                it.name.contains(query, ignoreCase = true) ||
+                    it.specialty.contains(query, ignoreCase = true)
+            }
         }
+    }
 
-        viewModelScope.launch {
-            try {
-                val documentos = firestore.collection("users").get().await()
-                val following = database.getReference("users")
-                    .child(uid).child("following").get().await()
-                val followingIds = following.children.mapNotNull { it.key }.toSet()
-
-                val lista = documentos.mapNotNull { doc ->
-                    val id = doc.id
-                    if (id == uid) return@mapNotNull null
-                    ProfessorItem(
-                        id = id,
-                        name = doc.getString("name") ?: "Usuário",
-                        specialty = doc.getString("specialty") ?: "Professor",
-                        photoUrl = doc.getString("photoUrl") ?: "",
-                        followersCount = doc.getLong("followersCount")?.toInt() ?: 0,
-                        isFollowing = followingIds.contains(id)
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        topBar = {
+            TopAppBar(
+                // Só o input de busca — sem seta de voltar e sem título:
+                // o campo de busca é o único elemento da barra, em paz.
+                title = {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = viewModel::onQueryChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text("Encontre seu colega") },
+                        singleLine = true,
+                        shape = MaterialTheme.shapes.extraLarge,
+                        leadingIcon = {
+                            Icon(Icons.Default.Search, contentDescription = null)
+                        },
+                        trailingIcon = {
+                            AnimatedVisibility(visible = query.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) {
+                                IconButton(onClick = { viewModel.onQueryChange("") }) {
+                                    Icon(Icons.Default.Close, contentDescription = "Limpar")
+                                }
+                            }
+                        },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            focusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+                            unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent
+                        )
                     )
-                }.sortedWith(
-                    compareBy<ProfessorItem> { it.isFollowing }
-                        .thenByDescending { it.followersCount }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                 )
+            )
+        }
+    ) { paddingValues ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            when {
+                uiState.carregando -> {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                }
+                professores.isEmpty() -> {
+                    EstadoVazioProfessores()
+                }
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = 24.dp)
+                    ) {
+                        if (query.isBlank() && ativos.isNotEmpty()) {
+                            item {
+                                Text(
+                                    text = "Colegas ativos agora",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp)
+                                )
+                                CarrosselAtivos(
+                                    ativos = ativos,
+                                    onProfessorClick = onAbrirProfessor,
+                                    onFollowClick = viewModel::alternarFollow,
+                                    sharedTransitionScope = sharedTransitionScope,
+                                    animatedContentScope = animatedContentScope
+                                )
+                                Spacer(Modifier.height(16.dp))
+                                Text(
+                                    text = "Todos os professores",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(start = 16.dp, bottom = 4.dp)
+                                )
+                            }
+                        }
 
-                _uiState.update { it.copy(professores = lista) }
-            } catch (e: Exception) {
-                // mantém lista vazia em caso de erro
-            } finally {
-                _uiState.update { it.copy(carregando = false) }
+                        if (listaFiltrada.isEmpty()) {
+                            item { EstadoVazioBusca(query) }
+                        } else {
+                            items(listaFiltrada, key = { it.id }) { professor ->
+                                LinhaProfessor(
+                                    professor = professor,
+                                    onClick = { onAbrirProfessor(professor.id) },
+                                    onFollowClick = { viewModel.alternarFollow(professor) },
+                                    sharedTransitionScope = sharedTransitionScope,
+                                    animatedContentScope = animatedContentScope
+                                )
+                            }
+                        }
+                    }
+                }
             }
-
-            observarPresenca()
         }
     }
+}
 
-    private fun observarPresenca() {
-        if (statusListener != null) return
-        statusListener = object : ValueEventListener {
-            override fun onDataChange(snapshot: DataSnapshot) {
-                _uiState.update { estado ->
-                    estado.copy(
-                        professores = estado.professores.map { professor ->
-                            val userSnap = snapshot.child(professor.id)
-                            val isOnline = userSnap.child("isOnline").getValue(Boolean::class.java) ?: false
-                            val lastActive = userSnap.child("lastActive").getValue(Long::class.java) ?: 0L
-                            professor.copy(isOnline = isOnline, lastActive = lastActive)
-                        }
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun CarrosselAtivos(
+    ativos: List<ProfessorItem>,
+    onProfessorClick: (String) -> Unit,
+    onFollowClick: (ProfessorItem) -> Unit,
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedContentScope: AnimatedContentScope?
+) {
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp)
+    ) {
+        items(ativos, key = { it.id }) { professor ->
+            CardAtivo(
+                professor = professor,
+                onClick = { onProfessorClick(professor.id) },
+                onFollowClick = { onFollowClick(professor) },
+                sharedTransitionScope = sharedTransitionScope,
+                animatedContentScope = animatedContentScope
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun CardAtivo(
+    professor: ProfessorItem,
+    onClick: () -> Unit,
+    onFollowClick: () -> Unit,
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedContentScope: AnimatedContentScope?
+) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier
+            .width(120.dp)
+            .clickable(onClick = onClick)
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(12.dp)
+        ) {
+            Box {
+                FotoCircular(
+                    fotoUrl = professor.photoUrl,
+                    tamanho = 56.dp,
+                    sharedKey = fotoKey(professor.id),
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedContentScope = animatedContentScope
+                )
+                if (professor.isOnline) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .size(14.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                            .padding(2.dp)
+                            .clip(CircleShape)
+                            .background(androidx.compose.ui.graphics.Color(0xFF4CAF50))
                     )
                 }
             }
-            override fun onCancelled(error: DatabaseError) {}
-        }
-        statusRef.addValueEventListener(statusListener!!)
-    }
+            Spacer(Modifier.height(8.dp))
+            NomeComTransicao(
+                nome = professor.name,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                sharedKey = nomeKey(professor.id),
+                sharedTransitionScope = sharedTransitionScope,
+                animatedContentScope = animatedContentScope
+            )
+            Text(
+                text = if (professor.isOnline) "Online" else "Ativo recentemente",
+                style = MaterialTheme.typography.labelSmall,
+                color = if (professor.isOnline)
+                    androidx.compose.ui.graphics.Color(0xFF4CAF50)
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
 
-    fun onQueryChange(novaQuery: String) {
-        _uiState.update { it.copy(query = novaQuery) }
-    }
-
-    fun alternarFollow(professor: ProfessorItem) {
-        val uid = currentUserId ?: return
-        val novoEstado = !professor.isFollowing
-
-        _uiState.update { estado ->
-            estado.copy(professores = estado.professores.map {
-                if (it.id == professor.id) it.copy(isFollowing = novoEstado) else it
-            })
-        }
-
-        viewModelScope.launch {
-            try {
-                val ref = database.reference
-                if (novoEstado) {
-                    ref.child("users/$uid/following/${professor.id}").setValue(true).await()
-                    ref.child("users/${professor.id}/followers/$uid").setValue(true).await()
-                } else {
-                    ref.child("users/$uid/following/${professor.id}").removeValue().await()
-                    ref.child("users/${professor.id}/followers/$uid").removeValue().await()
-                }
-            } catch (e: Exception) {
-                // reverte em caso de erro
-                _uiState.update { estado ->
-                    estado.copy(professores = estado.professores.map {
-                        if (it.id == professor.id) it.copy(isFollowing = !novoEstado) else it
-                    })
+            if (!professor.isFollowing) {
+                Spacer(Modifier.height(6.dp))
+                IconButton(
+                    onClick = onFollowClick,
+                    modifier = Modifier.size(28.dp)
+                ) {
+                    Icon(
+                        Icons.Default.PersonAdd,
+                        contentDescription = "Seguir",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             }
         }
     }
+}
 
-    override fun onCleared() {
-        super.onCleared()
-        statusListener?.let { statusRef.removeEventListener(it) }
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun LinhaProfessor(
+    professor: ProfessorItem,
+    onClick: () -> Unit,
+    onFollowClick: () -> Unit,
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedContentScope: AnimatedContentScope?
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+    ) {
+        Box {
+            FotoCircular(
+                fotoUrl = professor.photoUrl,
+                tamanho = 48.dp,
+                sharedKey = fotoKey(professor.id),
+                sharedTransitionScope = sharedTransitionScope,
+                animatedContentScope = animatedContentScope
+            )
+            if (professor.isOnline) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(13.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .padding(2.dp)
+                        .clip(CircleShape)
+                        .background(androidx.compose.ui.graphics.Color(0xFF4CAF50))
+                )
+            }
+        }
+
+        Spacer(Modifier.width(12.dp))
+
+        Column(modifier = Modifier.weight(1f)) {
+            NomeComTransicao(
+                nome = professor.name,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Start,
+                sharedKey = nomeKey(professor.id),
+                sharedTransitionScope = sharedTransitionScope,
+                animatedContentScope = animatedContentScope
+            )
+            Text(
+                text = professor.specialty,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        Spacer(Modifier.width(8.dp))
+
+        if (professor.isFollowing) {
+            Text(
+                text = "Seguindo",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.clickable(onClick = onFollowClick)
+            ) {
+                Text(
+                    text = "Seguir",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Foto circular do professor. Quando os escopos de shared transition são
+ * fornecidos, marca a foto como elemento partilhado (sharedElement) com a
+ * key indicada — o par com a mesma key em PerfilProfessorScreen faz o
+ * Compose animar a foto "voando" de um sítio para o outro em vez de
+ * simplesmente aparecer/desaparecer.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun FotoCircular(
+    fotoUrl: String,
+    tamanho: androidx.compose.ui.unit.Dp,
+    sharedKey: String? = null,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedContentScope: AnimatedContentScope? = null
+) {
+    var modifier = Modifier
+        .size(tamanho)
+        .clip(CircleShape)
+
+    if (sharedKey != null && sharedTransitionScope != null && animatedContentScope != null) {
+        with(sharedTransitionScope) {
+            modifier = modifier.sharedElement(
+                sharedTransitionScope.rememberSharedContentState(key = sharedKey),
+                animatedVisibilityScope = animatedContentScope
+            )
+        }
     }
 
-    companion object {
-        fun factory(application: Application): ViewModelProvider.Factory =
-            object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return TodosProfessoresViewModel(application) as T
-                }
-            }
+    Box(
+        modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center
+    ) {
+        if (fotoUrl.isNotEmpty()) {
+            AsyncImage(
+                model = fotoUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Icon(
+                Icons.Default.Person,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(tamanho / 2)
+            )
+        }
+    }
+}
+
+/**
+ * Nome do professor com o mesmo tratamento de sharedElement — usa
+ * sharedBounds (em vez de sharedElement) porque o estilo de texto muda
+ * de tamanho entre a lista e o cabeçalho do perfil; sharedBounds anima a
+ * caixa delimitadora de forma suave mesmo quando o conteúdo interno muda
+ * de escala, evitando qualquer salto ou "piscada".
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun NomeComTransicao(
+    nome: String,
+    style: androidx.compose.ui.text.TextStyle,
+    fontWeight: FontWeight,
+    textAlign: TextAlign,
+    sharedKey: String,
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedContentScope: AnimatedContentScope?
+) {
+    var modifier: Modifier = Modifier
+
+    if (sharedTransitionScope != null && animatedContentScope != null) {
+        with(sharedTransitionScope) {
+            modifier = modifier.sharedBounds(
+                sharedTransitionScope.rememberSharedContentState(key = sharedKey),
+                animatedVisibilityScope = animatedContentScope
+            )
+        }
+    }
+
+    Text(
+        text = nome,
+        style = style,
+        fontWeight = fontWeight,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = textAlign,
+        modifier = modifier
+    )
+}
+
+@Composable
+private fun EstadoVazioProfessores() {
+    Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(
+                imageVector = Icons.Default.Groups,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(56.dp)
+            )
+            Text(
+                text = "Nenhum professor encontrado",
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 16.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun EstadoVazioBusca(query: String) {
+    Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+        Text(
+            text = if (query.isBlank()) "Você já segue todos os professores disponíveis."
+            else "Nenhum resultado para \"$query\".",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
     }
 }

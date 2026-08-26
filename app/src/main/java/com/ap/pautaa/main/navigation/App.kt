@@ -565,7 +565,16 @@ fun App() {
 
                         composable<Seguidores> { backStackEntry ->
                             val seguidores: Seguidores = backStackEntry.toRoute()
-                            SeguidoresScreen(userId = seguidores.userId, aba = seguidores.aba)
+                            SeguidoresScreen(
+                                userId = seguidores.userId,
+                                aba = seguidores.aba,
+                                onAbrirProfessor = { professorId ->
+                                    navController.navigate(PerfilProfessor(professorId))
+                                },
+                                onBack = { navController.popBackStack() },
+                                sharedTransitionScope = this@SharedTransitionLayout,
+                                animatedContentScope = this
+                            )
                         }
 
                         composable<Payment> {
