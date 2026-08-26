@@ -614,7 +614,7 @@ private fun AppBottomBar(
         bottomNavItems.forEach { item ->
 
             val selected = currentDestination?.hierarchy?.any {
-                it.route == item.route
+                it.hasRoute(item.routeClass)
             } == true
 
             NavigationBarItem(
@@ -652,5 +652,4 @@ private fun AppBottomBar(
         }
     }
 }
-
 
