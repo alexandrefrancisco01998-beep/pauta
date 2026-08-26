@@ -12,14 +12,14 @@ import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ValueEventListener
 import com.google.firebase.firestore.FirebaseFirestore
-import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
-import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -87,6 +87,9 @@ class SeguidoresViewModel(application: Application) : AndroidViewModel(applicati
 
     private var statusListener: ValueEventListener? = null
     private val statusRef = database.getReference("status")
+
+    // Listeners de tempo real ativos por ref — removidos no onCleared
+    private val realtimeListeners = mutableMapOf<String, ValueEventListener>()
 
     private var userIdCarregado: String? = null
 
@@ -175,70 +178,78 @@ class SeguidoresViewModel(application: Application) : AndroidViewModel(applicati
         tipo: String,
         onResultado: (lista: List<SeguidorItem>?, erro: Boolean) -> Unit
     ) {
-        viewModelScope.launch {
-            try {
-                val lista = withTimeout(TIMEOUT_MS) {
-                    val snapshot = database.getReference(ref).get().await()
-                    val ids = snapshot.children.mapNotNull { it.key }
+        // Remove listener anterior para este ref (ex.: tentarNovamente)
+        realtimeListeners.remove(ref)?.let { database.getReference(ref).removeEventListener(it) }
 
-                    if (ids.isEmpty()) {
-                        return@withTimeout emptyList<SeguidorItem>()
-                    }
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                // Cada disparo do listener (novo seguidor, unfollow, etc.)
+                // resolve os perfis em paralelo no Firestore — mesmo padrão
+                // da versão original com addValueEventListener, mas usando
+                // async/awaitAll em vez de callbacks aninhados.
+                viewModelScope.launch {
+                    try {
+                        val ids = snapshot.children.mapNotNull { it.key }
 
-                    val meuFollowingIds = if (currentUserId != null) {
-                        try {
-                            database.getReference("users/$currentUserId/following")
-                                .get().await().children.mapNotNull { it.key }.toSet()
-                        } catch (e: Exception) {
-                            android.util.Log.w("SeguidoresVM", "Falha ao ler meuFollowingIds: ${e.message}")
+                        if (ids.isEmpty()) {
+                            salvarCache(userId, tipo, emptyList())
+                            onResultado(emptyList(), false)
+                            return@launch
+                        }
+
+                        val meuFollowingIds = if (currentUserId != null) {
+                            try {
+                                database.getReference("users/$currentUserId/following")
+                                    .get().await().children.mapNotNull { it.key }.toSet()
+                            } catch (e: Exception) {
+                                android.util.Log.w("SeguidoresVM", "Falha ao ler meuFollowingIds: ${e.message}")
+                                emptySet()
+                            }
+                        } else {
                             emptySet()
                         }
-                    } else {
-                        emptySet()
-                    }
 
-                    // Cada pessoa é resolvida individualmente — se o
-                    // documento de UM seguidor falhar (ex.: foi apagado e a
-                    // regra de segurança nega leitura de doc inexistente,
-                    // ou uma falha pontual de rede naquele item), só esse
-                    // item é ignorado. Antes, uma exceção de um único
-                    // item derrubava a lista inteira e marcava erro mesmo
-                    // havendo dezenas de outros itens válidos — era isso
-                    // que fazia o próprio perfil (com mais seguidores/
-                    // seguindo, logo mais chance de um item problemático)
-                    // falhar enquanto o perfil de outra pessoa, com menos
-                    // itens, passava.
-                    ids.mapNotNull { id ->
-                        try {
-                            val doc = firestore.collection("users").document(id).get().await()
-                            if (!doc.exists()) return@mapNotNull null
-                            SeguidorItem(
-                                id = id,
-                                name = doc.getString("name") ?: "Usuário",
-                                specialty = doc.getString("specialty") ?: "",
-                                photoUrl = doc.getString("photoUrl") ?: "",
-                                followersCount = doc.getLong("followersCount")?.toInt() ?: 0,
-                                isFollowing = meuFollowingIds.contains(id)
-                            )
-                        } catch (e: Exception) {
-                            android.util.Log.w("SeguidoresVM", "Ignorando item $id em $tipo: ${e.javaClass.simpleName} - ${e.message}")
-                            null
-                        }
+                        // Todos os perfis do Firestore são buscados em paralelo —
+                        // reduz o tempo total de (N × latência) para (1 × latência).
+                        // Se um item falhar individualmente, só ele é ignorado.
+                        val lista = ids.map { id ->
+                            async {
+                                try {
+                                    val doc = firestore.collection("users").document(id).get().await()
+                                    if (!doc.exists()) return@async null
+                                    SeguidorItem(
+                                        id = id,
+                                        name = doc.getString("name") ?: "Usuário",
+                                        specialty = doc.getString("specialty") ?: "",
+                                        photoUrl = doc.getString("photoUrl") ?: "",
+                                        followersCount = doc.getLong("followersCount")?.toInt() ?: 0,
+                                        isFollowing = meuFollowingIds.contains(id)
+                                    )
+                                } catch (e: Exception) {
+                                    android.util.Log.w("SeguidoresVM", "Ignorando item $id em $tipo: ${e.javaClass.simpleName} - ${e.message}")
+                                    null
+                                }
+                            }
+                        }.awaitAll().filterNotNull()
+
+                        salvarCache(userId, tipo, lista)
+                        onResultado(lista, false)
+                        observarPresenca()
+                    } catch (e: Exception) {
+                        android.util.Log.e("SeguidoresVM", "Erro ao processar $tipo: ${e.message}")
+                        onResultado(null, true)
                     }
                 }
+            }
 
-                salvarCache(userId, tipo, lista)
-                onResultado(lista, false)
-                observarPresenca()
-            } catch (e: TimeoutCancellationException) {
-                // Demorou demais — mantém o que já estava na tela (cache
-                // ou lista anterior) e sinaliza erro, em vez de travar em
-                // loading indefinidamente.
-                onResultado(null, true)
-            } catch (e: Exception) {
+            override fun onCancelled(error: DatabaseError) {
+                android.util.Log.e("SeguidoresVM", "Listener $tipo cancelado: ${error.message}")
                 onResultado(null, true)
             }
         }
+
+        realtimeListeners[ref] = listener
+        database.getReference(ref).addValueEventListener(listener)
     }
 
     private fun observarPresenca() {
@@ -366,10 +377,14 @@ class SeguidoresViewModel(application: Application) : AndroidViewModel(applicati
     override fun onCleared() {
         super.onCleared()
         statusListener?.let { statusRef.removeEventListener(it) }
+        realtimeListeners.forEach { (ref, listener) ->
+            database.getReference(ref).removeEventListener(listener)
+        }
+        realtimeListeners.clear()
     }
 
     companion object {
-        /** Tempo máximo de espera por uma busca ao Firebase antes de desistir. */
+        /** Tempo máximo para operações de escrita/contador no Firebase. */
         private const val TIMEOUT_MS = 8000L
 
         fun factory(application: Application): ViewModelProvider.Factory =
