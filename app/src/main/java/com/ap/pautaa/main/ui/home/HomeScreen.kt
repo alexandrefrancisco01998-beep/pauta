@@ -1,6 +1,8 @@
 package com.ap.pautaa.main.ui.home
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -26,7 +28,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Map
@@ -39,6 +44,7 @@ import androidx.compose.material.icons.filled.SyncAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeFloatingActionButton
 import androidx.compose.material3.MaterialTheme
@@ -62,7 +68,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import android.widget.Toast
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ap.pautaa.AlunoHelper
+import com.ap.pautaa.AppDatabase
+import com.ap.pautaa.BackupManager
+import com.ap.pautaa.TurmaOnlineManager
 import com.ap.pautaa.dao.TurmaViewModel
 import com.ap.pautaa.entity.Turma as TurmaEntity
 import java.util.Calendar
@@ -85,8 +96,24 @@ fun HomeScreen(
     val viewModel: TurmaViewModel = viewModel(factory = TurmaViewModel.Factory(context))
     val uiState by viewModel.uiState.collectAsState()
 
+    val backupManager = remember {
+        BackupManager(
+            context = context,
+            appDatabase = AppDatabase.getDatabase(context),
+            alunoHelper = AlunoHelper(context)
+        )
+    }
+
     // Estado do diálogo "Criar localmente"
     var mostrarDialogoCriar by remember { mutableStateOf(false) }
+
+    // Turma selecionada por long-press no card e qual diálogo está ativo
+    var turmaSelecionada by remember { mutableStateOf<TurmaEntity?>(null) }
+    var mostrarOpcoes by remember { mutableStateOf(false) }
+    var mostrarDialogoEditar by remember { mutableStateOf(false) }
+    var mostrarDialogoApagar by remember { mutableStateOf(false) }
+    var mostrarDialogoGerirOnline by remember { mutableStateOf(false) }
+    var publicandoOnline by remember { mutableStateOf(false) }
 
     val turmasLocais = uiState.turmas
 
@@ -123,6 +150,25 @@ fun HomeScreen(
                         onExames = { onExames(turma) },
                         onMapas = { onMapas(turma) },
                         onHorario = { onHorario(turma) },
+                        onLongPress = {
+                            turmaSelecionada = turma
+                            mostrarOpcoes = true
+                        },
+                        onBackup = {
+                            backupManager.fazerBackupTurma(
+                                turma = turma,
+                                onSucesso = { codigoTurma, totalAlunos ->
+                                    Toast.makeText(
+                                        context,
+                                        "Backup concluído! Código: $codigoTurma ($totalAlunos aluno(s))",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                },
+                                onErro = { mensagem ->
+                                    Toast.makeText(context, mensagem, Toast.LENGTH_LONG).show()
+                                }
+                            )
+                        },
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
                     )
                 }
@@ -158,6 +204,257 @@ fun HomeScreen(
                 .padding(end = 16.dp, bottom = 16.dp)
         )
     }
+
+    // ── Menu de opções da turma (long-press no card) ────────────────────
+    if (mostrarOpcoes) {
+        turmaSelecionada?.let { turma ->
+            DialogoOpcoesTurma(
+                nomeTurma = turma.nome,
+                onEditar = {
+                    mostrarOpcoes = false
+                    mostrarDialogoEditar = true
+                },
+                onGerirOnline = {
+                    mostrarOpcoes = false
+                    mostrarDialogoGerirOnline = true
+                },
+                onApagar = {
+                    mostrarOpcoes = false
+                    mostrarDialogoApagar = true
+                },
+                onDismiss = { mostrarOpcoes = false }
+            )
+        }
+    }
+
+    // ── Editar turma ─────────────────────────────────────────────────────
+    if (mostrarDialogoEditar) {
+        turmaSelecionada?.let { turma ->
+            DialogoEditarTurma(
+                turma = turma,
+                onConfirmar = { nome, descricao, classe, diretor ->
+                    viewModel.updateTurma(
+                        turma.copy(
+                            nome = nome,
+                            descricao = descricao,
+                            classe = classe,
+                            diretor = diretor
+                        )
+                    )
+                    mostrarDialogoEditar = false
+                },
+                onDismiss = { mostrarDialogoEditar = false }
+            )
+        }
+    }
+
+    // ── Apagar turma ─────────────────────────────────────────────────────
+    if (mostrarDialogoApagar) {
+        turmaSelecionada?.let { turma ->
+            AlertDialog(
+                onDismissRequest = { mostrarDialogoApagar = false },
+                title = { Text("Apagar Turma") },
+                text = { Text("Deseja realmente excluir a turma '${turma.nome}'?") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        viewModel.deleteTurma(turma.id)
+                        mostrarDialogoApagar = false
+                    }) {
+                        Text("Excluir", color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { mostrarDialogoApagar = false }) {
+                        Text("Cancelar")
+                    }
+                }
+            )
+        }
+    }
+
+    // ── Gerir online (publicar turma) ───────────────────────────────────
+    if (mostrarDialogoGerirOnline) {
+        turmaSelecionada?.let { turma ->
+            AlertDialog(
+                onDismissRequest = { if (!publicandoOnline) mostrarDialogoGerirOnline = false },
+                title = { Text("Gerir Online") },
+                text = {
+                    if (publicandoOnline) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text("Publicando turma...")
+                        }
+                    } else {
+                        Text("Tem certeza que deseja publicar esta turma online? Os colegas poderão acessá-la através da sua escola.")
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = !publicandoOnline,
+                        onClick = {
+                            publicandoOnline = true
+                            val manager = TurmaOnlineManager(
+                                context = context,
+                                appDatabase = AppDatabase.getDatabase(context),
+                                alunoHelper = AlunoHelper(context)
+                            )
+                            manager.publicarTurma(
+                                turma = turma,
+                                onSucesso = { codigoSala ->
+                                    publicandoOnline = false
+                                    mostrarDialogoGerirOnline = false
+                                    Toast.makeText(
+                                        context,
+                                        "Turma publicada! Código: $codigoSala",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                },
+                                onErro = { mensagem ->
+                                    publicandoOnline = false
+                                    mostrarDialogoGerirOnline = false
+                                    Toast.makeText(context, mensagem, Toast.LENGTH_LONG).show()
+                                }
+                            )
+                        }
+                    ) {
+                        Text("Publicar")
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        enabled = !publicandoOnline,
+                        onClick = { mostrarDialogoGerirOnline = false }
+                    ) {
+                        Text("Cancelar")
+                    }
+                }
+            )
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────
+//  MENU DE OPÇÕES DA TURMA (long-press)
+// ─────────────────────────────────────────────────────────
+
+@Composable
+private fun DialogoOpcoesTurma(
+    nomeTurma: String,
+    onEditar: () -> Unit,
+    onGerirOnline: () -> Unit,
+    onApagar: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(nomeTurma) },
+        text = {
+            Column {
+                OpcaoTurmaItem(icon = Icons.Default.Edit, label = "Editar", onClick = onEditar)
+                OpcaoTurmaItem(icon = Icons.Default.CloudUpload, label = "Gerir Online", onClick = onGerirOnline)
+                OpcaoTurmaItem(
+                    icon = Icons.Default.Delete,
+                    label = "Apagar",
+                    corTexto = MaterialTheme.colorScheme.error,
+                    onClick = onApagar
+                )
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancelar") }
+        }
+    )
+}
+
+@Composable
+private fun OpcaoTurmaItem(
+    icon: ImageVector,
+    label: String,
+    corTexto: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp, horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Icon(icon, contentDescription = null, tint = corTexto)
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = corTexto)
+    }
+}
+
+// ─────────────────────────────────────────────────────────
+//  EDITAR TURMA
+// ─────────────────────────────────────────────────────────
+
+@Composable
+private fun DialogoEditarTurma(
+    turma: TurmaEntity,
+    onConfirmar: (nome: String, descricao: String, classe: String, diretor: String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var nome by remember { mutableStateOf(turma.nome) }
+    var descricao by remember { mutableStateOf(turma.descricao) }
+    var classe by remember { mutableStateOf(turma.classe) }
+    var diretor by remember { mutableStateOf(turma.diretor) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Editar Turma") },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = nome,
+                    onValueChange = { nome = it },
+                    label = { Text("Nome") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = descricao,
+                    onValueChange = { descricao = it },
+                    label = { Text("Descrição") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = classe,
+                    onValueChange = { classe = it },
+                    label = { Text("Classe") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = diretor,
+                    onValueChange = { diretor = it },
+                    label = { Text("Diretor de turma") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                if (nome.isNotBlank()) {
+                    onConfirmar(nome.trim(), descricao.trim(), classe.trim(), diretor.trim())
+                }
+            }) {
+                Text("Salvar")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancelar") }
+        }
+    )
 }
 
 // ─────────────────────────────────────────────────────────
@@ -366,6 +663,7 @@ private fun HomeSpeedDial(
 private data class AtalhoTurma(val label: String, val icon: ImageVector, val onClick: () -> Unit)
 
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 private fun CardTurma(
     turma: TurmaEntity,
     onDisciplina: () -> Unit,
@@ -375,6 +673,8 @@ private fun CardTurma(
     onExames: () -> Unit,
     onMapas: () -> Unit,
     onHorario: () -> Unit,
+    onLongPress: () -> Unit,
+    onBackup: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val atalhos = listOf(
@@ -387,7 +687,12 @@ private fun CardTurma(
     )
 
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .combinedClickable(
+                onClick = {},
+                onLongClick = onLongPress
+            ),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
@@ -415,9 +720,11 @@ private fun CardTurma(
                 }
                 Icon(
                     imageVector = Icons.Default.SyncAlt,
-                    contentDescription = "Sincronizar",
+                    contentDescription = "Fazer backup da turma",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(26.dp)
+                    modifier = Modifier
+                        .size(26.dp)
+                        .clickable(onClick = onBackup)
                 )
             }
 

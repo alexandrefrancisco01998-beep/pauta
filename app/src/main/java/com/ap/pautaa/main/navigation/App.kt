@@ -3,15 +3,26 @@ package com.ap.pautaa.main.navigation
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.HelpOutline
+import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -36,6 +47,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.ap.pautaa.AlunoHelper
+import com.ap.pautaa.AppDatabase
+import com.ap.pautaa.BackupManager
 import com.ap.pautaa.main.ui.alunos.AlunosScreen
 import com.ap.pautaa.main.ui.disciplinas.DisciplinasScreen
 import com.ap.pautaa.main.ui.exames.ExamesScreen
@@ -157,6 +171,20 @@ fun App() {
         )
     }
 
+    // Menu dos "3 pontinhos" na Home (Restaurar turmas / Apoio técnico) e o
+    // bottom sheet de apoio técnico que ele abre — vivem aqui porque
+    // precisam de desenhar por cima da Scaffold inteira.
+    var menuHomeAberto by remember { mutableStateOf(false) }
+    var apoioTecnicoAberto by remember { mutableStateOf(false) }
+
+    val backupManager = remember {
+        BackupManager(
+            context = context,
+            appDatabase = AppDatabase.getDatabase(context),
+            alunoHelper = AlunoHelper(context)
+        )
+    }
+
     AppTheme(darkTheme = temaEscuro, accentColor = perfilCorTema) {
         Scaffold(
             modifier = Modifier.nestedScroll(topBarScrollBehavior.nestedScrollConnection),
@@ -164,6 +192,7 @@ fun App() {
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
                 if (!isTodosProfessores) {
+                Box {
                 AppTopBar(
                     navController = navController,
                     currentDestination = currentDestination,
@@ -184,6 +213,7 @@ fun App() {
                         perfilCorTema = novaCor
                         TemaPrefs.guardar(context, novaCor)
                     },
+                    onMenuEscola = { menuHomeAberto = true },
                     onAbrirConfiguracoes = {
                         navController.navigate(Configuracoes)
                     },
@@ -193,6 +223,28 @@ fun App() {
                     mapasActions = mapasActions,
                     presencaActions = presencaActions
                 )
+                DropdownMenu(
+                    expanded = menuHomeAberto,
+                    onDismissRequest = { menuHomeAberto = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Restaurar turmas") },
+                        leadingIcon = { Icon(Icons.Default.Restore, contentDescription = null) },
+                        onClick = {
+                            menuHomeAberto = false
+                            backupManager.mostrarDialogoRestaurar()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Apoio técnico") },
+                        leadingIcon = { Icon(Icons.Default.HelpOutline, contentDescription = null) },
+                        onClick = {
+                            menuHomeAberto = false
+                            apoioTecnicoAberto = true
+                        }
+                    )
+                }
+                }
                 }
             },
             bottomBar = {
@@ -595,6 +647,72 @@ fun App() {
                             )
                         }
                     }
+                }
+            }
+        }
+
+        if (apoioTecnicoAberto) {
+            ModalBottomSheet(onDismissRequest = { apoioTecnicoAberto = false }) {
+                Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                    Text(
+                        text = "Apoio técnico",
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.padding(bottom = 16.dp)
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .clickable {
+                                val intent = android.content.Intent(
+                                    android.content.Intent.ACTION_DIAL,
+                                    android.net.Uri.parse("tel:849431020")
+                                )
+                                context.startActivity(intent)
+                            }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.Call, contentDescription = null)
+                        androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text("Ligar", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                "849431020",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    androidx.compose.foundation.layout.Spacer(Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .clickable {
+                                val intent = android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse("https://wa.me/258879431020")
+                                )
+                                context.startActivity(intent)
+                            }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
+                        androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text("WhatsApp", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                "879431020",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
                 }
             }
         }
