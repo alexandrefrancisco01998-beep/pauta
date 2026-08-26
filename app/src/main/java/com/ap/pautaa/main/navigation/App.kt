@@ -491,7 +491,10 @@ fun App() {
                                     navController.navigate(PerfilProfessor(professorId))
                                 },
                                 onAbrirSeguidores = { aba ->
-                                    navController.navigate(Seguidores(userId = "me", aba = aba))
+                                    val meuUserId = FirebaseAuth.getInstance().currentUser?.uid
+                                    if (meuUserId != null) {
+                                        navController.navigate(Seguidores(userId = meuUserId, aba = aba))
+                                    }
                                 }
                             )
                         }
