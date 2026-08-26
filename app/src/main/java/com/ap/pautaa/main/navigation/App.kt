@@ -1,5 +1,7 @@
 package com.ap.pautaa.main.navigation
 
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,8 +69,8 @@ import com.ap.pautaa.main.ui.configuracoes.EscolaTrabalhoScreen
 import com.ap.pautaa.main.ui.configuracoes.ContaScreen
 import androidx.compose.foundation.isSystemInDarkTheme
 
+@OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3Api::class)
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
 fun App() {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -88,12 +90,11 @@ fun App() {
         currentDestination?.hasRoute<ConfigDadosPessoais>() == true ||
         currentDestination?.hasRoute<ConfigEscolaTrabalho>() == true ||
         currentDestination?.hasRoute<ConfigConta>() == true
-    // Todos os Professores e Perfil de Professor têm a sua própria
-    // TopAppBar (com o input de busca M3, no caso da lista) — escondem
-    // a AppTopBar e a bottom navigation globais, tal como Configurações
-    // e Notificações.
-    val isProfessoresOuPerfilProfessor = currentDestination?.hasRoute<TodosProfessores>() == true ||
-        currentDestination?.hasRoute<PerfilProfessor>() == true
+    // Todos os Professores tem a sua própria TopAppBar (com o input de
+    // busca M3) — esconde a AppTopBar global, tal como Configurações e
+    // Notificações. Perfil de Professor (o "Amigo") usa a AppTopBar e a
+    // bottom navigation normalmente, como qualquer outro ecrã do grafo.
+    val isTodosProfessores = currentDestination?.hasRoute<TodosProfessores>() == true
 
     var perfilPrecisaLogin by remember {
         mutableStateOf(FirebaseAuth.getInstance().currentUser == null)
@@ -161,7 +162,7 @@ fun App() {
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
-                if (!isProfessoresOuPerfilProfessor) {
+                if (!isTodosProfessores) {
                 AppTopBar(
                     navController = navController,
                     currentDestination = currentDestination,
@@ -194,7 +195,7 @@ fun App() {
             },
             bottomBar = {
                 if (!(isPerfil && perfilPrecisaLogin) && !isNotificacoes && !isConfigOuSub &&
-                    !isProfessoresOuPerfilProfessor
+                    !isTodosProfessores
                 ) {
                     AppBottomBar(navController, currentDestination)
                 }
@@ -215,359 +216,370 @@ fun App() {
                         .background(MaterialTheme.colorScheme.background)
                 }
             ) {
-                NavHost(
-                    navController = navController,
-                    startDestination = Home,
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    composable<Home> {
-                        HomeScreen(
-                            escolaNome = escolaNome,
-                            onEntrarNaTurma = {
-                                navController.navigate(Escola)
-                            },
-                            onCriarNaEscola = {
-                                navController.navigate(Escola)
-                            },
-                            onCriarLocalmente = {
-                                navController.navigate(Escola)
-                            },
-                            onDisciplina = { turma ->
-                                navController.navigate(
-                                    Disciplinas(turma.id.toString())
-                                )
-                            },
-                            onAlunos = { turma ->
-                                navController.navigate(
-                                    AlunosDaTurma(turma.id.toString())
-                                )
-                            },
-                            onPauta = { turma ->
-                                navController.navigate(
-                                    Pauta(turma.id.toString())
-                                )
-                            },
-                            onPresenca = { turma ->
-                                navController.navigate(
-                                    Presenca(turma.id.toString())
-                                )
-                            },
-                            onExames = { turma ->
-                                navController.navigate(
-                                    Exames(turma.id.toString())
-                                )
-                            },
-                            onMapas = { turma ->
-                                navController.navigate(
-                                    MapaTurma(turma.id.toString())
-                                )
-                            },
-                            onHorario = { turma ->
-                                navController.navigate(
-                                    Horario(turma.id.toString())
-                                )
-                            }
-                        )
-                    }
-
-                    composable<Escola> {
-                        EscolaScreen(
-                            onAbrirTurma = { turmaId, _, _ ->
-                                navController.navigate(Disciplinas(turmaId))
-                            },
-                            onAbrirPerfilProfessor = { professorId, souEu ->
-                                if (souEu) {
-                                    navController.navigate(Perfil)
-                                } else {
-                                    navController.navigate(PerfilProfessor(professorId))
-                                }
-                            },
-                            onAbrirListaCredenciais = { _, _ ->
-                                // TODO: ligar à tela/lista de credenciais de
-                                // professores quando essa rota existir no NavHost.
-                            },
-                            onAbrirMapaEstatistico = { escolaId ->
-                                navController.navigate(MapaEstatistico(escolaId))
-                            },
-                            onAbrirMapaAproveitamento = { escolaId ->
-                                navController.navigate(MapaAproveitamento(escolaId))
-                            },
-                            verificarStatusProEExecutar = { acao ->
-                                // TODO: ligar ao ProDelegate real do projeto
-                                // (com.ap.pautaa.bottomnavapp.fragments.home.ProDelegate)
-                                acao()
-                            },
-                            onTopBarActionsChange = {
-                                escolaActions = it
-                            }
-                        )
-                    }
-
-                    composable<MapaEstatistico> { backStackEntry ->
-                        val rota: MapaEstatistico = backStackEntry.toRoute()
-                        MapaEstatisticoScreen(
-                            escolaId = rota.escolaId,
-                            onVoltar = { navController.popBackStack() }
-                        )
-                    }
-
-                    composable<MapaAproveitamento> { backStackEntry ->
-                        val rota: MapaAproveitamento = backStackEntry.toRoute()
-                        MapaAproveitamentoScreen(
-                            escolaId = rota.escolaId,
-                            onVoltar = { navController.popBackStack() }
-                        )
-                    }
-
-                    composable<Mapas> {
-                        MapasScreen(
-                            trimestre = mapaTrimestre,
-                            abrirRegras = mapaAbrirRegras,
-                            onRegrasAbertas = { mapaAbrirRegras = false },
-                            onTopBarActionsChange = { actions ->
-                                mapasActions = actions.copy(
-                                    onTrimestreChange = { novoTrimestre -> mapaTrimestre = novoTrimestre },
-                                    onAbrirRegras = { mapaAbrirRegras = true }
-                                )
-                            }
-                        )
-                    }
-
-                    composable<Horario> { backStackEntry ->
-                        val horario: Horario = backStackEntry.toRoute()
-                        HorarioScreen(turmaId = horario.turmaId)
-                    }
-
-                    composable<Presenca> { backStackEntry ->
-                        val presenca: Presenca = backStackEntry.toRoute()
-                        PresencaScreen(
-                            turmaId = presenca.turmaId,
-                            onTopBarActionsChange = { presencaActions = it }
-                        )
-                    }
-
-                    composable<Exames> { backStackEntry ->
-                        val exames: Exames = backStackEntry.toRoute()
-                        ExamesScreen(turmaId = exames.turmaId)
-                    }
-
-                    composable<MapaTurma> { backStackEntry ->
-                        val mapaTurma: MapaTurma = backStackEntry.toRoute()
-                        MapasScreen(
-                            turmaId = mapaTurma.turmaId,
-                            trimestre = mapaTrimestre,
-                            abrirRegras = mapaAbrirRegras,
-                            onRegrasAbertas = { mapaAbrirRegras = false },
-                            onTopBarActionsChange = { actions ->
-                                mapasActions = actions.copy(
-                                    onTrimestreChange = { novoTrimestre -> mapaTrimestre = novoTrimestre },
-                                    onAbrirRegras = { mapaAbrirRegras = true }
-                                )
-                            }
-                        )
-                    }
-
-                    composable<AlunosDaTurma> { backStackEntry ->
-                        val alunos: AlunosDaTurma = backStackEntry.toRoute()
-                        val turmaIdLong = alunos.turmaId.toLong()
-
-                        AlunosScreen(
-                            turmaId = turmaIdLong,
-                            alunoHelper = remember { com.ap.pautaa.AlunoHelper(context) },
-                            onTotalChange = { /* total de alunos, se precisar exibir em algum lugar */ },
-                            onTopBarActionsChange = {
-                                alunosActions = it
-                            },
-                            onImportPhoto = { onResultado ->
-                                val activity = context as androidx.fragment.app.FragmentActivity
-                                com.ap.pautaa.foto.DialogImportarFoto.newInstance(
-                                    turmaIdLong,
-                                    object : com.ap.pautaa.foto.DialogImportarFoto.ImportListener {
-                                        override fun onNomesImportados(nomes: List<String>) {
-                                            onResultado(nomes.map { it to "" })
-                                        }
-                                        override fun onNomesComGeneroImportados(
-                                            nomes: List<Pair<String, String>>
-                                        ) {
-                                            onResultado(nomes)
-                                        }
-                                    }
-                                ).apply {
-                                    onAbrirPagamento = {
-                                        navController.navigate(Payment)
-                                    }
-                                    onAbrirLogin = {
-                                        navController.navigate(Perfil)
-                                    }
-                                }.show(activity.supportFragmentManager, "DialogImportarFoto")
-                            },
-                            onFinish = {
-                                navController.popBackStack()
-                            }
-                        )
-                    }
-
-                    // ALTERADO SOMENTE ESTE BLOCO
-                    composable<Pauta> { backStackEntry ->
-                        val pauta: Pauta = backStackEntry.toRoute()
-
-                        PautaScreen(
-                            turmaId = pauta.turmaId,
-                            onBack = {
-                                navController.popBackStack()
-                            },
-                            onTopBarActionsChange = {
-                                pautaActions = it
-                            }
-                        )
-                    }
-
-                    composable<Disciplinas> { backStackEntry ->
-                        val disciplinas: Disciplinas = backStackEntry.toRoute()
-
-                        DisciplinasScreen(
-                            turmaId = disciplinas.turmaId,
-                            onAdicionarDisciplina = { nova ->
-                                /* nova.nome, nova.professor,
-                                   nova.cargaHoraria, nova.detalhes —
-                                   ligar ao Firestore/Room aqui */
-                            },
-                            onAbrirDisciplina = { disciplinaId, disciplinaNome ->
-                                navController.navigate(
-                                    Notas(
-                                        disciplinas.turmaId,
-                                        disciplinaId,
-                                        disciplinaNome
+                // SharedTransitionLayout envolve o NavHost inteiro para permitir
+                // que a foto + nome do professor "voem" suavemente do card na
+                // lista (TodosProfessoresScreen / carrossel de ativos) até o
+                // cabeçalho do perfil (PerfilProfessorScreen) ao navegar —
+                // em vez de trocar de tela de forma abrupta.
+                SharedTransitionLayout {
+                    NavHost(
+                        navController = navController,
+                        startDestination = Home,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        composable<Home> {
+                            HomeScreen(
+                                escolaNome = escolaNome,
+                                onEntrarNaTurma = {
+                                    navController.navigate(Escola)
+                                },
+                                onCriarNaEscola = {
+                                    navController.navigate(Escola)
+                                },
+                                onCriarLocalmente = {
+                                    navController.navigate(Escola)
+                                },
+                                onDisciplina = { turma ->
+                                    navController.navigate(
+                                        Disciplinas(turma.id.toString())
                                     )
-                                )
-                            }
-                        )
-                    }
+                                },
+                                onAlunos = { turma ->
+                                    navController.navigate(
+                                        AlunosDaTurma(turma.id.toString())
+                                    )
+                                },
+                                onPauta = { turma ->
+                                    navController.navigate(
+                                        Pauta(turma.id.toString())
+                                    )
+                                },
+                                onPresenca = { turma ->
+                                    navController.navigate(
+                                        Presenca(turma.id.toString())
+                                    )
+                                },
+                                onExames = { turma ->
+                                    navController.navigate(
+                                        Exames(turma.id.toString())
+                                    )
+                                },
+                                onMapas = { turma ->
+                                    navController.navigate(
+                                        MapaTurma(turma.id.toString())
+                                    )
+                                },
+                                onHorario = { turma ->
+                                    navController.navigate(
+                                        Horario(turma.id.toString())
+                                    )
+                                }
+                            )
+                        }
 
-                    composable<Notas> { backStackEntry ->
-                        val notas: Notas = backStackEntry.toRoute()
+                        composable<Escola> {
+                            EscolaScreen(
+                                onAbrirTurma = { turmaId, _, _ ->
+                                    navController.navigate(Disciplinas(turmaId))
+                                },
+                                onAbrirPerfilProfessor = { professorId, souEu ->
+                                    if (souEu) {
+                                        navController.navigate(Perfil)
+                                    } else {
+                                        navController.navigate(PerfilProfessor(professorId))
+                                    }
+                                },
+                                onAbrirListaCredenciais = { _, _ ->
+                                    // TODO: ligar à tela/lista de credenciais de
+                                    // professores quando essa rota existir no NavHost.
+                                },
+                                onAbrirMapaEstatistico = { escolaId ->
+                                    navController.navigate(MapaEstatistico(escolaId))
+                                },
+                                onAbrirMapaAproveitamento = { escolaId ->
+                                    navController.navigate(MapaAproveitamento(escolaId))
+                                },
+                                verificarStatusProEExecutar = { acao ->
+                                    // TODO: ligar ao ProDelegate real do projeto
+                                    // (com.ap.pautaa.bottomnavapp.fragments.home.ProDelegate)
+                                    acao()
+                                },
+                                onTopBarActionsChange = {
+                                    escolaActions = it
+                                }
+                            )
+                        }
 
-                        NotasScreen(
-                            turmaId = notas.turmaId,
-                            disciplinaId = notas.disciplinaId,
-                            disciplinaNome = notas.disciplinaNome,
-                            onTopBarActionsChange = {
-                                notasActions = it
-                            }
-                        )
-                    }
+                        composable<MapaEstatistico> { backStackEntry ->
+                            val rota: MapaEstatistico = backStackEntry.toRoute()
+                            MapaEstatisticoScreen(
+                                escolaId = rota.escolaId,
+                                onVoltar = { navController.popBackStack() }
+                            )
+                        }
 
-                    composable<Perfil> {
-                        PerfilScreen(
-                            onLoginStateChange = { precisaLogin, modoCadastro ->
-                                perfilPrecisaLogin = precisaLogin
-                                perfilModoCadastro = modoCadastro
-                            },
-                            onNomeChange = {
-                                perfilNome = it
-                            },
-                            onFotoUrlChange = {
-                                perfilFotoUrl = it
-                            },
-                            onScrollChange = {
-                                perfilRolado = it
-                            },
-                            onAbrirConfiguracoes = {
-                                navController.navigate(Configuracoes)
-                            },
-                            onAbrirTodosProfessores = {
-                                navController.navigate(TodosProfessores)
-                            },
-                            onAbrirProfessor = { professorId ->
-                                navController.navigate(PerfilProfessor(professorId))
-                            },
-                            onAbrirSeguidores = { aba ->
-                                navController.navigate(Seguidores(userId = "me", aba = aba))
-                            }
-                        )
-                    }
+                        composable<MapaAproveitamento> { backStackEntry ->
+                            val rota: MapaAproveitamento = backStackEntry.toRoute()
+                            MapaAproveitamentoScreen(
+                                escolaId = rota.escolaId,
+                                onVoltar = { navController.popBackStack() }
+                            )
+                        }
 
-                    composable<Configuracoes> {
-                        ConfiguracoesScreen(
-                            onBack = { navController.popBackStack() },
-                            onOpenPublicProfile = { navController.navigate(ConfigPerfilPublico) },
-                            onOpenContactInfo   = { navController.navigate(ConfigInfoContacto) },
-                            onOpenPersonalData  = { navController.navigate(ConfigDadosPessoais) },
-                            onOpenSchoolWork    = { navController.navigate(ConfigEscolaTrabalho) },
-                            onOpenAccount       = { navController.navigate(ConfigConta) }
-                        )
-                    }
+                        composable<Mapas> {
+                            MapasScreen(
+                                trimestre = mapaTrimestre,
+                                abrirRegras = mapaAbrirRegras,
+                                onRegrasAbertas = { mapaAbrirRegras = false },
+                                onTopBarActionsChange = { actions ->
+                                    mapasActions = actions.copy(
+                                        onTrimestreChange = { novoTrimestre -> mapaTrimestre = novoTrimestre },
+                                        onAbrirRegras = { mapaAbrirRegras = true }
+                                    )
+                                }
+                            )
+                        }
 
-                    composable<ConfigPerfilPublico> {
-                        PerfilPublicoScreen(onBack = { navController.popBackStack() })
-                    }
+                        composable<Horario> { backStackEntry ->
+                            val horario: Horario = backStackEntry.toRoute()
+                            HorarioScreen(turmaId = horario.turmaId)
+                        }
 
-                    composable<ConfigInfoContacto> {
-                        InfoContactoScreen(onBack = { navController.popBackStack() })
-                    }
+                        composable<Presenca> { backStackEntry ->
+                            val presenca: Presenca = backStackEntry.toRoute()
+                            PresencaScreen(
+                                turmaId = presenca.turmaId,
+                                onTopBarActionsChange = { presencaActions = it }
+                            )
+                        }
 
-                    composable<ConfigDadosPessoais> {
-                        DadosPessoaisScreen(onBack = { navController.popBackStack() })
-                    }
+                        composable<Exames> { backStackEntry ->
+                            val exames: Exames = backStackEntry.toRoute()
+                            ExamesScreen(turmaId = exames.turmaId)
+                        }
 
-                    composable<ConfigEscolaTrabalho> {
-                        EscolaTrabalhoScreen(
-                            onBack = { navController.popBackStack() },
-                            onEscolaAlterada = { novoNome -> escolaNome = novoNome }
-                        )
-                    }
+                        composable<MapaTurma> { backStackEntry ->
+                            val mapaTurma: MapaTurma = backStackEntry.toRoute()
+                            MapasScreen(
+                                turmaId = mapaTurma.turmaId,
+                                trimestre = mapaTrimestre,
+                                abrirRegras = mapaAbrirRegras,
+                                onRegrasAbertas = { mapaAbrirRegras = false },
+                                onTopBarActionsChange = { actions ->
+                                    mapasActions = actions.copy(
+                                        onTrimestreChange = { novoTrimestre -> mapaTrimestre = novoTrimestre },
+                                        onAbrirRegras = { mapaAbrirRegras = true }
+                                    )
+                                }
+                            )
+                        }
 
-                    composable<ConfigConta> {
-                        ContaScreen(
-                            onBack = { navController.popBackStack() },
-                            onSessaoTerminada = {
-                                // Volta ao topo da pilha (rota Perfil), onde o
-                                // PerfilViewModel já reage ao signOut() sozinho
-                                // e passa a mostrar LoginScreen.
-                                navController.popBackStack(Perfil, inclusive = false)
-                            }
-                        )
-                    }
+                        composable<AlunosDaTurma> { backStackEntry ->
+                            val alunos: AlunosDaTurma = backStackEntry.toRoute()
+                            val turmaIdLong = alunos.turmaId.toLong()
 
-                    composable<TodosProfessores> {
-                        TodosProfessoresScreen(
-                            onVoltar = { navController.popBackStack() },
-                            onAbrirProfessor = { professorId ->
-                                navController.navigate(PerfilProfessor(professorId))
-                            }
-                        )
-                    }
+                            AlunosScreen(
+                                turmaId = turmaIdLong,
+                                alunoHelper = remember { com.ap.pautaa.AlunoHelper(context) },
+                                onTotalChange = { /* total de alunos, se precisar exibir em algum lugar */ },
+                                onTopBarActionsChange = {
+                                    alunosActions = it
+                                },
+                                onImportPhoto = { onResultado ->
+                                    val activity = context as androidx.fragment.app.FragmentActivity
+                                    com.ap.pautaa.foto.DialogImportarFoto.newInstance(
+                                        turmaIdLong,
+                                        object : com.ap.pautaa.foto.DialogImportarFoto.ImportListener {
+                                            override fun onNomesImportados(nomes: List<String>) {
+                                                onResultado(nomes.map { it to "" })
+                                            }
+                                            override fun onNomesComGeneroImportados(
+                                                nomes: List<Pair<String, String>>
+                                            ) {
+                                                onResultado(nomes)
+                                            }
+                                        }
+                                    ).apply {
+                                        onAbrirPagamento = {
+                                            navController.navigate(Payment)
+                                        }
+                                        onAbrirLogin = {
+                                            navController.navigate(Perfil)
+                                        }
+                                    }.show(activity.supportFragmentManager, "DialogImportarFoto")
+                                },
+                                onFinish = {
+                                    navController.popBackStack()
+                                }
+                            )
+                        }
 
-                    composable<PerfilProfessor> { backStackEntry ->
-                        val perfilProfessor: PerfilProfessor = backStackEntry.toRoute()
-                        PerfilProfessorScreen(
-                            professorId = perfilProfessor.professorId,
-                            onAbrirSeguidores = { aba ->
-                                navController.navigate(
-                                    Seguidores(userId = perfilProfessor.professorId, aba = aba)
-                                )
-                            },
-                            onAbrirProfessor = { outroId ->
-                                navController.navigate(PerfilProfessor(outroId))
-                            }
-                        )
-                    }
+                        // ALTERADO SOMENTE ESTE BLOCO
+                        composable<Pauta> { backStackEntry ->
+                            val pauta: Pauta = backStackEntry.toRoute()
 
-                    composable<Seguidores> { backStackEntry ->
-                        val seguidores: Seguidores = backStackEntry.toRoute()
-                        SeguidoresScreen(userId = seguidores.userId, aba = seguidores.aba)
-                    }
+                            PautaScreen(
+                                turmaId = pauta.turmaId,
+                                onBack = {
+                                    navController.popBackStack()
+                                },
+                                onTopBarActionsChange = {
+                                    pautaActions = it
+                                }
+                            )
+                        }
 
-                    composable<Payment> {
-                        com.ap.pautaa.payment.ui.PaymentScreen(
-                            onBack = { navController.popBackStack() }
-                        )
-                    }
+                        composable<Disciplinas> { backStackEntry ->
+                            val disciplinas: Disciplinas = backStackEntry.toRoute()
 
-                    composable<Notificacoes> {
-                        NotificacoesScreen(
-                            onBack = { navController.popBackStack() }
-                        )
+                            DisciplinasScreen(
+                                turmaId = disciplinas.turmaId,
+                                onAdicionarDisciplina = { nova ->
+                                    /* nova.nome, nova.professor,
+                                       nova.cargaHoraria, nova.detalhes —
+                                       ligar ao Firestore/Room aqui */
+                                },
+                                onAbrirDisciplina = { disciplinaId, disciplinaNome ->
+                                    navController.navigate(
+                                        Notas(
+                                            disciplinas.turmaId,
+                                            disciplinaId,
+                                            disciplinaNome
+                                        )
+                                    )
+                                }
+                            )
+                        }
+
+                        composable<Notas> { backStackEntry ->
+                            val notas: Notas = backStackEntry.toRoute()
+
+                            NotasScreen(
+                                turmaId = notas.turmaId,
+                                disciplinaId = notas.disciplinaId,
+                                disciplinaNome = notas.disciplinaNome,
+                                onTopBarActionsChange = {
+                                    notasActions = it
+                                }
+                            )
+                        }
+
+                        composable<Perfil> {
+                            PerfilScreen(
+                                onLoginStateChange = { precisaLogin, modoCadastro ->
+                                    perfilPrecisaLogin = precisaLogin
+                                    perfilModoCadastro = modoCadastro
+                                },
+                                onNomeChange = {
+                                    perfilNome = it
+                                },
+                                onFotoUrlChange = {
+                                    perfilFotoUrl = it
+                                },
+                                onScrollChange = {
+                                    perfilRolado = it
+                                },
+                                onAbrirConfiguracoes = {
+                                    navController.navigate(Configuracoes)
+                                },
+                                onAbrirTodosProfessores = {
+                                    navController.navigate(TodosProfessores)
+                                },
+                                onAbrirProfessor = { professorId ->
+                                    navController.navigate(PerfilProfessor(professorId))
+                                },
+                                onAbrirSeguidores = { aba ->
+                                    navController.navigate(Seguidores(userId = "me", aba = aba))
+                                }
+                            )
+                        }
+
+                        composable<Configuracoes> {
+                            ConfiguracoesScreen(
+                                onBack = { navController.popBackStack() },
+                                onOpenPublicProfile = { navController.navigate(ConfigPerfilPublico) },
+                                onOpenContactInfo   = { navController.navigate(ConfigInfoContacto) },
+                                onOpenPersonalData  = { navController.navigate(ConfigDadosPessoais) },
+                                onOpenSchoolWork    = { navController.navigate(ConfigEscolaTrabalho) },
+                                onOpenAccount       = { navController.navigate(ConfigConta) }
+                            )
+                        }
+
+                        composable<ConfigPerfilPublico> {
+                            PerfilPublicoScreen(onBack = { navController.popBackStack() })
+                        }
+
+                        composable<ConfigInfoContacto> {
+                            InfoContactoScreen(onBack = { navController.popBackStack() })
+                        }
+
+                        composable<ConfigDadosPessoais> {
+                            DadosPessoaisScreen(onBack = { navController.popBackStack() })
+                        }
+
+                        composable<ConfigEscolaTrabalho> {
+                            EscolaTrabalhoScreen(
+                                onBack = { navController.popBackStack() },
+                                onEscolaAlterada = { novoNome -> escolaNome = novoNome }
+                            )
+                        }
+
+                        composable<ConfigConta> {
+                            ContaScreen(
+                                onBack = { navController.popBackStack() },
+                                onSessaoTerminada = {
+                                    // Volta ao topo da pilha (rota Perfil), onde o
+                                    // PerfilViewModel já reage ao signOut() sozinho
+                                    // e passa a mostrar LoginScreen.
+                                    navController.popBackStack(Perfil, inclusive = false)
+                                }
+                            )
+                        }
+
+                        composable<TodosProfessores> {
+                            TodosProfessoresScreen(
+                                onVoltar = { navController.popBackStack() },
+                                onAbrirProfessor = { professorId ->
+                                    navController.navigate(PerfilProfessor(professorId))
+                                },
+                                sharedTransitionScope = this@SharedTransitionLayout,
+                                animatedContentScope = this
+                            )
+                        }
+
+                        composable<PerfilProfessor> { backStackEntry ->
+                            val perfilProfessor: PerfilProfessor = backStackEntry.toRoute()
+                            PerfilProfessorScreen(
+                                professorId = perfilProfessor.professorId,
+                                onAbrirSeguidores = { aba ->
+                                    navController.navigate(
+                                        Seguidores(userId = perfilProfessor.professorId, aba = aba)
+                                    )
+                                },
+                                onAbrirProfessor = { outroId ->
+                                    navController.navigate(PerfilProfessor(outroId))
+                                },
+                                sharedTransitionScope = this@SharedTransitionLayout,
+                                animatedContentScope = this
+                            )
+                        }
+
+                        composable<Seguidores> { backStackEntry ->
+                            val seguidores: Seguidores = backStackEntry.toRoute()
+                            SeguidoresScreen(userId = seguidores.userId, aba = seguidores.aba)
+                        }
+
+                        composable<Payment> {
+                            com.ap.pautaa.payment.ui.PaymentScreen(
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+
+                        composable<Notificacoes> {
+                            NotificacoesScreen(
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
                     }
                 }
             }

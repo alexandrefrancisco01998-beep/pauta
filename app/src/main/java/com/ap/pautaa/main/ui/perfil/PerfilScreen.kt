@@ -110,7 +110,15 @@ fun PerfilScreen(
     onNomeChange: (String) -> Unit = {},
     onFotoUrlChange: (String) -> Unit = {},
     onScrollChange: (Boolean) -> Unit = {},
-    onAbrirConfiguracoes: () -> Unit = {}
+    onAbrirConfiguracoes: () -> Unit = {},
+    // Escopos de shared element transition — só vêm preenchidos quando este
+    // ecrã é aberto a partir de um card na lista de Todos os Professores ou
+    // no carrossel de ativos (rota PerfilProfessor). No próprio perfil
+    // (rota Perfil) ficam nulos e o cabeçalho é desenhado normalmente, sem
+    // nenhuma transição — a foto e o nome só "voam" quando há, do outro
+    // lado da navegação, um elemento com a mesma key para animar até ele.
+    sharedTransitionScope: androidx.compose.animation.SharedTransitionScope? = null,
+    animatedContentScope: androidx.compose.animation.AnimatedContentScope? = null
 ) {
     val context = LocalContext.current
     val viewModel: PerfilViewModel = viewModel(
@@ -182,10 +190,13 @@ fun PerfilScreen(
                 // Seção 1 — Cabeçalho: foto, nome, contadores, ação principal
                 PerfilCabecalho(
                     uiState = uiState,
+                    perfilUserId = perfilUserId,
                     onSeguirClick = { viewModel.alternarSeguir() },
                     onSeguidoresClick = { onAbrirSeguidores(0) },
                     onSeguindoClick = { onAbrirSeguidores(1) },
-                    onEncontrarColegas = onAbrirTodosProfessores
+                    onEncontrarColegas = onAbrirTodosProfessores,
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedContentScope = animatedContentScope
                 )
 
                 Spacer(Modifier.height(PerfilSpacing.secao))
@@ -281,21 +292,47 @@ fun PerfilScreen(
 //  CABEÇALHO — foto grande, nome, especialidade, seguidores/seguindo
 // ─────────────────────────────────────────────────────────
 
+@OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
 @Composable
 private fun PerfilCabecalho(
     uiState: PerfilUiState,
+    perfilUserId: String,
     onSeguirClick: () -> Unit,
     onSeguidoresClick: () -> Unit,
     onSeguindoClick: () -> Unit,
-    onEncontrarColegas: () -> Unit
+    onEncontrarColegas: () -> Unit,
+    sharedTransitionScope: androidx.compose.animation.SharedTransitionScope? = null,
+    animatedContentScope: androidx.compose.animation.AnimatedContentScope? = null
 ) {
+    // Mesmo formato de key usado em TodosProfessoresScreen (fotoKey/nomeKey)
+    // — precisa bater exatamente dos dois lados da navegação para o
+    // Compose reconhecer o par e animar a transição entre eles.
+    val fotoSharedKey = "foto_professor_$perfilUserId"
+    val nomeSharedKey = "nome_professor_$perfilUserId"
+
+    var fotoModifier: Modifier = Modifier
+    var nomeModifier: Modifier = Modifier
+    if (sharedTransitionScope != null && animatedContentScope != null) {
+        with(sharedTransitionScope) {
+            fotoModifier = fotoModifier.sharedElement(
+                sharedTransitionScope.rememberSharedContentState(key = fotoSharedKey),
+                animatedVisibilityScope = animatedContentScope
+            )
+            nomeModifier = nomeModifier.sharedBounds(
+                sharedTransitionScope.rememberSharedContentState(key = nomeSharedKey),
+                animatedVisibilityScope = animatedContentScope
+            )
+        }
+    }
+
     Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box {
                 FotoPerfil(
                     fotoUrl = uiState.fotoUrl,
                     tamanho = 84.dp,
-                    borda = uiState.isPro
+                    borda = uiState.isPro,
+                    modifier = fotoModifier
                 )
                 if (uiState.isPro) {
                     Icon(
@@ -315,7 +352,7 @@ private fun PerfilCabecalho(
             Spacer(Modifier.width(16.dp))
 
             Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = nomeModifier) {
                     Text(
                         text = uiState.nomeFormatado,
                         style = MaterialTheme.typography.titleLarge,
@@ -749,9 +786,14 @@ private fun formatarTempoAtras(timestamp: Long): String {
 // ─────────────────────────────────────────────────────────
 
 @Composable
-private fun FotoPerfil(fotoUrl: String, tamanho: Dp, borda: Boolean = false) {
+private fun FotoPerfil(
+    fotoUrl: String,
+    tamanho: Dp,
+    borda: Boolean = false,
+    modifier: Modifier = Modifier
+) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(tamanho)
             .clip(CircleShape)
             .then(

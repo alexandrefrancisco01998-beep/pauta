@@ -1,6 +1,9 @@
 package com.ap.pautaa.main.ui.professores
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -82,6 +85,11 @@ private data class ProfessorItem(
 
 private const val ATIVO_THRESHOLD_MS = 30 * 60 * 1000L // 30 minutos
 
+/** Keys dos elementos partilhados com PerfilProfessorScreen — mesmo padrão de
+ *  key nos dois lados (foto/nome) é o que faz o Compose animar a transição. */
+private fun fotoKey(id: String) = "foto_professor_$id"
+private fun nomeKey(id: String) = "nome_professor_$id"
+
 /**
  * Ecrã "Todos os Professores" (rota TodosProfessores), aberto a partir do
  * botão "Encontrar Colegas" no cabeçalho do Perfil e do link "Ver todos"
@@ -90,13 +98,17 @@ private const val ATIVO_THRESHOLD_MS = 30 * 60 * 1000L // 30 minutos
  * Mostra, no topo, um carrossel dos colegas ativos/online agora (ou
  * ativos nos últimos 30 minutos) e, abaixo, a lista completa de
  * professores da escola com busca e botão seguir/deixar de seguir.
- * Ao tocar num professor, navega para o perfil dele (PerfilProfessorScreen).
+ * Ao tocar num professor, a foto e o nome fazem uma transição de
+ * elemento partilhado até o cabeçalho do perfil dele
+ * (PerfilProfessorScreen), em vez de trocar de tela de forma abrupta.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
 @Composable
 fun TodosProfessoresScreen(
     onVoltar: () -> Unit = {},
-    onAbrirProfessor: (String) -> Unit = {}
+    onAbrirProfessor: (String) -> Unit = {},
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedContentScope: AnimatedContentScope? = null
 ) {
     val currentUserId = remember { FirebaseAuth.getInstance().currentUser?.uid }
     val firestore = remember { FirebaseFirestore.getInstance() }
@@ -149,7 +161,6 @@ fun TodosProfessoresScreen(
             // Observa presença online em tempo real para todos os professores carregados
             statusListener = object : ValueEventListener {
                 override fun onDataChange(snapshot: DataSnapshot) {
-                    val agora = System.currentTimeMillis()
                     val novaLista = professores.map { professor ->
                         val userSnap = snapshot.child(professor.id)
                         val isOnline = userSnap.child("isOnline").getValue(Boolean::class.java) ?: false
@@ -217,7 +228,10 @@ fun TodosProfessoresScreen(
         topBar = {
             Column {
                 TopAppBar(
-                    title = { Text("Todos os Professores", style = MaterialTheme.typography.titleLarge) },
+                    // Sem título de texto — fica só a seta de voltar aqui em
+                    // cima; o input de busca abaixo é o elemento principal
+                    // da barra.
+                    title = {},
                     navigationIcon = {
                         IconButton(onClick = onVoltar) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
@@ -290,7 +304,9 @@ fun TodosProfessoresScreen(
                                 CarrosselAtivos(
                                     ativos = ativos,
                                     onProfessorClick = onAbrirProfessor,
-                                    onFollowClick = ::alternarFollow
+                                    onFollowClick = ::alternarFollow,
+                                    sharedTransitionScope = sharedTransitionScope,
+                                    animatedContentScope = animatedContentScope
                                 )
                                 Spacer(Modifier.height(16.dp))
                                 Text(
@@ -309,7 +325,9 @@ fun TodosProfessoresScreen(
                                 LinhaProfessor(
                                     professor = professor,
                                     onClick = { onAbrirProfessor(professor.id) },
-                                    onFollowClick = { alternarFollow(professor) }
+                                    onFollowClick = { alternarFollow(professor) },
+                                    sharedTransitionScope = sharedTransitionScope,
+                                    animatedContentScope = animatedContentScope
                                 )
                             }
                         }
@@ -320,11 +338,14 @@ fun TodosProfessoresScreen(
     }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun CarrosselAtivos(
     ativos: List<ProfessorItem>,
     onProfessorClick: (String) -> Unit,
-    onFollowClick: (ProfessorItem) -> Unit
+    onFollowClick: (ProfessorItem) -> Unit,
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedContentScope: AnimatedContentScope?
 ) {
     LazyRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -334,17 +355,22 @@ private fun CarrosselAtivos(
             CardAtivo(
                 professor = professor,
                 onClick = { onProfessorClick(professor.id) },
-                onFollowClick = { onFollowClick(professor) }
+                onFollowClick = { onFollowClick(professor) },
+                sharedTransitionScope = sharedTransitionScope,
+                animatedContentScope = animatedContentScope
             )
         }
     }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun CardAtivo(
     professor: ProfessorItem,
     onClick: () -> Unit,
-    onFollowClick: () -> Unit
+    onFollowClick: () -> Unit,
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedContentScope: AnimatedContentScope?
 ) {
     Surface(
         shape = MaterialTheme.shapes.large,
@@ -358,7 +384,13 @@ private fun CardAtivo(
             modifier = Modifier.padding(12.dp)
         ) {
             Box {
-                FotoCircular(fotoUrl = professor.photoUrl, tamanho = 56.dp)
+                FotoCircular(
+                    fotoUrl = professor.photoUrl,
+                    tamanho = 56.dp,
+                    sharedKey = fotoKey(professor.id),
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedContentScope = animatedContentScope
+                )
                 if (professor.isOnline) {
                     Box(
                         modifier = Modifier
@@ -373,13 +405,14 @@ private fun CardAtivo(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Text(
-                text = professor.name,
+            NomeComTransicao(
+                nome = professor.name,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                sharedKey = nomeKey(professor.id),
+                sharedTransitionScope = sharedTransitionScope,
+                animatedContentScope = animatedContentScope
             )
             Text(
                 text = if (professor.isOnline) "Online" else "Ativo recentemente",
@@ -408,11 +441,14 @@ private fun CardAtivo(
     }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun LinhaProfessor(
     professor: ProfessorItem,
     onClick: () -> Unit,
-    onFollowClick: () -> Unit
+    onFollowClick: () -> Unit,
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedContentScope: AnimatedContentScope?
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -422,7 +458,13 @@ private fun LinhaProfessor(
             .padding(horizontal = 16.dp, vertical = 10.dp)
     ) {
         Box {
-            FotoCircular(fotoUrl = professor.photoUrl, tamanho = 48.dp)
+            FotoCircular(
+                fotoUrl = professor.photoUrl,
+                tamanho = 48.dp,
+                sharedKey = fotoKey(professor.id),
+                sharedTransitionScope = sharedTransitionScope,
+                animatedContentScope = animatedContentScope
+            )
             if (professor.isOnline) {
                 Box(
                     modifier = Modifier
@@ -440,12 +482,14 @@ private fun LinhaProfessor(
         Spacer(Modifier.width(12.dp))
 
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = professor.name,
+            NomeComTransicao(
+                nome = professor.name,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                textAlign = TextAlign.Start,
+                sharedKey = nomeKey(professor.id),
+                sharedTransitionScope = sharedTransitionScope,
+                animatedContentScope = animatedContentScope
             )
             Text(
                 text = professor.specialty,
@@ -481,13 +525,37 @@ private fun LinhaProfessor(
     }
 }
 
+/**
+ * Foto circular do professor. Quando os escopos de shared transition são
+ * fornecidos, marca a foto como elemento partilhado (sharedElement) com a
+ * key indicada — o par com a mesma key em PerfilProfessorScreen faz o
+ * Compose animar a foto "voando" de um sítio para o outro em vez de
+ * simplesmente aparecer/desaparecer.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-private fun FotoCircular(fotoUrl: String, tamanho: androidx.compose.ui.unit.Dp) {
+private fun FotoCircular(
+    fotoUrl: String,
+    tamanho: androidx.compose.ui.unit.Dp,
+    sharedKey: String? = null,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedContentScope: AnimatedContentScope? = null
+) {
+    var modifier = Modifier
+        .size(tamanho)
+        .clip(CircleShape)
+
+    if (sharedKey != null && sharedTransitionScope != null && animatedContentScope != null) {
+        with(sharedTransitionScope) {
+            modifier = modifier.sharedElement(
+                sharedTransitionScope.rememberSharedContentState(key = sharedKey),
+                animatedVisibilityScope = animatedContentScope
+            )
+        }
+    }
+
     Box(
-        modifier = Modifier
-            .size(tamanho)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+        modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center
     ) {
         if (fotoUrl.isNotEmpty()) {
@@ -506,6 +574,46 @@ private fun FotoCircular(fotoUrl: String, tamanho: androidx.compose.ui.unit.Dp) 
             )
         }
     }
+}
+
+/**
+ * Nome do professor com o mesmo tratamento de sharedElement — usa
+ * sharedBounds (em vez de sharedElement) porque o estilo de texto muda
+ * de tamanho entre a lista e o cabeçalho do perfil; sharedBounds anima a
+ * caixa delimitadora de forma suave mesmo quando o conteúdo interno muda
+ * de escala, evitando qualquer salto ou "piscada".
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun NomeComTransicao(
+    nome: String,
+    style: androidx.compose.ui.text.TextStyle,
+    fontWeight: FontWeight,
+    textAlign: TextAlign,
+    sharedKey: String,
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedContentScope: AnimatedContentScope?
+) {
+    var modifier: Modifier = Modifier
+
+    if (sharedTransitionScope != null && animatedContentScope != null) {
+        with(sharedTransitionScope) {
+            modifier = modifier.sharedBounds(
+                sharedTransitionScope.rememberSharedContentState(key = sharedKey),
+                animatedVisibilityScope = animatedContentScope
+            )
+        }
+    }
+
+    Text(
+        text = nome,
+        style = style,
+        fontWeight = fontWeight,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = textAlign,
+        modifier = modifier
+    )
 }
 
 @Composable
