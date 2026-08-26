@@ -59,7 +59,7 @@ fun EscalaoBottomSheet(
                     IconButton(onClick = onDismiss) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = stringResource(R.string.fechar)
+                            contentDescription = stringResource(R.string.acao_fechar)
                         )
                     }
                 },
@@ -207,7 +207,7 @@ private fun RegistarMudancaEscalaoSheet(
                     IconButton(onClick = onDismiss) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = stringResource(R.string.fechar)
+                            contentDescription = stringResource(R.string.acao_fechar)
                         )
                     }
                 },

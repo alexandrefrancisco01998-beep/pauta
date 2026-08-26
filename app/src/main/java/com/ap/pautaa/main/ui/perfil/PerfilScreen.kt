@@ -114,6 +114,7 @@ fun PerfilScreen(
     )
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val perfilInteracaoViewModel: PerfilInteracaoViewModel = viewModel()
 
     val perfilUserId = userId ?: FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
 
@@ -252,10 +253,16 @@ fun PerfilScreen(
                 onDismiss = { cardInteracaoSelecionado = null }
             )
             CardInteracao.ANOS_SERVICO -> AnosServicoBottomSheet(
-                userId = perfilUserId,
-                anoInicioAtual = perfilProfessorData.anoInicioServico,
-                ehDono = uiState.donoDoPerfil,
-                onDismiss = { cardInteracaoSelecionado = null }
+                anosAtuais = perfilProfessorData.anoInicioServico.toIntOrNull() ?: 0,
+                onGuardar = { novosAnos ->
+                    perfilInteracaoViewModel.salvarAnoInicioServico(
+                        userId = perfilUserId,
+                        ano = novosAnos.toString(),
+                        privado = perfilProfessorData.anoInicioServicoPrivado
+                    ) {}
+                    cardInteracaoSelecionado = null
+                },
+                fechar = { cardInteracaoSelecionado = null }
             )
             CardInteracao.ESPECIALIDADE -> EspecialidadeBottomSheet(
                 userId = perfilUserId,

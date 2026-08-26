@@ -81,7 +81,7 @@ fun EspecialidadeBottomSheet(
                     IconButton(onClick = onDismiss) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = stringResource(R.string.fechar)
+                            contentDescription = stringResource(R.string.acao_fechar)
                         )
                     }
                 },
