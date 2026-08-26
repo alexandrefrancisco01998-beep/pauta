@@ -78,6 +78,7 @@ fun AppTopBar(
     notasActions: NotasTopBarActions = NotasTopBarActions(),
     pautaActions: com.ap.pautaa.main.ui.pauta.PautaTopBarActions = com.ap.pautaa.main.ui.pauta.PautaTopBarActions(),
     alunosActions: com.ap.pautaa.main.ui.alunos.AlunosTopBarActions = com.ap.pautaa.main.ui.alunos.AlunosTopBarActions(),
+    seguidoresActions: com.ap.pautaa.main.ui.seguidores.SeguidoresTopBarActions = com.ap.pautaa.main.ui.seguidores.SeguidoresTopBarActions(),
     perfilPrecisaLogin: Boolean = false,
     perfilModoCadastro: Boolean = false,
     perfilNome: String = "",
@@ -95,6 +96,7 @@ fun AppTopBar(
     val isPerfil = currentDestination?.hasRoute<Perfil>() == true
     val isPauta = currentDestination?.hasRoute<Pauta>() == true
     val isAlunos = currentDestination?.hasRoute<AlunosDaTurma>() == true
+    val isSeguidores = currentDestination?.hasRoute<Seguidores>() == true && seguidoresActions.ativo
     val isEscola = currentDestination?.hasRoute<Escola>() == true
     val isPresenca = currentDestination?.hasRoute<Presenca>() == true && presencaActions.ativo
     val isMapa = currentDestination?.hasRoute<Mapas>() == true ||
@@ -315,6 +317,17 @@ fun AppTopBar(
             } else if (isPresenca) {
                 Text(
                     text = presencaActions.tituloMes,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            } else if (isSeguidores) {
+                // Seguidores deixou de ter TopAppBar própria — título
+                // ("Seguidores"/"Seguindo", conforme a aba selecionada) e
+                // botão de voltar agora vêm todos daqui, como em qualquer
+                // outra rota do app (ver SeguidoresTopBarActions).
+                Text(
+                    text = seguidoresActions.titulo,
                     style = MaterialTheme.typography.titleLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

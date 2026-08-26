@@ -132,6 +132,7 @@ fun App() {
     var notasActions by remember { mutableStateOf(NotasTopBarActions()) }
     var pautaActions by remember { mutableStateOf(com.ap.pautaa.main.ui.pauta.PautaTopBarActions()) }
     var alunosActions by remember { mutableStateOf(com.ap.pautaa.main.ui.alunos.AlunosTopBarActions()) }
+    var seguidoresActions by remember { mutableStateOf(com.ap.pautaa.main.ui.seguidores.SeguidoresTopBarActions()) }
     var escolaActions by remember { mutableStateOf(EscolaTopBarActions()) }
     var mapasActions by remember { mutableStateOf(com.ap.pautaa.main.ui.mapas.MapasTopBarActions()) }
     var presencaActions by remember { mutableStateOf(com.ap.pautaa.main.ui.presenca.PresencaTopBarActions()) }
@@ -172,6 +173,7 @@ fun App() {
                     notasActions = notasActions,
                     pautaActions = pautaActions,
                     alunosActions = alunosActions,
+                    seguidoresActions = seguidoresActions,
                     perfilPrecisaLogin = isPerfil && perfilPrecisaLogin,
                     perfilModoCadastro = perfilModoCadastro,
                     perfilNome = perfilNome,
@@ -572,6 +574,7 @@ fun App() {
                                     navController.navigate(PerfilProfessor(professorId))
                                 },
                                 onBack = { navController.popBackStack() },
+                                onTopBarActionsChange = { seguidoresActions = it },
                                 sharedTransitionScope = this@SharedTransitionLayout,
                                 animatedContentScope = this
                             )

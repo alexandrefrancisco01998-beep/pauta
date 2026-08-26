@@ -19,22 +19,19 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -61,6 +58,18 @@ private fun fotoKey(id: String) = "foto_professor_$id"
 private fun nomeKey(id: String) = "nome_professor_$id"
 
 /**
+ * Ações/estado publicados pela SeguidoresScreen para a AppTopBar global
+ * desenhar o título e o toggle Seguidores/Seguindo — o mesmo padrão usado
+ * por AlunosTopBarActions, NotasTopBarActions etc. Esta tela deixou de ter
+ * TopAppBar própria: título e botão de voltar agora vêm todos da AppTopBar
+ * única em TopBar.kt, como em qualquer outra rota do app.
+ */
+data class SeguidoresTopBarActions(
+    val ativo: Boolean = false,
+    val titulo: String = "Seguidores"
+)
+
+/**
  * Ecrã de Seguidores / Seguindo (rota Seguidores), aberto ao tocar nos
  * contadores "Seguidores" ou "Seguindo" no cabeçalho do Perfil. O
  * parâmetro `aba` (0 = Seguidores, 1 = Seguindo) decide qual lista abre
@@ -80,6 +89,7 @@ fun SeguidoresScreen(
     aba: Int,
     onAbrirProfessor: (String) -> Unit = {},
     onBack: () -> Unit = {},
+    onTopBarActionsChange: (SeguidoresTopBarActions) -> Unit = {},
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedContentScope: AnimatedContentScope? = null
 ) {
@@ -101,54 +111,63 @@ fun SeguidoresScreen(
     var abaSelecionada by remember { mutableIntStateOf(aba) }
     val titulos = listOf("Seguidores", "Seguindo")
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        topBar = {
-            TopAppBar(
-                title = { Text(titulos[abaSelecionada]) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Voltar")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                )
-            )
-        }
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
+    // Publica o título atual para a AppTopBar — substitui a TopAppBar
+    // própria que esta tela tinha antes. Ao sair da rota (ou trocar de
+    // aba), a AppTopBar acompanha automaticamente.
+    LaunchedEffect(abaSelecionada) {
+        onTopBarActionsChange(SeguidoresTopBarActions(ativo = true, titulo = titulos[abaSelecionada]))
+    }
+    DisposableEffect(Unit) {
+        onDispose { onTopBarActionsChange(SeguidoresTopBarActions(ativo = false)) }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+    ) {
+        TabRow(
+            selectedTabIndex = abaSelecionada,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         ) {
-            TabRow(
-                selectedTabIndex = abaSelecionada,
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-            ) {
-                titulos.forEachIndexed { index, titulo ->
-                    Tab(
-                        selected = abaSelecionada == index,
-                        onClick = { abaSelecionada = index },
-                        text = { Text(titulo) }
-                    )
+            titulos.forEachIndexed { index, titulo ->
+                Tab(
+                    selected = abaSelecionada == index,
+                    onClick = { abaSelecionada = index },
+                    text = { Text(titulo) }
+                )
+            }
+        }
+
+        val carregando = if (abaSelecionada == 0) uiState.carregandoSeguidores else uiState.carregandoSeguindo
+        val lista = if (abaSelecionada == 0) uiState.seguidores else uiState.seguindo
+        val comErro = if (abaSelecionada == 0) uiState.erroSeguidores else uiState.erroSeguindo
+
+        when {
+            // Só mostra o spinner de tela cheia quando ainda não há nada
+            // para exibir (nem cache, nem busca anterior). Se já existe
+            // uma lista — mesmo vinda só da cache local — ela aparece na
+            // hora e a atualização acontece em segundo plano.
+            carregando && lista.isEmpty() -> {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
                 }
             }
-
-            val carregando = if (abaSelecionada == 0) uiState.carregandoSeguidores else uiState.carregandoSeguindo
-            val lista = if (abaSelecionada == 0) uiState.seguidores else uiState.seguindo
-
-            when {
-                carregando -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
+            lista.isEmpty() && comErro -> {
+                EstadoErroSeguidores(
+                    onTentarNovamente = { viewModel.tentarNovamente(userIdResolvido, abaSelecionada) }
+                )
+            }
+            lista.isEmpty() -> {
+                EstadoVazioSeguidores(seguindo = abaSelecionada == 1)
+            }
+            else -> {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    if (comErro) {
+                        AvisoDadosDesatualizados(
+                            onTentarNovamente = { viewModel.tentarNovamente(userIdResolvido, abaSelecionada) }
+                        )
                     }
-                }
-                lista.isEmpty() -> {
-                    EstadoVazioSeguidores(seguindo = abaSelecionada == 1)
-                }
-                else -> {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(vertical = 8.dp)
@@ -165,6 +184,66 @@ fun SeguidoresScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Faixa discreta acima da lista quando a busca mais recente falhou, mas
+ *  ainda há dados (da cache ou de uma busca anterior) para mostrar —
+ *  deixa claro que a lista pode estar desatualizada, sem esconder o que
+ *  já se sabe. */
+@Composable
+private fun AvisoDadosDesatualizados(onTentarNovamente: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.errorContainer)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = "Não foi possível atualizar agora. Mostrando dados salvos.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+            modifier = Modifier.weight(1f)
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = "Tentar de novo",
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+            modifier = Modifier.clickable(onClick = onTentarNovamente)
+        )
+    }
+}
+
+@Composable
+private fun EstadoErroSeguidores(onTentarNovamente: () -> Unit) {
+    Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(
+                imageVector = Icons.Default.People,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(56.dp)
+            )
+            Text(
+                text = "Não foi possível carregar agora",
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 16.dp)
+            )
+            Text(
+                text = "Verifique a sua ligação e tente novamente.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+            Button(onClick = onTentarNovamente, modifier = Modifier.padding(top = 16.dp)) {
+                Text("Tentar novamente")
             }
         }
     }
