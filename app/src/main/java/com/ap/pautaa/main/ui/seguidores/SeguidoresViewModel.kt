@@ -11,6 +11,8 @@ import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ValueEventListener
+import com.google.firebase.firestore.FieldPath
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -20,14 +22,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.ConcurrentHashMap
 
-/**
- * Um seguidor/seguido na tela de Seguidores (Compose). Equivalente ao
- * antigo `Seguidor` (com.ap.pautaa.seguir), mas como data class imutável
- * no padrão do resto do módulo Compose (ex.: ProfessorItem).
- */
 data class SeguidorItem(
     val id: String = "",
     val name: String = "",
@@ -43,39 +42,10 @@ data class SeguidoresUiState(
     val carregandoSeguindo: Boolean = true,
     val seguidores: List<SeguidorItem> = emptyList(),
     val seguindo: List<SeguidorItem> = emptyList(),
-    // true quando a busca falhou/expirou e o que está na lista (se houver
-    // algo) veio só da cache local, não do Firebase. A UI usa isto para
-    // mostrar um aviso discreto com opção de tentar de novo, em vez de
-    // ficar girando o loading para sempre ou mostrar "sem seguidores"
-    // como se fosse um fato confirmado.
     val erroSeguidores: Boolean = false,
     val erroSeguindo: Boolean = false
 )
 
-/**
- * ViewModel da tela de Seguidores/Seguindo (rota Seguidores) — escopado à
- * entry da rota no NavHost (App.kt), assim como o TodosProfessoresViewModel.
- * Isso mantém a lista carregada (mesma posição de scroll, sem "piscar" de
- * loading) ao voltar do perfil de um seguidor/seguido: o ViewModel só é
- * destruído quando a rota sai mesmo do back stack.
- *
- * Busca as duas listas ("followers" e "following" no Realtime Database)
- * em paralelo, resolve os dados de cada pessoa no Firestore e observa
- * presença online em "status", igual ao antigo SeguidoresRepository.
- *
- * Duas mudanças em relação à versão anterior, para resolver telas que
- * ficavam presas no loading quando o Firebase demorava ou falhava:
- *
- * 1. Cache local (SharedPreferences, por userId) — ao abrir a tela, o
- *    último resultado bem-sucedido aparece imediatamente, sem esperar
- *    rede nenhuma. A busca ao Firebase continua acontecendo por trás e
- *    atualiza a lista quando chegar; se o utilizador já tinha aberto essa
- *    tela antes (incluindo a de seguidores dele mesmo), ela nunca fica em
- *    branco só porque a rede está lenta.
- * 2. Timeout — cada busca ao Firebase tem um limite de tempo; se
- *    estourar, a tela sai do estado de carregando e mostra o que tiver em
- *    cache (ou o estado de erro/vazio), em vez de girar para sempre.
- */
 class SeguidoresViewModel(application: Application) : AndroidViewModel(application) {
 
     private val database = FirebaseDatabase.getInstance()
@@ -88,8 +58,7 @@ class SeguidoresViewModel(application: Application) : AndroidViewModel(applicati
     private var statusListener: ValueEventListener? = null
     private val statusRef = database.getReference("status")
 
-    // Listeners de tempo real ativos por ref — removidos no onCleared
-    private val realtimeListeners = mutableMapOf<String, ValueEventListener>()
+    private val realtimeListeners = ConcurrentHashMap<String, ValueEventListener>()
 
     private var userIdCarregado: String? = null
 
@@ -97,19 +66,10 @@ class SeguidoresViewModel(application: Application) : AndroidViewModel(applicati
         getApplication<Application>().getSharedPreferences("seguidores_cache", Context.MODE_PRIVATE)
     }
 
-    /**
-     * Chamado a partir de um LaunchedEffect(userId) na composable. Só busca
-     * de novo se o userId mudar (ex.: abrir Seguidores de outro perfil) —
-     * revisitar a mesma rota com o mesmo userId (voltar do perfil de um
-     * seguidor) reaproveita o que já está no uiState.
-     */
     fun carregarSeNecessario(userId: String) {
         if (userIdCarregado == userId) return
         userIdCarregado = userId
 
-        // Mostra a cache local instantaneamente (se existir) — a tela
-        // nunca abre em branco por causa da rede, mesmo que o Firebase
-        // ainda não tenha respondido.
         val seguidoresCache = lerCache(userId, "followers")
         val seguindoCache = lerCache(userId, "following")
 
@@ -153,7 +113,6 @@ class SeguidoresViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    /** Chamado pela UI (botão "Tentar novamente") quando uma lista falhou. */
     fun tentarNovamente(userId: String, aba: Int) {
         if (aba == 0) {
             _uiState.update { it.copy(carregandoSeguidores = true, erroSeguidores = false) }
@@ -178,15 +137,10 @@ class SeguidoresViewModel(application: Application) : AndroidViewModel(applicati
         tipo: String,
         onResultado: (lista: List<SeguidorItem>?, erro: Boolean) -> Unit
     ) {
-        // Remove listener anterior para este ref (ex.: tentarNovamente)
         realtimeListeners.remove(ref)?.let { database.getReference(ref).removeEventListener(it) }
 
         val listener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
-                // Cada disparo do listener (novo seguidor, unfollow, etc.)
-                // resolve os perfis em paralelo no Firestore — mesmo padrão
-                // da versão original com addValueEventListener, mas usando
-                // async/awaitAll em vez de callbacks aninhados.
                 viewModelScope.launch {
                     try {
                         val ids = snapshot.children.mapNotNull { it.key }
@@ -197,53 +151,61 @@ class SeguidoresViewModel(application: Application) : AndroidViewModel(applicati
                             return@launch
                         }
 
-                        val meuFollowingIds = if (currentUserId != null) {
-                            try {
-                                database.getReference("users/$currentUserId/following")
-                                    .get().await().children.mapNotNull { it.key }.toSet()
-                            } catch (e: Exception) {
-                                android.util.Log.w("SeguidoresVM", "Falha ao ler meuFollowingIds: ${e.message}")
+                        // Busca paralela: lista de quem o usuário logado segue
+                        val meuFollowingDeferred = async {
+                            if (currentUserId != null) {
+                                try {
+                                    database.getReference("users/$currentUserId/following")
+                                        .get().await().children.mapNotNull { it.key }.toSet()
+                                } catch (e: Exception) {
+                                    emptySet()
+                                }
+                            } else {
                                 emptySet()
                             }
-                        } else {
-                            emptySet()
                         }
 
-                        // Todos os perfis do Firestore são buscados em paralelo —
-                        // reduz o tempo total de (N × latência) para (1 × latência).
-                        // Se um item falhar individualmente, só ele é ignorado.
-                        val lista = ids.map { id ->
+                        // Otimização: Consulta o Firestore em lotes de 30 (Batch Queries com whereIn)
+                        val lotesDeIds = ids.chunked(30)
+                        val consultasLoteDeferred = lotesDeIds.map { lote ->
                             async {
                                 try {
-                                    val doc = firestore.collection("users").document(id).get().await()
-                                    if (!doc.exists()) return@async null
-                                    SeguidorItem(
-                                        id = id,
-                                        name = doc.getString("name") ?: "Usuário",
-                                        specialty = doc.getString("specialty") ?: "",
-                                        photoUrl = doc.getString("photoUrl") ?: "",
-                                        followersCount = doc.getLong("followersCount")?.toInt() ?: 0,
-                                        isFollowing = meuFollowingIds.contains(id)
-                                    )
+                                    firestore.collection("users")
+                                        .whereIn(FieldPath.documentId(), lote)
+                                        .get().await().documents
                                 } catch (e: Exception) {
-                                    android.util.Log.w("SeguidoresVM", "Ignorando item $id em $tipo: ${e.javaClass.simpleName} - ${e.message}")
-                                    null
+                                    emptyList()
                                 }
                             }
-                        }.awaitAll().filterNotNull()
+                        }
+
+                        val todosDocumentos = consultasLoteDeferred.awaitAll().flatten()
+                        val meuFollowingIds = meuFollowingDeferred.await()
+
+                        // Mapeia os documentos preservando a ordem original dos IDs
+                        val documentoPorId = todosDocumentos.associateBy { it.id }
+                        val lista = ids.mapNotNull { id ->
+                            val doc = documentoPorId[id] ?: return@mapNotNull null
+                            SeguidorItem(
+                                id = id,
+                                name = doc.getString("name") ?: "Usuário",
+                                specialty = doc.getString("specialty") ?: "",
+                                photoUrl = doc.getString("photoUrl") ?: "",
+                                followersCount = doc.getLong("followersCount")?.toInt() ?: 0,
+                                isFollowing = meuFollowingIds.contains(id)
+                            )
+                        }
 
                         salvarCache(userId, tipo, lista)
                         onResultado(lista, false)
                         observarPresenca()
                     } catch (e: Exception) {
-                        android.util.Log.e("SeguidoresVM", "Erro ao processar $tipo: ${e.message}")
                         onResultado(null, true)
                     }
                 }
             }
 
             override fun onCancelled(error: DatabaseError) {
-                android.util.Log.e("SeguidoresVM", "Listener $tipo cancelado: ${error.message}")
                 onResultado(null, true)
             }
         }
@@ -282,9 +244,18 @@ class SeguidoresViewModel(application: Application) : AndroidViewModel(applicati
         }
 
         _uiState.update {
+            val novosSeguidores = aplicarEm(it.seguidores)
+            val novosSeguindo = aplicarEm(it.seguindo)
+            
+            // Atualiza a cache imediatamente com a mudança otimista
+            userIdCarregado?.let { targetId ->
+                salvarCache(targetId, "followers", novosSeguidores)
+                salvarCache(targetId, "following", novosSeguindo)
+            }
+
             it.copy(
-                seguidores = aplicarEm(it.seguidores),
-                seguindo = aplicarEm(it.seguindo)
+                seguidores = novosSeguidores,
+                seguindo = novosSeguindo
             )
         }
 
@@ -300,38 +271,41 @@ class SeguidoresViewModel(application: Application) : AndroidViewModel(applicati
                         ref.child("users/${seguidor.id}/followers/$uid").removeValue().await()
                     }
                 }
-                atualizarContador(seguidor.id, if (novoEstado) 1 else -1)
+                atualizarContador(seguidor.id, if (novoEstado) 1L else -1L)
             } catch (e: Exception) {
+                // Em caso de erro na rede, reverte o estado na memória e na cache
                 fun reverter(lista: List<SeguidorItem>) = lista.map {
                     if (it.id == seguidor.id) it.copy(isFollowing = !novoEstado) else it
                 }
                 _uiState.update {
+                    val listaSeguidoresRevertida = reverter(it.seguidores)
+                    val listaSeguindoRevertida = reverter(it.seguindo)
+
+                    userIdCarregado?.let { targetId ->
+                        salvarCache(targetId, "followers", listaSeguidoresRevertida)
+                        salvarCache(targetId, "following", listaSeguindoRevertida)
+                    }
+
                     it.copy(
-                        seguidores = reverter(it.seguidores),
-                        seguindo = reverter(it.seguindo)
+                        seguidores = listaSeguidoresRevertida,
+                        seguindo = listaSeguindoRevertida
                     )
                 }
             }
         }
     }
 
-    private suspend fun atualizarContador(userId: String, delta: Int) {
+    private suspend fun atualizarContador(userId: String, delta: Long) {
         try {
             withTimeout(TIMEOUT_MS) {
-                val doc = firestore.collection("users").document(userId).get().await()
-                val atual = doc.getLong("followersCount")?.toInt() ?: 0
+                // Atualização atômica para evitar condição de corrida (Race Condition)
                 firestore.collection("users").document(userId)
-                    .update("followersCount", maxOf(0, atual + delta)).await()
+                    .update("followersCount", FieldValue.increment(delta)).await()
             }
         } catch (_: Exception) {
-            // contador é apenas informativo; ignora falha
+            // Falha silenciosa: a contagem é um dado informativo no perfil
         }
     }
-
-    // ---------- Cache local (SharedPreferences) ----------
-    // Guarda só os campos essenciais para desenhar a lista instantaneamente
-    // na próxima abertura; isFollowing/isOnline são recalculados na busca
-    // seguinte, então não precisam ser perfeitamente atuais na cache.
 
     private fun chaveCache(userId: String, tipo: String) = "lista_${tipo}_$userId"
 
@@ -350,7 +324,7 @@ class SeguidoresViewModel(application: Application) : AndroidViewModel(applicati
             }
             prefs.edit().putString(chaveCache(userId, tipo), array.toString()).apply()
         } catch (_: Exception) {
-            // cache é só uma otimização de UX; ignora falha ao gravar
+            // Ignora exceções de escrita na cache
         }
     }
 
@@ -384,7 +358,6 @@ class SeguidoresViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     companion object {
-        /** Tempo máximo para operações de escrita/contador no Firebase. */
         private const val TIMEOUT_MS = 8000L
 
         fun factory(application: Application): ViewModelProvider.Factory =
