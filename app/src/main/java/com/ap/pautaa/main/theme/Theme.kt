@@ -1,4 +1,5 @@
 package com.ap.pautaa.main.theme
+
 import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -8,11 +9,9 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 
 private val lightScheme = lightColorScheme(
@@ -272,33 +271,51 @@ private fun misturar(origem: Color, destino: Color, fator: Float): Color {
     )
 }
 
-/** Preto ou branco — o que der melhor contraste sobre a cor recebida. */
+/**
+ * Calcula a luminância relativa conforme especificação WCAG 2.1 com correção sRGB.
+ */
+private fun calcularLuminanciaWCAG(cor: Color): Float {
+    fun ajustarCanal(componente: Float): Float {
+        return if (componente <= 0.03928f) {
+            componente / 12.92f
+        } else {
+            Math.pow(((componente + 0.055) / 1.055), 2.4).toFloat()
+        }
+    }
+
+    val r = ajustarCanal(cor.red)
+    val g = ajustarCanal(cor.green)
+    val b = ajustarCanal(cor.blue)
+
+    return 0.2126f * r + 0.7152f * g + 0.0722f * b
+}
+
+/**
+ * Retorna texto/ícone escuro ou claro garantindo a melhor taxa de contraste WCAG.
+ */
 private fun corDeConteudoSobre(cor: Color): Color {
-    val luminancia = 0.299f * cor.red + 0.587f * cor.green + 0.114f * cor.blue
-    return if (luminancia > 0.55f) Color(0xFF1A1111) else Color.White
+    val luminancia = calcularLuminanciaWCAG(cor)
+    return if (luminancia > 0.179f) Color(0xFF1A1111) else Color.White
 }
 
 /**
  * Aplica a cor escolhida pelo utilizador ao esquema base (claro ou escuro),
- * substituindo primary/secondary e os respetivos "on"/container, e ainda
- * tingindo levemente as superfícies (background, surface, surfaceContainer*)
- * — é isto que faz a pílula do Perfil trocar o tema da app inteira (fundo
- * das telas, cards, barras, botões, tabs, indicadores selecionados, etc.),
- * em vez de só pintar a própria pílula.
- *
- * As superfícies usam um fator de mistura bem baixo (tingimento sutil, no
- * espírito do Material You) para não comprometer o contraste do texto que
- * fica por cima — só primary/secondary usam a cor "pura".
+ * derivando primary e secondary (com hierarquia distinta) e tingindo levemente 
+ * as superfícies (background, surface, surfaceContainer*) para personalizar o app todo.
  */
 private fun aplicarCorDeTema(base: ColorScheme, accentColor: Color, darkTheme: Boolean): ColorScheme {
     val onAccent = corDeConteudoSobre(accentColor)
+    
+    // Derivação do tom secundário: mistura com tom neutro para criar hierarquia visual
+    val tomNeutro = if (darkTheme) base.surfaceContainerHighest else base.surfaceVariant
+    val secondaryColor = misturar(accentColor, tomNeutro, 0.35f)
+    val onSecondary = corDeConteudoSobre(secondaryColor)
+
     val container = if (darkTheme) misturar(accentColor, Color.Black, 0.55f) else misturar(accentColor, Color.White, 0.78f)
     val onContainer = if (darkTheme) misturar(accentColor, Color.White, 0.85f) else misturar(accentColor, Color.Black, 0.45f)
     val inverso = if (darkTheme) misturar(accentColor, Color.Black, 0.25f) else misturar(accentColor, Color.White, 0.25f)
 
-    // Tingimento sutil das superfícies: cada nível fica ligeiramente mais
-    // saturado que o anterior, preservando a hierarquia visual existente
-    // (background < surface < surfaceContainerLow < ... < surfaceContainerHighest).
+    // Tingimento sutil das superfícies (Material You)
     fun tingir(cor: Color, fator: Float): Color =
         if (darkTheme) misturar(cor, accentColor, fator * 0.6f) else misturar(cor, accentColor, fator)
 
@@ -307,9 +324,9 @@ private fun aplicarCorDeTema(base: ColorScheme, accentColor: Color, darkTheme: B
         onPrimary = onAccent,
         primaryContainer = container,
         onPrimaryContainer = onContainer,
-        secondary = accentColor,
-        onSecondary = onAccent,
-        secondaryContainer = container,
+        secondary = secondaryColor,
+        onSecondary = onSecondary,
+        secondaryContainer = tingir(container, 0.5f),
         onSecondaryContainer = onContainer,
         inversePrimary = inverso,
         background = tingir(base.background, 0.035f),
@@ -325,31 +342,27 @@ private fun aplicarCorDeTema(base: ColorScheme, accentColor: Color, darkTheme: B
 @Composable
 fun AppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
     dynamicColor: Boolean = false,
-    // Cor escolhida na pílula do Perfil (main/ui/perfil/PerfilScreen.kt).
-    // Quando não nula, sobrepõe-se ao esquema base/dinâmico abaixo.
     accentColor: Color? = null,
-    content: @Composable() () -> Unit
+    content: @Composable () -> Unit
 ) {
-  var colorScheme = when {
-      dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-          val context = LocalContext.current
-          if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-      }
-      
-      darkTheme -> darkScheme
-      else -> lightScheme
-  }
+    var colorScheme = when {
+        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            val context = LocalContext.current
+            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        }
+        
+        darkTheme -> darkScheme
+        else -> lightScheme
+    }
 
-  if (accentColor != null) {
-      colorScheme = aplicarCorDeTema(colorScheme, accentColor, darkTheme)
-  }
+    if (accentColor != null) {
+        colorScheme = aplicarCorDeTema(colorScheme, accentColor, darkTheme)
+    }
 
-  MaterialTheme(
-    colorScheme = colorScheme,
-    typography = AppTypography,
-    content = content
-  )
+    MaterialTheme(
+        colorScheme = colorScheme,
+        typography = AppTypography,
+        content = content
+    )
 }
-

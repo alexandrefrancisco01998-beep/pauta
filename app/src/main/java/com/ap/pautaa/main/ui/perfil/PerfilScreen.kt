@@ -1,8 +1,21 @@
 package com.ap.pautaa.main.ui.perfil
 
+import androidx.compose.animation.AnimatedContentScope
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,9 +30,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -27,13 +37,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Quiz
@@ -58,17 +65,16 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -76,31 +82,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.flow.distinctUntilChanged
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
-import com.google.firebase.auth.FirebaseAuth
 import com.ap.pautaa.perfil.repositorio.PerfilProfessorData
-// CardInteracao, InteracaoCard, FullScreenBottomSheet e os *BottomSheet
-// (UltimaAvaliacao, Certificados, MinhaZip, Escalao, AnosServico,
-// Especialidade) vivem agora no mesmo pacote deste ficheiro
-// (main/ui/perfil) — não precisam de import.
+import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.flow.distinctUntilChanged
 
-/**
- * Ecrã de Perfil em Compose puro (rota do NavHost novo, main/navigation/App.kt).
- *
- * Layout inspirado nas referências enviadas pelo Miguel (header que colapsa
- * ao rolar mostrando foto+nome na topbar, card de métricas "Interação",
- * tabs com indicador, grids de conteúdo) — mas com os dados reais do
- * Pautaa: perfil do professor no Firestore, seguidores/seguindo no Realtime
- * Database, mapas pedagógicos, publicações e outros professores.
- *
- * Depende de coil-compose (AsyncImage) para carregar fotoUrl/imageUrl.
- * Se o módulo ainda não tiver a dependência, adicionar:
- *   implementation("io.coil-kt:coil-compose:2.6.0")
- */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-@OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
 fun PerfilScreen(
     userId: String? = null,
     onAbrirSeguidores: (aba: Int) -> Unit = {},
@@ -113,14 +105,8 @@ fun PerfilScreen(
     onFotoUrlChange: (String) -> Unit = {},
     onScrollChange: (Boolean) -> Unit = {},
     onAbrirConfiguracoes: () -> Unit = {},
-    // Escopos de shared element transition — só vêm preenchidos quando este
-    // ecrã é aberto a partir de um card na lista de Todos os Professores ou
-    // no carrossel de ativos (rota PerfilProfessor). No próprio perfil
-    // (rota Perfil) ficam nulos e o cabeçalho é desenhado normalmente, sem
-    // nenhuma transição — a foto e o nome só "voam" quando há, do outro
-    // lado da navegação, um elemento com a mesma key para animar até ele.
-    sharedTransitionScope: androidx.compose.animation.SharedTransitionScope? = null,
-    animatedContentScope: androidx.compose.animation.AnimatedContentScope? = null
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedContentScope: AnimatedContentScope? = null
 ) {
     val context = LocalContext.current
     val viewModel: PerfilViewModel = viewModel(
@@ -129,22 +115,10 @@ fun PerfilScreen(
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // Id do perfil sendo visto: o passado por parâmetro (perfil de outro
-    // professor) ou, na ausência dele, o do utilizador autenticado (o
-    // próprio perfil) — necessário para o InteracaoCard/vitrine e seus
-    // bottom sheets, que trabalham diretamente com o userId.
     val perfilUserId = userId ?: FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
 
-    // Controla qual bottom sheet da vitrine profissional está aberto
-    // (Última Avaliação, Certificados, Zip, Escalão, Anos de Serviço,
-    // Especialidade) e guarda os dados atuais devolvidos pelo InteracaoCard
-    // para pré-preencher esses sheets.
     var cardInteracaoSelecionado by remember { mutableStateOf<CardInteracao?>(null) }
     var perfilProfessorData by remember { mutableStateOf(PerfilProfessorData()) }
-
-    // Controla o visualizador de foto em tela cheia, aberto ao tocar na
-    // foto do cabeçalho (a mesma foto pequena que "voa" desde a lista de
-    // Todos os Professores via shared element, quando aplicável).
     var fotoAmpliadaVisivel by remember { mutableStateOf(false) }
 
     LaunchedEffect(userId) { viewModel.iniciar(userId) }
@@ -160,7 +134,6 @@ fun PerfilScreen(
         }
     }
 
-    // Sem utilizador autenticado: mostra só o login, sem Header nenhum.
     if (uiState.precisaLogin) {
         LoginScreen(
             onAutenticado = { viewModel.aoLogar() },
@@ -173,13 +146,8 @@ fun PerfilScreen(
 
     val scrollState = rememberScrollState()
 
-    LaunchedEffect(uiState.nome) {
-        onNomeChange(uiState.nome.trim())
-    }
-
-    LaunchedEffect(uiState.fotoUrl) {
-        onFotoUrlChange(uiState.fotoUrl)
-    }
+    LaunchedEffect(uiState.nome) { onNomeChange(uiState.nome.trim()) }
+    LaunchedEffect(uiState.fotoUrl) { onFotoUrlChange(uiState.fotoUrl) }
 
     LaunchedEffect(scrollState) {
         snapshotFlow { scrollState.value > 24 }
@@ -194,7 +162,7 @@ fun PerfilScreen(
                     .fillMaxSize()
                     .verticalScroll(scrollState)
             ) {
-                // Seção 1 — Cabeçalho: foto, nome, contadores, ação principal
+                // Seção 1 — Cabeçalho
                 PerfilCabecalho(
                     uiState = uiState,
                     perfilUserId = perfilUserId,
@@ -209,9 +177,7 @@ fun PerfilScreen(
 
                 Spacer(Modifier.height(PerfilSpacing.secao))
 
-                // Seção 2 — Vitrine profissional: última avaliação, certificados,
-                // zip, escalão, anos de serviço e especialidade — cada card abre
-                // o respetivo bottom sheet com o histórico completo.
+                // Seção 2 — Vitrine Profissional (Cards Interativos)
                 InteracaoCard(
                     userId = perfilUserId,
                     onAbrirCard = { card, data ->
@@ -222,7 +188,7 @@ fun PerfilScreen(
 
                 Spacer(Modifier.height(PerfilSpacing.secao))
 
-                // Seção 3 — Tabs + conteúdo da aba selecionada
+                // Seção 3 — Tabs + Conteúdo Fluído
                 PerfilTabs(
                     abaSelecionada = uiState.abaSelecionada,
                     onAbaSelecionada = { viewModel.selecionarAba(it) }
@@ -263,7 +229,6 @@ fun PerfilScreen(
             )
         }
 
-        // Bottom sheets da vitrine — um por card do InteracaoCard.
         when (cardInteracaoSelecionado) {
             CardInteracao.ULTIMA_AVALIACAO -> UltimaAvaliacaoBottomSheet(
                 userId = perfilUserId,
@@ -304,10 +269,10 @@ fun PerfilScreen(
 }
 
 // ─────────────────────────────────────────────────────────
-//  CABEÇALHO — foto grande, nome, especialidade, seguidores/seguindo
+//  CABEÇALHO
 // ─────────────────────────────────────────────────────────
 
-@OptIn(androidx.compose.animation.ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun PerfilCabecalho(
     uiState: PerfilUiState,
@@ -317,12 +282,9 @@ private fun PerfilCabecalho(
     onSeguindoClick: () -> Unit,
     onEncontrarColegas: () -> Unit,
     onFotoClick: () -> Unit = {},
-    sharedTransitionScope: androidx.compose.animation.SharedTransitionScope? = null,
-    animatedContentScope: androidx.compose.animation.AnimatedContentScope? = null
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedContentScope: AnimatedContentScope? = null
 ) {
-    // Mesmo formato de key usado em TodosProfessoresScreen (fotoKey/nomeKey)
-    // — precisa bater exatamente dos dois lados da navegação para o
-    // Compose reconhecer o par e animar a transição entre eles.
     val fotoSharedKey = "foto_professor_$perfilUserId"
     val nomeSharedKey = "nome_professor_$perfilUserId"
 
@@ -348,8 +310,6 @@ private fun PerfilCabecalho(
                     fotoUrl = uiState.fotoUrl,
                     tamanho = 84.dp,
                     borda = uiState.isPro,
-                    // Ver a foto de perfil em tela cheia — só ativa quando há
-                    // foto de facto; sem foto, não há o que ampliar.
                     modifier = fotoModifier.let {
                         if (uiState.fotoUrl.isNotEmpty()) it.clickable(onClick = onFotoClick) else it
                     }
@@ -455,7 +415,7 @@ private fun PerfilCabecalho(
             Surface(
                 shape = MaterialTheme.shapes.large,
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.size(48.dp)
             ) {
                 IconButton(onClick = { }) {
@@ -485,7 +445,7 @@ private fun formatarContador(count: Int): String = when {
 }
 
 // ─────────────────────────────────────────────────────────
-//  TABS — Destaques / Aulas / Materiais
+//  TABS E CONTEÚDO (Sem LazyVerticalGrid hardcoded)
 // ─────────────────────────────────────────────────────────
 
 @Composable
@@ -508,10 +468,6 @@ private fun PerfilTabs(abaSelecionada: PerfilTab, onAbaSelecionada: (PerfilTab) 
     }
 }
 
-// ─────────────────────────────────────────────────────────
-//  ABA DESTAQUES — materiais recentes + outros professores
-// ─────────────────────────────────────────────────────────
-
 @Composable
 private fun ConteudoDestaques(
     uiState: PerfilUiState,
@@ -520,7 +476,6 @@ private fun ConteudoDestaques(
     onAbrirMaterial: (Publicacao) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(top = PerfilSpacing.padrao)) {
-        // Grupo — Meus Materiais
         Text("Meus Materiais", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(PerfilSpacing.entreItens))
 
@@ -536,7 +491,6 @@ private fun ConteudoDestaques(
 
         Spacer(Modifier.height(PerfilSpacing.secao))
 
-        // Grupo — Outros Professores (separado do grupo anterior com respiro de secao)
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text("Outros Professores", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text(
@@ -563,11 +517,116 @@ private fun ConteudoDestaques(
     }
 }
 
+private val itensAulas = listOf(
+    Triple("Mapa de Aproveitamento Pedagógico", Icons.Default.Assignment, "aproveitamento"),
+    Triple("Mapa de Nível de Cumprimento do Programa", Icons.Default.Bolt, "cumprimento"),
+    Triple("Mapa de Resultados de Avaliação", Icons.Default.Star, "avaliacao"),
+    Triple("Criar Horário", Icons.Default.Schedule, "horario"),
+    Triple("Criar Provas e Testes", Icons.Default.Quiz, "provas")
+)
+
+/**
+ * ABA AULAS (Refatorada): Usa arranjos manuais de Rows que fluem 
+ * dinamicamente no scroll pai sem travar nem limitar a altura.
+ */
+@Composable
+private fun ConteudoAulas(onAbrirMapa: (String) -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        itensAulas.chunked(2).forEach { parDeItens ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                parDeItens.forEach { (titulo, icon, id) ->
+                    Card(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(MaterialTheme.shapes.large)
+                            .clickable { onAbrirMapa(id) },
+                        shape = MaterialTheme.shapes.large,
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp).height(110.dp)) {
+                            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                titulo,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+                if (parDeItens.size == 1) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+/**
+ * ABA MATERIAIS (Refatorada): Layout fluido adaptativo de 2 colunas.
+ */
+@Composable
+private fun ConteudoMateriais(
+    carregando: Boolean,
+    publicacoes: List<Publicacao>,
+    onAbrirMaterial: (Publicacao) -> Unit
+) {
+    if (carregando) {
+        Box(modifier = Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
+
+    if (publicacoes.isEmpty()) {
+        EstadoVazio(texto = "Nenhuma publicação disponível", modifier = Modifier.padding(top = 16.dp))
+        return
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        publicacoes.chunked(2).forEach { parDeMateriais ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                parDeMateriais.forEach { publicacao ->
+                    Box(modifier = Modifier.weight(1f)) {
+                        CardMaterialCompleto(publicacao = publicacao, onClick = { onAbrirMaterial(publicacao) })
+                    }
+                }
+                if (parDeMateriais.size == 1) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────
+//  CARDS E UTILS
+// ─────────────────────────────────────────────────────────
+
 @Composable
 private fun CardMaterial(publicacao: Publicacao, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .width(168.dp)
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
     ) {
         Box(
@@ -638,88 +697,13 @@ private fun CardProfessor(professor: Professor, onClick: () -> Unit) {
     }
 }
 
-// ─────────────────────────────────────────────────────────
-//  ABA AULAS — grid de mapas pedagógicos e ferramentas
-// ─────────────────────────────────────────────────────────
-
-private val itensAulas = listOf(
-    Triple("Mapa de Aproveitamento Pedagógico", Icons.Default.Assignment, "aproveitamento"),
-    Triple("Mapa de Nível de Cumprimento do Programa", Icons.Default.Bolt, "cumprimento"),
-    Triple("Mapa de Resultados de Avaliação", Icons.Default.Star, "avaliacao"),
-    Triple("Criar Horário", Icons.Default.Schedule, "horario"),
-    Triple("Criar Provas e Testes", Icons.Default.Quiz, "provas")
-)
-
-@Composable
-private fun ConteudoAulas(onAbrirMapa: (String) -> Unit) {
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
-        modifier = Modifier.fillMaxWidth().height(420.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(top = 12.dp)
-    ) {
-        items(itensAulas) { (titulo, icon, id) ->
-            Card(
-                modifier = Modifier.fillMaxWidth().clickable { onAbrirMapa(id) },
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-            ) {
-                Column(modifier = Modifier.padding(14.dp).height(110.dp)) {
-                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        titulo,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-    }
-}
-
-// ─────────────────────────────────────────────────────────
-//  ABA MATERIAIS — publicações do professor (com download)
-// ─────────────────────────────────────────────────────────
-
-@Composable
-private fun ConteudoMateriais(
-    carregando: Boolean,
-    publicacoes: List<Publicacao>,
-    onAbrirMaterial: (Publicacao) -> Unit
-) {
-    if (carregando) {
-        Box(modifier = Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
-        }
-        return
-    }
-
-    if (publicacoes.isEmpty()) {
-        EstadoVazio(texto = "Nenhuma publicação disponível", modifier = Modifier.padding(top = 24.dp))
-        return
-    }
-
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
-        modifier = Modifier.fillMaxWidth().height(560.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(top = 12.dp)
-    ) {
-        items(publicacoes, key = { it.id }) { publicacao ->
-            CardMaterialCompleto(publicacao = publicacao, onClick = { onAbrirMaterial(publicacao) })
-        }
-    }
-}
-
 @Composable
 private fun CardMaterialCompleto(publicacao: Publicacao, onClick: () -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .clickable(onClick = onClick),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
@@ -801,10 +785,6 @@ private fun formatarTempoAtras(timestamp: Long): String {
     }
 }
 
-// ─────────────────────────────────────────────────────────
-//  COMPONENTES REUTILIZÁVEIS
-// ─────────────────────────────────────────────────────────
-
 @Composable
 private fun FotoPerfil(
     fotoUrl: String,
@@ -841,22 +821,14 @@ private fun FotoPerfil(
     }
 }
 
-/**
- * Visualizador de foto de perfil em tela cheia — aberto ao tocar na foto
- * do cabeçalho. Diálogo simples (Dialog + Box preto), sem depender de
- * nenhum bottom sheet existente: fecha ao tocar em qualquer parte da tela
- * ou no botão de fechar.
- */
 @Composable
 private fun FotoPerfilAmpliadaDialog(
     fotoUrl: String,
     onDismiss: () -> Unit
 ) {
-    androidx.compose.ui.window.Dialog(
+    Dialog(
         onDismissRequest = onDismiss,
-        properties = androidx.compose.ui.window.DialogProperties(
-            usePlatformDefaultWidth = false
-        )
+        properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Box(
             modifier = Modifier
@@ -864,7 +836,7 @@ private fun FotoPerfilAmpliadaDialog(
                 .background(Color.Black)
                 .clickable(
                     indication = null,
-                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                    interactionSource = remember { MutableInteractionSource() },
                     onClick = onDismiss
                 ),
             contentAlignment = Alignment.Center
@@ -901,13 +873,6 @@ private fun FotoPerfilAmpliadaDialog(
     }
 }
 
-/**
- * Foto do professor em formato pílula/cápsula — largura maior que altura,
- * cantos totalmente arredondados (RoundedCornerShape percent 50), o mesmo
- * formato do indicador selecionado da Bottom Navigation. Usada só nos
- * cards de "Outros Professores"; o resto da app continua com FotoPerfil
- * circular (cabeçalho do perfil, pílula da TopAppBar).
- */
 @Composable
 private fun FotoProfessorPilula(fotoUrl: String, largura: Dp, altura: Dp) {
     Box(
@@ -936,30 +901,19 @@ private fun FotoProfessorPilula(fotoUrl: String, largura: Dp, altura: Dp) {
     }
 }
 
-// ─────────────────────────────────────────────────────────
-//  PÍLULA DE PERFIL — aparece na TopAppBar quando o cabeçalho
-//  rola para fora de vista. Formato cápsula (não circular),
-//  com a foto do usuário à esquerda e um seletor de 5 cores de
-//  tema à direita, revelado com animação. Espaçamentos seguem
-//  a grade 4dp/8dp do Material Design (ver PerfilSpacing).
-// ─────────────────────────────────────────────────────────
-
-/** Constantes de espaçamento — grade oficial Material Design (4dp base, 8dp componentes). */
 private object PerfilSpacing {
-    val iconeInterno = 4.dp        // grade fina: ícones dentro de toolbars
-    val entreItens = 8.dp          // grade padrão entre elementos relacionados
-    val padrao = 16.dp             // margem de conteúdo / borda de tela
-    val secao = 24.dp              // respiro entre blocos maiores
-    val alvoToqueMinimo = 48.dp    // alvo de toque mínimo recomendado
+    val iconeInterno = 4.dp
+    val entreItens = 8.dp
+    val padrao = 16.dp
+    val secao = 24.dp
 }
 
-/** As 5 cores de tema que o usuário pode escolher, tocando na pílula. */
 val CoresTemaPerfil = listOf(
-    Color(0xFF8B2E2E), // vermelho terracota (Capulana)
-    Color(0xFF2E6B4F), // verde
-    Color(0xFF2E5A8B), // azul
-    Color(0xFFB8860B), // dourado/mostarda
-    Color(0xFF6B2E8B)  // roxo
+    Color(0xFF8B2E2E),
+    Color(0xFF2E6B4F),
+    Color(0xFF2E5A8B),
+    Color(0xFFB8860B),
+    Color(0xFF6B2E8B)
 )
 
 @Composable
@@ -971,22 +925,22 @@ fun PerfilPill(
     onCorSelecionada: (Color) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    androidx.compose.animation.AnimatedVisibility(
+    AnimatedVisibility(
         visible = visivel,
-        enter = androidx.compose.animation.fadeIn(animationSpec = androidx.compose.animation.core.tween(220)) +
-            androidx.compose.animation.slideInVertically(
-                animationSpec = androidx.compose.animation.core.tween(220),
+        enter = fadeIn(animationSpec = tween(220)) +
+            slideInVertically(
+                animationSpec = tween(220),
                 initialOffsetY = { -it / 2 }
             ) +
-            androidx.compose.animation.expandHorizontally(animationSpec = androidx.compose.animation.core.tween(220)),
-        exit = androidx.compose.animation.fadeOut(animationSpec = androidx.compose.animation.core.tween(150)) +
-            androidx.compose.animation.shrinkHorizontally(animationSpec = androidx.compose.animation.core.tween(150)),
+            expandHorizontally(animationSpec = tween(220)),
+        exit = fadeOut(animationSpec = tween(150)) +
+            shrinkHorizontally(animationSpec = tween(150)),
         modifier = modifier
     ) {
         Surface(
-            shape = RoundedCornerShape(percent = 50), // formato pílula/cápsula — nunca círculo
+            shape = RoundedCornerShape(percent = 50),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.height(40.dp)
         ) {
             Row(
@@ -1005,9 +959,9 @@ fun PerfilPill(
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     CoresTemaPerfil.forEach { cor ->
                         val selecionada = cor == corSelecionada
-                        val escala by androidx.compose.animation.core.animateFloatAsState(
+                        val escala by animateFloatAsState(
                             targetValue = if (selecionada) 1f else 0.72f,
-                            animationSpec = androidx.compose.animation.core.tween(180),
+                            animationSpec = tween(180),
                             label = "escalaCorTema"
                         )
                         Box(

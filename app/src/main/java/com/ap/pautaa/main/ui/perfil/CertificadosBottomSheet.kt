@@ -8,6 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,11 +25,8 @@ import com.ap.pautaa.R
 import com.ap.pautaa.perfil.repositorio.Certificado
 
 /**
- * Bottom sheet "Certificados", ao estilo "Salvos" do Google Maps: sobe só
- * até onde o conteúdo precisa (não chega ao topo/status bar), com drag
- * handle visível e o utilizador pode arrastar para expandir mais.
- * Lista os certificados cadastrados (Curso, Nota, Ano) com botão
- * "Novo certificado" e menu de 3 pontinhos por item para editar/apagar.
+ * Bottom sheet "Certificados" com ModalBottomSheet nativo e skipPartiallyExpanded = false.
+ * Inclui TopAppBar fixa com botão de fechar à esquerda e acção de "Novo" no Header.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,56 +56,69 @@ fun CertificadosBottomSheet(
             shouldDismissOnBackPress = true
         )
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxSize()) {
 
-            // Cabeçalho — título à esquerda, sem ocupar a status bar
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.perfil_card_certificados),
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
+            // --- HEADER FIXO NO TOPO ---
+            TopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(R.string.perfil_card_certificados),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onDismiss) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(R.string.fechar)
+                        )
+                    }
+                },
+                actions = {
+                    if (ehDono) {
+                        IconButton(onClick = { mostrarNovoCertificado = true }) {
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = stringResource(R.string.certificado_novo_titulo),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface
                 )
-            }
+            )
+            HorizontalDivider()
 
-            // Conteúdo com altura limitada — não chega até ao topo do ecrã
+            // --- CONTEÚDO ROLÁVEL ---
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 520.dp)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
             ) {
-                if (ehDono) {
-                    FilledTonalButton(
-                        onClick = { mostrarNovoCertificado = true },
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                            contentColor = MaterialTheme.colorScheme.primary
-                        ),
-                        modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
-                    ) {
-                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.certificado_novo_titulo))
-                    }
-                }
-
                 when {
                     carregando -> {
-                        Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(40.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
                             CircularProgressIndicator()
                         }
                     }
                     lista.isEmpty() -> {
-                        Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(40.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Text(
-                                stringResource(R.string.lista_vazia_certificados),
+                                text = stringResource(R.string.lista_vazia_certificados),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontSize = 14.sp
                             )
@@ -120,7 +131,9 @@ fun CertificadosBottomSheet(
                                     certificado = certificado,
                                     ehDono = ehDono,
                                     onClick = {
-                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(certificado.documentUrl)))
+                                        context.startActivity(
+                                            Intent(Intent.ACTION_VIEW, Uri.parse(certificado.documentUrl))
+                                        )
                                     },
                                     onApagar = { certificadoParaApagar = certificado }
                                 )
@@ -163,7 +176,7 @@ private fun CertificadoItemRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() }
-            .padding(vertical = 8.dp),
+            .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(

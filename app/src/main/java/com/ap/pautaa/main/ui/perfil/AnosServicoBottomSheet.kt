@@ -6,8 +6,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -27,9 +30,9 @@ import com.google.firebase.storage.FirebaseStorage
 import java.util.UUID
 
 /**
- * Bottom sheet "Anos de Serviço", em ecrã inteiro (padrão Google).
- * Cada documento comprovativo é uma linha clicável (abre o ficheiro) com
- * menu de 3 pontinhos para apagar.
+ * Bottom sheet "Anos de Serviço" integrado com ModalBottomSheet nativo M3.
+ * - Suporta parada no estado intermediário (skipPartiallyExpanded = false).
+ * - Possui Header fixo no topo (TopAppBar) contendo o título e o botão de "Salvar".
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,6 +42,11 @@ fun AnosServicoBottomSheet(
     ehDono: Boolean,
     onDismiss: () -> Unit
 ) {
+    // Configura o estado do ModalBottomSheet para NÃO ignorar o estado parcialmente expandido
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = false
+    )
+
     val viewModel: PerfilInteracaoViewModel = viewModel()
     val context = LocalContext.current
     var anoInicio by remember { mutableStateOf(anoInicioAtual) }
@@ -61,137 +69,192 @@ fun AnosServicoBottomSheet(
     val anosCalculado = anoInicio.toIntOrNull()?.let { (anoAtual - it).coerceAtLeast(0) }
     val sufixoAnos = stringResource(R.string.sufixo_anos)
 
-    FullScreenBottomSheet(
-        titulo = stringResource(R.string.perfil_card_anos_servico),
-        onDismiss = onDismiss
+    val executarSalvarHeader = {
+        salvando = true
+        viewModel.salvarAnoInicioServico(userId, anoInicio, tipoPrivacidadeAno.privado) { sucesso ->
+            salvando = false
+            mensagem = if (sucesso)
+                context.getString(R.string.msg_ano_inicio_atualizado)
+            else
+                context.getString(R.string.erro_generico_salvar)
+        }
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState
     ) {
-        Text(
-            text = anosCalculado?.let { "$it $sufixoAnos" } ?: "—",
-            fontSize = 36.sp,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
-        )
-        Text(
-            stringResource(R.string.anos_servico_subtitulo),
-            fontSize = 13.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        if (ehDono) {
-            OutlinedTextField(
-                value = anoInicio,
-                onValueChange = { anoInicio = it.filter { c -> c.isDigit() }.take(4) },
-                label = { Text(stringResource(R.string.campo_ano_inicio_atividades)) },
-                modifier = Modifier.fillMaxWidth().padding(top = 20.dp)
-            )
-
-            SeletorPrivacidade(
-                tipo = tipoPrivacidadeAno,
-                onTipoChange = { tipoPrivacidadeAno = it },
-                modifier = Modifier.padding(top = 8.dp)
-            )
-
-            Button(
-                onClick = {
-                    salvando = true
-                    viewModel.salvarAnoInicioServico(userId, anoInicio, tipoPrivacidadeAno.privado) { sucesso ->
-                        salvando = false
-                        mensagem = if (sucesso)
-                            context.getString(R.string.msg_ano_inicio_atualizado)
-                        else
-                            context.getString(R.string.erro_generico_salvar)
+        Column(modifier = Modifier.fillMaxSize()) {
+            // --- HEADER FIXO NO TOPO ---
+            TopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(R.string.perfil_card_anos_servico),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onDismiss) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(R.string.fechar)
+                        )
                     }
                 },
-                enabled = !salvando && anoInicio.length == 4,
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
-            ) {
-                Text(
-                    if (salvando) stringResource(R.string.estado_a_salvar)
-                    else stringResource(R.string.acao_salvar_ano_inicio)
-                )
-            }
-        }
-
-        HorizontalDivider(modifier = Modifier.padding(vertical = 20.dp))
-
-        Text(stringResource(R.string.anos_servico_documentos_titulo), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-
-        if (documentos.isEmpty()) {
-            Text(
-                stringResource(R.string.anos_servico_sem_documentos),
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
-            )
-        } else {
-            Column {
-                documentos.forEach { doc ->
-                    ComprovativoItemRow(
-                        comprovativo = doc,
-                        ehDono = ehDono,
-                        onClick = {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(doc.documentUrl)))
-                        },
-                        onApagar = { comprovativoParaApagar = doc }
-                    )
-                    HorizontalDivider()
-                }
-            }
-        }
-
-        if (ehDono) {
-            OutlinedButton(
-                onClick = { docPicker.launch(arrayOf("application/pdf", "image/*")) },
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
-            ) {
-                Icon(Icons.Default.AttachFile, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.acao_anexar_comprovativo))
-            }
-
-            documentoUri?.let { uri ->
-                Text(
-                    uri.lastPathSegment ?: stringResource(R.string.arquivo_generico_documento),
-                    fontSize = 13.sp,
-                    modifier = Modifier.padding(top = 6.dp)
-                )
-                SeletorPrivacidade(
-                    tipo = tipoPrivacidadeDoc,
-                    onTipoChange = { tipoPrivacidadeDoc = it },
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-                Button(
-                    onClick = {
-                        enviandoDoc = true
-                        enviarComprovativo(userId, uri, tipoPrivacidadeDoc.privado) { sucesso ->
-                            enviandoDoc = false
-                            if (sucesso) documentoUri = null
-                            mensagem = if (sucesso)
-                                context.getString(R.string.msg_documento_enviado)
-                            else
-                                context.getString(R.string.erro_enviar_documento)
+                actions = {
+                    if (ehDono) {
+                        if (salvando) {
+                            CircularProgressIndicator(
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .padding(end = 12.dp),
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            TextButton(
+                                onClick = { executarSalvarHeader() },
+                                enabled = anoInicio.length == 4
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.acao_salvar_ano_inicio),
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
-                    },
-                    enabled = !enviandoDoc,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-                ) {
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
+            )
+            HorizontalDivider()
+
+            // --- CORPO ROLÁVEL ---
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp)
+            ) {
+                Text(
+                    text = anosCalculado?.let { "$it $sufixoAnos" } ?: "—",
+                    fontSize = 36.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+                Text(
+                    text = stringResource(R.string.anos_servico_subtitulo),
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                if (ehDono) {
+                    OutlinedTextField(
+                        value = anoInicio,
+                        onValueChange = { anoInicio = it.filter { c -> c.isDigit() }.take(4) },
+                        label = { Text(stringResource(R.string.campo_ano_inicio_atividades)) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 20.dp)
+                    )
+
+                    SeletorPrivacidade(
+                        tipo = tipoPrivacidadeAno,
+                        onTipoChange = { tipoPrivacidadeAno = it },
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+
+                HorizontalDivider(modifier = Modifier.padding(vertical = 20.dp))
+
+                Text(
+                    text = stringResource(R.string.anos_servico_documentos_titulo),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
+                )
+
+                if (documentos.isEmpty()) {
                     Text(
-                        if (enviandoDoc) stringResource(R.string.estado_a_enviar)
-                        else stringResource(R.string.acao_enviar_documento)
+                        text = stringResource(R.string.anos_servico_sem_documentos),
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
+                    )
+                } else {
+                    Column {
+                        documentos.forEach { doc ->
+                            ComprovativoItemRow(
+                                comprovativo = doc,
+                                ehDono = ehDono,
+                                onClick = {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(doc.documentUrl)))
+                                },
+                                onApagar = { comprovativoParaApagar = doc }
+                            )
+                            HorizontalDivider()
+                        }
+                    }
+                }
+
+                if (ehDono) {
+                    OutlinedButton(
+                        onClick = { docPicker.launch(arrayOf("application/pdf", "image/*")) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 16.dp)
+                    ) {
+                        Icon(Icons.Default.AttachFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.acao_anexar_comprovativo))
+                    }
+
+                    documentoUri?.let { uri ->
+                        Text(
+                            text = uri.lastPathSegment ?: stringResource(R.string.arquivo_generico_documento),
+                            fontSize = 13.sp,
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
+                        SeletorPrivacidade(
+                            tipo = tipoPrivacidadeDoc,
+                            onTipoChange = { tipoPrivacidadeDoc = it },
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                        Button(
+                            onClick = {
+                                enviandoDoc = true
+                                enviarComprovativo(userId, uri, tipoPrivacidadeDoc.privado) { sucesso ->
+                                    enviandoDoc = false
+                                    if (sucesso) documentoUri = null
+                                    mensagem = if (sucesso)
+                                        context.getString(R.string.msg_documento_enviado)
+                                    else
+                                        context.getString(R.string.erro_enviar_documento)
+                                }
+                            },
+                            enabled = !enviandoDoc,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp)
+                        ) {
+                            Text(
+                                if (enviandoDoc) stringResource(R.string.estado_a_enviar)
+                                else stringResource(R.string.acao_enviar_documento)
+                            )
+                        }
+                    }
+                }
+
+                mensagem?.let {
+                    Text(
+                        text = it,
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 10.dp, bottom = 12.dp)
                     )
                 }
             }
-        }
-
-        mensagem?.let {
-            Text(
-                it,
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(top = 10.dp, bottom = 12.dp)
-            )
         }
     }
 
@@ -249,11 +312,6 @@ private fun ComprovativoItemRow(
     }
 }
 
-/**
- * Faz upload do comprovativo para o Firebase Storage do utilizador logado.
- * Valida que quem está a gravar é o dono do userId (mesma regra que
- * NovaAvaliacaoBottomSheet). Reforçar também via storage.rules.
- */
 private fun enviarComprovativo(
     userId: String,
     uri: Uri,
