@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.CloudUpload
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Quiz
@@ -53,10 +55,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,6 +80,10 @@ import com.ap.pautaa.BackupManager
 import com.ap.pautaa.TurmaOnlineManager
 import com.ap.pautaa.dao.TurmaViewModel
 import com.ap.pautaa.entity.Turma as TurmaEntity
+import com.ap.pautaa.sala.Sala
+import com.ap.pautaa.sala.SalaManager
+import com.ap.pautaa.sala.SalaRef
+import kotlinx.coroutines.launch
 import java.util.Calendar
 
 @Composable
@@ -103,9 +111,48 @@ fun HomeScreen(
             alunoHelper = AlunoHelper(context)
         )
     }
+    val salaManager = remember { SalaManager(context) }
+    val coroutineScope = rememberCoroutineScope()
 
     // Estado do diálogo "Criar localmente"
     var mostrarDialogoCriar by remember { mutableStateOf(false) }
+
+    // Sala online: criar / entrar por código
+    var mostrarDialogoCriarSala by remember { mutableStateOf(false) }
+    var mostrarDialogoEntrarSala by remember { mutableStateOf(false) }
+    var mostrarDialogoCodigoSala by remember { mutableStateOf(false) }
+    var salaCriadaCodigo by remember { mutableStateOf("") }
+    var carregandoSala by remember { mutableStateOf(false) }
+
+    // Minhas salas online (Firestore) — separadas por tipo (criador/membro)
+    var salasCriador by remember { mutableStateOf<List<SalaRef>>(emptyList()) }
+    var salasMembro by remember { mutableStateOf<List<SalaRef>>(emptyList()) }
+    var carregandoSalas by remember { mutableStateOf(false) }
+    var salaSelecionada by remember { mutableStateOf<SalaRef?>(null) }
+    var mostrarOpcoesSalaCriador by remember { mutableStateOf(false) }
+    var mostrarOpcoesSalaMembro by remember { mutableStateOf(false) }
+    var mostrarCodigoSalaSelecionada by remember { mutableStateOf(false) }
+    var mostrarInfoSalaSelecionada by remember { mutableStateOf(false) }
+    var infoSalaCompleta by remember { mutableStateOf<Sala?>(null) }
+    var carregandoInfoSala by remember { mutableStateOf(false) }
+    var mostrarDialogoEditarSala by remember { mutableStateOf(false) }
+    var mostrarDialogoDeletarSala by remember { mutableStateOf(false) }
+    var processandoSala by remember { mutableStateOf(false) }
+
+    fun carregarMinhasSalas(usarCache: Boolean = true) {
+        coroutineScope.launch {
+            carregandoSalas = true
+            salaManager.buscarMinhasSalas(usarCache).onSuccess { refs ->
+                salasCriador = refs.filter { it.tipo == "criador" }
+                salasMembro = refs.filter { it.tipo != "criador" }
+            }
+            carregandoSalas = false
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        carregarMinhasSalas()
+    }
 
     // Turma selecionada por long-press no card e qual diálogo está ativo
     var turmaSelecionada by remember { mutableStateOf<TurmaEntity?>(null) }
@@ -137,6 +184,54 @@ fun HomeScreen(
                     escolaNome = escolaNome,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
                 )
+            }
+
+            if (salasCriador.isNotEmpty()) {
+                item {
+                    Text(
+                        text = "Minhas Salas",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                }
+                items(salasCriador, key = { it.salaId }) { salaRef ->
+                    CardSala(
+                        salaRef = salaRef,
+                        onClick = {
+                            Toast.makeText(context, salaRef.nome, Toast.LENGTH_SHORT).show()
+                        },
+                        onLongClick = {
+                            salaSelecionada = salaRef
+                            mostrarOpcoesSalaCriador = true
+                        },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            if (salasMembro.isNotEmpty()) {
+                item {
+                    Text(
+                        text = "Salas que participo",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                }
+                items(salasMembro, key = { it.salaId }) { salaRef ->
+                    CardSala(
+                        salaRef = salaRef,
+                        onClick = {
+                            Toast.makeText(context, salaRef.nome, Toast.LENGTH_SHORT).show()
+                        },
+                        onLongClick = {
+                            salaSelecionada = salaRef
+                            mostrarOpcoesSalaMembro = true
+                        },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                    )
+                }
             }
 
             if (turmasLocais.isNotEmpty()) {
@@ -193,8 +288,14 @@ fun HomeScreen(
         HomeSpeedDial(
             expandido = speedDialExpandido,
             onExpandidoChange = { speedDialExpandido = it },
-            onEntrarNaTurma = onEntrarNaTurma,
-            onCriarNaEscola = onCriarNaEscola,
+            onEntrarNaTurma = {
+                speedDialExpandido = false
+                mostrarDialogoEntrarSala = true
+            },
+            onCriarNaEscola = {
+                speedDialExpandido = false
+                mostrarDialogoCriarSala = true
+            },
             onCriarLocalmente = {
                 speedDialExpandido = false
                 mostrarDialogoCriar = true
@@ -332,6 +433,528 @@ fun HomeScreen(
             )
         }
     }
+
+    // ── Criar sala (turma na escola, online) ────────────────────────────
+    if (mostrarDialogoCriarSala) {
+        DialogoCriarSala(
+            carregando = carregandoSala,
+            onConfirmar = { nome, classe, descricao ->
+                carregandoSala = true
+                coroutineScope.launch {
+                    val resultado = salaManager.criarSala(
+                        nome = nome,
+                        classe = classe,
+                        descricao = descricao
+                    )
+                    carregandoSala = false
+                    resultado.onSuccess { sala ->
+                        mostrarDialogoCriarSala = false
+                        salaCriadaCodigo = sala.codigo
+                        mostrarDialogoCodigoSala = true
+                        carregarMinhasSalas(usarCache = false)
+                    }
+                    resultado.onFailure { erro ->
+                        Toast.makeText(context, "Erro: ${erro.message}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            },
+            onDismiss = { if (!carregandoSala) mostrarDialogoCriarSala = false }
+        )
+    }
+
+    // ── Código da sala recém-criada ──────────────────────────────────────
+    if (mostrarDialogoCodigoSala) {
+        AlertDialog(
+            onDismissRequest = { mostrarDialogoCodigoSala = false },
+            title = { Text("Sala Criada") },
+            text = { Text("Código de acesso:\n\n$salaCriadaCodigo\n\nCompartilhe este código com outros professores!") },
+            confirmButton = {
+                TextButton(onClick = {
+                    val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Código", salaCriadaCodigo))
+                    Toast.makeText(context, "Código copiado", Toast.LENGTH_SHORT).show()
+                }) {
+                    Text("Copiar Código")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarDialogoCodigoSala = false }) { Text("OK") }
+            }
+        )
+    }
+
+    // ── Entrar numa sala por código ──────────────────────────────────────
+    if (mostrarDialogoEntrarSala) {
+        DialogoEntrarSala(
+            carregando = carregandoSala,
+            onConfirmar = { codigo ->
+                carregandoSala = true
+                coroutineScope.launch {
+                    val resultado = salaManager.entrarNaSala(codigo)
+                    carregandoSala = false
+                    resultado.onSuccess { sala ->
+                        mostrarDialogoEntrarSala = false
+                        Toast.makeText(context, "Bem-vindo à sala ${sala.nome}!", Toast.LENGTH_SHORT).show()
+                        carregarMinhasSalas(usarCache = false)
+                    }
+                    resultado.onFailure { erro ->
+                        Toast.makeText(context, "Erro: ${erro.message}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            },
+            onDismiss = { if (!carregandoSala) mostrarDialogoEntrarSala = false }
+        )
+    }
+
+    // ── Opções de sala (criador) ─────────────────────────────────────────
+    if (mostrarOpcoesSalaCriador) {
+        salaSelecionada?.let { sala ->
+            AlertDialog(
+                onDismissRequest = { mostrarOpcoesSalaCriador = false },
+                title = { Text("${sala.nome} - ${sala.classe}") },
+                text = {
+                    Column {
+                        OpcaoTurmaItem(
+                            icon = Icons.Default.Info,
+                            label = "Ver Código",
+                            onClick = {
+                                mostrarOpcoesSalaCriador = false
+                                mostrarCodigoSalaSelecionada = true
+                            }
+                        )
+                        OpcaoTurmaItem(
+                            icon = Icons.Default.Info,
+                            label = "Informações",
+                            onClick = {
+                                mostrarOpcoesSalaCriador = false
+                                carregandoInfoSala = true
+                                mostrarInfoSalaSelecionada = true
+                                coroutineScope.launch {
+                                    salaManager.buscarSala(sala.salaId).onSuccess { salaCompleta ->
+                                        infoSalaCompleta = salaCompleta
+                                    }.onFailure { erro ->
+                                        mostrarInfoSalaSelecionada = false
+                                        Toast.makeText(context, "Erro: ${erro.message}", Toast.LENGTH_LONG).show()
+                                    }
+                                    carregandoInfoSala = false
+                                }
+                            }
+                        )
+                        OpcaoTurmaItem(
+                            icon = Icons.Default.Edit,
+                            label = "Editar Sala",
+                            onClick = {
+                                mostrarOpcoesSalaCriador = false
+                                mostrarDialogoEditarSala = true
+                            }
+                        )
+                        OpcaoTurmaItem(
+                            icon = Icons.Default.Delete,
+                            label = "Deletar Sala",
+                            corTexto = MaterialTheme.colorScheme.error,
+                            onClick = {
+                                mostrarOpcoesSalaCriador = false
+                                mostrarDialogoDeletarSala = true
+                            }
+                        )
+                    }
+                },
+                confirmButton = {},
+                dismissButton = {
+                    TextButton(onClick = { mostrarOpcoesSalaCriador = false }) { Text("Fechar") }
+                }
+            )
+        }
+    }
+
+    // ── Opções de sala (membro) ──────────────────────────────────────────
+    if (mostrarOpcoesSalaMembro) {
+        salaSelecionada?.let { sala ->
+            AlertDialog(
+                onDismissRequest = { mostrarOpcoesSalaMembro = false },
+                title = { Text("${sala.nome} - ${sala.classe}") },
+                text = {
+                    Column {
+                        OpcaoTurmaItem(
+                            icon = Icons.Default.Info,
+                            label = "Ver Código",
+                            onClick = {
+                                mostrarOpcoesSalaMembro = false
+                                mostrarCodigoSalaSelecionada = true
+                            }
+                        )
+                        OpcaoTurmaItem(
+                            icon = Icons.Default.Info,
+                            label = "Informações",
+                            onClick = {
+                                mostrarOpcoesSalaMembro = false
+                                carregandoInfoSala = true
+                                mostrarInfoSalaSelecionada = true
+                                coroutineScope.launch {
+                                    salaManager.buscarSala(sala.salaId).onSuccess { salaCompleta ->
+                                        infoSalaCompleta = salaCompleta
+                                    }.onFailure { erro ->
+                                        mostrarInfoSalaSelecionada = false
+                                        Toast.makeText(context, "Erro: ${erro.message}", Toast.LENGTH_LONG).show()
+                                    }
+                                    carregandoInfoSala = false
+                                }
+                            }
+                        )
+                        OpcaoTurmaItem(
+                            icon = Icons.AutoMirrored.Filled.Logout,
+                            label = "Sair da Sala",
+                            corTexto = MaterialTheme.colorScheme.error,
+                            onClick = {
+                                mostrarOpcoesSalaMembro = false
+                                coroutineScope.launch {
+                                    salaManager.sairDaSala(sala.salaId).onSuccess {
+                                        Toast.makeText(context, "Você saiu da sala", Toast.LENGTH_SHORT).show()
+                                        carregarMinhasSalas(usarCache = false)
+                                    }.onFailure { erro ->
+                                        Toast.makeText(context, "Erro: ${erro.message}", Toast.LENGTH_LONG).show()
+                                    }
+                                }
+                            }
+                        )
+                    }
+                },
+                confirmButton = {},
+                dismissButton = {
+                    TextButton(onClick = { mostrarOpcoesSalaMembro = false }) { Text("Fechar") }
+                }
+            )
+        }
+    }
+
+    // ── Ver código da sala selecionada ───────────────────────────────────
+    if (mostrarCodigoSalaSelecionada) {
+        salaSelecionada?.let { sala ->
+            AlertDialog(
+                onDismissRequest = { mostrarCodigoSalaSelecionada = false },
+                title = { Text("Código da Sala") },
+                text = { Text("${sala.nome}\nClasse: ${sala.classe}\n\nCódigo:\n${sala.codigo}") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Código", sala.codigo))
+                        Toast.makeText(context, "Código copiado", Toast.LENGTH_SHORT).show()
+                    }) {
+                        Text("Copiar")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { mostrarCodigoSalaSelecionada = false }) { Text("Fechar") }
+                }
+            )
+        }
+    }
+
+    // ── Informações da sala ──────────────────────────────────────────────
+    if (mostrarInfoSalaSelecionada) {
+        AlertDialog(
+            onDismissRequest = { mostrarInfoSalaSelecionada = false },
+            title = { Text(infoSalaCompleta?.nome ?: "Informações") },
+            text = {
+                if (carregandoInfoSala || infoSalaCompleta == null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text("Carregando...")
+                    }
+                } else {
+                    val sala = infoSalaCompleta!!
+                    Text(
+                        "Criador: ${sala.criadorNome}\n\n" +
+                            "Descrição: ${sala.descricao.ifBlank { "Sem descrição" }}\n\n" +
+                            "Código: ${sala.codigo}\nMembros: ${sala.totalMembros}"
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = infoSalaCompleta != null,
+                    onClick = {
+                        val codigo = infoSalaCompleta?.codigo ?: return@TextButton
+                        val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Código", codigo))
+                        Toast.makeText(context, "Código copiado", Toast.LENGTH_SHORT).show()
+                    }
+                ) {
+                    Text("Copiar Código")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    mostrarInfoSalaSelecionada = false
+                    infoSalaCompleta = null
+                }) { Text("Fechar") }
+            }
+        )
+    }
+
+    // ── Editar sala ───────────────────────────────────────────────────────
+    if (mostrarDialogoEditarSala) {
+        salaSelecionada?.let { sala ->
+            DialogoEditarSala(
+                salaRef = sala,
+                carregando = processandoSala,
+                onConfirmar = { nome, classe, descricao ->
+                    processandoSala = true
+                    coroutineScope.launch {
+                        salaManager.editarSala(sala.salaId, nome, classe, descricao).onSuccess {
+                            processandoSala = false
+                            mostrarDialogoEditarSala = false
+                            Toast.makeText(context, "Sala atualizada", Toast.LENGTH_SHORT).show()
+                            carregarMinhasSalas(usarCache = false)
+                        }.onFailure { erro ->
+                            processandoSala = false
+                            Toast.makeText(context, "Erro: ${erro.message}", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                },
+                onDismiss = { if (!processandoSala) mostrarDialogoEditarSala = false }
+            )
+        }
+    }
+
+    // ── Deletar sala ──────────────────────────────────────────────────────
+    if (mostrarDialogoDeletarSala) {
+        salaSelecionada?.let { sala ->
+            AlertDialog(
+                onDismissRequest = { if (!processandoSala) mostrarDialogoDeletarSala = false },
+                title = { Text("Deletar Sala") },
+                text = { Text("Deseja realmente excluir a sala '${sala.nome}'? Esta ação não pode ser desfeita.") },
+                confirmButton = {
+                    TextButton(
+                        enabled = !processandoSala,
+                        onClick = {
+                            processandoSala = true
+                            coroutineScope.launch {
+                                salaManager.deletarSala(sala.salaId).onSuccess {
+                                    processandoSala = false
+                                    mostrarDialogoDeletarSala = false
+                                    Toast.makeText(context, "Sala '${sala.nome}' excluída", Toast.LENGTH_SHORT).show()
+                                    carregarMinhasSalas(usarCache = false)
+                                }.onFailure { erro ->
+                                    processandoSala = false
+                                    Toast.makeText(context, "Erro: ${erro.message}", Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        }
+                    ) {
+                        Text("Excluir", color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        enabled = !processandoSala,
+                        onClick = { mostrarDialogoDeletarSala = false }
+                    ) {
+                        Text("Cancelar")
+                    }
+                }
+            )
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────
+//  EDITAR SALA
+// ─────────────────────────────────────────────────────────
+
+@Composable
+private fun DialogoEditarSala(
+    salaRef: SalaRef,
+    carregando: Boolean,
+    onConfirmar: (nome: String, classe: String, descricao: String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var nome by remember { mutableStateOf(salaRef.nome) }
+    var classe by remember { mutableStateOf(salaRef.classe) }
+    var descricao by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Editar Sala") },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = nome,
+                    onValueChange = { nome = it },
+                    label = { Text("Nome da sala") },
+                    singleLine = true,
+                    enabled = !carregando,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = classe,
+                    onValueChange = { classe = it },
+                    label = { Text("Classe") },
+                    singleLine = true,
+                    enabled = !carregando,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = descricao,
+                    onValueChange = { descricao = it },
+                    label = { Text("Descrição (opcional)") },
+                    singleLine = true,
+                    enabled = !carregando,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (carregando) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text("Salvando...")
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !carregando,
+                onClick = {
+                    if (nome.isBlank() || classe.isBlank()) return@TextButton
+                    onConfirmar(nome.trim(), classe.trim(), descricao.trim())
+                }
+            ) {
+                Text("Salvar")
+            }
+        },
+        dismissButton = {
+            TextButton(enabled = !carregando, onClick = onDismiss) { Text("Cancelar") }
+        }
+    )
+}
+
+// ─────────────────────────────────────────────────────────
+//  CRIAR SALA (turma online na escola)
+// ─────────────────────────────────────────────────────────
+
+@Composable
+private fun DialogoCriarSala(
+    carregando: Boolean,
+    onConfirmar: (nome: String, classe: String, descricao: String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var nome by remember { mutableStateOf("") }
+    var classe by remember { mutableStateOf("") }
+    var descricao by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Criar Sala") },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = nome,
+                    onValueChange = { nome = it },
+                    label = { Text("Nome da sala") },
+                    singleLine = true,
+                    enabled = !carregando,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = classe,
+                    onValueChange = { classe = it },
+                    label = { Text("Classe (ex: 7ª classe)") },
+                    singleLine = true,
+                    enabled = !carregando,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = descricao,
+                    onValueChange = { descricao = it },
+                    label = { Text("Descrição (opcional)") },
+                    singleLine = true,
+                    enabled = !carregando,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (carregando) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text("Criando...")
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !carregando,
+                onClick = {
+                    if (nome.isBlank()) return@TextButton
+                    if (classe.isBlank()) return@TextButton
+                    onConfirmar(nome.trim(), classe.trim(), descricao.trim())
+                }
+            ) {
+                Text("Criar Sala")
+            }
+        },
+        dismissButton = {
+            TextButton(enabled = !carregando, onClick = onDismiss) { Text("Cancelar") }
+        }
+    )
+}
+
+// ─────────────────────────────────────────────────────────
+//  ENTRAR NUMA SALA POR CÓDIGO
+// ─────────────────────────────────────────────────────────
+
+@Composable
+private fun DialogoEntrarSala(
+    carregando: Boolean,
+    onConfirmar: (codigo: String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var codigo by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Entrar numa Sala") },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = codigo,
+                    onValueChange = { codigo = it.uppercase() },
+                    label = { Text("Código da sala") },
+                    singleLine = true,
+                    enabled = !carregando,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (carregando) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text("Entrando...")
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !carregando,
+                onClick = {
+                    if (codigo.isBlank()) return@TextButton
+                    onConfirmar(codigo.trim())
+                }
+            ) {
+                Text("Entrar")
+            }
+        },
+        dismissButton = {
+            TextButton(enabled = !carregando, onClick = onDismiss) { Text("Cancelar") }
+        }
+    )
 }
 
 // ─────────────────────────────────────────────────────────
@@ -651,6 +1274,53 @@ private fun HomeSpeedDial(
                 imageVector = Icons.Default.Add,
                 contentDescription = if (expandido) "Fechar opções" else "Nova turma",
                 modifier = Modifier.rotate(rotacao)
+            )
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────
+//  CARD SALA (turma online — Firestore)
+// ─────────────────────────────────────────────────────────
+
+@Composable
+@OptIn(ExperimentalFoundationApi::class)
+private fun CardSala(
+    salaRef: SalaRef,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = salaRef.nome,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = salaRef.classe,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Icon(
+                imageVector = Icons.Default.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
