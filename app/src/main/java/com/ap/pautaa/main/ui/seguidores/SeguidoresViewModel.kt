@@ -186,23 +186,44 @@ class SeguidoresViewModel(application: Application) : AndroidViewModel(applicati
                     }
 
                     val meuFollowingIds = if (currentUserId != null) {
-                        database.getReference("users/$currentUserId/following")
-                            .get().await().children.mapNotNull { it.key }.toSet()
+                        try {
+                            database.getReference("users/$currentUserId/following")
+                                .get().await().children.mapNotNull { it.key }.toSet()
+                        } catch (e: Exception) {
+                            android.util.Log.w("SeguidoresVM", "Falha ao ler meuFollowingIds: ${e.message}")
+                            emptySet()
+                        }
                     } else {
                         emptySet()
                     }
 
+                    // Cada pessoa é resolvida individualmente — se o
+                    // documento de UM seguidor falhar (ex.: foi apagado e a
+                    // regra de segurança nega leitura de doc inexistente,
+                    // ou uma falha pontual de rede naquele item), só esse
+                    // item é ignorado. Antes, uma exceção de um único
+                    // item derrubava a lista inteira e marcava erro mesmo
+                    // havendo dezenas de outros itens válidos — era isso
+                    // que fazia o próprio perfil (com mais seguidores/
+                    // seguindo, logo mais chance de um item problemático)
+                    // falhar enquanto o perfil de outra pessoa, com menos
+                    // itens, passava.
                     ids.mapNotNull { id ->
-                        val doc = firestore.collection("users").document(id).get().await()
-                        if (!doc.exists()) return@mapNotNull null
-                        SeguidorItem(
-                            id = id,
-                            name = doc.getString("name") ?: "Usuário",
-                            specialty = doc.getString("specialty") ?: "",
-                            photoUrl = doc.getString("photoUrl") ?: "",
-                            followersCount = doc.getLong("followersCount")?.toInt() ?: 0,
-                            isFollowing = meuFollowingIds.contains(id)
-                        )
+                        try {
+                            val doc = firestore.collection("users").document(id).get().await()
+                            if (!doc.exists()) return@mapNotNull null
+                            SeguidorItem(
+                                id = id,
+                                name = doc.getString("name") ?: "Usuário",
+                                specialty = doc.getString("specialty") ?: "",
+                                photoUrl = doc.getString("photoUrl") ?: "",
+                                followersCount = doc.getLong("followersCount")?.toInt() ?: 0,
+                                isFollowing = meuFollowingIds.contains(id)
+                            )
+                        } catch (e: Exception) {
+                            android.util.Log.w("SeguidoresVM", "Ignorando item $id em $tipo: ${e.javaClass.simpleName} - ${e.message}")
+                            null
+                        }
                     }
                 }
 
