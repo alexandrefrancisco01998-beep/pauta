@@ -538,7 +538,6 @@ fun App() {
 
                         composable<TodosProfessores> {
                             TodosProfessoresScreen(
-                                onVoltar = { navController.popBackStack() },
                                 onAbrirProfessor = { professorId ->
                                     navController.navigate(PerfilProfessor(professorId))
                                 },

@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Groups
@@ -141,6 +142,11 @@ fun PerfilScreen(
     var cardInteracaoSelecionado by remember { mutableStateOf<CardInteracao?>(null) }
     var perfilProfessorData by remember { mutableStateOf(PerfilProfessorData()) }
 
+    // Controla o visualizador de foto em tela cheia, aberto ao tocar na
+    // foto do cabeçalho (a mesma foto pequena que "voa" desde a lista de
+    // Todos os Professores via shared element, quando aplicável).
+    var fotoAmpliadaVisivel by remember { mutableStateOf(false) }
+
     LaunchedEffect(userId) { viewModel.iniciar(userId) }
 
     LaunchedEffect(uiState.precisaLogin) {
@@ -196,6 +202,7 @@ fun PerfilScreen(
                     onSeguidoresClick = { onAbrirSeguidores(0) },
                     onSeguindoClick = { onAbrirSeguidores(1) },
                     onEncontrarColegas = onAbrirTodosProfessores,
+                    onFotoClick = { fotoAmpliadaVisivel = true },
                     sharedTransitionScope = sharedTransitionScope,
                     animatedContentScope = animatedContentScope
                 )
@@ -248,6 +255,13 @@ fun PerfilScreen(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
         )
+
+        if (fotoAmpliadaVisivel) {
+            FotoPerfilAmpliadaDialog(
+                fotoUrl = uiState.fotoUrl,
+                onDismiss = { fotoAmpliadaVisivel = false }
+            )
+        }
 
         // Bottom sheets da vitrine — um por card do InteracaoCard.
         when (cardInteracaoSelecionado) {
@@ -302,6 +316,7 @@ private fun PerfilCabecalho(
     onSeguidoresClick: () -> Unit,
     onSeguindoClick: () -> Unit,
     onEncontrarColegas: () -> Unit,
+    onFotoClick: () -> Unit = {},
     sharedTransitionScope: androidx.compose.animation.SharedTransitionScope? = null,
     animatedContentScope: androidx.compose.animation.AnimatedContentScope? = null
 ) {
@@ -333,7 +348,11 @@ private fun PerfilCabecalho(
                     fotoUrl = uiState.fotoUrl,
                     tamanho = 84.dp,
                     borda = uiState.isPro,
-                    modifier = fotoModifier
+                    // Ver a foto de perfil em tela cheia — só ativa quando há
+                    // foto de facto; sem foto, não há o que ampliar.
+                    modifier = fotoModifier.let {
+                        if (uiState.fotoUrl.isNotEmpty()) it.clickable(onClick = onFotoClick) else it
+                    }
                 )
                 if (uiState.isPro) {
                     Icon(
@@ -818,6 +837,66 @@ private fun FotoPerfil(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(tamanho / 2)
             )
+        }
+    }
+}
+
+/**
+ * Visualizador de foto de perfil em tela cheia — aberto ao tocar na foto
+ * do cabeçalho. Diálogo simples (Dialog + Box preto), sem depender de
+ * nenhum bottom sheet existente: fecha ao tocar em qualquer parte da tela
+ * ou no botão de fechar.
+ */
+@Composable
+private fun FotoPerfilAmpliadaDialog(
+    fotoUrl: String,
+    onDismiss: () -> Unit
+) {
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(
+            usePlatformDefaultWidth = false
+        )
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black)
+                .clickable(
+                    indication = null,
+                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                    onClick = onDismiss
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            if (fotoUrl.isNotEmpty()) {
+                AsyncImage(
+                    model = fotoUrl,
+                    contentDescription = "Foto de perfil ampliada",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            } else {
+                Icon(
+                    Icons.Default.Person,
+                    contentDescription = "Foto de perfil",
+                    tint = Color.White,
+                    modifier = Modifier.size(120.dp)
+                )
+            }
+
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(16.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Fechar",
+                    tint = Color.White
+                )
+            }
         }
     }
 }
