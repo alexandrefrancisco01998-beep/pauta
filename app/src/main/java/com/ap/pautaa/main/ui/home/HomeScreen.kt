@@ -83,6 +83,8 @@ import com.ap.pautaa.entity.Turma as TurmaEntity
 import com.ap.pautaa.sala.Sala
 import com.ap.pautaa.sala.SalaManager
 import com.ap.pautaa.sala.SalaRef
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import java.util.Calendar
 
@@ -112,6 +114,8 @@ fun HomeScreen(
         )
     }
     val salaManager = remember { SalaManager(context) }
+    val firestore = remember { com.google.firebase.firestore.FirebaseFirestore.getInstance() }
+    val auth = remember { com.google.firebase.auth.FirebaseAuth.getInstance() }
     val coroutineScope = rememberCoroutineScope()
 
     // Estado do diálogo "Criar localmente"
@@ -139,23 +143,96 @@ fun HomeScreen(
     var mostrarDialogoDeletarSala by remember { mutableStateOf(false) }
     var processandoSala by remember { mutableStateOf(false) }
 
+    // Carregamento igual ao SalasDelegate: lê "minhasSalas" (criador) E
+    // "salasComoMembro" (entrei por código) em paralelo, busca os documentos
+    // completos de "salas/{id}", filtra inativas, com retry e backoff.
+    suspend fun buscarSalasFirestore(uid: String): Boolean {
+        val maxRetries = 3
+        repeat(maxRetries) { tentativa ->
+            try {
+                val (criadorSnap, membroSnap) = coroutineScope {
+                    val c = async {
+                        firestore.collection("users").document(uid)
+                            .collection("minhasSalas").get().await()
+                    }
+                    val m = async {
+                        firestore.collection("users").document(uid)
+                            .collection("salasComoMembro").get().await()
+                    }
+                    Pair(c.await(), m.await())
+                }
+
+                val criadorIds = criadorSnap.documents.map { it.id }
+                val membroIds = membroSnap.documents.map { it.id }
+                val todoIds = (criadorIds + membroIds).distinct()
+
+                val salasDocs = coroutineScope {
+                    todoIds.map { salaId ->
+                        async {
+                            runCatching {
+                                val doc = firestore.collection("salas").document(salaId).get().await()
+                                if (!doc.exists()) return@runCatching null
+                                if (doc.getBoolean("ativa") == false) return@runCatching null
+                                salaId to SalaRef(
+                                    salaId = doc.id,
+                                    nome = doc.getString("nome") ?: "",
+                                    classe = doc.getString("classe") ?: "",
+                                    codigo = doc.getString("codigo") ?: "",
+                                    cor = doc.getString("cor") ?: "",
+                                    tipo = if (salaId in criadorIds) "criador" else "membro",
+                                    ultimaAtividade = doc.getTimestamp("ultimaAtividade")
+                                        ?: com.google.firebase.Timestamp.now()
+                                )
+                            }.onFailure { e ->
+                                if (e is kotlinx.coroutines.CancellationException) throw e
+                                android.util.Log.e("HomeScreen", "Erro ao buscar sala $salaId", e)
+                            }.getOrNull()
+                        }
+                    }.map { it.await() }.filterNotNull().toMap()
+                }
+
+                salasCriador = criadorIds.mapNotNull { salasDocs[it] }
+                salasMembro = membroIds.mapNotNull { salasDocs[it] }
+                return true
+
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("HomeScreen", "Tentativa ${tentativa + 1}/$maxRetries falhou: ${e.message}")
+                if (tentativa < maxRetries - 1) kotlinx.coroutines.delay(1000L * (1 shl tentativa))
+            }
+        }
+        return false
+    }
+
     fun carregarMinhasSalas(usarCache: Boolean = true) {
         coroutineScope.launch {
             carregandoSalas = true
-            salaManager.buscarMinhasSalas(usarCache)
-                .onSuccess { refs ->
-                    salasCriador = refs.filter { it.tipo == "criador" }
-                    salasMembro = refs.filter { it.tipo != "criador" }
-                }
-                .onFailure { erro ->
-                    Toast.makeText(context, "Erro ao carregar salas: ${erro.message}", Toast.LENGTH_LONG).show()
-                }
+            val uid = auth.currentUser?.uid
+            if (uid == null) {
+                android.util.Log.w("HomeScreen", "carregarMinhasSalas: currentUser é null")
+                carregandoSalas = false
+                return@launch
+            }
+            val sucesso = buscarSalasFirestore(uid)
+            if (!sucesso) {
+                Toast.makeText(context, "Sem conexão. Verifique a internet e tente novamente.", Toast.LENGTH_LONG).show()
+            }
             carregandoSalas = false
         }
     }
 
-    LaunchedEffect(Unit) {
-        carregarMinhasSalas()
+    // Recarrega sempre que o ecrã volta a ficar visível — igual ao onResume()
+    // do HomeFragment, e não só uma vez como o LaunchedEffect(Unit) fazia.
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                carregarMinhasSalas()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     // Turma selecionada por long-press no card e qual diálogo está ativo
