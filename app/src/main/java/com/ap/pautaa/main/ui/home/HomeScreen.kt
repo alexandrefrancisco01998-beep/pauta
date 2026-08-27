@@ -150,7 +150,7 @@ fun HomeScreen(
         val maxRetries = 3
         repeat(maxRetries) { tentativa ->
             try {
-                val (criadorSnap, membroSnap): Pair<com.google.firebase.firestore.QuerySnapshot, com.google.firebase.firestore.QuerySnapshot> = coroutineScope {
+                val criadorMembroPair: Pair<com.google.firebase.firestore.QuerySnapshot, com.google.firebase.firestore.QuerySnapshot> = coroutineScope {
                     val c = async {
                         firestore.collection("users").document(uid)
                             .collection("minhasSalas").get().await()
@@ -161,6 +161,8 @@ fun HomeScreen(
                     }
                     Pair(c.await(), m.await())
                 }
+                val criadorSnap = criadorMembroPair.first
+                val membroSnap = criadorMembroPair.second
 
                 val criadorIds = criadorSnap.documents.map { it.id }
                 val membroIds = membroSnap.documents.map { it.id }
