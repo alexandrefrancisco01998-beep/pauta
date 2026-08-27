@@ -142,10 +142,14 @@ fun HomeScreen(
     fun carregarMinhasSalas(usarCache: Boolean = true) {
         coroutineScope.launch {
             carregandoSalas = true
-            salaManager.buscarMinhasSalas(usarCache).onSuccess { refs ->
-                salasCriador = refs.filter { it.tipo == "criador" }
-                salasMembro = refs.filter { it.tipo != "criador" }
-            }
+            salaManager.buscarMinhasSalas(usarCache)
+                .onSuccess { refs ->
+                    salasCriador = refs.filter { it.tipo == "criador" }
+                    salasMembro = refs.filter { it.tipo != "criador" }
+                }
+                .onFailure { erro ->
+                    Toast.makeText(context, "Erro ao carregar salas: ${erro.message}", Toast.LENGTH_LONG).show()
+                }
             carregandoSalas = false
         }
     }
