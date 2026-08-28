@@ -125,6 +125,11 @@ fun TodosProfessoresScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        // Mesmo tratamento de insets do Scaffold externo (App.kt): sem isso,
+        // este Scaffold interno tenta desenhar por trás da status bar/barra
+        // de navegação por conta própria, ignorando o container arredondado
+        // + margem que o ecrã pai já aplica a todas as rotas.
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 // Só o input de busca — sem seta de voltar e sem título:

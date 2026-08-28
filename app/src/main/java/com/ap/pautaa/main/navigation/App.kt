@@ -91,10 +91,9 @@ fun App() {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
-    // Topbar deixa de ser fixa: esconde ao rolar para baixo, volta a
-    // aparecer ao rolar para cima — ligada ao scroll do conteúdo via
-    // nestedScroll no Scaffold.
-    val topBarScrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    // Topbar fixa: não esconde ao rolar o conteúdo, só muda de cor/elevação
+    // quando há conteúdo por baixo dela.
+    val topBarScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val isPerfil = currentDestination?.hasRoute<Perfil>() == true
     val isNotificacoes = currentDestination?.hasRoute<Notificacoes>() == true
     // Configurações e os seus sub-ecrãs (Perfil Público, Info Contacto,
