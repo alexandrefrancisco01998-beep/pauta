@@ -592,4 +592,3 @@ private fun EstadoVazioSeguidores(seguindo: Boolean) {
         }
     }
 }
-'
