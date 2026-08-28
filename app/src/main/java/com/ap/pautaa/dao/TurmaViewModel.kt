@@ -14,7 +14,18 @@ import android.content.Context
 
 import com.ap.pautaa.estado.TurmaUiState
 
-class TurmaViewModel(private val repository: TurmaRepository) : ViewModel() {
+// Adicionados apenas para o novo método publicarOnline() — ver nota abaixo.
+import com.ap.pautaa.AlunoHelper
+import com.ap.pautaa.AppDatabase
+import com.ap.pautaa.TurmaOnlineManager
+
+class TurmaViewModel(
+    private val repository: TurmaRepository,
+    // Injetado com default para não quebrar a Factory existente; construído
+    // a partir do mesmo Context que o HomeScreen original usava para
+    // instanciar TurmaOnlineManager diretamente na composição.
+    private val turmaOnlineManager: TurmaOnlineManager? = null
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TurmaUiState())
     val uiState: StateFlow<TurmaUiState> = _uiState.asStateFlow()
@@ -110,11 +121,43 @@ class TurmaViewModel(private val repository: TurmaRepository) : ViewModel() {
         _uiState.value = _uiState.value.copy(errorMessage = null)
     }
 
+    /**
+     * NOVO — antes vivia inteiramente dentro de HomeScreen.kt: o
+     * Composable instanciava TurmaOnlineManager na própria composição e
+     * mantinha `publicandoOnline` como `var...by remember` local. Movido
+     * para cá para tirar lógica de rede/negócio de dentro da UI.
+     *
+     * `turmaOnlineManager` é nullable porque a Factory original só recebia
+     * `Context` para construir o `TurmaRepository`; ver `Factory` abaixo
+     * para como ele passa a ser construído também.
+     */
+    fun publicarOnline(
+        turma: Turma,
+        onSucesso: (codigoSala: String) -> Unit,
+        onErro: (String) -> Unit
+    ) {
+        val manager = turmaOnlineManager ?: run {
+            onErro("TurmaOnlineManager não disponível")
+            return
+        }
+        manager.publicarTurma(
+            turma = turma,
+            onSucesso = onSucesso,
+            onErro = onErro
+        )
+    }
+
     class Factory(private val context: Context) : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             if (modelClass.isAssignableFrom(TurmaViewModel::class.java)) {
+                val appContext = context.applicationContext
+                val onlineManager = TurmaOnlineManager(
+                    context = appContext,
+                    appDatabase = AppDatabase.getDatabase(appContext),
+                    alunoHelper = AlunoHelper(appContext)
+                )
                 @Suppress("UNCHECKED_CAST")
-                return TurmaViewModel(TurmaRepository(context)) as T
+                return TurmaViewModel(TurmaRepository(appContext), onlineManager) as T
             }
             throw IllegalArgumentException("Unknown ViewModel class")
         }
