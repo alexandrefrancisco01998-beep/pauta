@@ -4,9 +4,17 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.AnimatedContentScope
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,12 +33,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -50,12 +58,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 
@@ -63,6 +73,10 @@ import coil.compose.AsyncImage
  *  key nos dois lados (foto/nome) é o que faz o Compose animar a transição. */
 private fun fotoKey(id: String) = "foto_professor_$id"
 private fun nomeKey(id: String) = "nome_professor_$id"
+
+/** Mesmo verde de marca do Google usado em SeguidoresScreen — consistência
+ *  entre as duas telas em vez do verde genérico do Material. */
+private val CorOnline = Color(0xFF34A853)
 
 /**
  * Ecrã "Todos os Professores" (rota TodosProfessores), aberto a partir do
@@ -173,10 +187,13 @@ fun TodosProfessoresScreen(
                 .padding(paddingValues)
         ) {
             when {
-                uiState.carregando -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
+                // Só mostra o skeleton quando ainda não há nada para exibir
+                // (nem cache, nem busca anterior) — mesmo critério usado em
+                // SeguidoresScreen. Se já existe uma lista vinda da cache
+                // local, ela aparece na hora e a atualização do Firestore
+                // acontece em segundo plano.
+                uiState.carregando && professores.isEmpty() -> {
+                    ListaProfessoresSkeleton()
                 }
                 professores.isEmpty() -> {
                     EstadoVazioProfessores()
@@ -188,11 +205,9 @@ fun TodosProfessoresScreen(
                     ) {
                         if (query.isBlank() && ativos.isNotEmpty()) {
                             item {
-                                Text(
-                                    text = "Colegas ativos agora",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp)
+                                CabecalhoSecao(
+                                    texto = "Colegas ativos agora",
+                                    modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 10.dp)
                                 )
                                 CarrosselAtivos(
                                     ativos = ativos,
@@ -201,12 +216,10 @@ fun TodosProfessoresScreen(
                                     sharedTransitionScope = sharedTransitionScope,
                                     animatedContentScope = animatedContentScope
                                 )
-                                Spacer(Modifier.height(16.dp))
-                                Text(
-                                    text = "Todos os professores",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(start = 16.dp, bottom = 4.dp)
+                                Spacer(Modifier.height(20.dp))
+                                CabecalhoSecao(
+                                    texto = "Todos os professores",
+                                    modifier = Modifier.padding(start = 16.dp, bottom = 6.dp)
                                 )
                             }
                         }
@@ -228,6 +241,90 @@ fun TodosProfessoresScreen(
                 }
             }
         }
+    }
+}
+
+/** Título de seção em caixa alta com leve espaçamento entre letras — o
+ *  tratamento "eyebrow" que Google Photos/Contacts usam para separar
+ *  blocos de conteúdo, em vez de um titleMedium em negrito genérico. */
+@Composable
+private fun CabecalhoSecao(texto: String, modifier: Modifier = Modifier) {
+    Text(
+        text = texto.uppercase(),
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 0.6.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier
+    )
+}
+
+/** Alpha animado em loop para os blocos do skeleton — mesmo princípio do
+ *  "shimmer" usado em SeguidoresScreen no lugar do spinner central. */
+@Composable
+private fun rememberShimmerAlpha(): Float {
+    val transicao = rememberInfiniteTransition(label = "shimmer")
+    val alpha by transicao.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 0.9f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(700, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "shimmerAlpha"
+    )
+    return alpha
+}
+
+@Composable
+private fun ListaProfessoresSkeleton() {
+    val alpha = rememberShimmerAlpha()
+    Column(modifier = Modifier.fillMaxSize().padding(vertical = 8.dp)) {
+        repeat(7) { LinhaProfessorSkeleton(alpha) }
+    }
+}
+
+@Composable
+private fun LinhaProfessorSkeleton(alpha: Float) {
+    val corBase = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = alpha)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(corBase)
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.45f)
+                    .height(14.dp)
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .background(corBase)
+            )
+            Spacer(Modifier.height(6.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.28f)
+                    .height(11.dp)
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .background(corBase)
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Box(
+            modifier = Modifier
+                .width(64.dp)
+                .height(28.dp)
+                .clip(MaterialTheme.shapes.large)
+                .background(corBase)
+        )
     }
 }
 
@@ -293,7 +390,7 @@ private fun CardAtivo(
                             .background(MaterialTheme.colorScheme.surfaceContainer)
                             .padding(2.dp)
                             .clip(CircleShape)
-                            .background(androidx.compose.ui.graphics.Color(0xFF4CAF50))
+                            .background(CorOnline)
                     )
                 }
             }
@@ -310,9 +407,7 @@ private fun CardAtivo(
             Text(
                 text = if (professor.isOnline) "Online" else "Ativo recentemente",
                 style = MaterialTheme.typography.labelSmall,
-                color = if (professor.isOnline)
-                    androidx.compose.ui.graphics.Color(0xFF4CAF50)
-                else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (professor.isOnline) CorOnline else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1
             )
 
@@ -367,7 +462,7 @@ private fun LinhaProfessor(
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                         .padding(2.dp)
                         .clip(CircleShape)
-                        .background(androidx.compose.ui.graphics.Color(0xFF4CAF50))
+                        .background(CorOnline)
                 )
             }
         }
@@ -395,25 +490,53 @@ private fun LinhaProfessor(
 
         Spacer(Modifier.width(8.dp))
 
-        if (professor.isFollowing) {
-            Text(
-                text = "Seguindo",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        } else {
-            Surface(
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.clickable(onClick = onFollowClick)
+        BadgeSeguir(seguindo = professor.isFollowing, onClick = onFollowClick)
+    }
+}
+
+/** Mesmo chip seguir/seguindo do SeguidoresScreen — pill sólido na cor
+ *  primária quando ainda não segue, contorno discreto com check quando já
+ *  segue, em vez do texto cinza plano / Surface com primaryContainer que
+ *  a lista tinha antes. */
+@Composable
+private fun BadgeSeguir(seguindo: Boolean, onClick: () -> Unit) {
+    if (seguindo) {
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = Color.Transparent,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
             ) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(Modifier.width(4.dp))
                 Text(
-                    text = "Seguir",
+                    text = "Seguindo",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+    } else {
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.clickable(onClick = onClick)
+        ) {
+            Text(
+                text = "Seguir",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp)
+            )
         }
     }
 }
@@ -448,7 +571,9 @@ private fun FotoCircular(
     }
 
     Box(
-        modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
         contentAlignment = Alignment.Center
     ) {
         if (fotoUrl.isNotEmpty()) {
@@ -513,17 +638,33 @@ private fun NomeComTransicao(
 private fun EstadoVazioProfessores() {
     Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(
-                imageVector = Icons.Default.Groups,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(56.dp)
-            )
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                modifier = Modifier.size(88.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                    Icon(
+                        imageVector = Icons.Default.Groups,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(36.dp)
+                    )
+                }
+            }
             Text(
                 text = "Nenhum professor encontrado",
                 style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 16.dp)
+                modifier = Modifier.padding(top = 20.dp)
+            )
+            Text(
+                text = "Assim que houver colegas na escola, eles aparecem aqui.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 4.dp)
             )
         }
     }

@@ -1,6 +1,7 @@
 package com.ap.pautaa.main.ui.professores
 
 import android.app.Application
+import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -17,6 +18,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Presença de um professor na tela de "Todos os Professores".
@@ -67,6 +70,10 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
     private val statusRef = database.getReference("status")
     private var carregouUmaVez = false
 
+    private val prefs by lazy {
+        getApplication<Application>().getSharedPreferences("todos_professores_cache", Context.MODE_PRIVATE)
+    }
+
     /**
      * Chamado a partir de um LaunchedEffect(Unit) na composable. Só busca no
      * Firestore da primeira vez que este ViewModel existe — se a tela for
@@ -82,6 +89,14 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
         if (uid == null) {
             _uiState.update { it.copy(carregando = false) }
             return
+        }
+
+        // Mesmo padrão do SeguidoresViewModel: lê a cache local primeiro e
+        // publica de imediato, para a lista aparecer na hora (sem spinner
+        // de tela cheia) mesmo antes do Firestore responder. A busca de
+        // rede continua a seguir e substitui a lista quando terminar.
+        lerCache(uid)?.let { cache ->
+            _uiState.update { it.copy(professores = cache) }
         }
 
         viewModelScope.launch {
@@ -108,8 +123,9 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
                 )
 
                 _uiState.update { it.copy(professores = lista) }
+                salvarCache(uid, lista)
             } catch (e: Exception) {
-                // mantém lista vazia em caso de erro
+                // falha na rede: mantém o que já estava (cache ou lista anterior)
             } finally {
                 _uiState.update { it.copy(carregando = false) }
             }
@@ -147,9 +163,11 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
         val novoEstado = !professor.isFollowing
 
         _uiState.update { estado ->
-            estado.copy(professores = estado.professores.map {
+            val novaLista = estado.professores.map {
                 if (it.id == professor.id) it.copy(isFollowing = novoEstado) else it
-            })
+            }
+            salvarCache(uid, novaLista)
+            estado.copy(professores = novaLista)
         }
 
         viewModelScope.launch {
@@ -165,11 +183,54 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
             } catch (e: Exception) {
                 // reverte em caso de erro
                 _uiState.update { estado ->
-                    estado.copy(professores = estado.professores.map {
+                    val listaRevertida = estado.professores.map {
                         if (it.id == professor.id) it.copy(isFollowing = !novoEstado) else it
-                    })
+                    }
+                    salvarCache(uid, listaRevertida)
+                    estado.copy(professores = listaRevertida)
                 }
             }
+        }
+    }
+
+    private fun chaveCache(userId: String) = "lista_professores_$userId"
+
+    private fun salvarCache(userId: String, lista: List<ProfessorItem>) {
+        try {
+            val array = JSONArray()
+            lista.forEach { item ->
+                val obj = JSONObject()
+                obj.put("id", item.id)
+                obj.put("name", item.name)
+                obj.put("specialty", item.specialty)
+                obj.put("photoUrl", item.photoUrl)
+                obj.put("followersCount", item.followersCount)
+                obj.put("isFollowing", item.isFollowing)
+                array.put(obj)
+            }
+            prefs.edit().putString(chaveCache(userId), array.toString()).apply()
+        } catch (_: Exception) {
+            // ignora exceções de escrita na cache
+        }
+    }
+
+    private fun lerCache(userId: String): List<ProfessorItem>? {
+        val json = prefs.getString(chaveCache(userId), null) ?: return null
+        return try {
+            val array = JSONArray(json)
+            (0 until array.length()).map { i ->
+                val obj = array.getJSONObject(i)
+                ProfessorItem(
+                    id = obj.getString("id"),
+                    name = obj.optString("name", "Usuário"),
+                    specialty = obj.optString("specialty", "Professor"),
+                    photoUrl = obj.optString("photoUrl", ""),
+                    followersCount = obj.optInt("followersCount", 0),
+                    isFollowing = obj.optBoolean("isFollowing", false)
+                )
+            }
+        } catch (_: Exception) {
+            null
         }
     }
 

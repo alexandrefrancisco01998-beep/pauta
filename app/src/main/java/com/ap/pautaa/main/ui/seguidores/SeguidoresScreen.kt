@@ -3,7 +3,15 @@ package com.ap.pautaa.main.ui.seguidores
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +20,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -19,10 +28,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +61,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.google.firebase.auth.FirebaseAuth
+
+/** Verde de marca do Google (em vez do verde genérico do Material) para o
+ *  indicador de presença — um detalhe pequeno, mas é o tipo de escolha que
+ *  faz a tela parecer menos "Compose default" e mais com o resto das apps
+ *  do ecossistema Google. */
+private val CorOnline = Color(0xFF34A853)
 
 /** Mesmo padrão de key usado em TodosProfessoresScreen/PerfilProfessorScreen
  *  — é o que faz a foto e o nome "voarem" de um ecrã para o outro em vez de
@@ -149,9 +166,7 @@ fun SeguidoresScreen(
             // uma lista — mesmo vinda só da cache local — ela aparece na
             // hora e a atualização acontece em segundo plano.
             carregando && lista.isEmpty() -> {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
+                ListaSeguidoresSkeleton()
             }
             lista.isEmpty() && comErro -> {
                 EstadoErroSeguidores(
@@ -189,33 +204,115 @@ fun SeguidoresScreen(
     }
 }
 
+/** Alpha animado em loop, usado nos blocos cinzas do skeleton — o mesmo
+ *  princípio do "shimmer" que Gmail/YouTube usam no lugar de um spinner
+ *  central: dá a sensação de conteúdo "quase pronto" em vez de app parado. */
+@Composable
+private fun rememberShimmerAlpha(): Float {
+    val transicao = rememberInfiniteTransition(label = "shimmer")
+    val alpha by transicao.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 0.9f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(700, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "shimmerAlpha"
+    )
+    return alpha
+}
+
+@Composable
+private fun ListaSeguidoresSkeleton() {
+    val alpha = rememberShimmerAlpha()
+    Column(modifier = Modifier.fillMaxSize().padding(vertical = 8.dp)) {
+        repeat(7) { LinhaSeguidorSkeleton(alpha) }
+    }
+}
+
+@Composable
+private fun LinhaSeguidorSkeleton(alpha: Float) {
+    val corBase = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = alpha)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(corBase)
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.45f)
+                    .height(14.dp)
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .background(corBase)
+            )
+            Spacer(Modifier.height(6.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.28f)
+                    .height(11.dp)
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .background(corBase)
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Box(
+            modifier = Modifier
+                .width(64.dp)
+                .height(28.dp)
+                .clip(MaterialTheme.shapes.large)
+                .background(corBase)
+        )
+    }
+}
+
 /** Faixa discreta acima da lista quando a busca mais recente falhou, mas
  *  ainda há dados (da cache ou de uma busca anterior) para mostrar —
  *  deixa claro que a lista pode estar desatualizada, sem esconder o que
  *  já se sabe. */
 @Composable
 private fun AvisoDadosDesatualizados(onTentarNovamente: () -> Unit) {
-    Row(
+    Surface(
+        color = MaterialTheme.colorScheme.errorContainer,
+        shape = MaterialTheme.shapes.medium,
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.errorContainer)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
-        Text(
-            text = "Não foi possível atualizar agora. Mostrando dados salvos.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onErrorContainer,
-            modifier = Modifier.weight(1f)
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = "Tentar de novo",
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onErrorContainer,
-            modifier = Modifier.clickable(onClick = onTentarNovamente)
-        )
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.CloudOff,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onErrorContainer,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = "Não foi possível atualizar. Mostrando dados salvos.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = "Tentar de novo",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                modifier = Modifier.clickable(onClick = onTentarNovamente)
+            )
+        }
     }
 }
 
@@ -223,17 +320,26 @@ private fun AvisoDadosDesatualizados(onTentarNovamente: () -> Unit) {
 private fun EstadoErroSeguidores(onTentarNovamente: () -> Unit) {
     Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(
-                imageVector = Icons.Default.People,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(56.dp)
-            )
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.errorContainer,
+                modifier = Modifier.size(80.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                    Icon(
+                        imageVector = Icons.Default.CloudOff,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.size(34.dp)
+                    )
+                }
+            }
             Text(
                 text = "Não foi possível carregar agora",
                 style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 16.dp)
+                modifier = Modifier.padding(top = 20.dp)
             )
             Text(
                 text = "Verifique a sua ligação e tente novamente.",
@@ -242,7 +348,11 @@ private fun EstadoErroSeguidores(onTentarNovamente: () -> Unit) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 4.dp)
             )
-            Button(onClick = onTentarNovamente, modifier = Modifier.padding(top = 16.dp)) {
+            Button(
+                onClick = onTentarNovamente,
+                shape = MaterialTheme.shapes.large,
+                modifier = Modifier.padding(top = 20.dp)
+            ) {
                 Text("Tentar novamente")
             }
         }
@@ -283,7 +393,7 @@ private fun LinhaSeguidor(
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                         .padding(2.dp)
                         .clip(CircleShape)
-                        .background(androidx.compose.ui.graphics.Color(0xFF4CAF50))
+                        .background(CorOnline)
                 )
             }
         }
@@ -309,26 +419,54 @@ private fun LinhaSeguidor(
         Spacer(Modifier.width(8.dp))
 
         if (mostrarBotaoSeguir) {
-            if (seguidor.isFollowing) {
+            BadgeSeguir(seguindo = seguidor.isFollowing, onClick = onFollowClick)
+        }
+    }
+}
+
+/** Chip de seguir/seguindo no padrão usado em apps como YouTube/Contacts:
+ *  estado ativo é um pill sólido na cor primária, estado "já seguindo" é
+ *  um contorno discreto com um check — em vez do texto cinza plano e do
+ *  Surface genérico com primaryContainer que a tela tinha antes. */
+@Composable
+private fun BadgeSeguir(seguindo: Boolean, onClick: () -> Unit) {
+    if (seguindo) {
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = Color.Transparent,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(Modifier.width(4.dp))
                 Text(
                     text = "Seguindo",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-            } else {
-                Surface(
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.clickable(onClick = onFollowClick)
-                ) {
-                    Text(
-                        text = "Seguir",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-                    )
-                }
             }
+        }
+    } else {
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.clickable(onClick = onClick)
+        ) {
+            Text(
+                text = "Seguir",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp)
+            )
         }
     }
 }
@@ -359,7 +497,9 @@ private fun FotoCircular(
     }
 
     Box(
-        modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
         contentAlignment = Alignment.Center
     ) {
         if (fotoUrl.isNotEmpty()) {
@@ -417,18 +557,39 @@ private fun NomeComTransicao(
 private fun EstadoVazioSeguidores(seguindo: Boolean) {
     Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(
-                imageVector = Icons.Default.People,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(56.dp)
-            )
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                modifier = Modifier.size(88.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                    Icon(
+                        imageVector = Icons.Default.People,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(36.dp)
+                    )
+                }
+            }
             Text(
                 text = if (seguindo) "Ainda não segue ninguém" else "Ainda sem seguidores",
                 style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 16.dp)
+                modifier = Modifier.padding(top = 20.dp)
+            )
+            Text(
+                text = if (seguindo) {
+                    "Os professores que você seguir aparecem aqui."
+                } else {
+                    "Quando alguém seguir você, essa lista ganha vida."
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 4.dp)
             )
         }
     }
 }
+'
