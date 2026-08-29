@@ -128,7 +128,11 @@ fun TodosProfessoresScreen(
 
     val listaFiltrada = remember(query, professores) {
         if (query.isBlank()) {
-            professores.filter { !it.isFollowing }
+            // Antes filtrava fora quem já era seguido — fazia o professor
+            // "sumir" da lista assim que você seguia. Agora ele continua
+            // visível, só o badge muda de "Seguir" para "Seguindo" (e dá
+            // pra deixar de seguir ali mesmo, ver BadgeSeguir).
+            professores
         } else {
             professores.filter {
                 it.name.contains(query, ignoreCase = true) ||
@@ -411,12 +415,19 @@ private fun CardAtivo(
                 maxLines = 1
             )
 
-            if (!professor.isFollowing) {
-                Spacer(Modifier.height(6.dp))
-                IconButton(
-                    onClick = onFollowClick,
-                    modifier = Modifier.size(28.dp)
-                ) {
+            Spacer(Modifier.height(6.dp))
+            IconButton(
+                onClick = onFollowClick,
+                modifier = Modifier.size(28.dp)
+            ) {
+                if (professor.isFollowing) {
+                    Icon(
+                        Icons.Default.Check,
+                        contentDescription = "Deixar de seguir",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                } else {
                     Icon(
                         Icons.Default.PersonAdd,
                         contentDescription = "Seguir",
@@ -504,7 +515,8 @@ private fun BadgeSeguir(seguindo: Boolean, onClick: () -> Unit) {
         Surface(
             shape = MaterialTheme.shapes.large,
             color = Color.Transparent,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier.clickable(onClick = onClick)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

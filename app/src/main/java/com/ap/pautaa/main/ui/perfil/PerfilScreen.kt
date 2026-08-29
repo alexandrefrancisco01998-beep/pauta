@@ -4,7 +4,12 @@ import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -39,6 +44,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Person
@@ -50,13 +57,13 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -401,21 +408,24 @@ private fun PerfilCabecalho(
                     Spacer(Modifier.width(8.dp))
                     Text("Encontrar Colegas")
                 }
+            } else if (uiState.aSeguir) {
+                OutlinedButton(
+                    onClick = onSeguirClick,
+                    modifier = Modifier.weight(1f),
+                    shape = MaterialTheme.shapes.large,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Seguindo")
+                }
             } else {
                 Button(
                     onClick = onSeguirClick,
                     modifier = Modifier.weight(1f),
-                    shape = MaterialTheme.shapes.large,
-                    colors = if (uiState.aSeguir) {
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    } else {
-                        ButtonDefaults.buttonColors()
-                    }
+                    shape = MaterialTheme.shapes.large
                 ) {
-                    Text(if (uiState.aSeguir) "Seguindo" else "Seguir")
+                    Text("Seguir")
                 }
             }
 
@@ -500,17 +510,27 @@ private fun ConteudoDestaques(
 
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text("Outros Professores", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text(
-                "Ver todos",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.clickable(onClick = onAbrirTodosProfessores)
-            )
+            ) {
+                Text(
+                    "Ver todos",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Icon(
+                    Icons.Default.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
         Spacer(Modifier.height(PerfilSpacing.entreItens))
 
         if (uiState.professores.isEmpty()) {
-            EstadoVazio(texto = "Nenhum professor encontrado")
+            EstadoVazio(texto = "Nenhum professor encontrado", icon = Icons.Default.Person)
         } else {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 items(uiState.professores, key = { it.id }) { professor ->
@@ -559,7 +579,20 @@ private fun ConteudoAulas(onAbrirMapa: (String) -> Unit) {
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
                     ) {
                         Column(modifier = Modifier.padding(14.dp).height(110.dp)) {
-                            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                modifier = Modifier.size(38.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                                    Icon(
+                                        icon,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
                             Spacer(Modifier.weight(1f))
                             Text(
                                 titulo,
@@ -589,9 +622,7 @@ private fun ConteudoMateriais(
     onAbrirMaterial: (Publicacao) -> Unit
 ) {
     if (carregando) {
-        Box(modifier = Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
-        }
+        MateriaisSkeleton()
         return
     }
 
@@ -618,6 +649,59 @@ private fun ConteudoMateriais(
                 }
                 if (parDeMateriais.size == 1) {
                     Spacer(modifier = Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+/** Alpha animado em loop — mesmo princípio de shimmer usado em
+ *  SeguidoresScreen/TodosProfessoresScreen no lugar do spinner central. */
+@Composable
+private fun rememberShimmerAlpha(): Float {
+    val transicao = rememberInfiniteTransition(label = "shimmer")
+    val alpha by transicao.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 0.9f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(700, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "shimmerAlpha"
+    )
+    return alpha
+}
+
+@Composable
+private fun MateriaisSkeleton() {
+    val alpha = rememberShimmerAlpha()
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        repeat(2) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                repeat(2) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(4f / 3f)
+                                .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = alpha))
+                        )
+                        Box(
+                            modifier = Modifier
+                                .padding(top = 8.dp)
+                                .fillMaxWidth(0.7f)
+                                .height(12.dp)
+                                .clip(MaterialTheme.shapes.extraSmall)
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = alpha))
+                        )
+                    }
                 }
             }
         }
@@ -758,7 +842,7 @@ private fun CardMaterialCompleto(publicacao: Publicacao, onClick: () -> Unit) {
 
                 if (!publicacao.documentUrl.isNullOrEmpty()) {
                     Spacer(Modifier.height(8.dp))
-                    Button(
+                    FilledTonalButton(
                         onClick = onClick,
                         modifier = Modifier.fillMaxWidth(),
                         contentPadding = PaddingValues(vertical = 8.dp),
@@ -805,7 +889,7 @@ private fun FotoPerfil(
             .clip(CircleShape)
             .then(
                 if (borda) Modifier.border(2.dp, MaterialTheme.colorScheme.tertiary, CircleShape)
-                else Modifier
+                else Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
             )
             .background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center
@@ -997,11 +1081,22 @@ fun PerfilPill(
 }
 
 @Composable
-private fun EstadoVazio(texto: String, modifier: Modifier = Modifier) {
-    Box(
+private fun EstadoVazio(
+    texto: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector = Icons.AutoMirrored.Filled.MenuBook,
+    modifier: Modifier = Modifier
+) {
+    Row(
         modifier = modifier.fillMaxWidth().height(80.dp),
-        contentAlignment = Alignment.CenterStart
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(Modifier.width(10.dp))
         Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
