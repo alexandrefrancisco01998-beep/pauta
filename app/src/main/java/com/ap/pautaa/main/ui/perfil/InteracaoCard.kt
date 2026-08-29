@@ -1,6 +1,5 @@
 package com.ap.pautaa.main.ui.perfil
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -178,11 +177,6 @@ private fun CardItem(
 
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-
-        border = BorderStroke(
-            width = 2.dp,
-            color = MaterialTheme.colorScheme.outlineVariant
         ),
 
         elevation = CardDefaults.cardElevation(
