@@ -409,6 +409,20 @@ fun App() {
                             ExamesScreen(turmaId = exames.turmaId)
                         }
 
+                        composable<Mapas> {
+                            MapasScreen(
+                                trimestre = mapaTrimestre,
+                                abrirRegras = mapaAbrirRegras,
+                                onRegrasAbertas = { mapaAbrirRegras = false },
+                                onTopBarActionsChange = { actions ->
+                                    mapasActions = actions.copy(
+                                        onTrimestreChange = { novoTrimestre -> mapaTrimestre = novoTrimestre },
+                                        onAbrirRegras = { mapaAbrirRegras = true }
+                                    )
+                                }
+                            )
+                        }
+
                         composable<MapaTurma> { backStackEntry ->
                             val mapaTurma: MapaTurma = backStackEntry.toRoute()
                             MapasScreen(

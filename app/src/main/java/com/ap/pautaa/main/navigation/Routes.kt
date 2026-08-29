@@ -9,6 +9,9 @@ object Home
 object Escola
 
 @Serializable
+object Mapas
+
+@Serializable
 data class MapaEstatistico(val escolaId: String)
 
 @Serializable
