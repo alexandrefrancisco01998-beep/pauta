@@ -326,20 +326,24 @@ private fun adicionarCabecalhoAproveitamentoPDF(table: PdfPTable) {
     val fS = Font(Font.FontFamily.HELVETICA, 6f, Font.BOLD, BaseColor.BLACK)
 
     table.addCell(celulaPdf("CLASSE", fH, colspan = 1, rowspan = 2))
-    table.addCell(celulaPdf("MATRÍCULAS\naté 03/03", fH, colspan = 2))
-    table.addCell(celulaPdf("ENTRADAS\ndepois de 03/03", fH, colspan = 2))
+    table.addCell(celulaPdf("ALUNOS\nMATRICULADOS\nAté 03/03", fH, colspan = 2))
+    table.addCell(celulaPdf("ENTRADAS\ndepois de 3/3", fH, colspan = 2))
     table.addCell(celulaPdf("TOTAL", fH, colspan = 2))
-    table.addCell(celulaPdf("SAÍDAS depois de 03/03", fH, colspan = 8))
-    table.addCell(celulaPdf("AVALIADOS", fH, colspan = 2))
+    table.addCell(celulaPdf("SAÍDAS depois de 03/03", fH, colspan = 10))
     table.addCell(celulaPdf("POSITIVOS", fH, colspan = 2))
-    table.addCell(celulaPdf("% Rel.03/03\n(Aval/Mat)", fH, colspan = 2))
-    table.addCell(celulaPdf("% Fim\n(Pos/Aval)", fH, colspan = 2))
+    table.addCell(celulaPdf("PERCENTAGEM", fH, colspan = 4))
 
     listOf(
-        "M", "HM", "M", "HM", "M", "HM",
-        "Desist.\nM", "Desist.\nHM", "Transf.\nM", "Transf.\nHM",
-        "Outros\nM", "Outros\nHM", "Total\nM", "Total\nHM",
-        "M", "HM", "M", "HM", "M", "HM", "M", "HM"
+        "M", "HM", "M", "HM", "M", "HM"
+    ).forEach { table.addCell(celulaPdf(it, fS)) }
+    listOf(
+        "Desistentes\nM", "Desistentes\nHM", "Transferidos\nM", "Transferidos\nHM",
+        "Outros casos\nM", "Outros casos\nHM", "Total\nM", "Total\nHM",
+        "Avaliados no fim\nM", "Avaliados no fim\nHM"
+    ).forEach { table.addCell(celulaPdf(it, fS)) }
+    listOf("M", "HM").forEach { table.addCell(celulaPdf(it, fS)) }
+    listOf(
+        "Em Rel. 3/3\nM", "Em Rel. 3/3\nHM", "Em Relec ao fim\nM", "Em Relec ao fim\nHM"
     ).forEach { table.addCell(celulaPdf(it, fS)) }
 }
 
@@ -595,14 +599,19 @@ private const val ALTURA_DADOS = 42
 private data class GrupoColunas(val titulo: String, val subColunas: List<String>)
 
 private fun gruposAproveitamento(): List<GrupoColunas> = listOf(
-    GrupoColunas("Matrículas até 03/03", listOf("M", "HM")),
-    GrupoColunas("Entradas depois de 03/03", listOf("M", "HM")),
+    GrupoColunas("Alunos Matriculados Até 03/03", listOf("M", "HM")),
+    GrupoColunas("Entradas depois de 3/3", listOf("M", "HM")),
     GrupoColunas("Total", listOf("M", "HM")),
-    GrupoColunas("Saídas depois de 03/03", listOf("Des. M", "Des. HM", "Trf. M", "Trf. HM", "Out. M", "Out. HM", "Tot. M", "Tot. HM")),
-    GrupoColunas("Avaliados", listOf("M", "HM")),
+    GrupoColunas(
+        "Saídas depois de 03/03",
+        listOf(
+            "Desist. M", "Desist. HM", "Transf. M", "Transf. HM",
+            "Outros M", "Outros HM", "Total M", "Total HM",
+            "Aval. fim M", "Aval. fim HM"
+        )
+    ),
     GrupoColunas("Positivos", listOf("M", "HM")),
-    GrupoColunas("% Aval/Mat", listOf("M", "HM")),
-    GrupoColunas("% Pos/Aval", listOf("M", "HM"))
+    GrupoColunas("Percentagem", listOf("Rel.3/3 M", "Rel.3/3 HM", "Fim M", "Fim HM"))
 )
 
 /** Cabeçalhos fixos — nunca mudam ao trocar de trimestre. */
