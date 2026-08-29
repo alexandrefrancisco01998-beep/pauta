@@ -27,21 +27,10 @@
         android:theme="@style/Base.Theme.Pauta"
         tools:targetApi="33">
 
-        <activity
-            android:name=".payment.ui.PaymentActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".mapas.MapaTrimestreActivity"
-            android:exported="false" />
-
         <meta-data
             android:name="google_analytics_automatic_screen_reporting_enabled"
             android:value="false" />
 
-        <activity
-            android:name=".horario.HorarioActivity"
-            android:exported="false" />
  <!-- ========== MAIN ACTIVITY COM DEEP LINKS ========== -->
         <activity
             android:name=".main.MainActivity"
@@ -85,146 +74,9 @@
             <intent-filter>
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
-        </service> <!-- ========== SALA DE AULA ========== -->
-           <activity
-            android:name=".sala.MembrosActivity"
-            android:exported="false" />
-        <activity
-            android:name=".sala.Pautas"
-            android:exported="false" />
-        <activity
-            android:name=".sala.AlunoActivity"
-            android:exported="false" />
-        <activity
-            android:name=".sala.DisciplinaActivity"
-            android:exported="false" />
-        <activity
-            android:name=".sala.NotaActivity"
-            android:exported="false" />
-        <activity
-            android:name=".sala.DisciplinaProf"
-            android:exported="false" />
-        <activity
-            android:name=".sala.NotaProf"
-            android:exported="false" /> <!-- ========== COORDENAÇÃO ========== -->
-        <activity
-            android:name=".seguir.VerSeguidoresActivity"
-            android:exported="false" />
+        </service>
 
-        <activity
-            android:name=".repositorio.TodosProfessoresActivity"
-            android:exported="false" />
-        <activity
-            android:name=".repositorio.AmigoActivity"
-            android:exported="false" />
-        <activity
-            android:name=".Boletin"
-            android:exported="false" />
-        <activity
-            android:name="com.ap.pautaa.escola.mapas.MapaEscolaActivity"
-            android:exported="false"
-            android:theme="@style/Theme.Pauta"
-            />
-        <activity
-            android:name=".DetalhesNotaEncarregadoActivity"
-            android:exported="false" />
-        <activity
-            android:name=".LancamentoExamesActivity"
-            android:exported="false" />
-        <activity
-            android:name=".NotaActivity"
-            android:exported="false" />
-        <activity
-            android:name=".notas.NotaActivity"
-            android:exported="false" />
-        <activity
-            android:name=".Resultadosdeavaliacao"
-            android:exported="false" /> <!-- ========== PRESENÇA ========== -->
-        <activity
-            android:name=".presenca.B"
-            android:exported="false" /> <!-- ========== CERTIFICADOS E DOCUMENTOS ========== -->
-
-        <activity
-            android:name=".PdfExportActivity"
-            android:exported="false" />
-        <activity
-            android:name=".sala.PdfExportActivity"
-            android:exported="false" /> <!-- ========== PERFIL E EDIÇÃO ========== -->
-        <activity
-            android:name=".EditTeacherProfileActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".Pergunta"
-            android:exported="false" />
-        <activity
-            android:name=".CreatePublicacaoActivity"
-            android:exported="false" />
-        <activity
-            android:name=".Feed"
-            android:exported="false"
-            android:windowSoftInputMode="adjustNothing" /><!-- ========== RECURSOS DIVERSOS ========== -->
-        <activity
-            android:name=".F"
-            android:exported="false" />
-        <activity
-            android:name=".UpdateActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".pauta.Pautas"
-            android:exported="false" />
-              <activity
-            android:name=".Contactos"
-            android:exported="false" />
-        <activity
-            android:name=".Provas"
-            android:exported="false" />
-        <activity
-            android:name=".Conquistas"
-            android:exported="false" /> <!-- ========== CADASTRO E AUTENTICAÇÃO ========== -->
-        <activity
-            android:name=".RegisterActivity"
-            android:exported="false" />
-        <activity
-            android:name=".Main"
-            android:exported="false" /> <!-- ========== DISCIPLINAS E ALUNOS ========== -->
-        <activity
-            android:name=".DisciplinaActivity"
-            android:exported="false" />
-        <activity
-            android:name=".AlunoActivity"
-            android:exported="false" />
-        <activity
-            android:name=".RegrasActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".SurveyActivity"
-            android:exported="false" />
-        <activity
-            android:name=".Cumprimento"
-            android:exported="false" />
-        <activity
-            android:name=".Nivel"
-            android:exported="false" />
-        <activity
-            android:name=".RedesActivity"
-            android:exported="false" /> <!-- ========== DEFICIÊNCIA ========== -->
-        <activity
-            android:name=".DeficienciaActivity"
-            android:exported="false" /> <!-- ========== ÓRFÃOS ========== -->
-        <activity
-            android:name=".OrfaosActivity"
-            android:exported="false" /> <!-- ========== TOTAIS ========== -->
-        <activity
-            android:name=".TotalsActivity"
-            android:exported="false"
-            android:parentActivityName=".AlunoActivity">
-            <meta-data
-                android:name="android.support.PARENT_ACTIVITY"
-                android:value=".AlunoActivity" />
-        </activity> <!-- ========== FILE PROVIDER ========== -->
+        <!-- ========== FILE PROVIDER ========== -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

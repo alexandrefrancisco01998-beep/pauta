@@ -22,8 +22,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -64,6 +70,58 @@ fun HomeScreen(
     onHorario: (TurmaEntity) -> Unit
 ) {
     val context = LocalContext.current
+
+    // ── PERMISSÕES EM RUNTIME (Notificação + Câmera) ────────────────────────
+    // Notificação (Android 13+): sem isso o FCM entrega o push, mas o
+    // sistema descarta a notificação silenciosamente — nenhum erro é gerado.
+    // Câmera: necessária para fotos de perfil/publicações; sem o pedido em
+    // runtime, o app quebra ou a ação de câmera falha silenciosamente mesmo
+    // com a permissão declarada no Manifest.
+    val permissaoNotificacaoLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { concedida ->
+        if (!concedida) {
+            Toast.makeText(
+                context,
+                "Sem permissão de notificações, você não receberá avisos do app.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    val permissaoCameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { concedida ->
+        if (!concedida) {
+            Toast.makeText(
+                context,
+                "Sem permissão de câmera, não será possível tirar fotos no app.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val notificacaoConcedida = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+
+            if (!notificacaoConcedida) {
+                permissaoNotificacaoLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+
+        val cameraConcedida = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.CAMERA
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (!cameraConcedida) {
+            permissaoCameraLauncher.launch(Manifest.permission.CAMERA)
+        }
+    }
 
     val turmaViewModel: TurmaViewModel = viewModel(factory = TurmaViewModel.Factory(context))
     val turmaUiState by turmaViewModel.uiState.collectAsState()
