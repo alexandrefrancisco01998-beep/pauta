@@ -1,6 +1,5 @@
 package com.ap.pautaa.main.ui.alunos
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
@@ -26,15 +25,11 @@ fun AlunoFormDialog(
     title: String,
     initial: Aluno?,
     onDismiss: () -> Unit,
-    onConfirm: (nome: String, genero: String, idade: Int, temDef: Boolean, tipoDef: String, ehOrfao: Boolean, tipoOrfao: String) -> Unit
+    onConfirm: (nome: String, genero: String, idade: Int) -> Unit
 ) {
     var nome by remember { mutableStateOf(initial?.nome ?: "") }
     var genero by remember { mutableStateOf(initial?.genero ?: "H") }
     var idadeText by remember { mutableStateOf(initial?.idade?.toString() ?: "") }
-    var temDeficiencia by remember { mutableStateOf(initial?.temDeficiencia ?: false) }
-    var tipoDeficiencia by remember { mutableStateOf(initial?.tipoDeficiencia ?: "") }
-    var ehOrfao by remember { mutableStateOf(initial?.ehOrfao ?: false) }
-    var tipoOrfao by remember { mutableStateOf(initial?.tipoOrfao ?: "") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -67,40 +62,12 @@ fun AlunoFormDialog(
                     GenderPill("Masculino", genero == "H") { genero = "H" }
                     GenderPill("Feminino", genero == "M") { genero = "M" }
                 }
-
-                ToggleRow("Órfão(ã)", ehOrfao) { ehOrfao = it }
-                AnimatedVisibility(visible = ehOrfao) {
-                    OutlinedTextField(
-                        value = tipoOrfao,
-                        onValueChange = { tipoOrfao = it },
-                        label = { Text("Órfão de (Pai / Mãe / Ambos)") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                ToggleRow("Tem deficiência", temDeficiencia) { temDeficiencia = it }
-                AnimatedVisibility(visible = temDeficiencia) {
-                    OutlinedTextField(
-                        value = tipoDeficiencia,
-                        onValueChange = { tipoDeficiencia = it },
-                        label = { Text("Tipo de deficiência") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
             }
         },
         confirmButton = {
             TextButton(
                 enabled = nome.isNotBlank() && idadeText.isNotBlank(),
-                onClick = {
-                    onConfirm(
-                        nome.trim(), genero, idadeText.toIntOrNull() ?: 0,
-                        temDeficiencia, tipoDeficiencia.trim(),
-                        ehOrfao, tipoOrfao.trim()
-                    )
-                }
+                onClick = { onConfirm(nome.trim(), genero, idadeText.toIntOrNull() ?: 0) }
             ) { Text("Guardar") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
@@ -129,19 +96,5 @@ fun GenderPill(label: String, selected: Boolean, onClick: () -> Unit) {
             }
             Text(label, color = fg, fontSize = 13.sp, fontWeight = FontWeight.Medium)
         }
-    }
-}
-
-@Composable
-fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable { onChange(!checked) },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(label, fontSize = 14.sp)
-        Switch(checked = checked, onCheckedChange = onChange)
     }
 }

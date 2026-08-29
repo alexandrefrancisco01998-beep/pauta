@@ -21,3 +21,13 @@ data class AlunosTopBarActions(
     // (Estatísticas/Órfãos/Deficiência) em vez de sair de Alunos.
     val onVoltarSubTela: (() -> Unit)? = null
 )
+
+/* ════════════════════════════════════════════════════════════════════════
+ *  FILTRO DE EXPORTAÇÃO (usado em AlunosUtils.kt)
+ * ════════════════════════════════════════════════════════════════════════ */
+
+enum class FiltroExportacao {
+    TODOS,
+    MASCULINO,
+    FEMININO
+}
