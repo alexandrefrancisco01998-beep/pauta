@@ -89,7 +89,8 @@ fun AppTopBar(
     onAbrirConfiguracoes: () -> Unit = {},
     onAbrirNotificacoes: () -> Unit = {},
     mapasActions: com.ap.pautaa.main.ui.mapas.MapasTopBarActions = com.ap.pautaa.main.ui.mapas.MapasTopBarActions(),
-    presencaActions: com.ap.pautaa.main.ui.presenca.PresencaTopBarActions = com.ap.pautaa.main.ui.presenca.PresencaTopBarActions()
+    presencaActions: com.ap.pautaa.main.ui.presenca.PresencaTopBarActions = com.ap.pautaa.main.ui.presenca.PresencaTopBarActions(),
+    mapaManualActions: com.ap.pautaa.main.ui.mapamanual.MapaManualTopBarActions = com.ap.pautaa.main.ui.mapamanual.MapaManualTopBarActions()
 ) {
     val isHome = currentDestination?.hasRoute<Home>() == true
     val isNotas = currentDestination?.hasRoute<Notas>() == true
@@ -123,6 +124,7 @@ fun AppTopBar(
         currentDestination?.hasRoute<ConfigEscolaTrabalho>() == true ||
         currentDestination?.hasRoute<ConfigConta>() == true
     val isNotificacoes = currentDestination?.hasRoute<Notificacoes>() == true
+    val isMapaManual = currentDestination?.hasRoute<MapaManual>() == true && mapaManualActions.ativo
 
     Column {
     TopAppBar(
@@ -332,6 +334,14 @@ fun AppTopBar(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            } else if (isMapaManual) {
+                Text(
+                    text = "Cria Mapa",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             } else if (isRoot) {
                 Text(
                     text = "Escola",
@@ -462,6 +472,10 @@ fun AppTopBar(
             } else if (isMapa) {
                 IconButton(onClick = onAbrirConfiguracoes) {
                     Icon(Icons.Default.Tune, contentDescription = "Regras de avaliação")
+                }
+            } else if (isMapaManual) {
+                IconButton(onClick = mapaManualActions.onCriarMapa) {
+                    Icon(Icons.Default.Add, contentDescription = "Criar Mapa")
                 }
             } else if (isPresenca) {
                 // Relógio — escolher mês

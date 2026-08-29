@@ -21,6 +21,9 @@ object Alunos
 object Mapas
 
 @Serializable
+object MapaManual
+
+@Serializable
 data class AlunosDaTurma(val turmaId: String)
 
 @Serializable

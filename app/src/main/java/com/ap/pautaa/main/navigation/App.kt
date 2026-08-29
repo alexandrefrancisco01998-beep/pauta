@@ -61,6 +61,8 @@ import com.ap.pautaa.main.ui.notas.NotasScreen
 import com.ap.pautaa.main.ui.pauta.PautaScreen
 import com.ap.pautaa.main.ui.perfil.PerfilScreen
 import com.ap.pautaa.main.ui.mapas.MapasScreen
+import com.ap.pautaa.main.ui.mapamanual.MapaManualScreen
+import com.ap.pautaa.main.ui.mapamanual.MapaManualTopBarActions
 import com.ap.pautaa.main.ui.presenca.PresencaScreen
 import com.ap.pautaa.escola.EscolaScreen
 import com.ap.pautaa.escola.mapas.MapaEstatisticoScreen
@@ -151,6 +153,7 @@ fun App() {
     var escolaActions by remember { mutableStateOf(EscolaTopBarActions()) }
     var mapasActions by remember { mutableStateOf(com.ap.pautaa.main.ui.mapas.MapasTopBarActions()) }
     var presencaActions by remember { mutableStateOf(com.ap.pautaa.main.ui.presenca.PresencaTopBarActions()) }
+    var mapaManualActions by remember { mutableStateOf(MapaManualTopBarActions()) }
 
     // Trimestre selecionado nas telas de Mapas do trimestre — controlado
     // pelo dropdown na AppTopBar (o MapasScreen não desenha mais tabs
@@ -222,7 +225,8 @@ fun App() {
                         navController.navigate(Notificacoes)
                     },
                     mapasActions = mapasActions,
-                    presencaActions = presencaActions
+                    presencaActions = presencaActions,
+                    mapaManualActions = mapaManualActions
                 )
                 DropdownMenu(
                     expanded = menuHomeAberto,
@@ -392,6 +396,12 @@ fun App() {
                                         onAbrirRegras = { mapaAbrirRegras = true }
                                     )
                                 }
+                            )
+                        }
+
+                        composable<MapaManual> {
+                            MapaManualScreen(
+                                onTopBarActionsChange = { mapaManualActions = it }
                             )
                         }
 

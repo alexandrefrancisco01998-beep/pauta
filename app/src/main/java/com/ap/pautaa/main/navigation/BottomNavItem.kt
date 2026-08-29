@@ -1,6 +1,7 @@
 package com.ap.pautaa.main.navigation
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Person
@@ -20,5 +21,6 @@ val bottomNavItems = listOf(
     BottomNavItem("Home", Icons.Filled.Home, Home, Home::class),
     BottomNavItem("Escola", Icons.Filled.School, Escola, Escola::class),
     BottomNavItem("Mapas", Icons.Filled.Map, Mapas, Mapas::class),
+    BottomNavItem("Manual", Icons.Filled.EditNote, MapaManual, MapaManual::class),
     BottomNavItem("Perfil", Icons.Filled.Person, Perfil, Perfil::class)
 )
