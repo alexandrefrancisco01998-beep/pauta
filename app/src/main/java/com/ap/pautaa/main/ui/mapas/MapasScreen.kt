@@ -757,7 +757,6 @@ private fun LinhaAproveitamentoGrade(nome: String, valores: List<String>, negrit
 
 private const val LARGURA_ROTULO_TURMA = 100
 private const val LARGURA_SUBCOL = 46
-private val SUBCOLUNAS_RESULTADO = listOf("Aval. M", "Aval. HM", "Pos. M", "Pos. HM")
 
 @Composable
 private fun TabelaResultado(turmaNome: String, disciplinas: List<DisciplinaResultado>) {
@@ -777,6 +776,7 @@ private fun TabelaResultado(turmaNome: String, disciplinas: List<DisciplinaResul
     val totalPosHM = disciplinas.sumOf { it.posHM }
 
     val scrollState = rememberScrollState()
+    val alturaTotalHeaderResultado = ALTURA_HEADER_GRUPO + ALTURA_HEADER_SUB + ALTURA_HEADER_SUB
 
     Column(
         modifier = Modifier
@@ -784,16 +784,14 @@ private fun TabelaResultado(turmaNome: String, disciplinas: List<DisciplinaResul
             .horizontalScroll(scrollState)
             .padding(horizontal = 20.dp)
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .background(MaterialTheme.colorScheme.background)
                 .zIndex(2f)
         ) {
-            Row {
-                CelulaGrade("Turma", largura = LARGURA_ROTULO_TURMA, altura = ALTURA_HEADER_GRUPO + ALTURA_HEADER_SUB, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
-                disciplinas.forEach { d -> GrupoCabecalhoResultado(d.nome) }
-                GrupoCabecalhoResultado("Geral")
-            }
+            CelulaGrade("Turma", largura = LARGURA_ROTULO_TURMA, altura = alturaTotalHeaderResultado, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
+            disciplinas.forEach { d -> GrupoCabecalhoResultado(d.nome) }
+            GrupoCabecalhoResultado("Geral")
         }
 
         val valoresLinha = disciplinas.flatMap { listOf(it.avalM, it.avalHM, it.posM, it.posHM) } +
@@ -808,17 +806,40 @@ private fun TabelaResultado(turmaNome: String, disciplinas: List<DisciplinaResul
 @Composable
 private fun GrupoCabecalhoResultado(titulo: String) {
     Column {
+        // ── Linha 1: nome da disciplina (ou "Geral") ──
         CelulaGrade(
             texto = titulo,
-            largura = SUBCOLUNAS_RESULTADO.size * LARGURA_SUBCOL,
+            largura = 4 * LARGURA_SUBCOL,
             altura = ALTURA_HEADER_GRUPO,
             negrito = true,
             fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
             tamanhoFonte = 10,
             maxLinhas = 1
         )
+        // ── Linha 2: "Avaliados" / "N° de Positivas" ──
         Row {
-            SUBCOLUNAS_RESULTADO.forEach { sub ->
+            CelulaGrade(
+                texto = "Avaliados",
+                largura = 2 * LARGURA_SUBCOL,
+                altura = ALTURA_HEADER_SUB,
+                negrito = true,
+                fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                tamanhoFonte = 10,
+                maxLinhas = 1
+            )
+            CelulaGrade(
+                texto = "N° de Positivas",
+                largura = 2 * LARGURA_SUBCOL,
+                altura = ALTURA_HEADER_SUB,
+                negrito = true,
+                fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                tamanhoFonte = 10,
+                maxLinhas = 1
+            )
+        }
+        // ── Linha 3: M / HM / M / HM ──
+        Row {
+            listOf("M", "HM", "M", "HM").forEach { sub ->
                 CelulaGrade(
                     texto = sub,
                     largura = LARGURA_SUBCOL,
