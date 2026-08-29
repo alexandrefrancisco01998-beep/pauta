@@ -257,6 +257,9 @@ fun MapaManualScreen(
                             MapaManualRepository.salvarDisciplina(
                                 context, trimestreActivo, idx, estado.disciplinas[idx]
                             )
+                            MapaManualRepository.salvarNivelCumprimento(
+                                context, trimestreActivo, estado.nivelCumprimento
+                            )
                         }
                     },
                     onDisciplinaValorChange = { idx, d ->
@@ -271,7 +274,8 @@ fun MapaManualScreen(
                         estado.nivelCumprimento = novoNivel
                         scope.launch {
                             MapaManualRepository.salvarCelulaNivel(
-                                context, trimestreActivo, discIndex, classeIndex, ap, ad
+                                context, trimestreActivo, discIndex, classeIndex, ap, ad,
+                                nomeDisciplina = novoNivel.linhas.getOrNull(discIndex)?.disciplina
                             )
                         }
                     }
@@ -328,6 +332,9 @@ fun MapaManualScreen(
                     )
                     MapaManualRepository.salvarDisciplinas(
                         context, novaConfig.trimestre, estado.disciplinas.toList()
+                    )
+                    MapaManualRepository.salvarNivelCumprimento(
+                        context, novaConfig.trimestre, estado.nivelCumprimento
                     )
                 }
             }

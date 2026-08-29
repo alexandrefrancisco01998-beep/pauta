@@ -251,22 +251,37 @@ object MapaManualRepository {
         discIndex: Int,
         classeIndex: Int,
         ap: Int,
-        ad: Int
+        ad: Int,
+        nomeDisciplina: String? = null
     ) = withContext(Dispatchers.IO) {
         val sp = prefs(context)
         val atual = nivelCumprimentoFromJson(
             sp.getString(chave(CHAVE_NIVEL, trimestre), null)
         )
         val linhas = atual.linhas
-        if (discIndex < linhas.size) {
-            val porClasse = linhas[discIndex].porClasse
-            while (porClasse.size <= classeIndex) porClasse.add(ApAd())
-            porClasse[classeIndex] = ApAd(ap, ad)
+        // Garante que a linha da disciplina existe, mesmo que a tabela ainda
+        // não tenha sido inicializada em disco (ex: mapa acabado de criar).
+        while (linhas.size <= discIndex) {
+            linhas.add(LinhaNivelCumprimento(disciplina = nomeDisciplina ?: ""))
         }
+        if (nomeDisciplina != null) {
+            linhas[discIndex] = linhas[discIndex].copy(disciplina = nomeDisciplina)
+        }
+        val porClasse = linhas[discIndex].porClasse
+        while (porClasse.size <= classeIndex) porClasse.add(ApAd())
+        porClasse[classeIndex] = ApAd(ap, ad)
         sp.edit()
             .putString(chave(CHAVE_NIVEL, trimestre), NivelCumprimento(linhas).toJson())
             .apply()
     }
+
+    /** Grava a tabela de Nível de Cumprimento inteira — usado ao criar o mapa. */
+    suspend fun salvarNivelCumprimento(context: Context, trimestre: Int, nivelCumprimento: NivelCumprimento) =
+        withContext(Dispatchers.IO) {
+            prefs(context).edit()
+                .putString(chave(CHAVE_NIVEL, trimestre), nivelCumprimento.toJson())
+                .apply()
+        }
 
     /** Remove todos os dados guardados de um trimestre (não usado no fluxo actual, mas útil para reset). */
     suspend fun limpar(context: Context, trimestre: Int) =
