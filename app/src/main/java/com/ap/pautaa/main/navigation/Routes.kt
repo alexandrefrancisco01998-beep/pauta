@@ -18,9 +18,6 @@ data class MapaAproveitamento(val escolaId: String)
 object Alunos
 
 @Serializable
-object Mapas
-
-@Serializable
 object MapaManual
 
 @Serializable
