@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -63,6 +65,8 @@ import kotlin.math.roundToInt
 private val LARGURA_COL_NOME = 120.dp
 private val LARGURA_COL_DIA = 44.dp
 private val ALTURA_LINHA = 48.dp
+private val COR_GRADE = Color(0x1F000000) // preto a ~12% — linha leve, tipo caderno
+private const val ESPESSURA_GRADE_PX = 1f
 
 data class PresencaTopBarActions(
     val ativo: Boolean = false,
@@ -210,7 +214,19 @@ fun PresencaScreen(
             else -> {
                 // Cabeçalho dos dias — usa o mesmo scrollHorizontal de todas as linhas
                 Row(modifier = Modifier.fillMaxWidth()) {
-                    Box(modifier = Modifier.width(LARGURA_COL_NOME).height(56.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(LARGURA_COL_NOME)
+                            .height(56.dp)
+                            .drawBehind {
+                                drawLine(
+                                    color = COR_GRADE,
+                                    start = Offset(size.width, 0f),
+                                    end = Offset(size.width, size.height),
+                                    strokeWidth = ESPESSURA_GRADE_PX
+                                )
+                            }
+                    )
                     Row(
                         modifier = Modifier
                             .weight(1f)
@@ -298,7 +314,15 @@ private fun DiaCabecalho(dia: Calendar, ehHoje: Boolean) {
         modifier = Modifier
             .width(LARGURA_COL_DIA)
             .height(56.dp)
-            .background(if (ehHoje) MaterialTheme.colorScheme.primaryContainer else Color.Transparent),
+            .background(if (ehHoje) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+            .drawBehind {
+                drawLine(
+                    color = COR_GRADE,
+                    start = Offset(size.width, 0f),
+                    end = Offset(size.width, size.height),
+                    strokeWidth = ESPESSURA_GRADE_PX
+                )
+            },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -326,7 +350,17 @@ private fun LinhaAluno(
     Row(modifier = Modifier.fillMaxWidth().height(ALTURA_LINHA), verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = aluno.nome,
-            modifier = Modifier.width(LARGURA_COL_NOME).padding(start = 12.dp, end = 4.dp),
+            modifier = Modifier
+                .width(LARGURA_COL_NOME)
+                .drawBehind {
+                    drawLine(
+                        color = COR_GRADE,
+                        start = Offset(size.width, 0f),
+                        end = Offset(size.width, size.height),
+                        strokeWidth = ESPESSURA_GRADE_PX
+                    )
+                }
+                .padding(start = 12.dp, end = 4.dp),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             fontSize = 13.sp
@@ -372,6 +406,23 @@ private fun RowScope.CelulaPresenca(estado: Boolean?, onClick: () -> Unit) {
         modifier = Modifier
             .width(LARGURA_COL_DIA)
             .height(ALTURA_LINHA)
+            .drawBehind {
+                // Linhas leves à direita e embaixo, como as células de um caderno.
+                // drawBehind desenha direto no Canvas da própria célula — não cria
+                // Composable nem View extra, então não pesa a LazyColumn.
+                drawLine(
+                    color = COR_GRADE,
+                    start = Offset(size.width, 0f),
+                    end = Offset(size.width, size.height),
+                    strokeWidth = ESPESSURA_GRADE_PX
+                )
+                drawLine(
+                    color = COR_GRADE,
+                    start = Offset(0f, size.height),
+                    end = Offset(size.width, size.height),
+                    strokeWidth = ESPESSURA_GRADE_PX
+                )
+            }
             .padding(4.dp)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
