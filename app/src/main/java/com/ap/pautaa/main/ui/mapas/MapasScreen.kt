@@ -661,13 +661,15 @@ private fun TabelaAproveitamento(c: ClasseData) {
                 .background(MaterialTheme.colorScheme.background)
                 .zIndex(2f)
         ) {
-            // "Classe" e grupos sem subgrupo nomeado (Matrículas, Entradas, Total, Positivos)
-            // ocupam uma única célula alta, cobrindo as 3 linhas do header — sem espaço vazio no meio.
+            // "Classe" ocupa a altura total das 3 linhas do header.
+            // Cada grupo (simples ou com subgrupo nomeado) desenha sempre 3 blocos da mesma altura,
+            // para que a linha final de M/HM caia no mesmo "andar" em toda a tabela.
             CelulaGrade("Classe", largura = LARGURA_ROTULO, altura = alturaTotalHeader, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
 
             GRUPOS_APROVEITAMENTO.forEach { grupo ->
                 if (grupo.subGrupos.size == 1 && grupo.subGrupos[0].titulo == null) {
-                    // Grupo simples: uma célula de título + uma linha só de M/HM, cobrindo a altura total.
+                    // Grupo simples: título (2 linhas de altura) + célula vazia no nível do subgrupo +
+                    // M/HM alinhado na MESMA linha que o M/HM dos grupos com subgrupo nomeado.
                     Column {
                         CelulaGrade(
                             texto = grupo.titulo,
@@ -678,12 +680,21 @@ private fun TabelaAproveitamento(c: ClasseData) {
                             tamanhoFonte = 10,
                             maxLinhas = 2
                         )
+                        CelulaGrade(
+                            texto = "",
+                            largura = grupo.totalColunas * LARGURA_COL,
+                            altura = ALTURA_HEADER_SUB,
+                            negrito = true,
+                            fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                            tamanhoFonte = 10,
+                            maxLinhas = 1
+                        )
                         Row {
                             grupo.subGrupos[0].colunas.forEach { col ->
                                 CelulaGrade(
                                     texto = col,
                                     largura = LARGURA_COL,
-                                    altura = ALTURA_HEADER_SUB + ALTURA_HEADER_SUB,
+                                    altura = ALTURA_HEADER_SUB,
                                     negrito = true,
                                     fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
                                     tamanhoFonte = 10,
