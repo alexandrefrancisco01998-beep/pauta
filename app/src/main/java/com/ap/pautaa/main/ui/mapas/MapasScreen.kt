@@ -328,11 +328,11 @@ private fun adicionarCabecalhoAproveitamentoPDF(table: PdfPTable) {
 
     // ── Linha 1: grupos principais ──
     table.addCell(celulaPdf("CLASSE", fH, colspan = 1, rowspan = 3))
-    table.addCell(celulaPdf("ALUNOS\nMATRICULADOS\nAté 03/03", fH, colspan = 2, rowspan = 2))
-    table.addCell(celulaPdf("ENTRADAS\ndepois de 3/3", fH, colspan = 2, rowspan = 2))
-    table.addCell(celulaPdf("TOTAL", fH, colspan = 2, rowspan = 2))
+    table.addCell(celulaPdf("ALUNOS\nMATRICULADOS\nAté 03/03", fH, colspan = 2, rowspan = 3))
+    table.addCell(celulaPdf("ENTRADAS\ndepois de 3/3", fH, colspan = 2, rowspan = 3))
+    table.addCell(celulaPdf("TOTAL", fH, colspan = 2, rowspan = 3))
     table.addCell(celulaPdf("SAÍDAS depois de 03/03", fH, colspan = 10))
-    table.addCell(celulaPdf("POSITIVOS", fH, colspan = 2, rowspan = 2))
+    table.addCell(celulaPdf("POSITIVOS", fH, colspan = 2, rowspan = 3))
     table.addCell(celulaPdf("PERCENTAGEM", fH, colspan = 4))
 
     // ── Linha 2: subgrupos nomeados (Saídas e Percentagem) ──
@@ -344,13 +344,11 @@ private fun adicionarCabecalhoAproveitamentoPDF(table: PdfPTable) {
     table.addCell(celulaPdf("Em Rel. 3/3", fM, colspan = 2))
     table.addCell(celulaPdf("Em Relec ao fim", fM, colspan = 2))
 
-    // ── Linha 3: sub-rótulos M/HM únicos, sem prefixo, repetidos sob cada grupo ──
+    // ── Linha 3: sub-rótulos M/HM — só sob os grupos que ainda não fecharam (Saídas e Percentagem) ──
     listOf(
-        "M", "HM", "M", "HM", "M", "HM",
-        "M", "HM", "M", "HM", "M", "HM", "M", "HM", "M", "HM",
-        "M", "HM",
-        "M", "HM", "M", "HM"
+        "M", "HM", "M", "HM", "M", "HM", "M", "HM", "M", "HM"
     ).forEach { table.addCell(celulaPdf(it, fS)) }
+    listOf("M", "HM", "M", "HM").forEach { table.addCell(celulaPdf(it, fS)) }
 }
 
 private fun adicionarLinhaAproveitamentoPDF(table: PdfPTable, c: ClasseData, bold: Boolean) {
@@ -650,6 +648,7 @@ private fun valoresAproveitamento(c: ClasseData): List<String> = listOf(
 private fun TabelaAproveitamento(c: ClasseData) {
     val valores = remember(c) { valoresAproveitamento(c) }
     val scrollState = rememberScrollState()
+    val alturaTotalHeader = ALTURA_HEADER_GRUPO + ALTURA_HEADER_SUB + ALTURA_HEADER_SUB
 
     Column(
         modifier = Modifier
@@ -657,33 +656,55 @@ private fun TabelaAproveitamento(c: ClasseData) {
             .horizontalScroll(scrollState)
             .padding(horizontal = 20.dp)
     ) {
-        Column(
+        Row(
             modifier = Modifier
                 .background(MaterialTheme.colorScheme.background)
                 .zIndex(2f)
         ) {
-            // ── Linha 1: título de cada grupo (Matrículas, Entradas, Saídas, Positivos, Percentagem...) ──
-            Row {
-                Column {
-                    CelulaGrade("Classe", largura = LARGURA_ROTULO, altura = ALTURA_HEADER_GRUPO + ALTURA_HEADER_SUB + ALTURA_HEADER_SUB, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
-                }
-                Column {
-                    Row {
-                        GRUPOS_APROVEITAMENTO.forEach { grupo ->
-                            CelulaGrade(
-                                texto = grupo.titulo,
-                                largura = grupo.totalColunas * LARGURA_COL,
-                                altura = ALTURA_HEADER_GRUPO,
-                                negrito = true,
-                                fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                                tamanhoFonte = 10,
-                                maxLinhas = 2
-                            )
+            // "Classe" e grupos sem subgrupo nomeado (Matrículas, Entradas, Total, Positivos)
+            // ocupam uma única célula alta, cobrindo as 3 linhas do header — sem espaço vazio no meio.
+            CelulaGrade("Classe", largura = LARGURA_ROTULO, altura = alturaTotalHeader, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
+
+            GRUPOS_APROVEITAMENTO.forEach { grupo ->
+                if (grupo.subGrupos.size == 1 && grupo.subGrupos[0].titulo == null) {
+                    // Grupo simples: uma célula de título + uma linha só de M/HM, cobrindo a altura total.
+                    Column {
+                        CelulaGrade(
+                            texto = grupo.titulo,
+                            largura = grupo.totalColunas * LARGURA_COL,
+                            altura = ALTURA_HEADER_GRUPO,
+                            negrito = true,
+                            fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                            tamanhoFonte = 10,
+                            maxLinhas = 2
+                        )
+                        Row {
+                            grupo.subGrupos[0].colunas.forEach { col ->
+                                CelulaGrade(
+                                    texto = col,
+                                    largura = LARGURA_COL,
+                                    altura = ALTURA_HEADER_SUB + ALTURA_HEADER_SUB,
+                                    negrito = true,
+                                    fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                                    tamanhoFonte = 10,
+                                    maxLinhas = 1
+                                )
+                            }
                         }
                     }
-                    // ── Linha 2: subgrupos nomeados (ex.: "Em Rel. 3/3" / "Em Relec ao fim"), vazia p/ grupos simples ──
-                    Row {
-                        GRUPOS_APROVEITAMENTO.forEach { grupo ->
+                } else {
+                    // Grupo com subgrupos nomeados (Saídas, Percentagem): título + subtítulo + M/HM, 3 linhas.
+                    Column {
+                        CelulaGrade(
+                            texto = grupo.titulo,
+                            largura = grupo.totalColunas * LARGURA_COL,
+                            altura = ALTURA_HEADER_GRUPO,
+                            negrito = true,
+                            fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                            tamanhoFonte = 10,
+                            maxLinhas = 2
+                        )
+                        Row {
                             grupo.subGrupos.forEach { sub ->
                                 CelulaGrade(
                                     texto = sub.titulo ?: "",
@@ -696,10 +717,7 @@ private fun TabelaAproveitamento(c: ClasseData) {
                                 )
                             }
                         }
-                    }
-                    // ── Linha 3: única linha corrida de sub-rótulos M/HM por baixo de todos os grupos ──
-                    Row {
-                        GRUPOS_APROVEITAMENTO.forEach { grupo ->
+                        Row {
                             grupo.subGrupos.forEach { sub ->
                                 sub.colunas.forEach { col ->
                                     CelulaGrade(

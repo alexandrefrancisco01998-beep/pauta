@@ -26,8 +26,12 @@ object AproveitamentoPedagogico {
     private fun motivoEh(motivo: String, vararg chaves: String) =
         chaves.any { motivo.equals(it, ignoreCase = true) }
 
-    private fun perc(n: Int, d: Int) =
-        if (d > 0) String.format("%.1f", n * 100.0 / d) else "0.0"
+    private fun perc(n: Int, d: Int): String {
+        if (d <= 0) return "0.0"
+        val valor = n * 100.0 / d
+        // Evita "100.0" — quando dá cheio, mostra "100" sem casas decimais.
+        return if (valor >= 99.95) "100" else String.format("%.1f", valor)
+    }
 
     fun calcular(
         turmaId:      Long,
