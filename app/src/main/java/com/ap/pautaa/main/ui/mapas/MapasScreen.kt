@@ -269,14 +269,14 @@ private fun gerarPdf(
                     document.add(this)
                 }
 
-                val tbl1 = PdfPTable(27).apply {
+                val tbl1 = PdfPTable(23).apply {
                     widthPercentage = 100f
                     setWidths(floatArrayOf(
                         8f,
                         3f, 3f, 3f, 3f, 3f, 3f,
                         3f, 3f, 3f, 3f, 3f, 3f, 3f, 3f,
-                        3f, 3f, 3f, 3f, 3f, 3f,
-                        4f, 4f, 4f, 4f, 4f, 4f
+                        3f, 3f, 3f, 3f,
+                        4f, 4f, 4f, 4f
                     ))
                 }
                 adicionarCabecalhoAproveitamentoPDF(tbl1)
@@ -332,16 +332,14 @@ private fun adicionarCabecalhoAproveitamentoPDF(table: PdfPTable) {
     table.addCell(celulaPdf("SAÍDAS depois de 03/03", fH, colspan = 8))
     table.addCell(celulaPdf("AVALIADOS", fH, colspan = 2))
     table.addCell(celulaPdf("POSITIVOS", fH, colspan = 2))
-    table.addCell(celulaPdf("APROVADOS", fH, colspan = 2))
     table.addCell(celulaPdf("% Rel.03/03\n(Aval/Mat)", fH, colspan = 2))
     table.addCell(celulaPdf("% Fim\n(Pos/Aval)", fH, colspan = 2))
-    table.addCell(celulaPdf("% Aprov\n(Aprov/Aval)", fH, colspan = 2))
 
     listOf(
         "M", "HM", "M", "HM", "M", "HM",
         "Desist.\nM", "Desist.\nHM", "Transf.\nM", "Transf.\nHM",
         "Outros\nM", "Outros\nHM", "Total\nM", "Total\nHM",
-        "M", "HM", "M", "HM", "M", "HM", "M", "HM", "M", "HM", "M", "HM"
+        "M", "HM", "M", "HM", "M", "HM", "M", "HM"
     ).forEach { table.addCell(celulaPdf(it, fS)) }
 }
 
@@ -353,12 +351,11 @@ private fun adicionarLinhaAproveitamentoPDF(table: PdfPTable, c: ClasseData, bol
         c.matM, c.matHM, c.entM, c.entHM, c.totalM, c.totalHM,
         c.desM, c.desHM, c.transM, c.transHM, c.outrosM, c.outrosHM,
         c.totalSaidasM, c.totalSaidasHM, c.avalM, c.avalHM,
-        c.posM, c.posHM, c.aprovM, c.aprovHM
+        c.posM, c.posHM
     ).forEach { table.addCell(celulaPdf(it.toString(), f)) }
     listOf(
         "${c.percRelM}%", "${c.percRelHM}%",
-        "${c.percFimM}%", "${c.percFimHM}%",
-        "${c.percAprovM}%", "${c.percAprovHM}%"
+        "${c.percFimM}%", "${c.percFimHM}%"
     ).forEach { table.addCell(celulaPdf(it, f)) }
 }
 
@@ -604,10 +601,8 @@ private fun gruposAproveitamento(): List<GrupoColunas> = listOf(
     GrupoColunas("Saídas depois de 03/03", listOf("Des. M", "Des. HM", "Trf. M", "Trf. HM", "Out. M", "Out. HM", "Tot. M", "Tot. HM")),
     GrupoColunas("Avaliados", listOf("M", "HM")),
     GrupoColunas("Positivos", listOf("M", "HM")),
-    GrupoColunas("Aprovados", listOf("M", "HM")),
     GrupoColunas("% Aval/Mat", listOf("M", "HM")),
-    GrupoColunas("% Pos/Aval", listOf("M", "HM")),
-    GrupoColunas("% Aprov/Aval", listOf("M", "HM"))
+    GrupoColunas("% Pos/Aval", listOf("M", "HM"))
 )
 
 /** Cabeçalhos fixos — nunca mudam ao trocar de trimestre. */
@@ -616,11 +611,10 @@ private val GRUPOS_APROVEITAMENTO = gruposAproveitamento()
 private fun valoresAproveitamento(c: ClasseData): List<String> = listOf(
     c.matM, c.matHM, c.entM, c.entHM, c.totalM, c.totalHM,
     c.desM, c.desHM, c.transM, c.transHM, c.outrosM, c.outrosHM, c.totalSaidasM, c.totalSaidasHM,
-    c.avalM, c.avalHM, c.posM, c.posHM, c.aprovM, c.aprovHM
+    c.avalM, c.avalHM, c.posM, c.posHM
 ).map { it.toString() } + listOf(
     "${c.percRelM}%", "${c.percRelHM}%",
-    "${c.percFimM}%", "${c.percFimHM}%",
-    "${c.percAprovM}%", "${c.percAprovHM}%"
+    "${c.percFimM}%", "${c.percFimHM}%"
 )
 
 @Composable

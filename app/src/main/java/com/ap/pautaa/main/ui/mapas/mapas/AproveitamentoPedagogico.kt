@@ -16,10 +16,7 @@ data class ClasseData(
     var avalM:         Int = 0, var avalHM:        Int = 0,
     var posM:          Int = 0, var posHM:         Int = 0,
     var percRelM:      String = "0.0", var percRelHM: String = "0.0",
-    var percFimM:      String = "0.0", var percFimHM: String = "0.0",
-    // ── Aprovação, calculada a partir das RegrasAvaliacaoTurma ──
-    var aprovM:        Int = 0, var aprovHM:       Int = 0,
-    var percAprovM:    String = "0.0", var percAprovHM: String = "0.0"
+    var percFimM:      String = "0.0", var percFimHM: String = "0.0"
 )
 
 object AproveitamentoPedagogico {
@@ -31,29 +28,6 @@ object AproveitamentoPedagogico {
 
     private fun perc(n: Int, d: Int) =
         if (d > 0) String.format("%.1f", n * 100.0 / d) else "0.0"
-
-    /** Decide se um aluno está aprovado, segundo a regra configurada para a turma. */
-    private fun estaAprovado(
-        alunoId:     Long,
-        disciplinas: List<DisciplinaResultado>,
-        regras:      RegrasAvaliacaoTurma
-    ): Boolean {
-        val medias = disciplinas.mapNotNull { it.mediaPorAluno[alunoId] }
-        if (medias.isEmpty()) return false // sem notas em nenhuma disciplina → não avaliado, não aprovado
-
-        return when (regras.criterioAprovacao) {
-            CriterioAprovacao.MEDIA_GERAL ->
-                (medias.sum() / medias.size) >= regras.mediaMinimaAprovacao
-
-            CriterioAprovacao.MAX_DISCIPLINAS_NEGATIVAS -> {
-                val negativas = medias.count { it < regras.notaMinimaPositiva }
-                negativas <= regras.maxDisciplinasNegativas
-            }
-
-            CriterioAprovacao.TODAS_POSITIVAS ->
-                medias.all { it >= regras.notaMinimaPositiva }
-        }
-    }
 
     fun calcular(
         turmaId:      Long,
@@ -106,12 +80,6 @@ object AproveitamentoPedagogico {
         val posHM = discMaiorPos?.posHM ?: 0
         val posM  = discMaiorPos?.posM  ?: 0
 
-        // ── Aprovados = segundo a regra configurada para a turma ──
-        val avaliadosParaAprovacao = alunos.filter { it.statusSaida != "saiu" }
-        val aprovados = avaliadosParaAprovacao.filter { estaAprovado(it.id, disciplinas, regras) }
-        val aprovHM = aprovados.size
-        val aprovM  = aprovados.count { ehMulher(it.genero) }
-
         return ClasseData(
             nome          = turmaNome,
             matM          = matM,         matHM         = matHM,
@@ -124,9 +92,7 @@ object AproveitamentoPedagogico {
             avalM         = avalM,        avalHM        = avalHM,
             posM          = posM,         posHM         = posHM,
             percRelM      = perc(avalM, matM),  percRelHM = perc(avalHM, matHM),
-            percFimM      = perc(posM, avalM),  percFimHM = perc(posHM, avalHM),
-            aprovM        = aprovM,       aprovHM       = aprovHM,
-            percAprovM    = perc(aprovM, avalM), percAprovHM = perc(aprovHM, avalHM)
+            percFimM      = perc(posM, avalM),  percFimHM = perc(posHM, avalHM)
         )
     }
 }
