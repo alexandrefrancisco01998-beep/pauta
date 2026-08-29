@@ -458,7 +458,13 @@ private fun DialogCriarMapa(
 // ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
-private fun ConteudoMapaManual(estado: MapaManualState) {
+private fun ConteudoMapaManual(
+    estado: MapaManualState,
+    onAproveitamentoChange: (AproveitamentoManual) -> Unit = {},
+    onDisciplinaNomeChange: (Int, String) -> Unit = { _, _ -> },
+    onDisciplinaValorChange: (Int, DisciplinaManual) -> Unit = { _, _ -> },
+    onNivelChange: (NivelCumprimento, Int, Int, Int, Int) -> Unit = { _, _, _, _, _ -> }
+) {
     val nomeTrimestre = when (estado.config.trimestre) {
         1 -> "1º Trimestre"; 2 -> "2º Trimestre"; else -> "3º Trimestre"
     }
@@ -480,7 +486,10 @@ private fun ConteudoMapaManual(estado: MapaManualState) {
         TabelaAproveitamentoManual(
             dados = estado.aproveitamento,
             nomeTurma = estado.config.nomeTurma,
-            onDadosChange = { estado.aproveitamento = it }
+            onDadosChange = { novo ->
+                estado.aproveitamento = novo
+                onAproveitamentoChange(novo)
+            }
         )
 
         Spacer(Modifier.height(28.dp))
@@ -497,8 +506,12 @@ private fun ConteudoMapaManual(estado: MapaManualState) {
                     linhas[idx] = linhas[idx].copy(disciplina = nome)
                     estado.nivelCumprimento = NivelCumprimento(linhas)
                 }
+                onDisciplinaNomeChange(idx, nome)
             },
-            onValorChange = { idx, d -> estado.disciplinas[idx] = d }
+            onValorChange = { idx, d ->
+                estado.disciplinas[idx] = d
+                onDisciplinaValorChange(idx, d)
+            }
         )
 
         Spacer(Modifier.height(28.dp))
@@ -507,7 +520,10 @@ private fun ConteudoMapaManual(estado: MapaManualState) {
         TabelaNivelCumprimentoManual(
             dados = estado.nivelCumprimento,
             numClasses = estado.config.numClasses,
-            onCelulaChange = { novoNivel -> estado.nivelCumprimento = novoNivel }
+            onCelulaChange = { novoNivel, discIndex, classeIndex, ap, ad ->
+                estado.nivelCumprimento = novoNivel
+                onNivelChange(novoNivel, discIndex, classeIndex, ap, ad)
+            }
         )
 
         Spacer(Modifier.height(100.dp))
@@ -1008,7 +1024,7 @@ private val NOMES_CLASSES_MANUAL =
 private fun TabelaNivelCumprimentoManual(
     dados: NivelCumprimento,
     numClasses: Int,
-    onCelulaChange: (NivelCumprimento) -> Unit
+    onCelulaChange: (NivelCumprimento, Int, Int, Int, Int) -> Unit
 ) {
     if (dados.linhas.isEmpty()) return
 
@@ -1022,8 +1038,9 @@ private fun TabelaNivelCumprimentoManual(
         }.toMutableList()
         val linha = novasLinhas[linhaIndex]
         val atual = linha.porClasse.getOrElse(classeIndex) { ApAd() }
-        linha.porClasse[classeIndex] = ApAd(ap = novoAp ?: atual.ap, ad = novoAd ?: atual.ad)
-        onCelulaChange(NivelCumprimento(novasLinhas))
+        val novaCelula = ApAd(ap = novoAp ?: atual.ap, ad = novoAd ?: atual.ad)
+        linha.porClasse[classeIndex] = novaCelula
+        onCelulaChange(NivelCumprimento(novasLinhas), linhaIndex, classeIndex, novaCelula.ap, novaCelula.ad)
     }
 
     Column(
