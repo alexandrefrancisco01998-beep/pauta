@@ -19,7 +19,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
@@ -37,10 +36,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -49,12 +50,15 @@ import com.ap.pautaa.Aluno
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.presenca.PresencaHelper
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.Collator
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import kotlin.math.roundToInt
 
 private val LARGURA_COL_NOME = 120.dp
 private val LARGURA_COL_DIA = 44.dp
@@ -99,13 +103,15 @@ fun PresencaScreen(
 
     var uiState by remember { mutableStateOf(PresencaUiState()) }
 
-    // Mês/ano atualmente exibido no grid. Começa no mês de hoje.
-    var mesReferencia by remember { mutableStateOf(mesBase()) }
+    // Dia/mês atualmente em foco no grid. Começa no dia de hoje, e passa a ser
+    // o dia escolhido no DatePicker sempre que o usuário troca de dia.
+    var mesReferencia by remember { mutableStateOf(diaBase()) }
     var mostrarDatePicker by remember { mutableStateOf(false) }
     var exportando by remember { mutableStateOf(false) }
 
     // Scroll horizontal partilhado entre cabeçalho de dias e todas as linhas
     val scrollHorizontal = rememberScrollState()
+    val density = LocalDensity.current
 
     // Formata o título do mês para a TopBar
     val sdfMesAnoTopBar = remember { SimpleDateFormat("MMMM yyyy", Locale("pt", "BR")) }
@@ -172,6 +178,22 @@ fun PresencaScreen(
         }
     }
     val hoje = remember { diaBase() }
+
+    // Rola a grade horizontalmente até o dia de referência (hoje, ao abrir a
+    // tela; ou o dia escolhido no DatePicker, depois que o usuário troca).
+    LaunchedEffect(mesReferencia, uiState.carregando, uiState.alunos.isNotEmpty()) {
+        if (uiState.carregando || uiState.alunos.isEmpty()) return@LaunchedEffect
+        val indiceAlvo = diasDoMes.indexOfFirst { mesmoDia(it, mesReferencia) }
+        if (indiceAlvo < 0) return@LaunchedEffect
+
+        // Espera o layout medir a largura scrollável antes de rolar
+        snapshotFlow { scrollHorizontal.maxValue }.filter { it > 0 }.first()
+
+        val larguraDiaPx = with(density) { LARGURA_COL_DIA.toPx() }
+        // Deixa 2 dias visíveis antes do dia alvo, em vez de colar na borda
+        val alvoPx = (larguraDiaPx * (indiceAlvo - 2)).roundToInt()
+        scrollHorizontal.scrollTo(alvoPx.coerceIn(0, scrollHorizontal.maxValue))
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         when {
@@ -305,7 +327,7 @@ private fun LinhaAluno(
         Text(
             text = aluno.nome,
             modifier = Modifier.width(LARGURA_COL_NOME).padding(start = 12.dp, end = 4.dp),
-            maxLines = 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             fontSize = 13.sp
         )
@@ -335,10 +357,10 @@ private fun LinhaAluno(
 
 @Composable
 private fun RowScope.CelulaPresenca(estado: Boolean?, onClick: () -> Unit) {
-    val corFundo = when (estado) {
-        true -> Color(0xFF81C784)
-        false -> Color(0xFFE57373)
-        null -> MaterialTheme.colorScheme.surfaceVariant
+    val corTexto = when (estado) {
+        true -> Color(0xFF2E7D32)
+        false -> Color(0xFFC62828)
+        null -> Color.Transparent
     }
     val texto = when (estado) {
         true -> "P"
@@ -351,11 +373,10 @@ private fun RowScope.CelulaPresenca(estado: Boolean?, onClick: () -> Unit) {
             .width(LARGURA_COL_DIA)
             .height(ALTURA_LINHA)
             .padding(4.dp)
-            .background(corFundo, RoundedCornerShape(6.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(text = texto, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text(text = texto, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = corTexto)
     }
 }
 
@@ -365,8 +386,6 @@ private fun diaBase(): Calendar = Calendar.getInstance().apply {
     set(Calendar.SECOND, 0)
     set(Calendar.MILLISECOND, 0)
 }
-
-private fun mesBase(): Calendar = diaBase().apply { set(Calendar.DAY_OF_MONTH, 1) }
 
 private fun mesmoDia(a: Calendar, b: Calendar): Boolean =
     a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
