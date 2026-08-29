@@ -1,12 +1,14 @@
 package com.ap.pautaa.main.ui.alunos
 
-import android.net.Uri
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -14,7 +16,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
@@ -22,6 +27,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.Collator
 import java.util.*
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  TELA
+// ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
 fun AlunosScreen(
@@ -34,59 +43,11 @@ fun AlunosScreen(
     onImprimirAluno: (Aluno) -> Unit = {},
     onFinish: () -> Unit
 ) {
-    // Sem AppTheme aqui: esta tela já é chamada dentro do AppTheme(darkTheme =
-    // temaEscuro, accentColor = perfilCorTema) definido em App.kt. Reaninhar
-    // AppTheme() sem argumentos reiniciava darkTheme para isSystemInDarkTheme()
-    // (ignorando o modo escuro/claro escolhido pelo utilizador) e accentColor
-    // para null — daí o container voltar ao esquema claro em modo escuro.
-    AlunosScreenContent(
-        turmaId = turmaId,
-        alunoHelper = alunoHelper,
-        onTotalChange = onTotalChange,
-        onImportPhoto = onImportPhoto,
-        onTopBarActionsChange = onTopBarActionsChange,
-        onVerCodigoAluno = onVerCodigoAluno,
-        onImprimirAluno = onImprimirAluno,
-        onFinish = onFinish
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun AlunosScreenContent(
-    turmaId: Long,
-    alunoHelper: AlunoHelper,
-    onTotalChange: (Int) -> Unit = {},
-    onImportPhoto: ((List<Pair<String, String>>) -> Unit) -> Unit,
-    onTopBarActionsChange: (AlunosTopBarActions) -> Unit = {},
-    onVerCodigoAluno: (Aluno) -> Unit = {},
-    onImprimirAluno: (Aluno) -> Unit = {},
-    onFinish: () -> Unit
-) {
     val context = LocalContext.current
-    var pendingPdfAction by remember { mutableStateOf<((Uri) -> Unit)?>(null) }
-    
-    val pdfLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/pdf")
-    ) { uri ->
-        uri?.let { pendingPdfAction?.invoke(it) }
-        pendingPdfAction = null
-    }
-
-    fun requestPdf(fileName: String, action: (Uri) -> Unit) {
-        pendingPdfAction = action
-        pdfLauncher.launch(fileName)
-    }
-
     val collator = remember { Collator.getInstance(Locale("pt", "MZ")).apply { strength = Collator.PRIMARY } }
 
     var alunos by remember { mutableStateOf<List<Aluno>>(emptyList()) }
     var searchQuery by remember { mutableStateOf("") }
-    var currentScreen by remember { mutableStateOf(AlunoScreen.LISTA) }
-    var modoExportacao by remember { mutableStateOf(false) }
-    var pilhasVisiveis by remember { mutableStateOf(false) }
-    var filtroGenero by remember { mutableStateOf(FiltroExportacao.TODOS) }
-    var nomeTurma by remember { mutableStateOf("") }
     var nomeClasse by remember { mutableStateOf("") }
 
     var showAddDialog by remember { mutableStateOf(false) }
@@ -105,114 +66,43 @@ private fun AlunosScreenContent(
         withContext(Dispatchers.IO) {
             val turmaDao = AppDatabase.getDatabase(context).turmaDao()
             val turma = turmaDao.getTurmaById(turmaId)
-            nomeTurma  = turma?.nome ?: ""
             nomeClasse = turma?.classe ?: ""
         }
     }
 
-    val filteredAlunos = remember(alunos, searchQuery, filtroGenero) {
-        val porGenero = when (filtroGenero) {
-            FiltroExportacao.TODOS      -> alunos
-            FiltroExportacao.MASCULINO  -> alunos.filter { it.genero == "H" }
-            FiltroExportacao.FEMININO   -> alunos.filter { it.genero != "H" }
-        }
-        if (searchQuery.isBlank()) porGenero
-        else porGenero.filter { it.nome.contains(searchQuery, ignoreCase = true) }
+    val filteredAlunos = remember(alunos, searchQuery) {
+        if (searchQuery.isBlank()) alunos
+        else alunos.filter { it.nome.contains(searchQuery, ignoreCase = true) }
     }
 
-    // ── Estatísticas derivadas ──────────────────────────────────────────
-    val totalHomens   = alunos.count { it.genero == "H" }
-    val totalMulheres = alunos.count { it.genero != "H" }
-    val idadesMap = remember(alunos) {
-        val map = (5..60).associateWith { 0 }.toMutableMap()
-        alunos.forEach { if (it.idade in 5..60) map[it.idade] = (map[it.idade] ?: 0) + 1 }
-        map
-    }
-    val idadesGeneroMap = remember(alunos) {
-        val h = (5..60).associateWith { 0 }.toMutableMap()
-        val m = (5..60).associateWith { 0 }.toMutableMap()
-        alunos.forEach {
-            if (it.idade in 5..60) {
-                if (it.genero == "H") h[it.idade] = (h[it.idade] ?: 0) + 1
-                else                  m[it.idade] = (m[it.idade] ?: 0) + 1
-            }
-        }
-        h to m
-    }
-    val orfaosHomens   = remember(alunos) { alunos.filter { it.ehOrfao && it.genero == "H" }.sortedBy { it.numero } }
-    val orfaosMulheres = remember(alunos) { alunos.filter { it.ehOrfao && it.genero != "H" }.sortedBy { it.numero } }
-    val comDeficiencia = remember(alunos) { alunos.filter { it.temDeficiencia }.sortedBy { it.numero } }
-
-    fun exportarRelatorioCompleto() {
-        val fileName = "relatorio_completo_${nomeClasse}_${timestamp()}.pdf"
-        requestPdf(fileName) { uri ->
-            exportarRelatorioCompletoPdf(
-                context, uri, nomeClasse, nomeTurma,
-                alunos, totalHomens, totalMulheres, alunos.size,
-                idadesMap, idadesGeneroMap,
-                orfaosHomens, orfaosMulheres,
-                comDeficiencia
-            )
-        }
-    }
-
-    val screenTitle = when (currentScreen) {
-        AlunoScreen.LISTA         -> null
-        AlunoScreen.ESTATISTICAS  -> "Estatísticas"
-        AlunoScreen.ORFAOS        -> "Alunos Órfãos"
-        AlunoScreen.DEFICIENCIA   -> "Necessidades Especiais"
-    }
-
-    // ── Publica estado para a AppTopBar fixa ────────
-    LaunchedEffect(searchQuery, modoExportacao, pilhasVisiveis, currentScreen) {
+    LaunchedEffect(searchQuery) {
         onTopBarActionsChange(
             AlunosTopBarActions(
                 ativo = true,
-                titulo = screenTitle,
                 searchQuery = searchQuery,
-                modoExportacao = modoExportacao,
-                pilhasVisiveis = pilhasVisiveis,
-                mostrarBuscaEPdf = currentScreen == AlunoScreen.LISTA,
-                onSearchChange = { searchQuery = it },
-                onToggleExportacao = { modoExportacao = !modoExportacao },
-                onTogglePilulas = { pilhasVisiveis = !pilhasVisiveis },
-                onVoltarSubTela = if (currentScreen != AlunoScreen.LISTA) {
-                    { currentScreen = AlunoScreen.LISTA }
-                } else null
+                mostrarBuscaEPdf = true,
+                onSearchChange = { searchQuery = it }
             )
         )
-    }
-    
-    BackHandler(enabled = modoExportacao || currentScreen != AlunoScreen.LISTA) {
-        when {
-            modoExportacao -> modoExportacao = false
-            currentScreen != AlunoScreen.LISTA -> currentScreen = AlunoScreen.LISTA
-        }
     }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
-            AnimatedVisibility(
-                visible = currentScreen == AlunoScreen.LISTA && !modoExportacao,
-                enter   = scaleIn(spring(dampingRatio = Spring.DampingRatioMediumBouncy)) + fadeIn(),
-                exit    = scaleOut() + fadeOut()
-            ) {
-                Column(horizontalAlignment = Alignment.End) {
-                    ExtendedFloatingActionButton(
-                        onClick = {
-                            onImportPhoto { nomes -> handleMassAdd(alunoHelper, turmaId, nomeClasse, nomes) { reload() } }
-                        },
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor   = MaterialTheme.colorScheme.onTertiaryContainer,
-                        icon = { Icon(Icons.Default.CameraAlt, contentDescription = null) },
-                        text = { Text("Importar foto") }
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    LargeFloatingActionButton(
-                        onClick = { showAddDialog = true }
-                    ) { Icon(Icons.Default.Add, contentDescription = "Adicionar aluno") }
-                }
+            Column(horizontalAlignment = Alignment.End) {
+                ExtendedFloatingActionButton(
+                    onClick = {
+                        onImportPhoto { nomes -> massAddAlunos(alunoHelper, turmaId, nomeClasse, nomes) { reload() } }
+                    },
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor   = MaterialTheme.colorScheme.onTertiaryContainer,
+                    icon = { Icon(Icons.Default.CameraAlt, contentDescription = null) },
+                    text = { Text("Importar foto") }
+                )
+                Spacer(Modifier.height(12.dp))
+                LargeFloatingActionButton(
+                    onClick = { showAddDialog = true }
+                ) { Icon(Icons.Default.Add, contentDescription = "Adicionar aluno") }
             }
         }
     ) { innerPadding ->
@@ -221,88 +111,32 @@ private fun AlunosScreenContent(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            AnimatedContent(
-                targetState = currentScreen,
-                transitionSpec = {
-                    val forward = targetState.ordinal > initialState.ordinal
-                    val enterDir = if (forward) 1 else -1
-                    (slideInHorizontally(tween(320, easing = FastOutSlowInEasing)) { it * enterDir } + fadeIn(tween(320)))
-                        .togetherWith(
-                            slideOutHorizontally(tween(320, easing = FastOutSlowInEasing)) { -it * enterDir } + fadeOut(tween(220))
-                        )
-                },
-                label = "screenTransition"
-            ) { screen ->
-                when (screen) {
-                    AlunoScreen.LISTA -> ListaAlunosContent(
-                        alunos            = filteredAlunos,
-                        modoExportacao    = modoExportacao,
-                        pilhasVisiveis    = pilhasVisiveis,
-                        filtroGenero      = filtroGenero,
-                        onFiltroGeneroChange = { filtroGenero = it },
-                        onOpenEstatisticas= { currentScreen = AlunoScreen.ESTATISTICAS },
-                        onOpenOrfaos      = { currentScreen = AlunoScreen.ORFAOS },
-                        onOpenDeficiencia = { currentScreen = AlunoScreen.DEFICIENCIA },
-                        onEditAluno       = { editingAluno = it },
-                        onDeleteAluno     = { deletingAluno = it },
-                        onVerCodigoAluno  = onVerCodigoAluno,
-                        onImprimirAluno   = onImprimirAluno,
-                        onExport          = { filtro ->
-                            val fileName = nomeExportacao(nomeClasse, nomeTurma, filtro)
-                            requestPdf(fileName) { uri ->
-                                exportarListaPdf(
-                                    context, uri, alunos, nomeClasse, nomeTurma, filtro
-                                )
-                            }
-                            modoExportacao = false
-                        }
-                    )
-                    AlunoScreen.ESTATISTICAS -> EstatisticasContent(
-                        totalHomens        = totalHomens,
-                        totalMulheres      = totalMulheres,
-                        totalAlunos        = alunos.size,
-                        idadesMap          = idadesMap,
-                        idadesGeneroMap    = idadesGeneroMap,
-                        onExportPdf        = { exportarRelatorioCompleto() }
-                    )
-                    AlunoScreen.ORFAOS -> OrfaosContent(
-                        orfaosHomens   = orfaosHomens,
-                        orfaosMulheres = orfaosMulheres,
-                        onExportPdf    = { exportarRelatorioCompleto() }
-                    )
-                    AlunoScreen.DEFICIENCIA -> DeficienciaContent(
-                        alunos      = comDeficiencia,
-                        onExportPdf = { exportarRelatorioCompleto() }
-                    )
-                }
-            }
-
+            ListaAlunosContent(
+                alunos           = filteredAlunos,
+                onEditAluno      = { editingAluno = it },
+                onDeleteAluno    = { deletingAluno = it },
+                onVerCodigoAluno = onVerCodigoAluno,
+                onImprimirAluno  = onImprimirAluno
+            )
             AnimatedVisibility(
-                visible = currentScreen == AlunoScreen.LISTA && filteredAlunos.isEmpty(),
-                enter   = fadeIn(tween(300)),
-                exit    = fadeOut(tween(150)),
+                visible  = filteredAlunos.isEmpty(),
+                enter    = fadeIn(tween(300)),
+                exit     = fadeOut(tween(150)),
                 modifier = Modifier.align(Alignment.Center)
             ) {
-                EmptyState(
-                    isSearching = searchQuery.isNotBlank(),
-                )
+                EmptyState(isSearching = searchQuery.isNotBlank())
             }
         }
     }
 
-    // ── Diálogos ─────────────────────────────────────────────────────────
+    // ── Diálogos ─────────────────────────────────────────────────────────────
     if (showAddDialog) {
         AlunoFormDialog(
-            title   = "Adicionar Aluno",
-            initial = null,
+            title     = "Adicionar Aluno",
+            initial   = null,
             onDismiss = { showAddDialog = false },
-            onConfirm = { nome, genero, idade, temDef, tipoDef, ehOrfao, tipoOrfao ->
-                val novoAluno = Aluno(
-                    id = 0, nome = nome, genero = genero, idade = idade,
-                    disciplinaId = turmaId, temDeficiencia = temDef, tipoDeficiencia = tipoDef,
-                    ehOrfao = ehOrfao, tipoOrfao = tipoOrfao
-                )
-                alunoHelper.addAluno(novoAluno)
+            onConfirm = { nome, genero, idade ->
+                alunoHelper.addAluno(Aluno(id = 0, nome = nome, genero = genero, idade = idade, disciplinaId = turmaId))
                 reload()
                 showAddDialog = false
             }
@@ -311,17 +145,11 @@ private fun AlunosScreenContent(
 
     editingAluno?.let { aluno ->
         AlunoFormDialog(
-            title   = "Editar Aluno",
-            initial = aluno,
+            title     = "Editar Aluno",
+            initial   = aluno,
             onDismiss = { editingAluno = null },
-            onConfirm = { nome, genero, idade, temDef, tipoDef, ehOrfao, tipoOrfao ->
-                alunoHelper.updateAluno(
-                    aluno.copy(
-                        nome = nome, genero = genero, idade = idade,
-                        temDeficiencia = temDef, tipoDeficiencia = tipoDef,
-                        ehOrfao = ehOrfao, tipoOrfao = tipoOrfao
-                    )
-                )
+            onConfirm = { nome, genero, idade ->
+                alunoHelper.updateAluno(aluno.copy(nome = nome, genero = genero, idade = idade))
                 reload()
                 editingAluno = null
             }
@@ -346,4 +174,114 @@ private fun AlunosScreenContent(
             }
         )
     }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  DIÁLOGO DE ADICIONAR / EDITAR
+// ─────────────────────────────────────────────────────────────────────────────
+
+@Composable
+private fun AlunoFormDialog(
+    title: String,
+    initial: Aluno?,
+    onDismiss: () -> Unit,
+    onConfirm: (nome: String, genero: String, idade: Int) -> Unit
+) {
+    var nome by remember { mutableStateOf(initial?.nome ?: "") }
+    var genero by remember { mutableStateOf(initial?.genero ?: "H") }
+    var idadeText by remember { mutableStateOf(initial?.idade?.toString() ?: "") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedTextField(
+                    value = nome,
+                    onValueChange = { nome = it },
+                    label = { Text("Nome") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = idadeText,
+                    onValueChange = { if (it.length <= 2 && it.all(Char::isDigit)) idadeText = it },
+                    label = { Text("Idade") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text("Género", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GenderPill("Masculino", genero == "H") { genero = "H" }
+                    GenderPill("Feminino",  genero == "M") { genero = "M" }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = nome.isNotBlank() && idadeText.isNotBlank(),
+                onClick  = { onConfirm(nome.trim(), genero, idadeText.toIntOrNull() ?: 0) }
+            ) { Text("Guardar") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+    )
+}
+
+@Composable
+private fun GenderPill(label: String, selected: Boolean, onClick: () -> Unit) {
+    val bg by animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+        tween(200), label = "genderPillBg"
+    )
+    val fg by animateColorAsState(
+        if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+        tween(200), label = "genderPillFg"
+    )
+    Surface(shape = RoundedCornerShape(50), color = bg, modifier = Modifier.clickable { onClick() }) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (selected) {
+                Icon(Icons.Default.Check, contentDescription = null, tint = fg, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(4.dp))
+            }
+            Text(label, color = fg, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  IMPORTAÇÃO EM MASSA (botão "Importar foto")
+// ─────────────────────────────────────────────────────────────────────────────
+
+private fun massAddAlunos(
+    alunoHelper: AlunoHelper,
+    turmaId: Long,
+    nomeClasse: String,
+    nomes: List<Pair<String, String>>,
+    onDone: () -> Unit
+) {
+    val numClasse = Regex("\\d+").find(nomeClasse)?.value?.toIntOrNull() ?: 0
+    fun gerarIdade(classe: Int): Int = when (classe) {
+        in 1..2  -> (6..8).random()
+        in 3..5  -> (9..11).random()
+        in 6..7  -> (12..14).random()
+        in 8..12 -> (15..19).random()
+        else     -> (10..14).random()
+    }
+    val existentes   = alunoHelper.getAlunosByDisciplina(turmaId).map { it.nome.trim().lowercase() }.toSet()
+    val jaAdicionados = mutableSetOf<String>()
+    nomes.forEach { (nomeRaw, genero) ->
+        val nome  = nomeRaw.trim()
+        val lower = nome.lowercase()
+        if (lower.isNotEmpty() && lower !in existentes && lower !in jaAdicionados) {
+            jaAdicionados += lower
+            alunoHelper.addAluno(Aluno(id = 0, nome = nome, idade = gerarIdade(numClasse), genero = genero, disciplinaId = turmaId))
+        }
+    }
+    onDone()
 }
