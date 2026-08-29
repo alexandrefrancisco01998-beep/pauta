@@ -142,7 +142,7 @@ fun TodosProfessoresScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        containerColor = Color.Transparent,
         // Mesmo tratamento de insets do Scaffold externo (App.kt): sem isso,
         // este Scaffold interno tenta desenhar por trás da status bar/barra
         // de navegação por conta própria, ignorando o container arredondado
@@ -179,8 +179,8 @@ fun TodosProfessoresScreen(
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                    containerColor = Color.Transparent,
+                    scrolledContainerColor = Color.Transparent
                 )
             )
         }

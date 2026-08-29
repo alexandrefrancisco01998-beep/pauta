@@ -139,13 +139,11 @@ fun SeguidoresScreen(
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+        modifier = Modifier.fillMaxSize()
     ) {
         TabRow(
             selectedTabIndex = abaSelecionada,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = Color.Transparent
         ) {
             titulos.forEachIndexed { index, titulo ->
                 Tab(
