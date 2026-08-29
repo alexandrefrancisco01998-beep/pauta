@@ -329,12 +329,12 @@ class BackupManager(
 
         for (turmaMap in turmasRaw) {
             val novaTurma = Turma(
-                nome = turmaMap["nome"] as? String ?: "",
-                descricao = turmaMap["descricao"] as? String ?: "",
-                classe = turmaMap["classe"] as? String ?: "",
-                diretor = turmaMap["diretor"] as? String ?: "",
-                cor = turmaMap["cor"] as? String ?: "#2196F3",
-                codigo_unico = turmaMap["codigoUnico"] as? String
+                nome = textoOuVazio(turmaMap["nome"]),
+                descricao = textoOuVazio(turmaMap["descricao"]),
+                classe = textoOuVazio(turmaMap["classe"]),
+                diretor = textoOuVazio(turmaMap["diretor"]),
+                cor = turmaMap["cor"]?.toString()?.takeIf { it.isNotBlank() } ?: "#2196F3",
+                codigo_unico = turmaMap["codigoUnico"]?.toString()
             )
             val novaTurmaId = appDatabase.turmaDao().insertTurma(novaTurma)
 
@@ -343,10 +343,10 @@ class BackupManager(
 
             for (discMap in disciplinasRaw) {
                 val novaDisciplina = Disciplina(
-                    nome = discMap["nome"] as? String ?: "",
-                    prof = discMap["professorNome"] as? String ?: "",
-                    nomecarga = discMap["nomecarga"] as? String ?: "",
-                    descricao = discMap["descricao"] as? String ?: "",
+                    nome = textoOuVazio(discMap["nome"]),
+                    prof = textoOuVazio(discMap["professorNome"]),
+                    nomecarga = textoOuVazio(discMap["nomecarga"]),
+                    descricao = textoOuVazio(discMap["descricao"]),
                     turmaId = novaTurmaId
                 )
                 val novaDisciplinaId = appDatabase.disciplinaDao().inserir(novaDisciplina)
@@ -358,15 +358,15 @@ class BackupManager(
                 for (alunoMap in alunosRaw) {
                     val novoAluno = Aluno(
                         id = 0L,
-                        nome = alunoMap["nome"] as? String ?: "",
-                        genero = alunoMap["genero"] as? String ?: "",
-                        idade = (alunoMap["idade"] as? Long)?.toInt() ?: 0,
+                        nome = textoOuVazio(alunoMap["nome"]),
+                        genero = textoOuVazio(alunoMap["genero"]),
+                        idade = numeroParaInt(alunoMap["idade"]),
                         disciplinaId = novaDisciplinaId,
-                        numero = (alunoMap["numero"] as? Long)?.toInt() ?: 0,
+                        numero = numeroParaInt(alunoMap["numero"]),
                         temDeficiencia = alunoMap["temDeficiencia"] as? Boolean ?: false,
-                        tipoDeficiencia = alunoMap["tipoDeficiencia"] as? String ?: "",
+                        tipoDeficiencia = textoOuVazio(alunoMap["tipoDeficiencia"]),
                         ehOrfao = alunoMap["ehOrfao"] as? Boolean ?: false,
-                        tipoOrfao = alunoMap["tipoOrfao"] as? String ?: "",
+                        tipoOrfao = textoOuVazio(alunoMap["tipoOrfao"]),
                         statusSaida = "entrou",
                         motivoSaida = "",
                         entradaTardia = false
@@ -374,12 +374,18 @@ class BackupManager(
                     val novoAlunoId = alunoHelper.addAluno(novoAluno)
                     totalAlunos++
 
+                    // ⚠️ Os valores de "notas" podem vir como String
+                    // (Firestore/Cloud Function) ou como Long/Double
+                    // (Realtime Database, que não força tipo em JSON
+                    // numérico). Por isso o cast é para Map<String, Any?>
+                    // e cada valor é convertido com toString().
                     @Suppress("UNCHECKED_CAST")
-                    val notasRaw = alunoMap["notas"] as? Map<String, String> ?: emptyMap()
+                    val notasRaw = alunoMap["notas"] as? Map<String, Any?> ?: emptyMap()
 
-                    for ((campoChave, valor) in notasRaw) {
+                    for ((campoChave, valorBruto) in notasRaw) {
                         // campoChave vem como "campo_0", "campo_1", etc.
                         val campoIndice = campoChave.removePrefix("campo_").toIntOrNull() ?: continue
+                        val valor = valorBruto?.toString() ?: continue
                         notaRepository.saveNota(
                             alunoId = novoAlunoId,
                             disciplinaId = novaDisciplinaId,
@@ -393,6 +399,29 @@ class BackupManager(
         }
 
         return Triple(totalDisciplinas, totalAlunos, totalNotas)
+    }
+
+    /**
+     * Converte com segurança um valor de origem desconhecida (String,
+     * Long, Double, Boolean...) para texto. Usado porque o Realtime
+     * Database não força tipo em campos que deveriam ser String —
+     * um valor que parece número pode vir como Long em vez de String.
+     */
+    private fun textoOuVazio(valor: Any?): String = valor?.toString() ?: ""
+
+    /**
+     * Converte com segurança um valor numérico vindo de um Map de
+     * origem desconhecida (Firestore devolve Long; Realtime Database
+     * pode devolver Long ou Double dependendo de como foi gravado).
+     */
+    private fun numeroParaInt(valor: Any?): Int {
+        return when (valor) {
+            is Long -> valor.toInt()
+            is Int -> valor
+            is Double -> valor.toInt()
+            is String -> valor.toIntOrNull() ?: 0
+            else -> 0
+        }
     }
 
     private fun mostrarDialogoRestauracaoSucesso(
@@ -847,3 +876,4 @@ class BackupManager(
         progressDialog = null
     }
 }
+
