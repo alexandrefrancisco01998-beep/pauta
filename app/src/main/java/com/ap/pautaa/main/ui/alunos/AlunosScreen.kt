@@ -5,6 +5,7 @@ import androidx.compose.animation.core.*
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -54,6 +55,30 @@ fun AlunosScreen(
     var editingAluno by remember { mutableStateOf<Aluno?>(null) }
     var deletingAluno by remember { mutableStateOf<Aluno?>(null) }
 
+    // Estado da lista, elevado para cá para os FABs reagirem ao scroll:
+    // encolhem (ExtendedFAB vira só ícone) e escondem enquanto o utilizador
+    // rola a lista para baixo, voltando a aparecer ao rolar para cima ou ao
+    // chegar ao topo.
+    val listState = rememberLazyListState()
+    var previousIndex by remember { mutableStateOf(0) }
+    var previousOffset by remember { mutableStateOf(0) }
+    val fabsVisiveis by remember {
+        derivedStateOf {
+            if (previousIndex != listState.firstVisibleItemIndex) {
+                previousIndex > listState.firstVisibleItemIndex
+            } else {
+                previousOffset >= listState.firstVisibleItemScrollOffset
+            }.also {
+                previousIndex = listState.firstVisibleItemIndex
+                previousOffset = listState.firstVisibleItemScrollOffset
+            }
+        }
+    }
+    // Enquanto há qualquer scroll em curso, o ExtendedFAB já encolhe para
+    // ícone (reação imediata); só depois, se a direção for para baixo, os
+    // dois FABs somem de vez (fabsVisiveis).
+    val fabExpandido by remember { derivedStateOf { !listState.isScrollInProgress } }
+
     fun reload() {
         val lista = alunoHelper.getAlunosByDisciplina(turmaId)
             .sortedWith { a, b -> collator.compare(a.nome.trim(), b.nome.trim()) }
@@ -90,20 +115,30 @@ fun AlunosScreen(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
-            Column(horizontalAlignment = Alignment.End) {
-                ExtendedFloatingActionButton(
-                    onClick = {
-                        onImportPhoto { nomes -> massAddAlunos(alunoHelper, turmaId, nomeClasse, nomes) { reload() } }
-                    },
-                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor   = MaterialTheme.colorScheme.onTertiaryContainer,
-                    icon = { Icon(Icons.Default.CameraAlt, contentDescription = null) },
-                    text = { Text("Importar foto") }
-                )
-                Spacer(Modifier.height(12.dp))
-                LargeFloatingActionButton(
-                    onClick = { showAddDialog = true }
-                ) { Icon(Icons.Default.Add, contentDescription = "Adicionar aluno") }
+            AnimatedVisibility(
+                visible = fabsVisiveis,
+                enter = fadeIn(tween(200)) + slideInVertically(tween(200)) { it / 2 },
+                exit = fadeOut(tween(150)) + slideOutVertically(tween(150)) { it / 2 }
+            ) {
+                Column(horizontalAlignment = Alignment.End) {
+                    ExtendedFloatingActionButton(
+                        onClick = {
+                            onImportPhoto { nomes -> massAddAlunos(alunoHelper, turmaId, nomeClasse, nomes) { reload() } }
+                        },
+                        expanded = fabExpandido,
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor   = MaterialTheme.colorScheme.onTertiaryContainer,
+                        icon = { Icon(Icons.Default.CameraAlt, contentDescription = null) },
+                        text = { Text("Importar foto") }
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    // FAB padrão do Material 3 (56dp) — o tamanho recomendado
+                    // para a maioria dos casos; o LargeFloatingActionButton
+                    // (96dp) é indicado só para telas grandes/tablets.
+                    FloatingActionButton(
+                        onClick = { showAddDialog = true }
+                    ) { Icon(Icons.Default.Add, contentDescription = "Adicionar aluno") }
+                }
             }
         }
     ) { innerPadding ->
@@ -117,7 +152,8 @@ fun AlunosScreen(
                 onEditAluno      = { editingAluno = it },
                 onDeleteAluno    = { deletingAluno = it },
                 onVerCodigoAluno = onVerCodigoAluno,
-                onImprimirAluno  = onImprimirAluno
+                onImprimirAluno  = onImprimirAluno,
+                listState        = listState
             )
             AnimatedVisibility(
                 visible  = filteredAlunos.isEmpty(),
@@ -136,8 +172,14 @@ fun AlunosScreen(
             title     = "Adicionar Aluno",
             initial   = null,
             onDismiss = { showAddDialog = false },
-            onConfirm = { nome, genero, idade ->
-                alunoHelper.addAluno(Aluno(id = 0, nome = nome, genero = genero, idade = idade, disciplinaId = turmaId))
+            onConfirm = { nome, genero, idade, temDef, tipoDef, ehOrfao, tipoOrfao ->
+                alunoHelper.addAluno(
+                    Aluno(
+                        id = 0, nome = nome, genero = genero, idade = idade, disciplinaId = turmaId,
+                        temDeficiencia = temDef, tipoDeficiencia = tipoDef,
+                        ehOrfao = ehOrfao, tipoOrfao = tipoOrfao
+                    )
+                )
                 reload()
                 showAddDialog = false
             }
@@ -149,8 +191,14 @@ fun AlunosScreen(
             title     = "Editar Aluno",
             initial   = aluno,
             onDismiss = { editingAluno = null },
-            onConfirm = { nome, genero, idade ->
-                alunoHelper.updateAluno(aluno.copy(nome = nome, genero = genero, idade = idade))
+            onConfirm = { nome, genero, idade, temDef, tipoDef, ehOrfao, tipoOrfao ->
+                alunoHelper.updateAluno(
+                    aluno.copy(
+                        nome = nome, genero = genero, idade = idade,
+                        temDeficiencia = temDef, tipoDeficiencia = tipoDef,
+                        ehOrfao = ehOrfao, tipoOrfao = tipoOrfao
+                    )
+                )
                 reload()
                 editingAluno = null
             }

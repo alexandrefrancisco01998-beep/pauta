@@ -25,9 +25,9 @@ fun ListaAlunosContent(
     onEditAluno: (Aluno) -> Unit,
     onDeleteAluno: (Aluno) -> Unit,
     onVerCodigoAluno: (Aluno) -> Unit,
-    onImprimirAluno: (Aluno) -> Unit
+    onImprimirAluno: (Aluno) -> Unit,
+    listState: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState()
 ) {
-    val listState = rememberLazyListState()
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
