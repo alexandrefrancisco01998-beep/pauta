@@ -331,25 +331,26 @@ private fun adicionarCabecalhoAproveitamentoPDF(table: PdfPTable) {
     table.addCell(celulaPdf("ALUNOS\nMATRICULADOS\nAté 03/03", fH, colspan = 2, rowspan = 2))
     table.addCell(celulaPdf("ENTRADAS\ndepois de 3/3", fH, colspan = 2, rowspan = 2))
     table.addCell(celulaPdf("TOTAL", fH, colspan = 2, rowspan = 2))
-    table.addCell(celulaPdf("SAÍDAS depois de 03/03", fH, colspan = 10, rowspan = 2))
+    table.addCell(celulaPdf("SAÍDAS depois de 03/03", fH, colspan = 10))
     table.addCell(celulaPdf("POSITIVOS", fH, colspan = 2, rowspan = 2))
     table.addCell(celulaPdf("PERCENTAGEM", fH, colspan = 4))
 
-    // ── Linha 2: subgrupos de Percentagem (as demais colunas já usaram rowspan=2) ──
+    // ── Linha 2: subgrupos nomeados (Saídas e Percentagem) ──
+    table.addCell(celulaPdf("Desistentes", fM, colspan = 2))
+    table.addCell(celulaPdf("Transferidos", fM, colspan = 2))
+    table.addCell(celulaPdf("Outros casos", fM, colspan = 2))
+    table.addCell(celulaPdf("Total", fM, colspan = 2))
+    table.addCell(celulaPdf("Avaliados no fim", fM, colspan = 2))
     table.addCell(celulaPdf("Em Rel. 3/3", fM, colspan = 2))
     table.addCell(celulaPdf("Em Relec ao fim", fM, colspan = 2))
 
-    // ── Linha 3: sub-rótulos M/HM de cada grupo ──
+    // ── Linha 3: sub-rótulos M/HM únicos, sem prefixo, repetidos sob cada grupo ──
     listOf(
-        "M", "HM", "M", "HM", "M", "HM"
+        "M", "HM", "M", "HM", "M", "HM",
+        "M", "HM", "M", "HM", "M", "HM", "M", "HM", "M", "HM",
+        "M", "HM",
+        "M", "HM", "M", "HM"
     ).forEach { table.addCell(celulaPdf(it, fS)) }
-    listOf(
-        "Desistentes\nM", "Desistentes\nHM", "Transferidos\nM", "Transferidos\nHM",
-        "Outros casos\nM", "Outros casos\nHM", "Total\nM", "Total\nHM",
-        "Avaliados no fim\nM", "Avaliados no fim\nHM"
-    ).forEach { table.addCell(celulaPdf(it, fS)) }
-    listOf("M", "HM").forEach { table.addCell(celulaPdf(it, fS)) }
-    listOf("M", "HM", "M", "HM").forEach { table.addCell(celulaPdf(it, fS)) }
 }
 
 private fun adicionarLinhaAproveitamentoPDF(table: PdfPTable, c: ClasseData, bold: Boolean) {
@@ -613,12 +614,14 @@ private fun gruposAproveitamento(): List<GrupoColunas> = listOf(
     grupoSimples("Alunos Matriculados Até 03/03", listOf("M", "HM")),
     grupoSimples("Entradas depois de 3/3", listOf("M", "HM")),
     grupoSimples("Total", listOf("M", "HM")),
-    grupoSimples(
+    GrupoColunas(
         "Saídas depois de 03/03",
         listOf(
-            "Desist. M", "Desist. HM", "Transf. M", "Transf. HM",
-            "Outros M", "Outros HM", "Total M", "Total HM",
-            "Aval. fim M", "Aval. fim HM"
+            SubGrupo("Desistentes", listOf("M", "HM")),
+            SubGrupo("Transferidos", listOf("M", "HM")),
+            SubGrupo("Outros casos", listOf("M", "HM")),
+            SubGrupo("Total", listOf("M", "HM")),
+            SubGrupo("Avaliados no fim", listOf("M", "HM"))
         )
     ),
     grupoSimples("Positivos", listOf("M", "HM")),
@@ -659,70 +662,65 @@ private fun TabelaAproveitamento(c: ClasseData) {
                 .background(MaterialTheme.colorScheme.background)
                 .zIndex(2f)
         ) {
+            // ── Linha 1: título de cada grupo (Matrículas, Entradas, Saídas, Positivos, Percentagem...) ──
             Row {
-                CelulaGrade("Classe", largura = LARGURA_ROTULO, altura = ALTURA_HEADER_GRUPO + ALTURA_HEADER_SUB + ALTURA_HEADER_SUB, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
-                GRUPOS_APROVEITAMENTO.forEach { grupo -> GrupoCabecalho(grupo) }
+                Column {
+                    CelulaGrade("Classe", largura = LARGURA_ROTULO, altura = ALTURA_HEADER_GRUPO + ALTURA_HEADER_SUB + ALTURA_HEADER_SUB, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
+                }
+                Column {
+                    Row {
+                        GRUPOS_APROVEITAMENTO.forEach { grupo ->
+                            CelulaGrade(
+                                texto = grupo.titulo,
+                                largura = grupo.totalColunas * LARGURA_COL,
+                                altura = ALTURA_HEADER_GRUPO,
+                                negrito = true,
+                                fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                                tamanhoFonte = 10,
+                                maxLinhas = 2
+                            )
+                        }
+                    }
+                    // ── Linha 2: subgrupos nomeados (ex.: "Em Rel. 3/3" / "Em Relec ao fim"), vazia p/ grupos simples ──
+                    Row {
+                        GRUPOS_APROVEITAMENTO.forEach { grupo ->
+                            grupo.subGrupos.forEach { sub ->
+                                CelulaGrade(
+                                    texto = sub.titulo ?: "",
+                                    largura = sub.colunas.size * LARGURA_COL,
+                                    altura = ALTURA_HEADER_SUB,
+                                    negrito = true,
+                                    fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                                    tamanhoFonte = 10,
+                                    maxLinhas = 1
+                                )
+                            }
+                        }
+                    }
+                    // ── Linha 3: única linha corrida de sub-rótulos M/HM por baixo de todos os grupos ──
+                    Row {
+                        GRUPOS_APROVEITAMENTO.forEach { grupo ->
+                            grupo.subGrupos.forEach { sub ->
+                                sub.colunas.forEach { col ->
+                                    CelulaGrade(
+                                        texto = col,
+                                        largura = LARGURA_COL,
+                                        altura = ALTURA_HEADER_SUB,
+                                        negrito = true,
+                                        fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                                        tamanhoFonte = 10,
+                                        maxLinhas = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 
         LinhaAproveitamentoGrade(c.nome, valores, negrito = false)
         LinhaAproveitamentoGrade("Totais", valores, negrito = true)
-    }
-}
-
-@Composable
-private fun GrupoCabecalho(grupo: GrupoColunas) {
-    val temSubgrupoNomeado = grupo.subGrupos.size > 1
-    Column {
-        CelulaGrade(
-            texto = grupo.titulo,
-            largura = grupo.totalColunas * LARGURA_COL,
-            altura = ALTURA_HEADER_GRUPO,
-            negrito = true,
-            fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-            tamanhoFonte = 10,
-            maxLinhas = 2
-        )
-        if (temSubgrupoNomeado) {
-            Row {
-                grupo.subGrupos.forEach { sub ->
-                    CelulaGrade(
-                        texto = sub.titulo ?: "",
-                        largura = sub.colunas.size * LARGURA_COL,
-                        altura = ALTURA_HEADER_SUB,
-                        negrito = true,
-                        fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                        tamanhoFonte = 10,
-                        maxLinhas = 1
-                    )
-                }
-            }
-        } else {
-            CelulaGrade(
-                texto = "",
-                largura = grupo.totalColunas * LARGURA_COL,
-                altura = ALTURA_HEADER_SUB,
-                negrito = true,
-                fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                tamanhoFonte = 10,
-                maxLinhas = 1
-            )
-        }
-        Row {
-            grupo.subGrupos.forEach { sub ->
-                sub.colunas.forEach { col ->
-                    CelulaGrade(
-                        texto = col,
-                        largura = LARGURA_COL,
-                        altura = ALTURA_HEADER_SUB,
-                        negrito = true,
-                        fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
-                        tamanhoFonte = 10,
-                        maxLinhas = 1
-                    )
-                }
-            }
-        }
     }
 }
 
