@@ -26,3 +26,27 @@
 -keep class com.ap.pautaa.escola.ProfessorStory { *; }
 -keep class com.itextpdf.** { *; }
 -dontwarn com.itextpdf.**
+
+# ── Navigation Compose (kotlinx.serialization) — rotas do NavHost ──
+# Sem isto, o R8 pode ofuscar/remover as classes de rota tipada
+# (@Serializable object/data class em Routes.kt) e o app crasha em
+# release ao navegar: "Serializer for class 'X' is not found".
+-keep,includedescriptorclasses class com.ap.pautaa.main.navigation.** { *; }
+
+-keepattributes *Annotation*, InnerClasses
+-dontnote kotlinx.serialization.AnnotationsKt
+
+-keepclassmembers class kotlinx.serialization.json.** {
+    *** Companion;
+}
+-keepclasseswithmembers class kotlinx.serialization.json.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+
+-keep,includedescriptorclasses class **$$serializer { *; }
+-keepclassmembers class ** {
+    *** Companion;
+}
+-keepclasseswithmembers class ** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
