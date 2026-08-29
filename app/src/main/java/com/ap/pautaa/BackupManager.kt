@@ -6,6 +6,8 @@ import android.util.Log
 import com.ap.pautaa.entity.Turma
 import com.ap.pautaa.repositorio.NotaRepository
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.database.DataSnapshot
+import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
 import com.google.firebase.functions.ktx.functions
@@ -142,12 +144,30 @@ class BackupManager(
     }
 
     private fun executarRestaurarBackup(onConcluido: (() -> Unit)?) {
-        mostrarProgresso("Buscando backup na nuvem...")
+        mostrarProgresso("Verificando dados antigos...")
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
+                // ─────────────────────────────────────────────────────
+                // FASE 0 — MIGRAÇÃO: existe backup antigo no Realtime
+                // Database para este usuário? Se sim, restaura DAÍ
+                // (assume-se mais recente que qualquer coisa no
+                // Firestore) e apaga o nó em seguida. Só quando não
+                // houver nada no Realtime é que seguimos para o
+                // Firestore normalmente.
+                // ─────────────────────────────────────────────────────
+                val restauradoDoRealtime = tentarRestaurarEMigrarDoRealtime()
+                if (restauradoDoRealtime) {
+                    withContext(Dispatchers.Main) {
+                        onConcluido?.invoke()
+                    }
+                    return@launch
+                }
 
-// ✅ CORREÇÃO — colar como PRIMEIRA instrução dentro do try {}
+                withContext(Dispatchers.Main) {
+                    atualizarProgresso("Buscando backup na nuvem...")
+                }
+
                 val token = obterTokenAtualizado()
                 if (token == null) {
                     withContext(Dispatchers.Main) {
@@ -183,76 +203,7 @@ class BackupManager(
                     atualizarProgresso("Restaurando ${turmasRaw.size} turma(s)...")
                 }
 
-                var totalDisciplinas = 0
-                var totalAlunos = 0
-                var totalNotas = 0
-
-                val notaRepository = NotaRepository(context)
-
-                for (turmaMap in turmasRaw) {
-                    val novaTurma = Turma(
-                        nome = turmaMap["nome"] as? String ?: "",
-                        descricao = turmaMap["descricao"] as? String ?: "",
-                        classe = turmaMap["classe"] as? String ?: "",
-                        diretor = turmaMap["diretor"] as? String ?: "",
-                        cor = turmaMap["cor"] as? String ?: "#2196F3",
-                        codigo_unico = turmaMap["codigoUnico"] as? String
-                    )
-                    val novaTurmaId = appDatabase.turmaDao().insertTurma(novaTurma)
-
-                    @Suppress("UNCHECKED_CAST")
-                    val disciplinasRaw = turmaMap["disciplinas"] as? List<Map<String, Any>> ?: emptyList()
-
-                    for (discMap in disciplinasRaw) {
-                        val novaDisciplina = Disciplina(
-                            nome = discMap["nome"] as? String ?: "",
-                            prof = discMap["professorNome"] as? String ?: "",
-                            nomecarga = discMap["nomecarga"] as? String ?: "",
-                            descricao = discMap["descricao"] as? String ?: "",
-                            turmaId = novaTurmaId
-                        )
-                        val novaDisciplinaId = appDatabase.disciplinaDao().inserir(novaDisciplina)
-                        totalDisciplinas++
-
-                        @Suppress("UNCHECKED_CAST")
-                        val alunosRaw = discMap["alunos"] as? List<Map<String, Any>> ?: emptyList()
-
-                        for (alunoMap in alunosRaw) {
-                            val novoAluno = Aluno(
-                                id = 0L,
-                                nome = alunoMap["nome"] as? String ?: "",
-                                genero = alunoMap["genero"] as? String ?: "",
-                                idade = (alunoMap["idade"] as? Long)?.toInt() ?: 0,
-                                disciplinaId = novaDisciplinaId,
-                                numero = (alunoMap["numero"] as? Long)?.toInt() ?: 0,
-                                temDeficiencia = alunoMap["temDeficiencia"] as? Boolean ?: false,
-                                tipoDeficiencia = alunoMap["tipoDeficiencia"] as? String ?: "",
-                                ehOrfao = alunoMap["ehOrfao"] as? Boolean ?: false,
-                                tipoOrfao = alunoMap["tipoOrfao"] as? String ?: "",
-                                statusSaida = "entrou",
-                                motivoSaida = "",
-                                entradaTardia = false
-                            )
-                            val novoAlunoId = alunoHelper.addAluno(novoAluno)
-                            totalAlunos++
-
-                            @Suppress("UNCHECKED_CAST")
-                            val notasRaw = alunoMap["notas"] as? Map<String, String> ?: emptyMap()
-
-                            for ((campoChave, valor) in notasRaw) {
-                                // campoChave vem como "campo_0", "campo_1", etc.
-                                val campoIndice = campoChave.removePrefix("campo_").toIntOrNull() ?: continue
-                                notaRepository.saveNota(
-                                    alunoId = novoAlunoId,
-                                    disciplinaId = novaDisciplinaId,
-                                    campoIndice = campoIndice,
-                                    valor = valor
-                                )
-                                totalNotas++
-                            }
-                        }
-                    }
-                }
+                val (totalDisciplinas, totalAlunos, totalNotas) = restaurarTurmasLocalmente(turmasRaw)
 
                 withContext(Dispatchers.Main) {
                     dismissProgresso()
@@ -268,6 +219,180 @@ class BackupManager(
                 }
             }
         }
+    }
+
+    /**
+     * Verifica se o usuário autenticado ainda tem backup antigo em
+     * `backups/{uid}/turmas` no Realtime Database. Se existir:
+     * restaura tudo localmente a partir dali e depois apaga o nó
+     * (para que o próximo backup vá limpo para o Firestore).
+     *
+     * Retorna true se encontrou e restaurou algo do Realtime
+     * (nesse caso o Firestore NÃO é consultado nesta passada);
+     * false se não havia nada lá (segue fluxo normal via Firestore).
+     */
+    private suspend fun tentarRestaurarEMigrarDoRealtime(): Boolean {
+        val userId = FirebaseAuth.getInstance().currentUser?.uid ?: return false
+
+        val realtimeRef = FirebaseDatabase.getInstance()
+            .getReference("backups")
+            .child(userId)
+            .child("turmas")
+
+        val snapshot: DataSnapshot = try {
+            realtimeRef.get().await()
+        } catch (e: Exception) {
+            Log.e(TAG, "Erro ao consultar backup antigo no Realtime Database", e)
+            return false
+        }
+
+        if (!snapshot.exists() || !snapshot.hasChildren()) {
+            return false
+        }
+
+        Log.d(TAG, "Backup antigo encontrado no Realtime Database (${snapshot.childrenCount} turma(s)). Migrando...")
+
+        withContext(Dispatchers.Main) {
+            atualizarProgresso("Restaurando dados antigos encontrados...")
+        }
+
+        val turmasRaw = mutableListOf<Map<String, Any>>()
+        for (turmaSnapshot in snapshot.children) {
+            val turmaData = turmaSnapshot.child("turma").value as? Map<*, *> ?: continue
+
+            @Suppress("UNCHECKED_CAST")
+            val turmaMap = (turmaData as Map<String, Any?>).toMutableMap()
+
+            @Suppress("UNCHECKED_CAST")
+            val disciplinasRaw = turmaSnapshot.child("disciplinas").value as? List<Map<String, Any>>
+                ?: emptyList()
+            turmaMap["disciplinas"] = disciplinasRaw
+
+            @Suppress("UNCHECKED_CAST")
+            turmasRaw.add(turmaMap as Map<String, Any>)
+        }
+
+        if (turmasRaw.isEmpty()) {
+            // Nó existe mas não tinha dados úteis; limpa mesmo assim.
+            apagarBackupRealtime(realtimeRef)
+            return false
+        }
+
+        withContext(Dispatchers.Main) {
+            atualizarProgresso("Restaurando ${turmasRaw.size} turma(s) antiga(s)...")
+        }
+
+        val (totalDisciplinas, totalAlunos, totalNotas) = restaurarTurmasLocalmente(turmasRaw)
+
+        // Só apaga do Realtime depois de confirmar que a restauração
+        // local terminou sem lançar exceção.
+        apagarBackupRealtime(realtimeRef)
+
+        withContext(Dispatchers.Main) {
+            dismissProgresso()
+            mostrarDialogoRestauracaoSucesso(turmasRaw.size, totalDisciplinas, totalAlunos, totalNotas)
+        }
+
+        return true
+    }
+
+    private suspend fun apagarBackupRealtime(realtimeRef: com.google.firebase.database.DatabaseReference) {
+        try {
+            realtimeRef.removeValue().await()
+            Log.d(TAG, "Backup antigo removido do Realtime Database após migração.")
+        } catch (e: Exception) {
+            // Não interrompe o fluxo — os dados já foram restaurados
+            // localmente; a limpeza pode ser tentada de novo na
+            // próxima restauração.
+            Log.e(TAG, "Falha ao apagar backup antigo do Realtime Database", e)
+        }
+    }
+
+    /**
+     * Grava localmente (Room/SQLite) uma lista de turmas no mesmo
+     * formato usado pela Cloud Function `restaurarBackupTurmas`
+     * (chaves: nome, descricao, classe, diretor, cor, codigoUnico,
+     * disciplinas[].{nome, professorNome, nomecarga, descricao,
+     * alunos[].{nome, genero, idade, numero, temDeficiencia,
+     * tipoDeficiencia, ehOrfao, tipoOrfao, notas{campo_N: valor}}}).
+     *
+     * Retorna (totalDisciplinas, totalAlunos, totalNotas).
+     */
+    private suspend fun restaurarTurmasLocalmente(
+        turmasRaw: List<Map<String, Any>>
+    ): Triple<Int, Int, Int> {
+        var totalDisciplinas = 0
+        var totalAlunos = 0
+        var totalNotas = 0
+
+        val notaRepository = NotaRepository(context)
+
+        for (turmaMap in turmasRaw) {
+            val novaTurma = Turma(
+                nome = turmaMap["nome"] as? String ?: "",
+                descricao = turmaMap["descricao"] as? String ?: "",
+                classe = turmaMap["classe"] as? String ?: "",
+                diretor = turmaMap["diretor"] as? String ?: "",
+                cor = turmaMap["cor"] as? String ?: "#2196F3",
+                codigo_unico = turmaMap["codigoUnico"] as? String
+            )
+            val novaTurmaId = appDatabase.turmaDao().insertTurma(novaTurma)
+
+            @Suppress("UNCHECKED_CAST")
+            val disciplinasRaw = turmaMap["disciplinas"] as? List<Map<String, Any>> ?: emptyList()
+
+            for (discMap in disciplinasRaw) {
+                val novaDisciplina = Disciplina(
+                    nome = discMap["nome"] as? String ?: "",
+                    prof = discMap["professorNome"] as? String ?: "",
+                    nomecarga = discMap["nomecarga"] as? String ?: "",
+                    descricao = discMap["descricao"] as? String ?: "",
+                    turmaId = novaTurmaId
+                )
+                val novaDisciplinaId = appDatabase.disciplinaDao().inserir(novaDisciplina)
+                totalDisciplinas++
+
+                @Suppress("UNCHECKED_CAST")
+                val alunosRaw = discMap["alunos"] as? List<Map<String, Any>> ?: emptyList()
+
+                for (alunoMap in alunosRaw) {
+                    val novoAluno = Aluno(
+                        id = 0L,
+                        nome = alunoMap["nome"] as? String ?: "",
+                        genero = alunoMap["genero"] as? String ?: "",
+                        idade = (alunoMap["idade"] as? Long)?.toInt() ?: 0,
+                        disciplinaId = novaDisciplinaId,
+                        numero = (alunoMap["numero"] as? Long)?.toInt() ?: 0,
+                        temDeficiencia = alunoMap["temDeficiencia"] as? Boolean ?: false,
+                        tipoDeficiencia = alunoMap["tipoDeficiencia"] as? String ?: "",
+                        ehOrfao = alunoMap["ehOrfao"] as? Boolean ?: false,
+                        tipoOrfao = alunoMap["tipoOrfao"] as? String ?: "",
+                        statusSaida = "entrou",
+                        motivoSaida = "",
+                        entradaTardia = false
+                    )
+                    val novoAlunoId = alunoHelper.addAluno(novoAluno)
+                    totalAlunos++
+
+                    @Suppress("UNCHECKED_CAST")
+                    val notasRaw = alunoMap["notas"] as? Map<String, String> ?: emptyMap()
+
+                    for ((campoChave, valor) in notasRaw) {
+                        // campoChave vem como "campo_0", "campo_1", etc.
+                        val campoIndice = campoChave.removePrefix("campo_").toIntOrNull() ?: continue
+                        notaRepository.saveNota(
+                            alunoId = novoAlunoId,
+                            disciplinaId = novaDisciplinaId,
+                            campoIndice = campoIndice,
+                            valor = valor
+                        )
+                        totalNotas++
+                    }
+                }
+            }
+        }
+
+        return Triple(totalDisciplinas, totalAlunos, totalNotas)
     }
 
     private fun mostrarDialogoRestauracaoSucesso(
