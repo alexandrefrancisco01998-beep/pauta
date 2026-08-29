@@ -1,26 +1,81 @@
 package com.ap.pautaa.main.navigation
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.EditNote
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.School
-import androidx.compose.ui.graphics.vector.ImageVector
-import kotlin.reflect.KClass
+import kotlinx.serialization.Serializable
 
-data class BottomNavItem(
-    val label: String,
-    val icon: ImageVector,
-    val route: Any,
-    val routeClass: KClass<*>
-)
+@Serializable
+object Home
 
-/** Navegação principal. Alunos pertence à área Escola e não ao menu inferior. */
-val bottomNavItems = listOf(
-    BottomNavItem("Home", Icons.Filled.Home, Home, Home::class),
-    BottomNavItem("Escola", Icons.Filled.School, Escola, Escola::class),
-    BottomNavItem("Mapas", Icons.Filled.Map, Mapas, Mapas::class),
-    BottomNavItem("Manual", Icons.Filled.EditNote, MapaManual, MapaManual::class),
-    BottomNavItem("Perfil", Icons.Filled.Person, Perfil, Perfil::class)
-)
+@Serializable
+object Escola
+
+@Serializable
+data class MapaEstatistico(val escolaId: String)
+
+@Serializable
+data class MapaAproveitamento(val escolaId: String)
+
+@Serializable
+object Alunos
+
+@Serializable
+object MapaManual
+
+@Serializable
+data class AlunosDaTurma(val turmaId: String)
+
+@Serializable
+data class Disciplinas(val turmaId: String)
+
+@Serializable
+data class Pauta(val turmaId: String)
+
+@Serializable
+data class Notas(val turmaId: String, val disciplinaId: String, val disciplinaNome: String = "")
+
+@Serializable
+data class Horario(val turmaId: String)
+
+@Serializable
+data class Presenca(val turmaId: String)
+
+@Serializable
+data class Exames(val turmaId: String)
+
+@Serializable
+data class MapaTurma(val turmaId: String)
+
+@Serializable
+object Perfil
+
+@Serializable
+object Configuracoes
+
+@Serializable
+object ConfigPerfilPublico
+
+@Serializable
+object ConfigInfoContacto
+
+@Serializable
+object ConfigDadosPessoais
+
+@Serializable
+object ConfigEscolaTrabalho
+
+@Serializable
+object ConfigConta
+
+@Serializable
+object Notificacoes
+
+@Serializable
+object TodosProfessores
+
+@Serializable
+data class PerfilProfessor(val professorId: String)
+
+@Serializable
+data class Seguidores(val userId: String, val aba: Int = 0)
+
+@Serializable
+object Payment

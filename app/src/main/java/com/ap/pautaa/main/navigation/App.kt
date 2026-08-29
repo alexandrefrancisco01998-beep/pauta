@@ -385,20 +385,6 @@ fun App() {
                             )
                         }
 
-                        composable<Mapas> {
-                            MapasScreen(
-                                trimestre = mapaTrimestre,
-                                abrirRegras = mapaAbrirRegras,
-                                onRegrasAbertas = { mapaAbrirRegras = false },
-                                onTopBarActionsChange = { actions ->
-                                    mapasActions = actions.copy(
-                                        onTrimestreChange = { novoTrimestre -> mapaTrimestre = novoTrimestre },
-                                        onAbrirRegras = { mapaAbrirRegras = true }
-                                    )
-                                }
-                            )
-                        }
-
                         composable<MapaManual> {
                             MapaManualScreen(
                                 onTopBarActionsChange = { mapaManualActions = it }
