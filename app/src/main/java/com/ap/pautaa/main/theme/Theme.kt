@@ -2,8 +2,10 @@ package com.ap.pautaa.main.theme
 import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -14,6 +16,25 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+
+// ─────────────────────────────────────────────────────────
+//  SHAPE SCALE — os 5 tokens oficiais do Material Design 3
+//  (m3.material.io/styles/shape/corner-radius-scale): extraSmall 4dp,
+//  small 8dp, medium 12dp, large 16dp, extraLarge 28dp. São os mesmos
+//  valores que o M3 já usa por default: declará-los aqui não muda o
+//  visual, mas dá um único ponto central para ajustar a "arredondez"
+//  da marca no futuro, e documenta que os cantos usados em toda a app
+//  (OutlinedTextField, Button, Card, etc.) devem vir de
+//  MaterialTheme.shapes.*, nunca de RoundedCornerShape(Ndp) solto.
+// ─────────────────────────────────────────────────────────
+val AppShapes = Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(28.dp)
+)
 
 private val lightScheme = lightColorScheme(
     primary = primaryLight,
@@ -332,24 +353,24 @@ fun AppTheme(
     accentColor: Color? = null,
     content: @Composable() () -> Unit
 ) {
-  var colorScheme = when {
-      dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-          val context = LocalContext.current
-          if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-      }
-      
-      darkTheme -> darkScheme
-      else -> lightScheme
-  }
+    var colorScheme = when {
+        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            val context = LocalContext.current
+            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        }
 
-  if (accentColor != null) {
-      colorScheme = aplicarCorDeTema(colorScheme, accentColor, darkTheme)
-  }
+        darkTheme -> darkScheme
+        else -> lightScheme
+    }
 
-  MaterialTheme(
-    colorScheme = colorScheme,
-    typography = AppTypography,
-    content = content
-  )
+    if (accentColor != null) {
+        colorScheme = aplicarCorDeTema(colorScheme, accentColor, darkTheme)
+    }
+
+    MaterialTheme(
+        colorScheme = colorScheme,
+        typography = AppTypography,
+        shapes = AppShapes,
+        content = content
+    )
 }
-

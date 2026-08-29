@@ -1,16 +1,28 @@
 package com.ap.pautaa.main
 
 import android.content.res.Configuration
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.ap.pautaa.main.navigation.App
 
 class MainActivity : ComponentActivity() {
+
+    // Guarda o professorId vindo da notificação de "novo seguidor" para
+    // App() navegar assim que o NavHost estiver pronto. Usa mutableStateOf
+    // (não uma val comum) para que onNewIntent também consiga acionar a
+    // navegação quando a Activity já está aberta (app em background).
+    private var professorIdNotificacao by mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        professorIdNotificacao = intent?.getStringExtra("abrir_perfil_professor")
 
         // Edge-to-edge: o conteúdo ocupa toda a janela. Os componentes
         // Material 3 aplicam os insets corretos para não cobrir barras do
@@ -26,7 +38,7 @@ class MainActivity : ComponentActivity() {
         // (Compose) que pinta o fundo por trás das barras com
         // surfaceContainerHigh, criando o efeito de faixa contínua.
         val isDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
+                Configuration.UI_MODE_NIGHT_YES
 
         val barStyle = if (isDark) {
             SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
@@ -46,7 +58,17 @@ class MainActivity : ComponentActivity() {
         // tema escolhida na pílula do Perfil (persistida em TemaPrefs) —
         // ver main/navigation/App.kt.
         setContent {
-            App()
+            App(professorIdNotificacao = professorIdNotificacao)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        // App já aberta (background) e o utilizador toca na notificação:
+        // atualiza o estado para acionar a navegação (ver LaunchedEffect em App()).
+        intent.getStringExtra("abrir_perfil_professor")?.let {
+            professorIdNotificacao = it
         }
     }
 }

@@ -39,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -89,10 +90,21 @@ import androidx.compose.foundation.isSystemInDarkTheme
 
 @OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3Api::class)
 @Composable
-fun App() {
+fun App(professorIdNotificacao: String? = null) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
+
+    // Clique em "Ver perfil" na notificação de novo seguidor: navega assim
+    // que o NavHost estiver pronto (onCreate) ou sempre que o valor mudar
+    // (app já aberta, notificação tocada de novo — ver onNewIntent em
+    // MainActivity).
+    LaunchedEffect(professorIdNotificacao) {
+        if (professorIdNotificacao != null) {
+            navController.navigate(PerfilProfessor(professorIdNotificacao))
+        }
+    }
+
     // Topbar fixa: não esconde ao rolar o conteúdo, só muda de cor/elevação
     // quando há conteúdo por baixo dela.
     val topBarScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -102,11 +114,11 @@ fun App() {
     // Dados Pessoais, Escola e Trabalho, Conta) — sem bottom navigation,
     // tal como Notificações.
     val isConfigOuSub = currentDestination?.hasRoute<Configuracoes>() == true ||
-        currentDestination?.hasRoute<ConfigPerfilPublico>() == true ||
-        currentDestination?.hasRoute<ConfigInfoContacto>() == true ||
-        currentDestination?.hasRoute<ConfigDadosPessoais>() == true ||
-        currentDestination?.hasRoute<ConfigEscolaTrabalho>() == true ||
-        currentDestination?.hasRoute<ConfigConta>() == true
+            currentDestination?.hasRoute<ConfigPerfilPublico>() == true ||
+            currentDestination?.hasRoute<ConfigInfoContacto>() == true ||
+            currentDestination?.hasRoute<ConfigDadosPessoais>() == true ||
+            currentDestination?.hasRoute<ConfigEscolaTrabalho>() == true ||
+            currentDestination?.hasRoute<ConfigConta>() == true
     // Todos os Professores tem a sua própria TopAppBar (com o input de
     // busca M3) — esconde a AppTopBar global, tal como Configurações e
     // Notificações. Perfil de Professor (o "Amigo") usa a AppTopBar e a
@@ -196,60 +208,60 @@ fun App() {
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
                 if (!isTodosProfessores) {
-                Box {
-                AppTopBar(
-                    navController = navController,
-                    currentDestination = currentDestination,
-                    scrollBehavior = topBarScrollBehavior,
-                    escolaNome = escolaNome,
-                    escolaActions = escolaActions,
-                    notasActions = notasActions,
-                    pautaActions = pautaActions,
-                    alunosActions = alunosActions,
-                    seguidoresActions = seguidoresActions,
-                    perfilPrecisaLogin = isPerfil && perfilPrecisaLogin,
-                    perfilModoCadastro = perfilModoCadastro,
-                    perfilNome = perfilNome,
-                    perfilFotoUrl = perfilFotoUrl,
-                    perfilRolado = perfilRolado,
-                    perfilCorTema = perfilCorTema,
-                    onPerfilCorTemaChange = { novaCor ->
-                        perfilCorTema = novaCor
-                        TemaPrefs.guardar(context, novaCor)
-                    },
-                    onMenuEscola = { menuHomeAberto = true },
-                    onAbrirConfiguracoes = {
-                        navController.navigate(Configuracoes)
-                    },
-                    onAbrirNotificacoes = {
-                        navController.navigate(Notificacoes)
-                    },
-                    mapasActions = mapasActions,
-                    presencaActions = presencaActions,
-                    mapaManualActions = mapaManualActions
-                )
-                DropdownMenu(
-                    expanded = menuHomeAberto,
-                    onDismissRequest = { menuHomeAberto = false }
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("Restaurar turmas") },
-                        leadingIcon = { Icon(Icons.Default.Restore, contentDescription = null) },
-                        onClick = {
-                            menuHomeAberto = false
-                            backupManager.mostrarDialogoRestaurar()
+                    Box {
+                        AppTopBar(
+                            navController = navController,
+                            currentDestination = currentDestination,
+                            scrollBehavior = topBarScrollBehavior,
+                            escolaNome = escolaNome,
+                            escolaActions = escolaActions,
+                            notasActions = notasActions,
+                            pautaActions = pautaActions,
+                            alunosActions = alunosActions,
+                            seguidoresActions = seguidoresActions,
+                            perfilPrecisaLogin = isPerfil && perfilPrecisaLogin,
+                            perfilModoCadastro = perfilModoCadastro,
+                            perfilNome = perfilNome,
+                            perfilFotoUrl = perfilFotoUrl,
+                            perfilRolado = perfilRolado,
+                            perfilCorTema = perfilCorTema,
+                            onPerfilCorTemaChange = { novaCor ->
+                                perfilCorTema = novaCor
+                                TemaPrefs.guardar(context, novaCor)
+                            },
+                            onMenuEscola = { menuHomeAberto = true },
+                            onAbrirConfiguracoes = {
+                                navController.navigate(Configuracoes)
+                            },
+                            onAbrirNotificacoes = {
+                                navController.navigate(Notificacoes)
+                            },
+                            mapasActions = mapasActions,
+                            presencaActions = presencaActions,
+                            mapaManualActions = mapaManualActions
+                        )
+                        DropdownMenu(
+                            expanded = menuHomeAberto,
+                            onDismissRequest = { menuHomeAberto = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Restaurar turmas") },
+                                leadingIcon = { Icon(Icons.Default.Restore, contentDescription = null) },
+                                onClick = {
+                                    menuHomeAberto = false
+                                    backupManager.mostrarDialogoRestaurar()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Apoio técnico") },
+                                leadingIcon = { Icon(Icons.Default.HelpOutline, contentDescription = null) },
+                                onClick = {
+                                    menuHomeAberto = false
+                                    apoioTecnicoAberto = true
+                                }
+                            )
                         }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Apoio técnico") },
-                        leadingIcon = { Icon(Icons.Default.HelpOutline, contentDescription = null) },
-                        onClick = {
-                            menuHomeAberto = false
-                            apoioTecnicoAberto = true
-                        }
-                    )
-                }
-                }
+                    }
                 }
             },
             bottomBar = {
@@ -609,6 +621,7 @@ fun App() {
                                 onAbrirProfessor = { professorId ->
                                     navController.navigate(PerfilProfessor(professorId))
                                 },
+                                onVoltar = { navController.popBackStack() },
                                 sharedTransitionScope = this@SharedTransitionLayout,
                                 animatedContentScope = this
                             )
@@ -781,4 +794,3 @@ private fun AppBottomBar(
         }
     }
 }
-

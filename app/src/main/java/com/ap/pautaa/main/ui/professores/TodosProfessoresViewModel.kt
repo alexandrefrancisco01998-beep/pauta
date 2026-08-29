@@ -23,19 +23,38 @@ import org.json.JSONObject
 
 /**
  * Presença de um professor na tela de "Todos os Professores".
+ *
+ * Sem follow/followersCount: a lista deixou de ter o recurso de
+ * seguir/deixar de seguir (removido a pedido — a tela passa a ser um
+ * directório de colegas, no estilo da lista de contactos do WhatsApp).
  */
 data class ProfessorItem(
     val id: String = "",
     val name: String = "",
     val specialty: String = "",
     val photoUrl: String = "",
-    val followersCount: Int = 0,
-    var isFollowing: Boolean = false,
     var isOnline: Boolean = false,
     var lastActive: Long = 0L
 )
 
 const val ATIVO_THRESHOLD_MS = 30 * 60 * 1000L // 30 minutos
+
+/**
+ * "Ativo agora" deixou de ser o valor cru de isOnline vindo do Firebase.
+ * Esse campo pisca sozinho — reconexões, app indo/voltando do segundo
+ * plano por um instante — e cada piscada fazia a bolinha verde e o
+ * carrossel de "ativos" tremerem na tela.
+ *
+ * Em vez de refletir o Firebase em tempo real, a tela só considera o
+ * professor "ativo" (online agora OU ativo recentemente) quando essa
+ * presença já dura pelo menos [ATIVO_THRESHOLD_MS] — ou seja, ativo por
+ * alguns minutos seguidos, não apenas "ativo neste instante".
+ */
+fun ProfessorItem.estaAtivo(agora: Long = System.currentTimeMillis()): Boolean {
+    if (lastActive <= 0L) return false
+    val decorrido = agora - lastActive
+    return decorrido in 0..ATIVO_THRESHOLD_MS
+}
 
 data class TodosProfessoresUiState(
     val carregando: Boolean = true,
@@ -102,9 +121,6 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
         viewModelScope.launch {
             try {
                 val documentos = firestore.collection("users").get().await()
-                val following = database.getReference("users")
-                    .child(uid).child("following").get().await()
-                val followingIds = following.children.mapNotNull { it.key }.toSet()
 
                 val lista = documentos.mapNotNull { doc ->
                     val id = doc.id
@@ -113,14 +129,9 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
                         id = id,
                         name = doc.getString("name") ?: "Usuário",
                         specialty = doc.getString("specialty") ?: "Professor",
-                        photoUrl = doc.getString("photoUrl") ?: "",
-                        followersCount = doc.getLong("followersCount")?.toInt() ?: 0,
-                        isFollowing = followingIds.contains(id)
+                        photoUrl = doc.getString("photoUrl") ?: ""
                     )
-                }.sortedWith(
-                    compareBy<ProfessorItem> { it.isFollowing }
-                        .thenByDescending { it.followersCount }
-                )
+                }.sortedBy { it.name.lowercase() }
 
                 _uiState.update { it.copy(professores = lista) }
                 salvarCache(uid, lista)
@@ -158,41 +169,6 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
         _uiState.update { it.copy(query = novaQuery) }
     }
 
-    fun alternarFollow(professor: ProfessorItem) {
-        val uid = currentUserId ?: return
-        val novoEstado = !professor.isFollowing
-
-        _uiState.update { estado ->
-            val novaLista = estado.professores.map {
-                if (it.id == professor.id) it.copy(isFollowing = novoEstado) else it
-            }
-            salvarCache(uid, novaLista)
-            estado.copy(professores = novaLista)
-        }
-
-        viewModelScope.launch {
-            try {
-                val ref = database.reference
-                if (novoEstado) {
-                    ref.child("users/$uid/following/${professor.id}").setValue(true).await()
-                    ref.child("users/${professor.id}/followers/$uid").setValue(true).await()
-                } else {
-                    ref.child("users/$uid/following/${professor.id}").removeValue().await()
-                    ref.child("users/${professor.id}/followers/$uid").removeValue().await()
-                }
-            } catch (e: Exception) {
-                // reverte em caso de erro
-                _uiState.update { estado ->
-                    val listaRevertida = estado.professores.map {
-                        if (it.id == professor.id) it.copy(isFollowing = !novoEstado) else it
-                    }
-                    salvarCache(uid, listaRevertida)
-                    estado.copy(professores = listaRevertida)
-                }
-            }
-        }
-    }
-
     private fun chaveCache(userId: String) = "lista_professores_$userId"
 
     private fun salvarCache(userId: String, lista: List<ProfessorItem>) {
@@ -204,8 +180,6 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
                 obj.put("name", item.name)
                 obj.put("specialty", item.specialty)
                 obj.put("photoUrl", item.photoUrl)
-                obj.put("followersCount", item.followersCount)
-                obj.put("isFollowing", item.isFollowing)
                 array.put(obj)
             }
             prefs.edit().putString(chaveCache(userId), array.toString()).apply()
@@ -224,9 +198,7 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
                     id = obj.getString("id"),
                     name = obj.optString("name", "Usuário"),
                     specialty = obj.optString("specialty", "Professor"),
-                    photoUrl = obj.optString("photoUrl", ""),
-                    followersCount = obj.optInt("followersCount", 0),
-                    isFollowing = obj.optBoolean("isFollowing", false)
+                    photoUrl = obj.optString("photoUrl", "")
                 )
             }
         } catch (_: Exception) {

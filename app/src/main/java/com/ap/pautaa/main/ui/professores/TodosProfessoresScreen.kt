@@ -12,9 +12,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,12 +31,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -78,33 +73,57 @@ private fun nomeKey(id: String) = "nome_professor_$id"
  *  entre as duas telas em vez do verde genérico do Material. */
 private val CorOnline = Color(0xFF34A853)
 
+/** Paleta de cores leves para o avatar de quem não tem foto — mesmo
+ *  princípio da lista de contactos do WhatsApp: cada pessoa sem foto cai
+ *  numa cor pastel diferente (derivada do id), com a inicial do nome por
+ *  cima, em vez de um ícone cinza de "pessoa" genérico e igual para todos. */
+private val CoresAvatarSemFoto = listOf(
+    Color(0xFFB9E4C9), // verde
+    Color(0xFFF8C9CE), // rosa
+    Color(0xFFFFE0A3), // amarelo
+    Color(0xFFC9DFF8), // azul
+    Color(0xFFE3C9F8), // lilás
+    Color(0xFFF8DCC9)  // pêssego
+)
+
+private fun corAvatarPara(id: String): Color {
+    if (id.isEmpty()) return CoresAvatarSemFoto.first()
+    val indice = (id.hashCode() and Int.MAX_VALUE) % CoresAvatarSemFoto.size
+    return CoresAvatarSemFoto[indice]
+}
+
+private fun inicialPara(nome: String): String =
+    nome.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+
 /**
  * Ecrã "Todos os Professores" (rota TodosProfessores), aberto a partir do
  * botão "Encontrar Colegas" no cabeçalho do Perfil e do link "Ver todos"
  * da secção "Outros Professores".
  *
- * Mostra, no topo, um carrossel dos colegas ativos/online agora (ou
- * ativos nos últimos 30 minutos) e, abaixo, a lista completa de
- * professores da escola com busca e botão seguir/deixar de seguir.
- * Ao tocar num professor, a foto e o nome fazem uma transição de
- * elemento partilhado até o cabeçalho do perfil dele
- * (PerfilProfessorScreen), em vez de trocar de tela de forma abrupta.
+ * Mostra, no topo, um carrossel dos colegas ativos agora (ou ativos nos
+ * últimos 30 minutos, de forma estável — ver [estaAtivo]) e, abaixo, a
+ * lista completa de professores da escola com busca. Ao tocar num
+ * professor, a foto e o nome fazem uma transição de elemento partilhado
+ * até o cabeçalho do perfil dele (PerfilProfessorScreen), em vez de
+ * trocar de tela de forma abrupta.
  *
- * Sem seta de voltar na barra: o campo de busca é o único elemento da
- * TopAppBar, sem nada disputando toque ao lado dele.
+ * Seta de voltar fixa à esquerda da busca — mesmo layout da lista de
+ * contactos do WhatsApp (seta + campo "Pesquisar..." na mesma barra, sem
+ * título separado).
  *
- * Os dados (lista de professores, quem já segue, presença online) vivem
- * num TodosProfessoresViewModel escopado à entry desta rota no NavHost —
- * não dentro da composable. Isso é o que faz a tela reaparecer do jeito
- * que a pessoa deixou (mesma lista, mesma busca, sem "piscar" de
- * carregando) ao voltar do perfil de um colega: o ViewModel continua vivo
- * enquanto a rota estiver no back stack, então `carregarSeNecessario()` só
- * busca no Firestore uma vez, na primeira entrada.
+ * Os dados (lista de professores, presença online) vivem num
+ * TodosProfessoresViewModel escopado à entry desta rota no NavHost — não
+ * dentro da composable. Isso é o que faz a tela reaparecer do jeito que a
+ * pessoa deixou (mesma lista, mesma busca, sem "piscar" de carregando) ao
+ * voltar do perfil de um colega: o ViewModel continua vivo enquanto a
+ * rota estiver no back stack, então `carregarSeNecessario()` só busca no
+ * Firestore uma vez, na primeira entrada.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
 @Composable
 fun TodosProfessoresScreen(
     onAbrirProfessor: (String) -> Unit = {},
+    onVoltar: () -> Unit = {},
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedContentScope: AnimatedContentScope? = null
 ) {
@@ -121,22 +140,18 @@ fun TodosProfessoresScreen(
 
     val ativos = remember(professores) {
         professores
-            .filter { it.isOnline || (System.currentTimeMillis() - it.lastActive) < ATIVO_THRESHOLD_MS }
+            .filter { it.estaAtivo() }
             .sortedWith(compareBy<ProfessorItem> { !it.isOnline }.thenBy { it.name.lowercase() })
             .take(10)
     }
 
     val listaFiltrada = remember(query, professores) {
         if (query.isBlank()) {
-            // Antes filtrava fora quem já era seguido — fazia o professor
-            // "sumir" da lista assim que você seguia. Agora ele continua
-            // visível, só o badge muda de "Seguir" para "Seguindo" (e dá
-            // pra deixar de seguir ali mesmo, ver BadgeSeguir).
             professores
         } else {
             professores.filter {
                 it.name.contains(query, ignoreCase = true) ||
-                    it.specialty.contains(query, ignoreCase = true)
+                        it.specialty.contains(query, ignoreCase = true)
             }
         }
     }
@@ -150,8 +165,14 @@ fun TodosProfessoresScreen(
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
-                // Só o input de busca — sem seta de voltar e sem título:
-                // o campo de busca é o único elemento da barra, em paz.
+                // Seta de voltar + campo de busca na mesma barra, como na
+                // lista de contactos do WhatsApp — sem título, a seta e o
+                // input dividem o espaço da TopAppBar.
+                navigationIcon = {
+                    IconButton(onClick = onVoltar) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                    }
+                },
                 title = {
                     OutlinedTextField(
                         value = query,
@@ -160,9 +181,6 @@ fun TodosProfessoresScreen(
                         placeholder = { Text("Encontre seu colega") },
                         singleLine = true,
                         shape = MaterialTheme.shapes.extraLarge,
-                        leadingIcon = {
-                            Icon(Icons.Default.Search, contentDescription = null)
-                        },
                         trailingIcon = {
                             AnimatedVisibility(visible = query.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) {
                                 IconButton(onClick = { viewModel.onQueryChange("") }) {
@@ -216,7 +234,6 @@ fun TodosProfessoresScreen(
                                 CarrosselAtivos(
                                     ativos = ativos,
                                     onProfessorClick = onAbrirProfessor,
-                                    onFollowClick = viewModel::alternarFollow,
                                     sharedTransitionScope = sharedTransitionScope,
                                     animatedContentScope = animatedContentScope
                                 )
@@ -235,7 +252,6 @@ fun TodosProfessoresScreen(
                                 LinhaProfessor(
                                     professor = professor,
                                     onClick = { onAbrirProfessor(professor.id) },
-                                    onFollowClick = { viewModel.alternarFollow(professor) },
                                     sharedTransitionScope = sharedTransitionScope,
                                     animatedContentScope = animatedContentScope
                                 )
@@ -321,14 +337,6 @@ private fun LinhaProfessorSkeleton(alpha: Float) {
                     .background(corBase)
             )
         }
-        Spacer(Modifier.width(8.dp))
-        Box(
-            modifier = Modifier
-                .width(64.dp)
-                .height(28.dp)
-                .clip(MaterialTheme.shapes.large)
-                .background(corBase)
-        )
     }
 }
 
@@ -337,7 +345,6 @@ private fun LinhaProfessorSkeleton(alpha: Float) {
 private fun CarrosselAtivos(
     ativos: List<ProfessorItem>,
     onProfessorClick: (String) -> Unit,
-    onFollowClick: (ProfessorItem) -> Unit,
     sharedTransitionScope: SharedTransitionScope?,
     animatedContentScope: AnimatedContentScope?
 ) {
@@ -349,7 +356,6 @@ private fun CarrosselAtivos(
             CardAtivo(
                 professor = professor,
                 onClick = { onProfessorClick(professor.id) },
-                onFollowClick = { onFollowClick(professor) },
                 sharedTransitionScope = sharedTransitionScope,
                 animatedContentScope = animatedContentScope
             )
@@ -362,7 +368,6 @@ private fun CarrosselAtivos(
 private fun CardAtivo(
     professor: ProfessorItem,
     onClick: () -> Unit,
-    onFollowClick: () -> Unit,
     sharedTransitionScope: SharedTransitionScope?,
     animatedContentScope: AnimatedContentScope?
 ) {
@@ -370,7 +375,7 @@ private fun CardAtivo(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = Modifier
-            .width(120.dp)
+            .width(96.dp)
             .clickable(onClick = onClick)
     ) {
         Column(
@@ -380,6 +385,8 @@ private fun CardAtivo(
             Box {
                 FotoCircular(
                     fotoUrl = professor.photoUrl,
+                    nome = professor.name,
+                    id = professor.id,
                     tamanho = 56.dp,
                     sharedKey = fotoKey(professor.id),
                     sharedTransitionScope = sharedTransitionScope,
@@ -414,38 +421,21 @@ private fun CardAtivo(
                 color = if (professor.isOnline) CorOnline else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1
             )
-
-            Spacer(Modifier.height(6.dp))
-            IconButton(
-                onClick = onFollowClick,
-                modifier = Modifier.size(28.dp)
-            ) {
-                if (professor.isFollowing) {
-                    Icon(
-                        Icons.Default.Check,
-                        contentDescription = "Deixar de seguir",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
-                    )
-                } else {
-                    Icon(
-                        Icons.Default.PersonAdd,
-                        contentDescription = "Seguir",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
         }
     }
 }
 
+/**
+ * Linha de professor no estilo da lista de contactos do WhatsApp: avatar,
+ * nome, e a especialidade fazendo o papel do "número/status" que o
+ * WhatsApp mostra à direita — sem badge de seguir e sem nada clicável
+ * além da própria linha, que abre o perfil.
+ */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun LinhaProfessor(
     professor: ProfessorItem,
     onClick: () -> Unit,
-    onFollowClick: () -> Unit,
     sharedTransitionScope: SharedTransitionScope?,
     animatedContentScope: AnimatedContentScope?
 ) {
@@ -459,6 +449,8 @@ private fun LinhaProfessor(
         Box {
             FotoCircular(
                 fotoUrl = professor.photoUrl,
+                nome = professor.name,
+                id = professor.id,
                 tamanho = 48.dp,
                 sharedKey = fotoKey(professor.id),
                 sharedTransitionScope = sharedTransitionScope,
@@ -498,58 +490,6 @@ private fun LinhaProfessor(
                 overflow = TextOverflow.Ellipsis
             )
         }
-
-        Spacer(Modifier.width(8.dp))
-
-        BadgeSeguir(seguindo = professor.isFollowing, onClick = onFollowClick)
-    }
-}
-
-/** Mesmo chip seguir/seguindo do SeguidoresScreen — pill sólido na cor
- *  primária quando ainda não segue, contorno discreto com check quando já
- *  segue, em vez do texto cinza plano / Surface com primaryContainer que
- *  a lista tinha antes. */
-@Composable
-private fun BadgeSeguir(seguindo: Boolean, onClick: () -> Unit) {
-    if (seguindo) {
-        Surface(
-            shape = MaterialTheme.shapes.large,
-            color = Color.Transparent,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.clickable(onClick = onClick)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(14.dp)
-                )
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    text = "Seguindo",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    } else {
-        Surface(
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.clickable(onClick = onClick)
-        ) {
-            Text(
-                text = "Seguir",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp)
-            )
-        }
     }
 }
 
@@ -559,11 +499,18 @@ private fun BadgeSeguir(seguindo: Boolean, onClick: () -> Unit) {
  * key indicada — o par com a mesma key em PerfilProfessorScreen faz o
  * Compose animar a foto "voando" de um sítio para o outro em vez de
  * simplesmente aparecer/desaparecer.
+ *
+ * Sem foto: em vez do ícone cinza de "pessoa" (igual para todo mundo),
+ * usa uma cor pastel derivada do id + a inicial do nome — o mesmo
+ * tratamento que a lista de contactos do WhatsApp dá a quem não tem foto
+ * de perfil.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun FotoCircular(
     fotoUrl: String,
+    nome: String,
+    id: String,
     tamanho: androidx.compose.ui.unit.Dp,
     sharedKey: String? = null,
     sharedTransitionScope: SharedTransitionScope? = null,
@@ -582,25 +529,28 @@ private fun FotoCircular(
         }
     }
 
-    Box(
-        modifier = modifier
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
-        contentAlignment = Alignment.Center
-    ) {
-        if (fotoUrl.isNotEmpty()) {
+    if (fotoUrl.isNotEmpty()) {
+        Box(
+            modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
             AsyncImage(
                 model = fotoUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
-        } else {
-            Icon(
-                Icons.Default.Person,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(tamanho / 2)
+        }
+    } else {
+        Box(
+            modifier = modifier.background(corAvatarPara(id)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = inicialPara(nome),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.Black.copy(alpha = 0.6f)
             )
         }
     }
@@ -686,7 +636,7 @@ private fun EstadoVazioProfessores() {
 private fun EstadoVazioBusca(query: String) {
     Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
         Text(
-            text = if (query.isBlank()) "Você já segue todos os professores disponíveis."
+            text = if (query.isBlank()) "Nenhum professor disponível no momento."
             else "Nenhum resultado para \"$query\".",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
