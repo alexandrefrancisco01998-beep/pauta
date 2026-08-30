@@ -10,10 +10,10 @@ data class AlunosTopBarActions(
     val searchQuery: String = "",
     val mostrarBuscaEPdf: Boolean = true,
     val onSearchChange: (String) -> Unit = {},
-    // Modo de exportação (PDF) — controla o ícone Close/PictureAsPdf e a
-    // rotação animada dele na TopBar.
-    val modoExportacao: Boolean = false,
-    val onToggleExportacao: () -> Unit = {},
+    // Menu de exportação (PDF) — o ícone abre um DropdownMenu com as opções
+    // Todos/Homens/Mulheres; cada escolha dispara onExportarPdf com o filtro.
+    val exportando: Boolean = false,
+    val onExportarPdf: (FiltroExportacao) -> Unit = {},
     // Mostrar/ocultar a fileira de atalhos (pílulas) na lista de alunos.
     val pilhasVisiveis: Boolean = false,
     val onTogglePilulas: () -> Unit = {},

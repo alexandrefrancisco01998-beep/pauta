@@ -222,7 +222,6 @@ fun AppTopBar(
                 // barra (fadeIn/fadeOut).
                 androidx.compose.animation.AnimatedContent(
                     targetState = when {
-                        alunosActions.modoExportacao -> "export"
                         alunosActions.mostrarBuscaEPdf -> "search"
                         else -> "title"
                     },
@@ -233,12 +232,6 @@ fun AppTopBar(
                     label = "alunosTopBarContent"
                 ) { state ->
                     when (state) {
-                        "export" -> Text(
-                            "Exportar lista de alunos",
-                            style = MaterialTheme.typography.titleLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
                         "search" -> AlunosSearchField(
                             value = alunosActions.searchQuery,
                             onChange = alunosActions.onSearchChange
@@ -446,23 +439,50 @@ fun AppTopBar(
                             }
                         )
                     }
-                    // PDF no lugar do sino de notificações — com a mesma
-                    // animação de rotação/troca que a barra própria tinha.
-                    IconButton(onClick = alunosActions.onToggleExportacao) {
-                        val rotation by androidx.compose.animation.core.animateFloatAsState(
-                            targetValue = if (alunosActions.modoExportacao) 90f else 0f,
-                            animationSpec = androidx.compose.animation.core.tween(250),
-                            label = "alunosPdfIconRotate"
-                        )
-                        Icon(
-                            imageVector = if (alunosActions.modoExportacao) {
-                                Icons.Default.Close
+                    // PDF no lugar do sino de notificações — abre um menu
+                    // com as opções de filtro (Todos/Homens/Mulheres) e
+                    // dispara a exportação diretamente com o filtro escolhido.
+                    var menuPdfAberto by remember { mutableStateOf(false) }
+                    Box {
+                        IconButton(
+                            onClick = { menuPdfAberto = true },
+                            enabled = !alunosActions.exportando
+                        ) {
+                            if (alunosActions.exportando) {
+                                androidx.compose.material3.CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    strokeWidth = 2.dp
+                                )
                             } else {
-                                Icons.Default.PictureAsPdf
-                            },
-                            contentDescription = "Exportar PDF",
-                            modifier = Modifier.graphicsLayer(rotationZ = rotation)
-                        )
+                                Icon(Icons.Default.PictureAsPdf, contentDescription = "Exportar PDF")
+                            }
+                        }
+                        DropdownMenu(
+                            expanded = menuPdfAberto,
+                            onDismissRequest = { menuPdfAberto = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Todos") },
+                                onClick = {
+                                    menuPdfAberto = false
+                                    alunosActions.onExportarPdf(com.ap.pautaa.main.ui.alunos.FiltroExportacao.TODOS)
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Homens") },
+                                onClick = {
+                                    menuPdfAberto = false
+                                    alunosActions.onExportarPdf(com.ap.pautaa.main.ui.alunos.FiltroExportacao.MASCULINO)
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Mulheres") },
+                                onClick = {
+                                    menuPdfAberto = false
+                                    alunosActions.onExportarPdf(com.ap.pautaa.main.ui.alunos.FiltroExportacao.FEMININO)
+                                }
+                            )
+                        }
                     }
                 }
             } else if (isMapaComTrimestre) {

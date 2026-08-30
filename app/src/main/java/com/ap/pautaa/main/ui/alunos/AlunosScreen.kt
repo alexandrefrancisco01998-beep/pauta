@@ -1,5 +1,9 @@
 package com.ap.pautaa.main.ui.alunos
 
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.animation.animateColorAsState
@@ -19,19 +23,40 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
+import com.ap.pautaa.CodigoHelper
+import com.google.firebase.firestore.ktx.firestore
+import com.google.firebase.ktx.Firebase
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.text.Collator
 import java.util.*
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  TELA
 // ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Estado da consulta de código do aluno, exibido em [DialogoCodigoAluno].
+ * O código em si (`alunos_codigo` no Firestore) não é gerado localmente —
+ * é criado pelo servidor no backup e localizado aqui por
+ * (codigoTurma, alunoNumero), já que o documento é indexado pelo próprio
+ * código e não guarda o id local do aluno.
+ */
+private sealed class CodigoAlunoUiState {
+    data object Carregando : CodigoAlunoUiState()
+    data class Sucesso(val codigo: String, val alunoNome: String) : CodigoAlunoUiState()
+    data class Erro(val mensagem: String) : CodigoAlunoUiState()
+}
 
 @Composable
 fun AlunosScreen(
@@ -40,11 +65,11 @@ fun AlunosScreen(
     onTotalChange: (Int) -> Unit = {},
     onImportPhoto: ((List<Pair<String, String>>) -> Unit) -> Unit,
     onTopBarActionsChange: (AlunosTopBarActions) -> Unit = {},
-    onVerCodigoAluno: (Aluno) -> Unit = {},
     onImprimirAluno: (Aluno) -> Unit = {},
     onFinish: () -> Unit
 ) {
     val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
     val collator = remember { Collator.getInstance(Locale("pt", "MZ")).apply { strength = Collator.PRIMARY } }
 
     var alunos by remember { mutableStateOf<List<Aluno>>(emptyList()) }
@@ -54,6 +79,95 @@ fun AlunosScreen(
     var showAddDialog by remember { mutableStateOf(false) }
     var editingAluno by remember { mutableStateOf<Aluno?>(null) }
     var deletingAluno by remember { mutableStateOf<Aluno?>(null) }
+    var codigoAlunoUiState by remember { mutableStateOf<CodigoAlunoUiState?>(null) }
+
+    // ── Exportação de PDF (sem Activity — direto aqui via SAF) ────────────
+    // coroutineScope é declarado aqui (em vez de junto ao listState, mais
+    // abaixo) porque o launcher de exportação já precisa dele.
+    val coroutineScope = rememberCoroutineScope()
+    var exportandoPdf by remember { mutableStateOf(false) }
+    var filtroPdfPendente by remember { mutableStateOf<FiltroExportacao?>(null) }
+
+    val criarDocumentoPdfLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri: Uri? ->
+        val filtro = filtroPdfPendente
+        filtroPdfPendente = null
+        if (uri == null || filtro == null) {
+            exportandoPdf = false
+            return@rememberLauncherForActivityResult
+        }
+        coroutineScope.launch {
+            try {
+                val alunosFiltrados = withContext(Dispatchers.IO) {
+                    filtrarAlunosParaExportacao(alunoHelper.getAlunosByDisciplina(turmaId), filtro)
+                }
+                if (alunosFiltrados.isEmpty()) {
+                    Toast.makeText(context, "Nenhum aluno encontrado com esse filtro", Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+                withContext(Dispatchers.IO) {
+                    val arquivoTemp = File.createTempFile("temp_pdf", ".pdf", context.cacheDir)
+                    gerarPdfListaAlunos(arquivoTemp, alunosFiltrados, filtro)
+                    context.contentResolver.openOutputStream(uri)?.use { out ->
+                        arquivoTemp.inputStream().use { it.copyTo(out) }
+                    }
+                    arquivoTemp.delete()
+                }
+                Toast.makeText(context, "PDF exportado com sucesso", Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                Toast.makeText(context, "Erro ao gerar PDF: ${e.message}", Toast.LENGTH_LONG).show()
+            } finally {
+                exportandoPdf = false
+            }
+        }
+    }
+
+    fun exportarPdf(filtro: FiltroExportacao) {
+        exportandoPdf = true
+        filtroPdfPendente = filtro
+        criarDocumentoPdfLauncher.launch(nomeExportacao(nomeClasse, "", filtro))
+    }
+
+    // Busca o código do aluno: pega o codigoTurma salvo localmente
+    // (gerado no último backup) e usa-o junto do número do aluno para
+    // localizar o documento em "alunos_codigo" no Firestore, cuja chave
+    // é o próprio código (ex: "FKJ9DY"), não o id local do aluno.
+    suspend fun buscarCodigoAluno(aluno: Aluno) {
+        codigoAlunoUiState = CodigoAlunoUiState.Carregando
+        try {
+            val codigoTurma = withContext(Dispatchers.IO) {
+                CodigoHelper(context).buscarCodigo(turmaId)
+            }
+            if (codigoTurma.isNullOrBlank()) {
+                codigoAlunoUiState = CodigoAlunoUiState.Erro(
+                    "Esta turma ainda não possui código gerado.\n\nFaça um backup para gerar o código."
+                )
+                return
+            }
+
+            val snapshot = Firebase.firestore.collection("alunos_codigo")
+                .whereEqualTo("codigoTurma", codigoTurma)
+                .whereEqualTo("alunoNumero", aluno.numero)
+                .limit(1)
+                .get()
+                .await()
+
+            val documento = snapshot.documents.firstOrNull()
+            if (documento == null) {
+                codigoAlunoUiState = CodigoAlunoUiState.Erro(
+                    "Código de ${aluno.nome} não encontrado.\n\nFaça um novo backup da turma para gerá-lo."
+                )
+            } else {
+                codigoAlunoUiState = CodigoAlunoUiState.Sucesso(
+                    codigo = documento.id,
+                    alunoNome = documento.getString("alunoNome") ?: aluno.nome
+                )
+            }
+        } catch (e: Exception) {
+            codigoAlunoUiState = CodigoAlunoUiState.Erro("Erro ao buscar código: ${e.message}")
+        }
+    }
 
     // Estado da lista, elevado para cá para o ExtendedFAB reagir ao scroll:
     // enquanto há scroll em curso, ele encolhe para só ícone (reação
@@ -83,13 +197,15 @@ fun AlunosScreen(
         else alunos.filter { it.nome.contains(searchQuery, ignoreCase = true) }
     }
 
-    LaunchedEffect(searchQuery) {
+    LaunchedEffect(searchQuery, exportandoPdf) {
         onTopBarActionsChange(
             AlunosTopBarActions(
                 ativo = true,
                 searchQuery = searchQuery,
                 mostrarBuscaEPdf = true,
-                onSearchChange = { searchQuery = it }
+                onSearchChange = { searchQuery = it },
+                exportando = exportandoPdf,
+                onExportarPdf = { filtro -> exportarPdf(filtro) }
             )
         )
     }
@@ -128,7 +244,7 @@ fun AlunosScreen(
                 alunos           = filteredAlunos,
                 onEditAluno      = { editingAluno = it },
                 onDeleteAluno    = { deletingAluno = it },
-                onVerCodigoAluno = onVerCodigoAluno,
+                onVerCodigoAluno = { aluno -> coroutineScope.launch { buscarCodigoAluno(aluno) } },
                 onImprimirAluno  = onImprimirAluno,
                 listState        = listState
             )
@@ -200,6 +316,69 @@ fun AlunosScreen(
             }
         )
     }
+
+    codigoAlunoUiState?.let { estado ->
+        DialogoCodigoAluno(
+            estado = estado,
+            onDismiss = { codigoAlunoUiState = null },
+            onCopiar = { codigo ->
+                clipboardManager.setText(AnnotatedString(codigo))
+            }
+        )
+    }
+}
+
+@Composable
+private fun DialogoCodigoAluno(
+    estado: CodigoAlunoUiState,
+    onDismiss: () -> Unit,
+    onCopiar: (String) -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Default.QrCode, contentDescription = null) },
+        title = { Text("Código do Aluno") },
+        text = {
+            when (estado) {
+                is CodigoAlunoUiState.Carregando -> {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Text("Buscando código...")
+                    }
+                }
+                is CodigoAlunoUiState.Sucesso -> {
+                    Column {
+                        Text(estado.alunoNome, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            estado.codigo,
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+                is CodigoAlunoUiState.Erro -> {
+                    Text(estado.mensagem)
+                }
+            }
+        },
+        confirmButton = {
+            if (estado is CodigoAlunoUiState.Sucesso) {
+                TextButton(onClick = { onCopiar(estado.codigo); onDismiss() }) {
+                    Text("Copiar e Fechar")
+                }
+            } else {
+                TextButton(onClick = onDismiss) { Text("OK") }
+            }
+        },
+        dismissButton = {
+            if (estado is CodigoAlunoUiState.Sucesso) {
+                TextButton(onClick = onDismiss) { Text("Fechar") }
+            }
+        }
+    )
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

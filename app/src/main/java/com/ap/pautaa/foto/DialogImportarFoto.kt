@@ -122,6 +122,9 @@ private enum class EstadoImportacao {
  * (BottomSheetDialogFragment) por um Composable puro — sem Fragment, sem
  * FragmentManager, sem cast de Context para FragmentActivity.
  *
+ * Tanto "Tirar Foto" como "Galeria" processam a imagem via IA (Gemini) —
+ * não há mais um botão separado "Método IA".
+ *
  * @param turmaId ID da turma/disciplina para a qual os alunos serão importados.
  * @param onDismiss chamado quando o sheet deve fechar (concluído ou cancelado).
  * @param onNomesImportados chamado com a lista de (nome, género) selecionada
@@ -282,6 +285,11 @@ fun ImportarFotoBottomSheet(
     }
 
     fun verificarProEProcessar() {
+        if (!temInternet()) {
+            mostrarErroFinal(Fase.ERRO_INTERNET)
+            return
+        }
+
         val user = FirebaseAuth.getInstance().currentUser
         if (user == null) {
             onAbrirLogin()
@@ -371,22 +379,7 @@ fun ImportarFotoBottomSheet(
             Spacer(modifier = Modifier.height(4.dp))
             Text(text = txtSubtitulo, fontSize = 14.sp, color = Color.Gray)
 
-            if (estado == EstadoImportacao.ESCOLHER_FONTE) {
-                Spacer(modifier = Modifier.height(16.dp))
-                LinhaBotaoFonte(texto = "Tirar Foto") { abrirCamera() }
-                Spacer(modifier = Modifier.height(8.dp))
-                LinhaBotaoFonte(texto = "Galeria") { galleryLauncher.launch("image/*") }
-                Spacer(modifier = Modifier.height(8.dp))
-                LinhaBotaoFonte(texto = "Método IA") {
-                    if (!temInternet()) {
-                        mostrarErroFinal(Fase.ERRO_INTERNET)
-                    } else {
-                        verificarProEProcessar()
-                    }
-                }
-            }
-
-            if (estado == EstadoImportacao.ERRO) {
+            if (estado == EstadoImportacao.ESCOLHER_FONTE || estado == EstadoImportacao.ERRO) {
                 Spacer(modifier = Modifier.height(16.dp))
                 LinhaBotaoFonte(texto = "Tirar Foto") { abrirCamera() }
                 Spacer(modifier = Modifier.height(8.dp))
