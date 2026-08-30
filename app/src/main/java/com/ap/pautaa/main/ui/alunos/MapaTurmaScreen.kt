@@ -109,7 +109,7 @@ fun exportarMapaCompleto(
     estado: MapaTurmaState
 ) {
     val arquivoTemp = File.createTempFile("mapa_turma", ".pdf", context.cacheDir)
-    gerarPdfMapaCompleto(
+    mopaestatisco(
         arquivo = arquivoTemp,
         nomeTurma = nomeTurma,
         nomeClasse = nomeClasse,
@@ -140,7 +140,7 @@ private val PdfBordaCinza  = BaseColor(200, 200, 200)
 private val PdfFundoCinza  = BaseColor(245, 245, 245)
 private val PdfCinzaEscuro = BaseColor(100, 100, 100)
 
-private fun gerarPdfMapaCompleto(
+private fun mopaestatisco(
     arquivo: File,
     nomeTurma: String,
     nomeClasse: String,
