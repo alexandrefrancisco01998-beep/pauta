@@ -122,12 +122,10 @@ fun AlunoFormDialog(
                     // cor de fundo, para não destacar mais do que o necessário.
                     RadioRow("Órfão(ã)", ehOrfao) { ehOrfao = it }
                     AnimatedVisibility(visible = ehOrfao, enter = fadeIn(), exit = fadeOut()) {
-                        OutlinedTextField(
-                            value = tipoOrfao,
-                            onValueChange = { tipoOrfao = it },
-                            label = { Text("Órfão de (Pai / Mãe / Ambos)") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                        OpcoesSelector(
+                            opcoes = listOf("Pai", "Mãe", "Ambos"),
+                            selecionado = tipoOrfao,
+                            onChange = { tipoOrfao = it }
                         )
                     }
 
@@ -135,12 +133,19 @@ fun AlunoFormDialog(
 
                     RadioRow("Tem deficiência", temDeficiencia) { temDeficiencia = it }
                     AnimatedVisibility(visible = temDeficiencia, enter = fadeIn(), exit = fadeOut()) {
-                        OutlinedTextField(
-                            value = tipoDeficiencia,
-                            onValueChange = { tipoDeficiencia = it },
-                            label = { Text("Tipo de deficiência") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                        OpcoesSelector(
+                            opcoes = listOf(
+                                "Física-Motora",
+                                "Visual (Cegueira)",
+                                "Auditiva (Surdez)",
+                                "Intelectual",
+                                "Transtornos de Fala",
+                                "Hiperatividade",
+                                "Autismo",
+                                "Mais do que uma Deficiência"
+                            ),
+                            selecionado = tipoDeficiencia,
+                            onChange = { tipoDeficiencia = it }
                         )
                     }
 
@@ -185,6 +190,23 @@ fun GeneroToggle(genero: String, onChange: (String) -> Unit) {
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.clickable { onChange("H") }
         )
+    }
+}
+
+@Composable
+fun OpcoesSelector(opcoes: List<String>, selecionado: String, onChange: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        opcoes.forEach { opcao ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onChange(opcao) },
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(selected = selecionado == opcao, onClick = { onChange(opcao) })
+                Text(opcao, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
     }
 }
 
