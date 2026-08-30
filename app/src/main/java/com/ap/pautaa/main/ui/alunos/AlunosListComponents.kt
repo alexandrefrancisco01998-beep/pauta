@@ -208,15 +208,20 @@ fun EmptyState(isSearching: Boolean) {
 }
 
 /**
- * Pílulas de filtro logo abaixo da TopBar de Alunos: Todos / Idade / Def. /
- * Órfãos. "Todos" mostra check quando ativa; "Idade" não filtra a lista —
- * abre o Mapa da Turma (ver AlunosScreen.kt); "Def." e "Órfãos" filtram a
- * lista abaixo pelo respectivo critério.
+ * Pílulas de filtro: Alunos (total) / Idade / Def. (deficientes) / Órfãos.
+ * Não é mais usada pela TopBar de Alunos — o título ali agora mostra os
+ * contadores numa única linha ("Alunos 129 · Def. 7 · Órfãos 3"), com um
+ * menu embutido para Def./Órfãos (ver AlunosTituloComContadores em
+ * TopBar.kt) e o ícone 📊 dedicado para Idade/Mapa da Turma. Mantida aqui
+ * caso sirva de filtro secundário dentro de alguma sub-tela.
  */
 @Composable
 fun AlunosFiltroPilulas(
     filtroSelecionado: FiltroListaAlunos,
-    onFiltroChange: (FiltroListaAlunos) -> Unit
+    onFiltroChange: (FiltroListaAlunos) -> Unit,
+    total: Int = 0,
+    orfaos: Int = 0,
+    deficientes: Int = 0
 ) {
     Row(
         modifier = Modifier
@@ -228,7 +233,7 @@ fun AlunosFiltroPilulas(
         FilterChip(
             selected = filtroSelecionado == FiltroListaAlunos.TODOS,
             onClick = { onFiltroChange(FiltroListaAlunos.TODOS) },
-            label = { Text("Todos") },
+            label = { Text("Alunos $total") },
             leadingIcon = if (filtroSelecionado == FiltroListaAlunos.TODOS) {
                 { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
             } else null
@@ -246,7 +251,7 @@ fun AlunosFiltroPilulas(
                     else FiltroListaAlunos.DEFICIENCIA
                 )
             },
-            label = { Text("Def.") }
+            label = { Text("Def. $deficientes") }
         )
         FilterChip(
             selected = filtroSelecionado == FiltroListaAlunos.ORFAOS,
@@ -256,7 +261,7 @@ fun AlunosFiltroPilulas(
                     else FiltroListaAlunos.ORFAOS
                 )
             },
-            label = { Text("Órfãos") }
+            label = { Text("Órfãos $orfaos") }
         )
     }
 }

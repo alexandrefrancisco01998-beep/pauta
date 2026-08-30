@@ -74,6 +74,10 @@ fun AlunosScreen(
 
     var alunos by remember { mutableStateOf<List<Aluno>>(emptyList()) }
     var searchQuery by remember { mutableStateOf("") }
+    var buscaAtiva by remember { mutableStateOf(false) }
+    var historicoPesquisas by remember(turmaId) {
+        mutableStateOf(AlunosSearchHistory.carregar(context, turmaId))
+    }
     var nomeClasse by remember { mutableStateOf("") }
     var nomeTurma by remember { mutableStateOf("") }
 
@@ -208,13 +212,23 @@ fun AlunosScreen(
         }
     }
 
-    LaunchedEffect(searchQuery, exportandoPdf) {
+    LaunchedEffect(searchQuery, exportandoPdf, buscaAtiva, historicoPesquisas, alunos, filtroLista) {
         onTopBarActionsChange(
             AlunosTopBarActions(
                 ativo = true,
+                total = alunos.size,
+                orfaos = alunos.count { it.ehOrfao },
+                deficientes = alunos.count { it.temDeficiencia },
                 searchQuery = searchQuery,
                 mostrarBuscaEPdf = true,
+                buscaAtiva = buscaAtiva,
+                onBuscaAtivaChange = { buscaAtiva = it },
                 onSearchChange = { searchQuery = it },
+                historicoPesquisas = historicoPesquisas,
+                onSelecionarHistorico = { termo -> searchQuery = termo },
+                onGuardarHistorico = { termo ->
+                    historicoPesquisas = AlunosSearchHistory.adicionar(context, turmaId, termo)
+                },
                 exportando = exportandoPdf,
                 onExportarPdf = { filtro -> exportarPdf(filtro) },
                 filtroLista = filtroLista,
