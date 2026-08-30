@@ -75,6 +75,7 @@ fun AlunosScreen(
     var alunos by remember { mutableStateOf<List<Aluno>>(emptyList()) }
     var searchQuery by remember { mutableStateOf("") }
     var nomeClasse by remember { mutableStateOf("") }
+    var nomeTurma by remember { mutableStateOf("") }
 
     var showAddDialog by remember { mutableStateOf(false) }
     var editingAluno by remember { mutableStateOf<Aluno?>(null) }
@@ -128,6 +129,12 @@ fun AlunosScreen(
         filtroPdfPendente = filtro
         criarDocumentoPdfLauncher.launch(nomeExportacao(nomeClasse, "", filtro))
     }
+
+    // ── Mapa da Turma (Estatísticas/Órfãos/Deficientes) ────────────────────
+    // Sub-tela alternativa dentro de Alunos, aberta pelo ícone UnfoldMore
+    // na TopBar. Enquanto aberta, a TopBar troca busca+pdf pela seta de
+    // voltar (via onVoltarSubTela).
+    var mapaTurmaAberto by remember { mutableStateOf(false) }
 
     // Busca o código do aluno: pega o codigoTurma salvo localmente
     // (gerado no último backup) e usa-o junto do número do aluno para
@@ -189,6 +196,7 @@ fun AlunosScreen(
             val turmaDao = AppDatabase.getDatabase(context).turmaDao()
             val turma = turmaDao.getTurmaById(turmaId)
             nomeClasse = turma?.classe ?: ""
+            nomeTurma = turma?.nome ?: ""
         }
     }
 
@@ -197,17 +205,31 @@ fun AlunosScreen(
         else alunos.filter { it.nome.contains(searchQuery, ignoreCase = true) }
     }
 
-    LaunchedEffect(searchQuery, exportandoPdf) {
+    LaunchedEffect(searchQuery, exportandoPdf, mapaTurmaAberto) {
         onTopBarActionsChange(
             AlunosTopBarActions(
                 ativo = true,
                 searchQuery = searchQuery,
-                mostrarBuscaEPdf = true,
+                mostrarBuscaEPdf = !mapaTurmaAberto,
                 onSearchChange = { searchQuery = it },
                 exportando = exportandoPdf,
-                onExportarPdf = { filtro -> exportarPdf(filtro) }
+                onExportarPdf = { filtro -> exportarPdf(filtro) },
+                mapaTurmaVisivel = mapaTurmaAberto,
+                onToggleMapaTurma = { mapaTurmaAberto = !mapaTurmaAberto },
+                onVoltarSubTela = if (mapaTurmaAberto) { { mapaTurmaAberto = false } } else null
             )
         )
+    }
+
+    if (mapaTurmaAberto) {
+        MapaTurmaScreen(
+            turmaId = turmaId,
+            nomeTurma = nomeTurma,
+            nomeClasse = nomeClasse,
+            alunoHelper = alunoHelper,
+            alunosIniciais = alunos
+        )
+        return
     }
 
     Scaffold(

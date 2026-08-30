@@ -14,9 +14,10 @@ data class AlunosTopBarActions(
     // Todos/Homens/Mulheres; cada escolha dispara onExportarPdf com o filtro.
     val exportando: Boolean = false,
     val onExportarPdf: (FiltroExportacao) -> Unit = {},
-    // Mostrar/ocultar a fileira de atalhos (pílulas) na lista de alunos.
-    val pilhasVisiveis: Boolean = false,
-    val onTogglePilulas: () -> Unit = {},
+    // Mostrar/ocultar a sub-tela do Mapa da Turma (Estatísticas/Órfãos/
+    // Deficientes) — acionado pelo ícone UnfoldMore/UnfoldLess na TopBar.
+    val mapaTurmaVisivel: Boolean = false,
+    val onToggleMapaTurma: () -> Unit = {},
     // Quando não nulo, a TopBar mostra seta de voltar que fecha a sub-tela
     // (Estatísticas/Órfãos/Deficiência) em vez de sair de Alunos.
     val onVoltarSubTela: (() -> Unit)? = null

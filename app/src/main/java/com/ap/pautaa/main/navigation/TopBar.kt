@@ -422,20 +422,17 @@ fun AppTopBar(
                     )
                 }
             } else if (isAlunos && alunosActions.ativo) {
-                // Pílulas ligadas/desligadas: mostra/esconde a fileira de
-                // atalhos (Estatísticas/Órfãos/Deficiência) na lista.
+                // Ícone UnfoldMore/UnfoldLess: abre/fecha o Mapa da Turma
+                // (Estatísticas/Órfãos/Deficientes) como sub-tela dentro de
+                // Alunos. Só aparece quando não estamos já numa sub-tela.
                 if (alunosActions.mostrarBuscaEPdf) {
-                    IconButton(onClick = alunosActions.onTogglePilulas) {
+                    IconButton(onClick = alunosActions.onToggleMapaTurma) {
                         Icon(
-                            imageVector = if (alunosActions.pilhasVisiveis) {
-                                Icons.Default.UnfoldLess
+                            imageVector = Icons.Default.BarChart,
+                            contentDescription = if (alunosActions.mapaTurmaVisivel) {
+                                "Fechar mapa da turma"
                             } else {
-                                Icons.Default.UnfoldMore
-                            },
-                            contentDescription = if (alunosActions.pilhasVisiveis) {
-                                "Ocultar atalhos"
-                            } else {
-                                "Mostrar atalhos"
+                                "Ver mapa da turma"
                             }
                         )
                     }

@@ -243,6 +243,159 @@ private fun pdfAddCell(tabela: PdfPTable, texto: String, fonte: Font, corFundo: 
     })
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+//  MAPA COMPLETO (Estatísticas + Órfãos + Deficientes num único PDF) —
+//  portado de TotalsFragment/OrfaosFragment/DeficienciaFragment, chamado
+//  pelo ExtendedFloatingActionButton "Baixar Mapa Completo" em
+//  MapaTurmaScreen.kt.
+// ─────────────────────────────────────────────────────────────────────────────
+
+fun nomeMapaCompletoExportacao(nomeClasse: String, nomeTurma: String): String {
+    val base = nomeClasse.ifBlank { nomeTurma }.ifBlank { "turma" }.replace(" ", "")
+    return "mapa_completo_${base}_${timestamp()}.pdf"
+}
+
+fun gerarPdfMapaCompleto(
+    arquivo: File,
+    nomeTurma: String,
+    nomeClasse: String,
+    todosAlunos: List<Aluno>,
+    orfaosHomens: List<Aluno>,
+    orfaosMulheres: List<Aluno>,
+    deficientes: List<Aluno>
+) {
+    val documento = Document(PageSize.A4)
+    documento.setMargins(36f, 36f, 50f, 50f)
+
+    val writer = PdfWriter.getInstance(documento, FileOutputStream(arquivo))
+    writer.setPageEvent(object : com.itextpdf.text.pdf.PdfPageEventHelper() {
+        override fun onEndPage(writer: PdfWriter, document: Document) {
+            val font   = Font(Font.FontFamily.HELVETICA, 8f, Font.ITALIC, BaseColor.GRAY)
+            val phrase = Phrase("Pagina ${writer.pageNumber}", font)
+            val cb     = writer.directContent
+            ColumnText.showTextAligned(
+                cb, Element.ALIGN_CENTER, phrase,
+                (document.right() - document.left()) / 2 + document.leftMargin(),
+                document.bottom() - 10, 0f
+            )
+        }
+    })
+
+    documento.open()
+
+    val titleFont    = Font(Font.FontFamily.HELVETICA, 22f, Font.BOLD, pdfCorPrincipal)
+    val subtitleFont = Font(Font.FontFamily.HELVETICA, 12f, Font.NORMAL, BaseColor.GRAY)
+    val sectionFont  = Font(Font.FontFamily.HELVETICA, 14f, Font.BOLD, pdfCorHeader)
+
+    documento.add(Paragraph("MAPA DA TURMA", titleFont).apply {
+        alignment = Element.ALIGN_CENTER; spacingAfter = 6f
+    })
+    documento.add(Paragraph("$nomeClasse - $nomeTurma", subtitleFont).apply {
+        alignment = Element.ALIGN_CENTER; spacingAfter = 4f
+    })
+    val dataFormatada = SimpleDateFormat("dd/MM/yyyy 'as' HH:mm", Locale.getDefault()).format(Date())
+    documento.add(Paragraph("Relatorio gerado em: $dataFormatada",
+        Font(Font.FontFamily.HELVETICA, 10f, Font.ITALIC, BaseColor.GRAY)).apply {
+        alignment = Element.ALIGN_CENTER; spacingAfter = 18f
+    })
+
+    // ── Secção 1: Estatísticas ──────────────────────────────────────────
+    documento.add(Paragraph("ESTATISTICAS", sectionFont).apply { spacingAfter = 10f })
+    val homens   = todosAlunos.count { it.genero.equals("H", true) }
+    val mulheres = todosAlunos.count { it.genero.equals("M", true) }
+    val tabelaTotais = PdfPTable(3).apply { widthPercentage = 60f; spacingAfter = 12f }
+    listOf("Total", "Homens", "Mulheres").forEach {
+        tabelaTotais.addCell(PdfPCell(Paragraph(it, Font(Font.FontFamily.HELVETICA, 10f, Font.BOLD, BaseColor.WHITE))).apply {
+            backgroundColor = pdfCorPrincipal; horizontalAlignment = Element.ALIGN_CENTER
+            verticalAlignment = Element.ALIGN_MIDDLE; setPadding(8f); borderWidth = 0f
+        })
+    }
+    listOf(todosAlunos.size, homens, mulheres).forEach {
+        tabelaTotais.addCell(PdfPCell(Paragraph(it.toString(), Font(Font.FontFamily.HELVETICA, 14f, Font.BOLD, pdfCorHeader))).apply {
+            backgroundColor = pdfCorSecundaria; horizontalAlignment = Element.ALIGN_CENTER
+            verticalAlignment = Element.ALIGN_MIDDLE; setPadding(10f); borderWidth = 0f
+        })
+    }
+    documento.add(tabelaTotais)
+
+    val idadesGenero = todosAlunos.groupBy { it.idade }.toSortedMap()
+    if (idadesGenero.isNotEmpty()) {
+        val tabelaIdades = PdfPTable(idadesGenero.size + 1).apply { widthPercentage = 100f; spacingAfter = 18f }
+        val fonteHeaderIdade = Font(Font.FontFamily.HELVETICA, 9f, Font.BOLD, BaseColor.WHITE)
+        val fonteValorIdade  = Font(Font.FontFamily.HELVETICA, 9f, Font.NORMAL, pdfCorHeader)
+        pdfAddCellHeader(tabelaIdades, "Idade", fonteHeaderIdade)
+        idadesGenero.keys.forEach { pdfAddCellHeader(tabelaIdades, "$it anos", fonteHeaderIdade) }
+        pdfAddCell(tabelaIdades, "H", fonteValorIdade, pdfCorZebra, Element.ALIGN_CENTER)
+        idadesGenero.values.forEach { lista ->
+            pdfAddCell(tabelaIdades, lista.count { it.genero.equals("H", true) }.toString(), fonteValorIdade, pdfCorZebra, Element.ALIGN_CENTER)
+        }
+        pdfAddCell(tabelaIdades, "M", fonteValorIdade, BaseColor.WHITE, Element.ALIGN_CENTER)
+        idadesGenero.values.forEach { lista ->
+            pdfAddCell(tabelaIdades, lista.count { it.genero.equals("M", true) }.toString(), fonteValorIdade, BaseColor.WHITE, Element.ALIGN_CENTER)
+        }
+        documento.add(tabelaIdades)
+    }
+
+    // ── Secção 2: Órfãos ─────────────────────────────────────────────────
+    documento.add(Paragraph("ORFAOS", sectionFont).apply { spacingBefore = 10f; spacingAfter = 10f })
+    if (orfaosHomens.isEmpty() && orfaosMulheres.isEmpty()) {
+        documento.add(Paragraph("Nenhum aluno orfao nesta turma.",
+            Font(Font.FontFamily.HELVETICA, 10f, Font.ITALIC, BaseColor.GRAY)).apply { spacingAfter = 14f })
+    } else {
+        if (orfaosHomens.isNotEmpty()) {
+            documento.add(Paragraph("Orfaos Masculinos (${orfaosHomens.size})",
+                Font(Font.FontFamily.HELVETICA, 11f, Font.BOLD, pdfCorHeader)).apply { spacingAfter = 6f })
+            documento.add(pdfTabelaComObservacao(orfaosHomens) { it.tipoOrfao.ifEmpty { "Nao especificado" } })
+            documento.add(Paragraph(" "))
+        }
+        if (orfaosMulheres.isNotEmpty()) {
+            documento.add(Paragraph("Orfaos Femininos (${orfaosMulheres.size})",
+                Font(Font.FontFamily.HELVETICA, 11f, Font.BOLD, pdfCorHeader)).apply { spacingAfter = 6f })
+            documento.add(pdfTabelaComObservacao(orfaosMulheres) { it.tipoOrfao.ifEmpty { "Nao especificado" } })
+        }
+    }
+
+    // ── Secção 3: Deficientes ────────────────────────────────────────────
+    documento.add(Paragraph("DEFICIENTES", sectionFont).apply { spacingBefore = 10f; spacingAfter = 10f })
+    if (deficientes.isEmpty()) {
+        documento.add(Paragraph("Nenhum aluno com deficiencia nesta turma.",
+            Font(Font.FontFamily.HELVETICA, 10f, Font.ITALIC, BaseColor.GRAY)))
+    } else {
+        documento.add(Paragraph("Total: ${deficientes.size}",
+            Font(Font.FontFamily.HELVETICA, 11f, Font.BOLD, pdfCorHeader)).apply { spacingAfter = 6f })
+        documento.add(pdfTabelaComObservacao(deficientes) { it.tipoDeficiencia.ifEmpty { "Nao especificado" } })
+    }
+
+    documento.add(Paragraph(" ", Font(Font.FontFamily.HELVETICA, 10f)))
+    documento.add(LineSeparator(1f, 100f, BaseColor.LIGHT_GRAY, Element.ALIGN_CENTER, -5f))
+    documento.add(Paragraph(
+        "Este documento foi gerado automaticamente pelo aplicativo PAUTA.\n${Calendar.getInstance().get(Calendar.YEAR)}.",
+        Font(Font.FontFamily.HELVETICA, 8f, Font.ITALIC, BaseColor.GRAY)
+    ).apply { alignment = Element.ALIGN_CENTER; spacingBefore = 8f })
+
+    documento.close()
+}
+
+/** Tabela Nº/Nome/Idade/Observação usada nas secções de Órfãos e Deficientes do mapa completo. */
+private fun pdfTabelaComObservacao(alunos: List<Aluno>, observacao: (Aluno) -> String): PdfPTable {
+    val tabela = PdfPTable(4).apply {
+        widthPercentage = 100f
+        setWidths(floatArrayOf(0.6f, 3f, 0.8f, 2f))
+        spacingAfter = 12f
+    }
+    val fonteHeader = Font(Font.FontFamily.HELVETICA, 9f, Font.BOLD, BaseColor.WHITE)
+    val fonteNormal = Font(Font.FontFamily.HELVETICA, 9f, Font.NORMAL, pdfCorHeader)
+    listOf("No", "Nome", "Idade", "Observacoes").forEach { pdfAddCellHeader(tabela, it, fonteHeader) }
+    alunos.forEachIndexed { index, aluno ->
+        val corFundo = if (index % 2 == 0) pdfCorZebra else BaseColor.WHITE
+        pdfAddCell(tabela, aluno.numero.toString(), fonteNormal, corFundo, Element.ALIGN_CENTER)
+        pdfAddCell(tabela, aluno.nome, fonteNormal, corFundo, Element.ALIGN_LEFT)
+        pdfAddCell(tabela, "${aluno.idade}", fonteNormal, corFundo, Element.ALIGN_CENTER)
+        pdfAddCell(tabela, observacao(aluno), fonteNormal, corFundo, Element.ALIGN_LEFT)
+    }
+    return tabela
+}
+
 fun handleMassAdd(
     alunoHelper: AlunoHelper,
     turmaId: Long,
