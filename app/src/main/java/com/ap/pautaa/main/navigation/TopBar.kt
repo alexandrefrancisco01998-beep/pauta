@@ -422,20 +422,7 @@ fun AppTopBar(
                     )
                 }
             } else if (isAlunos && alunosActions.ativo) {
-                // Ícone UnfoldMore/UnfoldLess: abre/fecha o Mapa da Turma
-                // (Estatísticas/Órfãos/Deficientes) como sub-tela dentro de
-                // Alunos. Só aparece quando não estamos já numa sub-tela.
                 if (alunosActions.mostrarBuscaEPdf) {
-                    IconButton(onClick = alunosActions.onToggleMapaTurma) {
-                        Icon(
-                            imageVector = Icons.Default.BarChart,
-                            contentDescription = if (alunosActions.mapaTurmaVisivel) {
-                                "Fechar mapa da turma"
-                            } else {
-                                "Ver mapa da turma"
-                            }
-                        )
-                    }
                     // PDF no lugar do sino de notificações — abre um menu
                     // com as opções de filtro (Todos/Homens/Mulheres) e
                     // dispara a exportação diretamente com o filtro escolhido.
@@ -566,6 +553,23 @@ fun AppTopBar(
                 onClick = escolaActions.onAbrirEstatisticas
             )
         }
+    }
+
+    // ---------- Pílulas de filtro de Alunos ----------
+    // Fica logo abaixo do campo de busca, sempre visível enquanto a busca
+    // está em exibição (some junto com ela quando a TopBar troca para
+    // título simples, ex. dentro de diálogos). "Idade" não navega para
+    // outra tela — troca o conteúdo dentro do mesmo container em
+    // AlunosScreen, o cabeçalho aqui permanece fixo.
+    AnimatedVisibility(
+        visible = isAlunos && alunosActions.ativo && alunosActions.mostrarBuscaEPdf,
+        enter = expandVertically() + fadeIn(),
+        exit = shrinkVertically() + fadeOut()
+    ) {
+        com.ap.pautaa.main.ui.alunos.AlunosFiltroPilulas(
+            filtroSelecionado = alunosActions.filtroLista,
+            onFiltroChange = alunosActions.onFiltroListaChange
+        )
     }
     }
 }

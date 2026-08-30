@@ -14,14 +14,28 @@ data class AlunosTopBarActions(
     // Todos/Homens/Mulheres; cada escolha dispara onExportarPdf com o filtro.
     val exportando: Boolean = false,
     val onExportarPdf: (FiltroExportacao) -> Unit = {},
-    // Mostrar/ocultar a sub-tela do Mapa da Turma (Estatísticas/Órfãos/
-    // Deficientes) — acionado pelo ícone UnfoldMore/UnfoldLess na TopBar.
-    val mapaTurmaVisivel: Boolean = false,
-    val onToggleMapaTurma: () -> Unit = {},
+    // Pílulas de filtro (Todos/Idade/Def./Órfãos), desenhadas na própria
+    // TopBar logo abaixo da busca — ver AlunosFiltroPilulas.
+    val filtroLista: FiltroListaAlunos = FiltroListaAlunos.TODOS,
+    val onFiltroListaChange: (FiltroListaAlunos) -> Unit = {},
     // Quando não nulo, a TopBar mostra seta de voltar que fecha a sub-tela
-    // (Estatísticas/Órfãos/Deficiência) em vez de sair de Alunos.
+    // (Mapa da Turma) em vez de sair de Alunos.
     val onVoltarSubTela: (() -> Unit)? = null
 )
+
+/* ════════════════════════════════════════════════════════════════════════
+ *  PÍLULAS DE FILTRO DA LISTA (Todos / Idade / Def. / Órfãos)
+ *  Ficam sempre visíveis logo abaixo da TopBar em AlunosScreen. "Idade"
+ *  não filtra a lista — abre o Mapa da Turma (aba Estatísticas), já que a
+ *  distribuição por idade é uma visão estatística, não um filtro de linha.
+ * ════════════════════════════════════════════════════════════════════════ */
+
+enum class FiltroListaAlunos {
+    TODOS,
+    IDADE,
+    DEFICIENCIA,
+    ORFAOS
+}
 
 /* ════════════════════════════════════════════════════════════════════════
  *  FILTRO DE EXPORTAÇÃO (usado em AlunosUtils.kt)

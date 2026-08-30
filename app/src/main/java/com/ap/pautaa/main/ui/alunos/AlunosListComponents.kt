@@ -1,10 +1,12 @@
 package com.ap.pautaa.main.ui.alunos
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -201,6 +203,60 @@ fun EmptyState(isSearching: Boolean) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             fontSize = 15.sp
+        )
+    }
+}
+
+/**
+ * Pílulas de filtro logo abaixo da TopBar de Alunos: Todos / Idade / Def. /
+ * Órfãos. "Todos" mostra check quando ativa; "Idade" não filtra a lista —
+ * abre o Mapa da Turma (ver AlunosScreen.kt); "Def." e "Órfãos" filtram a
+ * lista abaixo pelo respectivo critério.
+ */
+@Composable
+fun AlunosFiltroPilulas(
+    filtroSelecionado: FiltroListaAlunos,
+    onFiltroChange: (FiltroListaAlunos) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        FilterChip(
+            selected = filtroSelecionado == FiltroListaAlunos.TODOS,
+            onClick = { onFiltroChange(FiltroListaAlunos.TODOS) },
+            label = { Text("Todos") },
+            leadingIcon = if (filtroSelecionado == FiltroListaAlunos.TODOS) {
+                { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+            } else null
+        )
+        FilterChip(
+            selected = filtroSelecionado == FiltroListaAlunos.IDADE,
+            onClick = { onFiltroChange(FiltroListaAlunos.IDADE) },
+            label = { Text("Idade") }
+        )
+        FilterChip(
+            selected = filtroSelecionado == FiltroListaAlunos.DEFICIENCIA,
+            onClick = {
+                onFiltroChange(
+                    if (filtroSelecionado == FiltroListaAlunos.DEFICIENCIA) FiltroListaAlunos.TODOS
+                    else FiltroListaAlunos.DEFICIENCIA
+                )
+            },
+            label = { Text("Def.") }
+        )
+        FilterChip(
+            selected = filtroSelecionado == FiltroListaAlunos.ORFAOS,
+            onClick = {
+                onFiltroChange(
+                    if (filtroSelecionado == FiltroListaAlunos.ORFAOS) FiltroListaAlunos.TODOS
+                    else FiltroListaAlunos.ORFAOS
+                )
+            },
+            label = { Text("Órfãos") }
         )
     }
 }

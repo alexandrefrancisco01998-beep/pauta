@@ -130,11 +130,9 @@ fun AlunosScreen(
         criarDocumentoPdfLauncher.launch(nomeExportacao(nomeClasse, "", filtro))
     }
 
-    // ── Mapa da Turma (Estatísticas/Órfãos/Deficientes) ────────────────────
-    // Sub-tela alternativa dentro de Alunos, aberta pelo ícone UnfoldMore
-    // na TopBar. Enquanto aberta, a TopBar troca busca+pdf pela seta de
-    // voltar (via onVoltarSubTela).
-    var mapaTurmaAberto by remember { mutableStateOf(false) }
+    // Mapa da Turma (Estatísticas/Órfãos/Deficientes) — sub-tela alternativa
+    // dentro de Alunos, aberta pela pílula "Idade" (ver mais abaixo).
+    var filtroLista by remember { mutableStateOf(FiltroListaAlunos.TODOS) }
 
     // Busca o código do aluno: pega o codigoTurma salvo localmente
     // (gerado no último backup) e usa-o junto do número do aluno para
@@ -200,60 +198,110 @@ fun AlunosScreen(
         }
     }
 
-    val filteredAlunos = remember(alunos, searchQuery) {
-        if (searchQuery.isBlank()) alunos
+    val filteredAlunos = remember(alunos, searchQuery, filtroLista) {
+        val porBusca = if (searchQuery.isBlank()) alunos
         else alunos.filter { it.nome.contains(searchQuery, ignoreCase = true) }
+        when (filtroLista) {
+            FiltroListaAlunos.DEFICIENCIA -> porBusca.filter { it.temDeficiencia }
+            FiltroListaAlunos.ORFAOS -> porBusca.filter { it.ehOrfao }
+            else -> porBusca
+        }
     }
 
-    LaunchedEffect(searchQuery, exportandoPdf, mapaTurmaAberto) {
+    LaunchedEffect(searchQuery, exportandoPdf) {
         onTopBarActionsChange(
             AlunosTopBarActions(
                 ativo = true,
                 searchQuery = searchQuery,
-                mostrarBuscaEPdf = !mapaTurmaAberto,
+                mostrarBuscaEPdf = true,
                 onSearchChange = { searchQuery = it },
                 exportando = exportandoPdf,
                 onExportarPdf = { filtro -> exportarPdf(filtro) },
-                mapaTurmaVisivel = mapaTurmaAberto,
-                onToggleMapaTurma = { mapaTurmaAberto = !mapaTurmaAberto },
-                onVoltarSubTela = if (mapaTurmaAberto) { { mapaTurmaAberto = false } } else null
+                filtroLista = filtroLista,
+                onFiltroListaChange = { filtroLista = it }
             )
         )
     }
 
-    if (mapaTurmaAberto) {
-        MapaTurmaScreen(
-            turmaId = turmaId,
-            nomeTurma = nomeTurma,
-            nomeClasse = nomeClasse,
-            alunoHelper = alunoHelper,
-            alunosIniciais = alunos
-        )
-        return
+    // ── Mapa da Turma (Estatísticas/Órfãos/Deficientes) ────────────────────
+    // Ativado pela pílula "Idade". Não navega para outra tela: o cabeçalho
+    // (busca + pílulas na TopBar) permanece fixo, e só o conteúdo abaixo,
+    // dentro deste mesmo Scaffold, troca para as abas do mapa.
+    val mapaTurmaEstado = rememberMapaTurmaState(
+        turmaId = turmaId,
+        alunoHelper = alunoHelper,
+        alunosIniciais = alunos
+    )
+    var exportandoMapa by remember { mutableStateOf(false) }
+
+    val criarDocumentoMapaLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri: Uri? ->
+        if (uri == null) {
+            exportandoMapa = false
+            return@rememberLauncherForActivityResult
+        }
+        coroutineScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    exportarMapaCompleto(
+                        context = context,
+                        uri = uri,
+                        nomeTurma = nomeTurma,
+                        nomeClasse = nomeClasse,
+                        estado = mapaTurmaEstado
+                    )
+                }
+                Toast.makeText(context, "Mapa exportado com sucesso", Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                Toast.makeText(context, "Erro ao gerar PDF: ${e.message}", Toast.LENGTH_LONG).show()
+            } finally {
+                exportandoMapa = false
+            }
+        }
+    }
+
+    fun baixarMapaCompleto() {
+        exportandoMapa = true
+        criarDocumentoMapaLauncher.launch(nomeMapaCompletoExportacao(nomeClasse, nomeTurma))
     }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
-            Column(horizontalAlignment = Alignment.End) {
+            if (filtroLista == FiltroListaAlunos.IDADE) {
                 ExtendedFloatingActionButton(
-                    onClick = {
-                        onImportPhoto { nomes -> massAddAlunos(alunoHelper, turmaId, nomeClasse, nomes) { reload() } }
+                    onClick = { if (!exportandoMapa) baixarMapaCompleto() },
+                    icon = {
+                        if (exportandoMapa) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(Icons.Default.PictureAsPdf, contentDescription = null)
+                        }
                     },
-                    expanded = fabExpandido,
-                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor   = MaterialTheme.colorScheme.onTertiaryContainer,
-                    icon = { Icon(Icons.Default.CameraAlt, contentDescription = null) },
-                    text = { Text("Importar foto") }
+                    text = { Text(if (exportandoMapa) "A gerar..." else "Baixar Mapa Completo") }
                 )
-                Spacer(Modifier.height(12.dp))
-                // FAB padrão do Material 3 (56dp) — o tamanho recomendado
-                // para a maioria dos casos; o LargeFloatingActionButton
-                // (96dp) é indicado só para telas grandes/tablets.
-                FloatingActionButton(
-                    onClick = { showAddDialog = true }
-                ) { Icon(Icons.Default.Add, contentDescription = "Adicionar aluno") }
+            } else {
+                Column(horizontalAlignment = Alignment.End) {
+                    ExtendedFloatingActionButton(
+                        onClick = {
+                            onImportPhoto { nomes -> massAddAlunos(alunoHelper, turmaId, nomeClasse, nomes) { reload() } }
+                        },
+                        expanded = fabExpandido,
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor   = MaterialTheme.colorScheme.onTertiaryContainer,
+                        icon = { Icon(Icons.Default.CameraAlt, contentDescription = null) },
+                        text = { Text("Importar foto") }
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    // FAB padrão do Material 3 (56dp) — o tamanho recomendado
+                    // para a maioria dos casos; o LargeFloatingActionButton
+                    // (96dp) é indicado só para telas grandes/tablets.
+                    FloatingActionButton(
+                        onClick = { showAddDialog = true }
+                    ) { Icon(Icons.Default.Add, contentDescription = "Adicionar aluno") }
+                }
             }
         }
     ) { innerPadding ->
@@ -262,21 +310,25 @@ fun AlunosScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            ListaAlunosContent(
-                alunos           = filteredAlunos,
-                onEditAluno      = { editingAluno = it },
-                onDeleteAluno    = { deletingAluno = it },
-                onVerCodigoAluno = { aluno -> coroutineScope.launch { buscarCodigoAluno(aluno) } },
-                onImprimirAluno  = onImprimirAluno,
-                listState        = listState
-            )
-            AnimatedVisibility(
-                visible  = filteredAlunos.isEmpty(),
-                enter    = fadeIn(tween(300)),
-                exit     = fadeOut(tween(150)),
-                modifier = Modifier.align(Alignment.Center)
-            ) {
-                EmptyState(isSearching = searchQuery.isNotBlank())
+            if (filtroLista == FiltroListaAlunos.IDADE) {
+                MapaTurmaConteudo(estado = mapaTurmaEstado)
+            } else {
+                ListaAlunosContent(
+                    alunos           = filteredAlunos,
+                    onEditAluno      = { editingAluno = it },
+                    onDeleteAluno    = { deletingAluno = it },
+                    onVerCodigoAluno = { aluno -> coroutineScope.launch { buscarCodigoAluno(aluno) } },
+                    onImprimirAluno  = onImprimirAluno,
+                    listState        = listState
+                )
+                AnimatedVisibility(
+                    visible  = filteredAlunos.isEmpty(),
+                    enter    = fadeIn(tween(300)),
+                    exit     = fadeOut(tween(150)),
+                    modifier = Modifier.align(Alignment.Center)
+                ) {
+                    EmptyState(isSearching = searchQuery.isNotBlank())
+                }
             }
         }
     }
