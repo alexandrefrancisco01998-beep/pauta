@@ -192,6 +192,10 @@ fun App(professorIdNotificacao: String? = null) {
     // precisam de desenhar por cima da Scaffold inteira.
     var menuHomeAberto by remember { mutableStateOf(false) }
     var apoioTecnicoAberto by remember { mutableStateOf(false) }
+    var importarFotoTurmaId by remember { mutableStateOf<Long?>(null) }
+    var onNomesImportadosCallback by remember {
+        mutableStateOf<(List<Pair<String, String>>) -> Unit>({})
+    }
 
     val backupManager = remember {
         BackupManager(
@@ -463,27 +467,8 @@ fun App(professorIdNotificacao: String? = null) {
                                     alunosActions = it
                                 },
                                 onImportPhoto = { onResultado ->
-                                    val activity = context as androidx.fragment.app.FragmentActivity
-                                    com.ap.pautaa.foto.DialogImportarFoto.newInstance(
-                                        turmaIdLong,
-                                        object : com.ap.pautaa.foto.DialogImportarFoto.ImportListener {
-                                            override fun onNomesImportados(nomes: List<String>) {
-                                                onResultado(nomes.map { it to "" })
-                                            }
-                                            override fun onNomesComGeneroImportados(
-                                                nomes: List<Pair<String, String>>
-                                            ) {
-                                                onResultado(nomes)
-                                            }
-                                        }
-                                    ).apply {
-                                        onAbrirPagamento = {
-                                            navController.navigate(Payment)
-                                        }
-                                        onAbrirLogin = {
-                                            navController.navigate(Perfil)
-                                        }
-                                    }.show(activity.supportFragmentManager, "DialogImportarFoto")
+                                    onNomesImportadosCallback = onResultado
+                                    importarFotoTurmaId = turmaIdLong
                                 },
                                 onFinish = {
                                     navController.popBackStack()
@@ -739,6 +724,27 @@ fun App(professorIdNotificacao: String? = null) {
                     androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
                 }
             }
+        }
+
+        // Bottom sheet de importar alunos por foto — Composable puro, sem
+        // Fragment/FragmentManager. Renderizado aqui (fora do NavHost) para
+        // não fechar/reabrir junto com a navegação de AlunosScreen.
+        importarFotoTurmaId?.let { turmaIdImportacao ->
+            com.ap.pautaa.foto.ImportarFotoBottomSheet(
+                turmaId = turmaIdImportacao,
+                onDismiss = { importarFotoTurmaId = null },
+                onNomesImportados = { nomes ->
+                    onNomesImportadosCallback(nomes)
+                },
+                onAbrirPagamento = {
+                    importarFotoTurmaId = null
+                    navController.navigate(Payment)
+                },
+                onAbrirLogin = {
+                    importarFotoTurmaId = null
+                    navController.navigate(Perfil)
+                }
+            )
         }
     }
 }
