@@ -1,5 +1,6 @@
 package com.ap.pautaa.main.ui.alunos
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -10,8 +11,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -102,11 +106,30 @@ fun AlunoCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    "${aluno.idade} anos · ${if (aluno.genero == "H") "M" else "F"}",
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        "${aluno.idade} anos · ${if (aluno.genero == "H") "M" else "F"}",
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (aluno.ehOrfao) {
+                        AlunoTagBadge(
+                            texto = "Órfão",
+                            containerColor = Color(0xFFF3D9A4),
+                            contentColor = Color(0xFF8A5A00)
+                        )
+                    }
+                    if (aluno.temDeficiencia) {
+                        AlunoTagBadge(
+                            texto = "NEE",
+                            containerColor = Color(0xFFE0D4EA),
+                            contentColor = Color(0xFF5B3A75)
+                        )
+                    }
+                }
             }
             Box {
                 IconButton(onClick = { expanded = true }) {
@@ -136,6 +159,27 @@ fun AlunoCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+fun AlunoTagBadge(
+    texto: String,
+    containerColor: Color,
+    contentColor: Color
+) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(containerColor)
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+    ) {
+        Text(
+            text = texto,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+            color = contentColor
+        )
     }
 }
 

@@ -55,28 +55,11 @@ fun AlunosScreen(
     var editingAluno by remember { mutableStateOf<Aluno?>(null) }
     var deletingAluno by remember { mutableStateOf<Aluno?>(null) }
 
-    // Estado da lista, elevado para cá para os FABs reagirem ao scroll:
-    // encolhem (ExtendedFAB vira só ícone) e escondem enquanto o utilizador
-    // rola a lista para baixo, voltando a aparecer ao rolar para cima ou ao
-    // chegar ao topo.
+    // Estado da lista, elevado para cá para o ExtendedFAB reagir ao scroll:
+    // enquanto há scroll em curso, ele encolhe para só ícone (reação
+    // imediata), voltando ao texto completo assim que a lista para. Os
+    // FABs em si nunca somem, apenas o Extended pode encolher.
     val listState = rememberLazyListState()
-    var previousIndex by remember { mutableStateOf(0) }
-    var previousOffset by remember { mutableStateOf(0) }
-    val fabsVisiveis by remember {
-        derivedStateOf {
-            if (previousIndex != listState.firstVisibleItemIndex) {
-                previousIndex > listState.firstVisibleItemIndex
-            } else {
-                previousOffset >= listState.firstVisibleItemScrollOffset
-            }.also {
-                previousIndex = listState.firstVisibleItemIndex
-                previousOffset = listState.firstVisibleItemScrollOffset
-            }
-        }
-    }
-    // Enquanto há qualquer scroll em curso, o ExtendedFAB já encolhe para
-    // ícone (reação imediata); só depois, se a direção for para baixo, os
-    // dois FABs somem de vez (fabsVisiveis).
     val fabExpandido by remember { derivedStateOf { !listState.isScrollInProgress } }
 
     fun reload() {
@@ -115,30 +98,24 @@ fun AlunosScreen(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
-            AnimatedVisibility(
-                visible = fabsVisiveis,
-                enter = fadeIn(tween(200)) + slideInVertically(tween(200)) { it / 2 },
-                exit = fadeOut(tween(150)) + slideOutVertically(tween(150)) { it / 2 }
-            ) {
-                Column(horizontalAlignment = Alignment.End) {
-                    ExtendedFloatingActionButton(
-                        onClick = {
-                            onImportPhoto { nomes -> massAddAlunos(alunoHelper, turmaId, nomeClasse, nomes) { reload() } }
-                        },
-                        expanded = fabExpandido,
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor   = MaterialTheme.colorScheme.onTertiaryContainer,
-                        icon = { Icon(Icons.Default.CameraAlt, contentDescription = null) },
-                        text = { Text("Importar foto") }
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    // FAB padrão do Material 3 (56dp) — o tamanho recomendado
-                    // para a maioria dos casos; o LargeFloatingActionButton
-                    // (96dp) é indicado só para telas grandes/tablets.
-                    FloatingActionButton(
-                        onClick = { showAddDialog = true }
-                    ) { Icon(Icons.Default.Add, contentDescription = "Adicionar aluno") }
-                }
+            Column(horizontalAlignment = Alignment.End) {
+                ExtendedFloatingActionButton(
+                    onClick = {
+                        onImportPhoto { nomes -> massAddAlunos(alunoHelper, turmaId, nomeClasse, nomes) { reload() } }
+                    },
+                    expanded = fabExpandido,
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor   = MaterialTheme.colorScheme.onTertiaryContainer,
+                    icon = { Icon(Icons.Default.CameraAlt, contentDescription = null) },
+                    text = { Text("Importar foto") }
+                )
+                Spacer(Modifier.height(12.dp))
+                // FAB padrão do Material 3 (56dp) — o tamanho recomendado
+                // para a maioria dos casos; o LargeFloatingActionButton
+                // (96dp) é indicado só para telas grandes/tablets.
+                FloatingActionButton(
+                    onClick = { showAddDialog = true }
+                ) { Icon(Icons.Default.Add, contentDescription = "Adicionar aluno") }
             }
         }
     ) { innerPadding ->
