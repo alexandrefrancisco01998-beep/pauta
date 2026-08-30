@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -31,6 +32,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.automirrored.filled.ArrowOutward
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PictureAsPdf
@@ -49,6 +52,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -220,9 +224,15 @@ fun AppTopBar(
                 // barra própria, então tudo isso agora vive aqui, com a
                 // mesma animação de troca de conteúdo usada no resto da
                 // barra (fadeIn/fadeOut).
+                //
+                // Dois estados: título+contadores "Alunos 129 · Def. 7 ·
+                // Órfãos 3" numa única linha (com 📊🔍📄 nas actions; se não
+                // couber, "Alunos ▾" abre um menu com Def./Órfãos — ver
+                // AlunosTituloComContadores) e busca ativa (campo ocupa a
+                // barra inteira, sem actions).
                 androidx.compose.animation.AnimatedContent(
                     targetState = when {
-                        alunosActions.mostrarBuscaEPdf -> "search"
+                        alunosActions.mostrarBuscaEPdf && alunosActions.buscaAtiva -> "search"
                         else -> "title"
                     },
                     transitionSpec = {
@@ -234,14 +244,16 @@ fun AppTopBar(
                     when (state) {
                         "search" -> AlunosSearchField(
                             value = alunosActions.searchQuery,
-                            onChange = alunosActions.onSearchChange
+                            onChange = alunosActions.onSearchChange,
+                            onFechar = {
+                                if (alunosActions.searchQuery.isNotBlank()) {
+                                    alunosActions.onGuardarHistorico(alunosActions.searchQuery)
+                                }
+                                alunosActions.onSearchChange("")
+                                alunosActions.onBuscaAtivaChange(false)
+                            }
                         )
-                        else -> Text(
-                            text = alunosActions.titulo ?: "Alunos",
-                            style = MaterialTheme.typography.titleLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        else -> AlunosTituloComContadores(alunosActions)
                     }
                 }
             } else if (isEscola && escolaActions.ativo) {
@@ -354,6 +366,18 @@ fun AppTopBar(
                 IconButton(onClick = pautaActions.onFechar) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar")
                 }
+            } else if (isAlunos && alunosActions.ativo && alunosActions.mostrarBuscaEPdf && alunosActions.buscaAtiva) {
+                // Modo pesquisa ativo: a seta fecha a busca (mesmo
+                // comportamento do ✕ sem texto) em vez de sair de Alunos.
+                IconButton(onClick = {
+                    if (alunosActions.searchQuery.isNotBlank()) {
+                        alunosActions.onGuardarHistorico(alunosActions.searchQuery)
+                    }
+                    alunosActions.onSearchChange("")
+                    alunosActions.onBuscaAtivaChange(false)
+                }) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Fechar pesquisa")
+                }
             } else if (isAlunos && alunosActions.onVoltarSubTela != null) {
                 // Dentro de Estatísticas/Órfãos/Deficiência, voltar retorna
                 // à lista em vez de sair da tela de Alunos.
@@ -422,10 +446,37 @@ fun AppTopBar(
                     )
                 }
             } else if (isAlunos && alunosActions.ativo) {
-                if (alunosActions.mostrarBuscaEPdf) {
-                    // PDF no lugar do sino de notificações — abre um menu
-                    // com as opções de filtro (Todos/Homens/Mulheres) e
-                    // dispara a exportação diretamente com o filtro escolhido.
+                if (alunosActions.mostrarBuscaEPdf && !alunosActions.buscaAtiva) {
+                    // Linha única de ícones: 📊 (toggle Mapa da Turma) ·
+                    // 🔍 (ativa modo pesquisa) · 📄 (menu de exportação PDF).
+                    // Some inteira quando a busca está ativa (o campo então
+                    // ocupa toda a barra).
+
+                    // 📊 — Mapa da Turma (filtro IDADE): clicar de novo
+                    // volta para TODOS.
+                    val mapaAtivo = alunosActions.filtroLista == com.ap.pautaa.main.ui.alunos.FiltroListaAlunos.IDADE
+                    IconButton(
+                        onClick = {
+                            alunosActions.onFiltroListaChange(
+                                if (mapaAtivo) com.ap.pautaa.main.ui.alunos.FiltroListaAlunos.TODOS
+                                else com.ap.pautaa.main.ui.alunos.FiltroListaAlunos.IDADE
+                            )
+                        }
+                    ) {
+                        Icon(
+                            Icons.Default.BarChart,
+                            contentDescription = "Mapa da Turma",
+                            tint = if (mapaAtivo) MaterialTheme.colorScheme.primary
+                                   else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    // 🔍 — abre o modo pesquisa (campo ganha foco automático).
+                    IconButton(onClick = { alunosActions.onBuscaAtivaChange(true) }) {
+                        Icon(Icons.Default.Search, contentDescription = "Pesquisar aluno")
+                    }
+
+                    // 📄 — menu de exportação (Todos/Homens/Mulheres).
                     var menuPdfAberto by remember { mutableStateOf(false) }
                     Box {
                         IconButton(
@@ -555,20 +606,20 @@ fun AppTopBar(
         }
     }
 
-    // ---------- Pílulas de filtro de Alunos ----------
-    // Fica logo abaixo do campo de busca, sempre visível enquanto a busca
-    // está em exibição (some junto com ela quando a TopBar troca para
-    // título simples, ex. dentro de diálogos). "Idade" não navega para
-    // outra tela — troca o conteúdo dentro do mesmo container em
-    // AlunosScreen, o cabeçalho aqui permanece fixo.
+    // ---------- Faixa de sugestões (histórico de pesquisas) ----------
+    // Aparece só com o modo pesquisa ativo e o campo vazio — pesquisas
+    // recentes desta turma (máx. 5). Some assim que o utilizador digita;
+    // a lista filtrada abaixo já serve de feedback em tempo real.
     AnimatedVisibility(
-        visible = isAlunos && alunosActions.ativo && alunosActions.mostrarBuscaEPdf,
+        visible = isAlunos && alunosActions.ativo && alunosActions.mostrarBuscaEPdf &&
+            alunosActions.buscaAtiva && alunosActions.searchQuery.isBlank() &&
+            alunosActions.historicoPesquisas.isNotEmpty(),
         enter = expandVertically() + fadeIn(),
         exit = shrinkVertically() + fadeOut()
     ) {
-        com.ap.pautaa.main.ui.alunos.AlunosFiltroPilulas(
-            filtroSelecionado = alunosActions.filtroLista,
-            onFiltroChange = alunosActions.onFiltroListaChange
+        AlunosHistoricoPesquisas(
+            itens = alunosActions.historicoPesquisas,
+            onSelecionar = alunosActions.onSelecionarHistorico
         )
     }
     }
@@ -622,9 +673,98 @@ private fun childTitle(destination: NavDestination?): String = when {
     else -> "Escola"
 }
 
+/**
+ * Título da TopBar de Alunos: "Alunos 129 · Def. 7 · Órfãos 3" numa única
+ * linha, com ▾ e clicável — abre um menu com Def./Órfãos como itens
+ * selecionáveis (funciona como fallback para quando o texto não coube e
+ * cortou, mas fica sempre disponível independente de ter cortado ou não).
+ * "Idade"/Mapa da Turma não entra aqui — já tem o ícone 📊 dedicado nas
+ * actions.
+ */
 @Composable
-private fun AlunosSearchField(value: String, onChange: (String) -> Unit) {
+private fun AlunosTituloComContadores(alunosActions: com.ap.pautaa.main.ui.alunos.AlunosTopBarActions) {
+    var menuAberto by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .clickable { menuAberto = true }
+                .padding(vertical = 4.dp)
+        ) {
+            Text(
+                text = buildString {
+                    append(alunosActions.titulo ?: "Alunos")
+                    append(" ${alunosActions.total}")
+                    if (alunosActions.deficientes > 0) append(" · Def. ${alunosActions.deficientes}")
+                    if (alunosActions.orfaos > 0) append(" · Órfãos ${alunosActions.orfaos}")
+                },
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
+            )
+            Icon(
+                Icons.Default.ArrowDropDown,
+                contentDescription = "Mais filtros",
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        DropdownMenu(
+            expanded = menuAberto,
+            onDismissRequest = { menuAberto = false }
+        ) {
+            DropdownMenuItem(
+                text = { Text("Todos os alunos (${alunosActions.total})") },
+                leadingIcon = if (alunosActions.filtroLista == com.ap.pautaa.main.ui.alunos.FiltroListaAlunos.TODOS) {
+                    { Icon(androidx.compose.material.icons.filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                } else null,
+                onClick = {
+                    menuAberto = false
+                    alunosActions.onFiltroListaChange(com.ap.pautaa.main.ui.alunos.FiltroListaAlunos.TODOS)
+                }
+            )
+            DropdownMenuItem(
+                text = { Text("Deficientes (${alunosActions.deficientes})") },
+                leadingIcon = if (alunosActions.filtroLista == com.ap.pautaa.main.ui.alunos.FiltroListaAlunos.DEFICIENCIA) {
+                    { Icon(androidx.compose.material.icons.filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                } else null,
+                onClick = {
+                    menuAberto = false
+                    alunosActions.onFiltroListaChange(
+                        if (alunosActions.filtroLista == com.ap.pautaa.main.ui.alunos.FiltroListaAlunos.DEFICIENCIA)
+                            com.ap.pautaa.main.ui.alunos.FiltroListaAlunos.TODOS
+                        else com.ap.pautaa.main.ui.alunos.FiltroListaAlunos.DEFICIENCIA
+                    )
+                }
+            )
+            DropdownMenuItem(
+                text = { Text("Órfãos (${alunosActions.orfaos})") },
+                leadingIcon = if (alunosActions.filtroLista == com.ap.pautaa.main.ui.alunos.FiltroListaAlunos.ORFAOS) {
+                    { Icon(androidx.compose.material.icons.filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                } else null,
+                onClick = {
+                    menuAberto = false
+                    alunosActions.onFiltroListaChange(
+                        if (alunosActions.filtroLista == com.ap.pautaa.main.ui.alunos.FiltroListaAlunos.ORFAOS)
+                            com.ap.pautaa.main.ui.alunos.FiltroListaAlunos.TODOS
+                        else com.ap.pautaa.main.ui.alunos.FiltroListaAlunos.ORFAOS
+                    )
+                }
+            )
+        }
+    }
+}
+
+/**
+ * Campo de busca que substitui a TopBar inteira quando o modo pesquisa
+ * está ativo. Ganha foco automático ao aparecer (teclado abre sozinho).
+ * O ✕ tem dois comportamentos: com texto, limpa o campo; sem texto,
+ * fecha a pesquisa (via [onFechar]) e volta ao layout normal.
+ */
+@Composable
+private fun AlunosSearchField(value: String, onChange: (String) -> Unit, onFechar: () -> Unit) {
     val cor = MaterialTheme.colorScheme.onSurface
+    val focusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
     androidx.compose.foundation.layout.Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth()
@@ -643,7 +783,9 @@ private fun AlunosSearchField(value: String, onChange: (String) -> Unit) {
             textStyle = MaterialTheme.typography.titleMedium.copy(color = cor),
             cursorBrush = androidx.compose.ui.graphics.SolidColor(cor),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .focusRequester(focusRequester),
             decorationBox = { inner ->
                 if (value.isEmpty()) {
                     Text(
@@ -655,13 +797,58 @@ private fun AlunosSearchField(value: String, onChange: (String) -> Unit) {
                 inner()
             }
         )
-        androidx.compose.animation.AnimatedVisibility(
-            visible = value.isNotEmpty(),
-            enter = androidx.compose.animation.fadeIn(),
-            exit = androidx.compose.animation.fadeOut()
+        IconButton(
+            onClick = { if (value.isNotEmpty()) onChange("") else onFechar() },
+            modifier = Modifier.size(28.dp)
         ) {
-            IconButton(onClick = { onChange("") }, modifier = Modifier.size(28.dp)) {
-                Icon(Icons.Default.Close, contentDescription = "Limpar", tint = cor, modifier = Modifier.size(16.dp))
+            Icon(Icons.Default.Close, contentDescription = if (value.isNotEmpty()) "Limpar" else "Fechar pesquisa", tint = cor, modifier = Modifier.size(16.dp))
+        }
+    }
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+    }
+}
+
+/**
+ * Faixa de sugestões com o histórico de pesquisas recentes (máx. 5),
+ * mostrada logo abaixo da TopBar enquanto o campo de busca está vazio.
+ */
+@Composable
+private fun AlunosHistoricoPesquisas(itens: List<String>, onSelecionar: (String) -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+    ) {
+        itens.forEach { termo ->
+            androidx.compose.foundation.layout.Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onSelecionar(termo) }
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            ) {
+                Icon(
+                    androidx.compose.material.icons.filled.History,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+                androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
+                Text(
+                    text = termo,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    androidx.compose.material.icons.automirrored.filled.ArrowOutward,
+                    contentDescription = "Preencher",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp)
+                )
             }
         }
     }
