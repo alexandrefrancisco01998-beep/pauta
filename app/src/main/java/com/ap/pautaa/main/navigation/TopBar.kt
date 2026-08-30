@@ -30,10 +30,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.automirrored.filled.ArrowOutward
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PictureAsPdf
@@ -716,7 +715,7 @@ private fun AlunosTituloComContadores(alunosActions: com.ap.pautaa.main.ui.aluno
             DropdownMenuItem(
                 text = { Text("Todos os alunos (${alunosActions.total})") },
                 leadingIcon = if (alunosActions.filtroLista == com.ap.pautaa.main.ui.alunos.FiltroListaAlunos.TODOS) {
-                    { Icon(androidx.compose.material.icons.filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                    { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
                 } else null,
                 onClick = {
                     menuAberto = false
@@ -726,7 +725,7 @@ private fun AlunosTituloComContadores(alunosActions: com.ap.pautaa.main.ui.aluno
             DropdownMenuItem(
                 text = { Text("Deficientes (${alunosActions.deficientes})") },
                 leadingIcon = if (alunosActions.filtroLista == com.ap.pautaa.main.ui.alunos.FiltroListaAlunos.DEFICIENCIA) {
-                    { Icon(androidx.compose.material.icons.filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                    { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
                 } else null,
                 onClick = {
                     menuAberto = false
@@ -740,7 +739,7 @@ private fun AlunosTituloComContadores(alunosActions: com.ap.pautaa.main.ui.aluno
             DropdownMenuItem(
                 text = { Text("Órfãos (${alunosActions.orfaos})") },
                 leadingIcon = if (alunosActions.filtroLista == com.ap.pautaa.main.ui.alunos.FiltroListaAlunos.ORFAOS) {
-                    { Icon(androidx.compose.material.icons.filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                    { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
                 } else null,
                 onClick = {
                     menuAberto = false
@@ -829,9 +828,9 @@ private fun AlunosHistoricoPesquisas(itens: List<String>, onSelecionar: (String)
                     .padding(horizontal = 16.dp, vertical = 10.dp)
             ) {
                 Icon(
-                    androidx.compose.material.icons.filled.History,
+                    Icons.Default.Search,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     modifier = Modifier.size(18.dp)
                 )
                 androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
@@ -843,11 +842,10 @@ private fun AlunosHistoricoPesquisas(itens: List<String>, onSelecionar: (String)
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                Icon(
-                    androidx.compose.material.icons.automirrored.filled.ArrowOutward,
-                    contentDescription = "Preencher",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp)
+                Text(
+                    text = "↖",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
