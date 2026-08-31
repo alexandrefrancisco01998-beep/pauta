@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- drawable/bg_btn_yellow.xml — botão amarelo brilhante (1º campo de cada secção) -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <solid android:color="@color/gold" />
-    <corners android:radius="8dp" />
-</shape>
