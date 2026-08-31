@@ -1000,7 +1000,7 @@ private object PerfilSpacing {
 }
 
 val CoresTemaPerfil = listOf(
-    Color(0xFFFFFFFF),
+    Color(0xFF4497F7), // Paleta padrão do app
     Color(0xFF8F4A50),
     Color(0xFF2E6B4F),
     Color(0xFF2E5A8B),
