@@ -38,7 +38,7 @@ import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeFloatingActionButton
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -364,7 +364,7 @@ fun HomeSpeedDial(
             }
         }
 
-        LargeFloatingActionButton(onClick = { onExpandidoChange(!expandido) }) {
+        FloatingActionButton(onClick = { onExpandidoChange(!expandido) }) {
             val rotacao = if (expandido) 45f else 0f
             Icon(
                 imageVector = Icons.Default.Add,

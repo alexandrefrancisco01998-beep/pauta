@@ -1,6 +1,5 @@
 package com.ap.pautaa.main.ui.disciplinas
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,7 +24,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeFloatingActionButton
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -39,15 +38,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.Image
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.ap.pautaa.R
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.DisciplinaViewModel
 import com.ap.pautaa.entity.Disciplina
@@ -119,7 +121,7 @@ fun DisciplinasScreen(
             }
         }
 
-        LargeFloatingActionButton(
+        FloatingActionButton(
             onClick = { sheetAberto = true },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -256,29 +258,6 @@ private fun AdicionarDisciplinaSheet(
 //  CARD DISCIPLINA
 // ─────────────────────────────────────────────────────────
 
-/** Gera uma cor de fundo para o bloco de iniciais a partir do nome. */
-private fun corParaDisciplina(nome: String): Color {
-    val cores = listOf(
-        Color(0xFFFF8FAB), // rosa
-        Color(0xFF42A5F5), // azul
-        Color(0xFF00E676), // verde vivo
-        Color(0xFFFFD54F), // amarelo
-        Color(0xFFAB47BC), // roxo
-        Color(0xFFFF7043), // laranja
-        Color(0xFF26C6DA), // ciano
-    )
-    return cores[nome.length % cores.size]
-}
-
-/** Extrai até 2 letras iniciais do nome (ex.: "Matemática" → "MA"). */
-private fun iniciaisDisciplina(nome: String): String {
-    val palavras = nome.trim().split("\\s+".toRegex()).filter { it.isNotEmpty() }
-    return when {
-        palavras.size >= 2 -> (palavras[0].take(1) + palavras[1].take(1)).uppercase()
-        palavras.size == 1 -> palavras[0].take(2).uppercase()
-        else -> "?"
-    }
-}
 
 @Composable
 private fun DisciplinaCard(
@@ -298,22 +277,16 @@ private fun DisciplinaCard(
             modifier = Modifier.fillMaxSize(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Bloco colorido com as iniciais
-            Box(
+            // Imagem da disciplina
+            Image(
+                painter = painterResource(id = R.drawable.ic_pasta_disciplina),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .width(110.dp)
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp))
-                    .background(corParaDisciplina(disciplina.nome)),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = iniciaisDisciplina(disciplina.nome),
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-            }
+            )
 
             // Informações da disciplina
             Column(

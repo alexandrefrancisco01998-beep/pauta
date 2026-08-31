@@ -510,7 +510,7 @@ private fun EstadoVazioHome(modifier: Modifier = Modifier) {
         Image(
             painter = painterResource(id = R.drawable.ic_empty_state),
             contentDescription = null,
-            modifier = Modifier.size(180.dp)
+            modifier = Modifier.size(240.dp)
         )
         Text(
             text = "Ainda não tens turmas nem salas",
