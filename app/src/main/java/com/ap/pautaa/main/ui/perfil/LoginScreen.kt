@@ -1,618 +1,1181 @@
 package com.ap.pautaa.main.ui.perfil
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 
-import android.app.Activity
-import android.util.Patterns
+import androidx.compose.animation.AnimatedContentScope
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Mail
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Divider
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathFillType
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.credentials.CredentialManager
-import androidx.credentials.CustomCredential
-import androidx.credentials.GetCredentialRequest
-import androidx.credentials.exceptions.GetCredentialException
-import com.ap.pautaa.R
-import com.ap.pautaa.TokenSyncWorker
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
-import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
-import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
+import com.ap.pautaa.perfil.repositorio.PerfilProfessorData
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
-import com.google.firebase.auth.FirebaseAuthInvalidUserException
-import com.google.firebase.auth.FirebaseAuthUserCollisionException
-import com.google.firebase.auth.FirebaseAuthWeakPasswordException
-import com.google.firebase.auth.GoogleAuthProvider
-import com.google.firebase.firestore.FirebaseFirestore
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.distinctUntilChanged
 
-/**
- * Ecrã de login/cadastro em Compose puro, mostrado no lugar do Perfil
- * quando não há utilizador autenticado (FirebaseAuth.currentUser == null).
- *
- * Usa Credential Manager (androidx.credentials) para o login com Google,
- * o mesmo mecanismo moderno já usado em Main.kt — nada de
- * GoogleSignInClient/startActivityForResult.
- *
- * Não é uma Activity nova: é apenas conteúdo de tela dentro do NavHost
- * existente, chamado a partir do PerfilScreen.
- */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun LoginScreen(
-    onAutenticado: () -> Unit,
-    onModoCadastroChange: (Boolean) -> Unit = {}
+fun PerfilScreen(
+    userId: String? = null,
+    onAbrirSeguidores: (aba: Int) -> Unit = {},
+    onAbrirTodosProfessores: () -> Unit = {},
+    onAbrirProfessor: (String) -> Unit = {},
+    onAbrirMapa: (String) -> Unit = {},
+    onAbrirMaterial: (Publicacao) -> Unit = {},
+    onLoginStateChange: (precisaLogin: Boolean, modoCadastro: Boolean) -> Unit = { _, _ -> },
+    onNomeChange: (String) -> Unit = {},
+    onFotoUrlChange: (String) -> Unit = {},
+    onScrollChange: (Boolean) -> Unit = {},
+    onAbrirConfiguracoes: () -> Unit = {},
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedContentScope: AnimatedContentScope? = null
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val viewModel: PerfilViewModel = viewModel(
+        factory = PerfilViewModel.factory(context.applicationContext as android.app.Application)
+    )
+    val uiState by viewModel.uiState.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val perfilInteracaoViewModel: PerfilInteracaoViewModel = viewModel()
 
-    val auth = remember { FirebaseAuth.getInstance() }
-    val firestore = remember { FirebaseFirestore.getInstance() }
-    val credentialManager = remember { CredentialManager.create(context) }
+    val perfilUserId = userId ?: FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
 
-    var modoCadastro by remember { mutableStateOf(false) }
+    var cardInteracaoSelecionado by remember { mutableStateOf<CardInteracao?>(null) }
+    var perfilProfessorData by remember { mutableStateOf(PerfilProfessorData()) }
+    var fotoAmpliadaVisivel by remember { mutableStateOf(false) }
 
-    LaunchedEffect(modoCadastro) {
-        onModoCadastroChange(modoCadastro)
+    LaunchedEffect(userId) { viewModel.iniciar(userId) }
+
+    LaunchedEffect(uiState.precisaLogin) {
+        onLoginStateChange(uiState.precisaLogin, false)
     }
 
-    var nome by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    var senha by remember { mutableStateOf("") }
-    var confirmarSenha by remember { mutableStateOf("") }
-    var senhaVisivel by remember { mutableStateOf(false) }
-
-    var erroNome by remember { mutableStateOf<String?>(null) }
-    var erroEmail by remember { mutableStateOf<String?>(null) }
-    var erroSenha by remember { mutableStateOf<String?>(null) }
-    var erroConfirmarSenha by remember { mutableStateOf<String?>(null) }
-    var mensagemErroGeral by remember { mutableStateOf<String?>(null) }
-
-    var carregando by remember { mutableStateOf(false) }
-    var carregandoGoogle by remember { mutableStateOf(false) }
-
-    fun limparErros() {
-        erroNome = null
-        erroEmail = null
-        erroSenha = null
-        erroConfirmarSenha = null
-        mensagemErroGeral = null
+    LaunchedEffect(uiState.mensagem) {
+        uiState.mensagem?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.consumirMensagem()
+        }
     }
 
-    fun validarCampos(): Boolean {
-        limparErros()
-        var valido = true
-
-        if (modoCadastro && nome.trim().length < 3) {
-            erroNome = "Nome deve ter pelo menos 3 caracteres"
-            valido = false
-        }
-        if (email.isBlank()) {
-            erroEmail = "Insira seu email"
-            valido = false
-        } else if (!Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) {
-            erroEmail = "Email inválido"
-            valido = false
-        }
-        if (senha.isBlank()) {
-            erroSenha = "Insira sua senha"
-            valido = false
-        } else if (senha.length < 6) {
-            erroSenha = "A senha deve ter pelo menos 6 caracteres"
-            valido = false
-        }
-        if (modoCadastro && senha != confirmarSenha) {
-            erroConfirmarSenha = "As senhas não coincidem"
-            valido = false
-        }
-        return valido
-    }
-
-    fun criarPerfilBasico(userId: String, nomeUsuario: String, emailUsuario: String) {
-        val dados = hashMapOf(
-            "name" to nomeUsuario,
-            "email" to emailUsuario,
-            "provider" to "email",
-            "createdAt" to System.currentTimeMillis()
+    if (uiState.precisaLogin) {
+        LoginScreen(
+            onAutenticado = { viewModel.aoLogar() },
+            onModoCadastroChange = { modoCadastro ->
+                onLoginStateChange(true, modoCadastro)
+            }
         )
-        firestore.collection("users").document(userId).set(dados)
-            .addOnCompleteListener {
-                TokenSyncWorker.agendar(context.applicationContext, userId)
-                carregando = false
-                onAutenticado()
-            }
+        return
     }
 
-    fun entrarComEmail() {
-        if (!validarCampos()) return
-        carregando = true
-        val emailTrim = email.trim()
-        val senhaTrim = senha.trim()
-
-        auth.signInWithEmailAndPassword(emailTrim, senhaTrim)
-            .addOnCompleteListener { task ->
-                if (task.isSuccessful) {
-                    val userId = auth.currentUser?.uid
-                    if (userId != null) {
-                        TokenSyncWorker.agendar(context.applicationContext, userId)
-                    }
-                    carregando = false
-                    onAutenticado()
-                } else {
-                    carregando = false
-                    mensagemErroGeral = when (val ex = task.exception) {
-                        is FirebaseAuthInvalidCredentialsException -> "Email ou senha incorretos"
-                        is FirebaseAuthInvalidUserException -> when (ex.errorCode) {
-                            "ERROR_USER_NOT_FOUND" -> "Utilizador não encontrado. Crie uma conta primeiro"
-                            "ERROR_USER_DISABLED" -> "Esta conta foi desativada"
-                            else -> "Erro ao encontrar utilizador"
-                        }
-                        else -> "Erro no login: ${ex?.message}"
-                    }
-                }
-            }
-    }
-
-    fun cadastrarComEmail() {
-        if (!validarCampos()) return
-        carregando = true
-        val nomeTrim = nome.trim()
-        val emailTrim = email.trim()
-        val senhaTrim = senha.trim()
-
-        auth.createUserWithEmailAndPassword(emailTrim, senhaTrim)
-            .addOnCompleteListener { task ->
-                if (task.isSuccessful) {
-                    val userId = auth.currentUser?.uid
-                    if (userId != null) {
-                        criarPerfilBasico(userId, nomeTrim, emailTrim)
-                    } else {
-                        carregando = false
-                        mensagemErroGeral = "Erro ao obter ID do utilizador"
-                    }
-                } else {
-                    carregando = false
-                    mensagemErroGeral = when (val ex = task.exception) {
-                        is FirebaseAuthUserCollisionException -> "Este email já está cadastrado. Faça login"
-                        is FirebaseAuthWeakPasswordException -> "Senha muito fraca. Use pelo menos 6 caracteres"
-                        is FirebaseAuthInvalidCredentialsException -> "Email inválido"
-                        else -> "Falha no cadastro: ${ex?.message}"
-                    }
-                }
-            }
-    }
-
-    fun autenticarComGoogleCredential(idToken: String) {
-        val credential = GoogleAuthProvider.getCredential(idToken, null)
-        auth.signInWithCredential(credential)
-            .addOnCompleteListener { task ->
-                if (task.isSuccessful) {
-                    val user = auth.currentUser
-                    val userId = user?.uid
-                    if (userId == null) {
-                        carregandoGoogle = false
-                        mensagemErroGeral = "Erro ao obter ID do utilizador"
-                        return@addOnCompleteListener
-                    }
-                    firestore.collection("users").document(userId).get()
-                        .addOnSuccessListener { document ->
-                            if (!document.exists()) {
-                                val dados = hashMapOf(
-                                    "name" to (user.displayName ?: ""),
-                                    "email" to (user.email ?: ""),
-                                    "photoUrl" to (user.photoUrl?.toString() ?: ""),
-                                    "provider" to "google",
-                                    "createdAt" to System.currentTimeMillis()
-                                )
-                                firestore.collection("users").document(userId).set(dados)
-                                    .addOnCompleteListener {
-                                        TokenSyncWorker.agendar(context.applicationContext, userId)
-                                        carregandoGoogle = false
-                                        onAutenticado()
-                                    }
-                            } else {
-                                TokenSyncWorker.agendar(context.applicationContext, userId)
-                                carregandoGoogle = false
-                                onAutenticado()
-                            }
-                        }
-                        .addOnFailureListener { e ->
-                            carregandoGoogle = false
-                            mensagemErroGeral = "Erro ao verificar utilizador: ${e.message}"
-                        }
-                } else {
-                    carregandoGoogle = false
-                    mensagemErroGeral = "Falha na autenticação: ${task.exception?.message}"
-                }
-            }
-    }
-
-    fun iniciarLoginGoogle() {
-        limparErros()
-        carregandoGoogle = true
-
-        val googleIdOption = GetGoogleIdOption.Builder()
-            .setFilterByAuthorizedAccounts(false)
-            .setServerClientId(context.getString(R.string.default_web_client_id))
-            .setAutoSelectEnabled(false)
-            .build()
-
-        val request = GetCredentialRequest.Builder()
-            .addCredentialOption(googleIdOption)
-            .build()
-
-        scope.launch {
-            try {
-                val activity = context as? Activity
-                val result = if (activity != null) {
-                    credentialManager.getCredential(request = request, context = activity)
-                } else {
-                    credentialManager.getCredential(request = request, context = context)
-                }
-                val credential = result.credential
-                if (credential is CustomCredential &&
-                    credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
-                ) {
-                    try {
-                        val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
-                        autenticarComGoogleCredential(idToken)
-                    } catch (e: GoogleIdTokenParsingException) {
-                        carregandoGoogle = false
-                        mensagemErroGeral = "Token inválido"
-                    }
-                } else {
-                    carregandoGoogle = false
-                    mensagemErroGeral = "Credencial não suportada"
-                }
-            } catch (e: GetCredentialException) {
-                carregandoGoogle = false
-                mensagemErroGeral = "Falha ao obter credencial: ${e.message}"
-            }
-        }
-    }
-
-    val bloqueado = carregando || carregandoGoogle
     val scrollState = rememberScrollState()
 
+    LaunchedEffect(uiState.nome) { onNomeChange(uiState.nome.trim()) }
+    LaunchedEffect(uiState.fotoUrl) { onFotoUrlChange(uiState.fotoUrl) }
+
+    LaunchedEffect(scrollState) {
+        snapshotFlow { scrollState.value > 24 }
+            .distinctUntilChanged()
+            .collect { onScrollChange(it) }
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(scrollState)
-                .imePadding()
-                .padding(horizontal = 24.dp, vertical = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Spacer(Modifier.height(32.dp))
-
-            // Monograma "P" — a mesma âncora visual em todo o fluxo de
-            // autenticação, para que login/cadastro não pareçam uma tela
-            // genérica emprestada de outro app.
-            Box(
+        Column(modifier = Modifier.fillMaxSize()) {
+            Column(
                 modifier = Modifier
-                    .size(72.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
+                    .fillMaxSize()
+                    .verticalScroll(scrollState)
             ) {
-                Text(
-                    text = "P",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                // Seção 1 — Cabeçalho
+                PerfilCabecalho(
+                    uiState = uiState,
+                    perfilUserId = perfilUserId,
+                    onSeguirClick = { viewModel.alternarSeguir() },
+                    onSeguidoresClick = { onAbrirSeguidores(0) },
+                    onSeguindoClick = { onAbrirSeguidores(1) },
+                    onEncontrarColegas = onAbrirTodosProfessores,
+                    onFotoClick = { fotoAmpliadaVisivel = true },
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedContentScope = animatedContentScope
                 )
-            }
 
-            Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(PerfilSpacing.secao))
 
-            Text(
-                text = if (modoCadastro) "Criar conta" else "Bem-vindo de volta",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = if (modoCadastro)
-                    "Crie sua conta para gerir as suas turmas no Pautaa"
-                else
-                    "Entre para continuar a gerir as suas turmas",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(Modifier.height(32.dp))
-
-            if (modoCadastro) {
-                OutlinedTextField(
-                    value = nome,
-                    onValueChange = { nome = it; erroNome = null },
-                    label = { Text("Nome") },
-                    isError = erroNome != null,
-                    supportingText = erroNome?.let { { Text(it) } },
-                    singleLine = true,
-                    enabled = !bloqueado,
-                    shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier.fillMaxWidth()
+                // Seção 2 — Vitrine Profissional (Cards Interativos)
+                InteracaoCard(
+                    userId = perfilUserId,
+                    onAbrirCard = { card, data ->
+                        perfilProfessorData = data
+                        cardInteracaoSelecionado = card
+                    }
                 )
-                Spacer(Modifier.height(12.dp))
-            }
 
-            OutlinedTextField(
-                value = email,
-                onValueChange = { email = it; erroEmail = null },
-                label = { Text("Email") },
-                leadingIcon = { Icon(Icons.Default.Mail, contentDescription = null) },
-                isError = erroEmail != null,
-                supportingText = erroEmail?.let { { Text(it) } },
-                singleLine = true,
-                enabled = !bloqueado,
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Email),
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.fillMaxWidth()
-            )
+                Spacer(Modifier.height(PerfilSpacing.secao))
 
-            Spacer(Modifier.height(12.dp))
+                // Seção 3 — Tabs + Conteúdo Fluído
+                PerfilTabs(
+                    abaSelecionada = uiState.abaSelecionada,
+                    onAbaSelecionada = { viewModel.selecionarAba(it) }
+                )
 
-            OutlinedTextField(
-                value = senha,
-                onValueChange = { senha = it; erroSenha = null },
-                label = { Text("Senha") },
-                leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
-                trailingIcon = {
-                    IconButton(onClick = { senhaVisivel = !senhaVisivel }) {
-                        Icon(
-                            if (senhaVisivel) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                            contentDescription = if (senhaVisivel) "Ocultar senha" else "Mostrar senha"
+                Spacer(Modifier.height(PerfilSpacing.padrao))
+
+                Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    when (uiState.abaSelecionada) {
+                        PerfilTab.DESTAQUES -> ConteudoDestaques(
+                            uiState = uiState,
+                            onAbrirTodosProfessores = onAbrirTodosProfessores,
+                            onAbrirProfessor = onAbrirProfessor,
+                            onAbrirMaterial = onAbrirMaterial
+                        )
+                        PerfilTab.AULAS -> ConteudoAulas(onAbrirMapa = onAbrirMapa)
+                        PerfilTab.MATERIAIS -> ConteudoMateriais(
+                            carregando = uiState.carregando,
+                            publicacoes = uiState.publicacoes,
+                            onAbrirMaterial = onAbrirMaterial
                         )
                     }
-                },
-                visualTransformation = if (senhaVisivel) VisualTransformation.None else PasswordVisualTransformation(),
-                isError = erroSenha != null,
-                supportingText = erroSenha?.let { { Text(it) } },
-                singleLine = true,
-                enabled = !bloqueado,
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Password),
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.fillMaxWidth()
+                }
+
+                Spacer(Modifier.height(32.dp))
+            }
+        }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
+        )
+
+        if (fotoAmpliadaVisivel) {
+            FotoPerfilAmpliadaDialog(
+                fotoUrl = uiState.fotoUrl,
+                onDismiss = { fotoAmpliadaVisivel = false }
             )
+        }
 
-            if (modoCadastro) {
-                Spacer(Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = confirmarSenha,
-                    onValueChange = { confirmarSenha = it; erroConfirmarSenha = null },
-                    label = { Text("Confirmar senha") },
-                    leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
-                    visualTransformation = if (senhaVisivel) VisualTransformation.None else PasswordVisualTransformation(),
-                    isError = erroConfirmarSenha != null,
-                    supportingText = erroConfirmarSenha?.let { { Text(it) } },
-                    singleLine = true,
-                    enabled = !bloqueado,
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Password),
-                    shape = MaterialTheme.shapes.medium,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            mensagemErroGeral?.let {
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    text = it,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            Spacer(Modifier.height(20.dp))
-
-            Button(
-                onClick = { if (modoCadastro) cadastrarComEmail() else entrarComEmail() },
-                enabled = !bloqueado,
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.fillMaxWidth().height(52.dp)
-            ) {
-                if (carregando) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                } else {
-                    Text(
-                        if (modoCadastro) "Criar conta" else "Entrar",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(20.dp))
-
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Divider(modifier = Modifier.weight(1f))
-                Text(
-                    "ou continue com",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 12.dp)
-                )
-                Divider(modifier = Modifier.weight(1f))
-            }
-
-            Spacer(Modifier.height(20.dp))
-
-            OutlinedButton(
-                onClick = { iniciarLoginGoogle() },
-                enabled = !bloqueado,
-                shape = MaterialTheme.shapes.medium,
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                ),
-                border = androidx.compose.foundation.BorderStroke(
-                    1.dp,
-                    MaterialTheme.colorScheme.outlineVariant
-                ),
-                // Padding conforme "Sign in with Google" branding guidelines
-                // (Android/Web): 12dp antes do logo, 10dp entre logo e texto,
-                // 12dp depois do texto — usamos Material guidelines para
-                // boundary/cor do botão (recomendado pela própria Google
-                // para apps M3), mas mantemos esta proporção do conteúdo.
-                contentPadding = PaddingValues(horizontal = 12.dp),
-                modifier = Modifier.fillMaxWidth().height(52.dp)
-            ) {
-                if (carregandoGoogle) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                } else {
-                    Icon(
-                        imageVector = GoogleIcon,
-                        contentDescription = null,
-                        tint = Color.Unspecified,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        "Continuar com Google",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(28.dp))
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    if (modoCadastro) "Já tem conta?" else "Ainda não tem conta?",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                TextButton(
-                    onClick = {
-                        modoCadastro = !modoCadastro
-                        limparErros()
-                    },
-                    enabled = !bloqueado
-                ) {
-                    Text(
-                        if (modoCadastro) "Entrar" else "Criar conta",
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(16.dp))
+        when (cardInteracaoSelecionado) {
+            CardInteracao.ULTIMA_AVALIACAO -> UltimaAvaliacaoBottomSheet(
+                userId = perfilUserId,
+                ehDono = uiState.donoDoPerfil,
+                onDismiss = { cardInteracaoSelecionado = null }
+            )
+            CardInteracao.CERTIFICADOS -> CertificadosBottomSheet(
+                userId = perfilUserId,
+                ehDono = uiState.donoDoPerfil,
+                onDismiss = { cardInteracaoSelecionado = null }
+            )
+            CardInteracao.ZIP -> MinhaZipBottomSheet(
+                userId = perfilUserId,
+                ehDono = uiState.donoDoPerfil,
+                onDismiss = { cardInteracaoSelecionado = null }
+            )
+            CardInteracao.ESCALAO -> EscalaoBottomSheet(
+                userId = perfilUserId,
+                escalaoAtual = perfilProfessorData.escalaoAtual,
+                ehDono = uiState.donoDoPerfil,
+                onDismiss = { cardInteracaoSelecionado = null }
+            )
+            CardInteracao.ANOS_SERVICO -> AnosServicoBottomSheet(
+                anosAtuais = perfilProfessorData.anoInicioServico.toIntOrNull() ?: 0,
+                onGuardar = { novosAnos ->
+                    perfilInteracaoViewModel.salvarAnoInicioServico(
+                        userId = perfilUserId,
+                        ano = novosAnos.toString(),
+                        privado = perfilProfessorData.anoInicioServicoPrivado
+                    ) {}
+                    cardInteracaoSelecionado = null
+                },
+                fechar = { cardInteracaoSelecionado = null }
+            )
+            CardInteracao.ESPECIALIDADE -> EspecialidadeBottomSheet(
+                userId = perfilUserId,
+                especialidadeAtual = perfilProfessorData.especialidade,
+                ehDono = uiState.donoDoPerfil,
+                onDismiss = { cardInteracaoSelecionado = null }
+            )
+            null -> Unit
         }
     }
 }
 
+// ─────────────────────────────────────────────────────────
+//  CABEÇALHO
+// ─────────────────────────────────────────────────────────
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun PerfilCabecalho(
+    uiState: PerfilUiState,
+    perfilUserId: String,
+    onSeguirClick: () -> Unit,
+    onSeguidoresClick: () -> Unit,
+    onSeguindoClick: () -> Unit,
+    onEncontrarColegas: () -> Unit,
+    onFotoClick: () -> Unit = {},
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedContentScope: AnimatedContentScope? = null
+) {
+    val fotoSharedKey = "foto_professor_$perfilUserId"
+    val nomeSharedKey = "nome_professor_$perfilUserId"
+
+    var fotoModifier: Modifier = Modifier
+    var nomeModifier: Modifier = Modifier
+    if (sharedTransitionScope != null && animatedContentScope != null) {
+        with(sharedTransitionScope) {
+            fotoModifier = fotoModifier.sharedElement(
+                sharedTransitionScope.rememberSharedContentState(key = fotoSharedKey),
+                animatedVisibilityScope = animatedContentScope
+            )
+            nomeModifier = nomeModifier.sharedBounds(
+                sharedTransitionScope.rememberSharedContentState(key = nomeSharedKey),
+                animatedVisibilityScope = animatedContentScope
+            )
+        }
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box {
+                FotoPerfil(
+                    fotoUrl = uiState.fotoUrl,
+                    tamanho = 84.dp,
+                    borda = uiState.isPro,
+                    modifier = fotoModifier.let {
+                        if (uiState.fotoUrl.isNotEmpty()) it.clickable(onClick = onFotoClick) else it
+                    }
+                )
+                if (uiState.isPro) {
+                    Icon(
+                        imageVector = Icons.Default.WorkspacePremium,
+                        contentDescription = "Pro",
+                        tint = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .size(24.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surface)
+                            .padding(2.dp)
+                    )
+                }
+            }
+
+            Spacer(Modifier.width(16.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = nomeModifier) {
+                    Text(
+                        text = uiState.nomeFormatado,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (uiState.isPro) {
+                        Spacer(Modifier.width(4.dp))
+                        Icon(
+                            imageVector = Icons.Default.Verified,
+                            contentDescription = "Verificado",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = uiState.especialidade.ifBlank { "Especialidade não definida" },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        Spacer(Modifier.height(PerfilSpacing.padrao))
+
+        Row {
+            ContadorTexto(valor = uiState.seguidores, label = "Seguidores", onClick = onSeguidoresClick)
+            Spacer(Modifier.width(24.dp))
+            ContadorTexto(valor = uiState.seguindo, label = "Seguindo", onClick = onSeguindoClick)
+        }
+
+        if (uiState.sobre.isNotBlank()) {
+            Spacer(Modifier.height(PerfilSpacing.entreItens))
+            Text(
+                text = uiState.sobre,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        Spacer(Modifier.height(PerfilSpacing.padrao))
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            if (uiState.donoDoPerfil) {
+                Button(
+                    onClick = onEncontrarColegas,
+                    modifier = Modifier.weight(1f),
+                    shape = MaterialTheme.shapes.large
+                ) {
+                    Icon(Icons.Default.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Encontrar Colegas")
+                }
+            } else if (uiState.aSeguir) {
+                OutlinedButton(
+                    onClick = onSeguirClick,
+                    modifier = Modifier.weight(1f),
+                    shape = MaterialTheme.shapes.large,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Seguindo")
+                }
+            } else {
+                Button(
+                    onClick = onSeguirClick,
+                    modifier = Modifier.weight(1f),
+                    shape = MaterialTheme.shapes.large
+                ) {
+                    Text("Seguir")
+                }
+            }
+
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.size(48.dp)
+            ) {
+                IconButton(onClick = { }) {
+                    Icon(Icons.Default.Share, contentDescription = "Compartilhar perfil")
+                }
+            }
+        }
+    }
+    }
+}
+
+@Composable
+private fun ContadorTexto(valor: Int, label: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text = formatarContador(valor), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.width(4.dp))
+        Text(text = label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+private fun formatarContador(count: Int): String = when {
+    count >= 1_000_000 -> String.format("%.1fM", count / 1_000_000.0)
+    count >= 1_000 -> String.format("%.1fK", count / 1_000.0)
+    else -> "$count"
+}
+
+// ─────────────────────────────────────────────────────────
+//  TABS E CONTEÚDO (Sem LazyVerticalGrid hardcoded)
+// ─────────────────────────────────────────────────────────
+
+@Composable
+private fun PerfilTabs(abaSelecionada: PerfilTab, onAbaSelecionada: (PerfilTab) -> Unit) {
+    val abas = listOf(
+        PerfilTab.DESTAQUES to "Destaques",
+        PerfilTab.AULAS to "Aulas",
+        PerfilTab.MATERIAIS to "Materiais"
+    )
+    val indiceSelecionado = abas.indexOfFirst { it.first == abaSelecionada }.coerceAtLeast(0)
+
+    TabRow(selectedTabIndex = indiceSelecionado) {
+        abas.forEach { (tab, label) ->
+            Tab(
+                selected = tab == abaSelecionada,
+                onClick = { onAbaSelecionada(tab) },
+                text = { Text(label, fontWeight = if (tab == abaSelecionada) FontWeight.Bold else FontWeight.Normal) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ConteudoDestaques(
+    uiState: PerfilUiState,
+    onAbrirTodosProfessores: () -> Unit,
+    onAbrirProfessor: (String) -> Unit,
+    onAbrirMaterial: (Publicacao) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth().padding(top = PerfilSpacing.padrao)) {
+        Text("Meus Materiais", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(PerfilSpacing.entreItens))
+
+        if (uiState.materiaisRecentes.isEmpty()) {
+            EstadoVazio(texto = "Nenhum material publicado ainda")
+        } else {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(uiState.materiaisRecentes, key = { it.id }) { publicacao ->
+                    CardMaterial(publicacao = publicacao, onClick = { onAbrirMaterial(publicacao) })
+                }
+            }
+        }
+
+        Spacer(Modifier.height(PerfilSpacing.secao))
+
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text("Outros Professores", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.clickable(onClick = onAbrirTodosProfessores)
+            ) {
+                Text(
+                    "Ver todos",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Icon(
+                    Icons.Default.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+        Spacer(Modifier.height(PerfilSpacing.entreItens))
+
+        if (uiState.professores.isEmpty()) {
+            EstadoVazio(texto = "Nenhum professor encontrado", icon = Icons.Default.Person)
+        } else {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                items(uiState.professores, key = { it.id }) { professor ->
+                    CardProfessor(
+                        professor = professor,
+                        onClick = { onAbrirProfessor(professor.id) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+private data class ItemAula(
+    val titulo: String,
+    val icon: ImageVector,
+    val id: String,
+    val cor: Color
+)
+
+private val itensAulas = listOf(
+    ItemAula("Mapa de Aproveitamento Pedagógico", Icons.Default.Assignment, "aproveitamento", Color(0xFF2E9BF7)),
+    ItemAula("Mapa de Nível de Cumprimento do Programa", Icons.Default.Bolt, "cumprimento", Color(0xFFE0A82E)),
+    ItemAula("Mapa de Resultados de Avaliação", Icons.Default.Star, "avaliacao", Color(0xFFD64550)),
+    ItemAula("Criar Horário", Icons.Default.Schedule, "horario", Color(0xFF8E5AC9)),
+    ItemAula("Criar Provas e Testes", Icons.Default.Quiz, "provas", Color(0xFF3EAD6E))
+)
+
 /**
- * Ícone oficial do Google ("G" multicolor), como ImageVector — evita
- * depender de um drawable XML separado no módulo de recursos. Path
- * padrão do "G" de 4 cores usado nos botões "Sign in with Google".
+ * ABA AULAS (Refatorada): Usa arranjos manuais de Rows que fluem 
+ * dinamicamente no scroll pai sem travar nem limitar a altura.
  */
-private val GoogleIcon: ImageVector by lazy {
-    ImageVector.Builder(
-        name = "GoogleIcon",
-        defaultWidth = 20.dp,
-        defaultHeight = 20.dp,
-        viewportWidth = 48f,
-        viewportHeight = 48f
-    ).apply {
-        path(fill = SolidColor(Color(0xFF4285F4)), pathFillType = PathFillType.NonZero) {
-            moveTo(45.12f, 24.5f)
-            curveTo(45.12f, 22.83f, 44.98f, 21.17f, 44.68f, 19.54f)
-            horizontalLineTo(24f)
-            verticalLineTo(28.93f)
-            horizontalLineTo(36f)
-            curveTo(35.5f, 31.71f, 33.87f, 34.15f, 31.47f, 35.74f)
-            verticalLineTo(41.24f)
-            horizontalLineTo(38.55f)
-            curveTo(42.7f, 37.41f, 45.12f, 31.5f, 45.12f, 24.5f)
-            close()
+@Composable
+private fun ConteudoAulas(onAbrirMapa: (String) -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Ferramentas",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    Icons.Default.Bolt,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+
+            Spacer(Modifier.height(10.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Spacer(Modifier.height(14.dp))
+
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                itensAulas.chunked(2).forEach { parDeItens ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        parDeItens.forEach { (titulo, icon, id, cor) ->
+                            FerramentaItem(
+                                modifier = Modifier.weight(1f),
+                                icon = icon,
+                                iconTint = cor,
+                                titulo = titulo,
+                                onClick = { onAbrirMapa(id) }
+                            )
+                        }
+                        if (parDeItens.size == 1) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
         }
-        path(fill = SolidColor(Color(0xFF34A853)), pathFillType = PathFillType.NonZero) {
-            moveTo(24f, 46f)
-            curveTo(29.94f, 46f, 34.92f, 44.03f, 38.55f, 41.24f)
-            lineTo(31.47f, 35.74f)
-            curveTo(29.49f, 37.08f, 26.96f, 37.85f, 24f, 37.85f)
-            curveTo(18.28f, 37.85f, 13.44f, 33.99f, 11.7f, 28.8f)
-            horizontalLineTo(4.4f)
-            verticalLineTo(34.47f)
-            curveTo(8.02f, 41.66f, 15.44f, 46f, 24f, 46f)
-            close()
+    }
+}
+
+@Composable
+private fun FerramentaItem(
+    modifier: Modifier = Modifier,
+    icon: ImageVector,
+    iconTint: Color,
+    titulo: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .clickable(onClick = onClick)
+            .padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(iconTint.copy(alpha = 0.15f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
         }
-        path(fill = SolidColor(Color(0xFFFBBC05)), pathFillType = PathFillType.NonZero) {
-            moveTo(11.7f, 28.8f)
-            curveTo(11.24f, 27.46f, 10.98f, 26.03f, 10.98f, 24.55f)
-            curveTo(10.98f, 23.07f, 11.24f, 21.64f, 11.7f, 20.3f)
-            verticalLineTo(14.63f)
-            horizontalLineTo(4.4f)
-            curveTo(2.87f, 17.66f, 2f, 21.0f, 2f, 24.55f)
-            curveTo(2f, 28.1f, 2.87f, 31.44f, 4.4f, 34.47f)
-            close()
+        Spacer(Modifier.width(10.dp))
+        Text(
+            titulo,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/**
+ * ABA MATERIAIS (Refatorada): Layout fluido adaptativo de 2 colunas.
+ */
+@Composable
+private fun ConteudoMateriais(
+    carregando: Boolean,
+    publicacoes: List<Publicacao>,
+    onAbrirMaterial: (Publicacao) -> Unit
+) {
+    if (carregando) {
+        MateriaisSkeleton()
+        return
+    }
+
+    if (publicacoes.isEmpty()) {
+        EstadoVazio(texto = "Nenhuma publicação disponível", modifier = Modifier.padding(top = 16.dp))
+        return
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Materiais Publicados",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    Icons.AutoMirrored.Filled.MenuBook,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+
+            Spacer(Modifier.height(10.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Spacer(Modifier.height(14.dp))
+
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                publicacoes.chunked(2).forEach { parDeMateriais ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        parDeMateriais.forEach { publicacao ->
+                            Box(modifier = Modifier.weight(1f)) {
+                                CardMaterialCompleto(publicacao = publicacao, onClick = { onAbrirMaterial(publicacao) })
+                            }
+                        }
+                        if (parDeMateriais.size == 1) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
         }
-        path(fill = SolidColor(Color(0xFFEA4335)), pathFillType = PathFillType.NonZero) {
-            moveTo(24f, 11.25f)
-            curveTo(27.24f, 11.25f, 30.14f, 12.36f, 32.42f, 14.53f)
-            lineTo(38.71f, 8.25f)
-            curveTo(34.91f, 4.71f, 29.93f, 2.55f, 24f, 2.55f)
-            curveTo(15.44f, 2.55f, 8.02f, 6.89f, 4.4f, 14.08f)
-            lineTo(11.7f, 19.75f)
-            curveTo(13.44f, 14.56f, 18.28f, 11.25f, 24f, 11.25f)
-            close()
+    }
+}
+
+/** Alpha animado em loop — mesmo princípio de shimmer usado em
+ *  SeguidoresScreen/TodosProfessoresScreen no lugar do spinner central. */
+@Composable
+private fun rememberShimmerAlpha(): Float {
+    val transicao = rememberInfiniteTransition(label = "shimmer")
+    val alpha by transicao.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 0.9f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(700, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "shimmerAlpha"
+    )
+    return alpha
+}
+
+@Composable
+private fun MateriaisSkeleton() {
+    val alpha = rememberShimmerAlpha()
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        repeat(2) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                repeat(2) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(4f / 3f)
+                                .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = alpha))
+                        )
+                        Box(
+                            modifier = Modifier
+                                .padding(top = 8.dp)
+                                .fillMaxWidth(0.7f)
+                                .height(12.dp)
+                                .clip(MaterialTheme.shapes.extraSmall)
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = alpha))
+                        )
+                    }
+                }
+            }
         }
-    }.build()
+    }
+}
+
+// ─────────────────────────────────────────────────────────
+//  CARDS E UTILS
+// ─────────────────────────────────────────────────────────
+
+@Composable
+private fun CardMaterial(publicacao: Publicacao, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .width(168.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(4f / 3f)
+                .clip(RoundedCornerShape(14.dp))
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            if (!publicacao.imageUrl.isNullOrEmpty()) {
+                AsyncImage(
+                    model = publicacao.imageUrl,
+                    contentDescription = publicacao.titulo,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Icon(
+                    Icons.AutoMirrored.Filled.MenuBook,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(36.dp)
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            publicacao.titulo,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            publicacao.materia.ifBlank { "Documento" },
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun CardProfessor(professor: Professor, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier.width(84.dp).clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        FotoProfessorPilula(fotoUrl = professor.photoUrl, largura = 76.dp, altura = 56.dp)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            professor.name,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            professor.specialty.ifBlank { "Sem especialidade" },
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun CardMaterialCompleto(publicacao: Publicacao, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .clickable(onClick = onClick),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    ) {
+        Column {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(4f / 3f)
+                    .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                if (!publicacao.imageUrl.isNullOrEmpty()) {
+                    AsyncImage(
+                        model = publicacao.imageUrl,
+                        contentDescription = publicacao.titulo,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Icon(
+                        Icons.AutoMirrored.Filled.MenuBook,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(36.dp)
+                    )
+                }
+            }
+
+            Column(modifier = Modifier.padding(12.dp)) {
+                Text(
+                    publicacao.titulo,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    if (publicacao.materia.isNotEmpty()) "${publicacao.materia} — ${formatarTempoAtras(publicacao.timestamp)}"
+                    else formatarTempoAtras(publicacao.timestamp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                if (!publicacao.documentUrl.isNullOrEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    FilledTonalButton(
+                        onClick = onClick,
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(vertical = 8.dp),
+                        shape = MaterialTheme.shapes.medium
+                    ) {
+                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Baixar PDF", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun formatarTempoAtras(timestamp: Long): String {
+    if (timestamp == 0L) return "Recente"
+    val diff = System.currentTimeMillis() - timestamp
+    val minutos = diff / 60000
+    val horas = minutos / 60
+    val dias = horas / 24
+    val semanas = dias / 7
+    val meses = dias / 30
+    return when {
+        meses > 0 -> "${meses}m atrás"
+        semanas > 0 -> "${semanas}sem atrás"
+        dias > 0 -> "${dias}d atrás"
+        horas > 0 -> "${horas}h atrás"
+        minutos > 0 -> "${minutos}min atrás"
+        else -> "Agora"
+    }
+}
+
+@Composable
+private fun FotoPerfil(
+    fotoUrl: String,
+    tamanho: Dp,
+    borda: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .size(tamanho)
+            .clip(CircleShape)
+            .then(
+                if (borda) Modifier.border(2.dp, MaterialTheme.colorScheme.tertiary, CircleShape)
+                else Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+            )
+            .background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center
+    ) {
+        if (fotoUrl.isNotEmpty()) {
+            AsyncImage(
+                model = fotoUrl,
+                contentDescription = "Foto de perfil",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Icon(
+                Icons.Default.Person,
+                contentDescription = "Foto de perfil",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(tamanho / 2)
+            )
+        }
+    }
+}
+
+@Composable
+private fun FotoPerfilAmpliadaDialog(
+    fotoUrl: String,
+    onDismiss: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black)
+                .clickable(
+                    indication = null,
+                    interactionSource = remember { MutableInteractionSource() },
+                    onClick = onDismiss
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            if (fotoUrl.isNotEmpty()) {
+                AsyncImage(
+                    model = fotoUrl,
+                    contentDescription = "Foto de perfil ampliada",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            } else {
+                Icon(
+                    Icons.Default.Person,
+                    contentDescription = "Foto de perfil",
+                    tint = Color.White,
+                    modifier = Modifier.size(120.dp)
+                )
+            }
+
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(16.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Fechar",
+                    tint = Color.White
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FotoProfessorPilula(fotoUrl: String, largura: Dp, altura: Dp) {
+    Box(
+        modifier = Modifier
+            .width(largura)
+            .height(altura)
+            .clip(RoundedCornerShape(percent = 50))
+            .background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center
+    ) {
+        if (fotoUrl.isNotEmpty()) {
+            AsyncImage(
+                model = fotoUrl,
+                contentDescription = "Foto de perfil",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Icon(
+                Icons.Default.Person,
+                contentDescription = "Foto de perfil",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(altura / 2)
+            )
+        }
+    }
+}
+
+private object PerfilSpacing {
+    val iconeInterno = 4.dp
+    val entreItens = 8.dp
+    val padrao = 16.dp
+    val secao = 24.dp
+}
+
+val CoresTemaPerfil = listOf(
+    Color(0xFF4497F7), // Paleta padrão do app
+    Color(0xFF8F4A50),
+    Color(0xFF2E6B4F),
+    Color(0xFF2E5A8B),
+    Color(0xFFB8860B),
+    Color(0xFF6B2E8B)
+)
+
+@Composable
+fun PerfilPill(
+    fotoUrl: String,
+    nome: String,
+    visivel: Boolean,
+    corSelecionada: Color,
+    onCorSelecionada: (Color) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    AnimatedVisibility(
+        visible = visivel,
+        enter = fadeIn(animationSpec = tween(220)) +
+            slideInVertically(
+                animationSpec = tween(220),
+                initialOffsetY = { -it / 2 }
+            ) +
+            expandHorizontally(animationSpec = tween(220)),
+        exit = fadeOut(animationSpec = tween(150)) +
+            shrinkHorizontally(animationSpec = tween(150)),
+        modifier = modifier
+    ) {
+        Surface(
+            shape = RoundedCornerShape(percent = 50),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier.height(40.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(
+                    start = PerfilSpacing.iconeInterno,
+                    end = PerfilSpacing.entreItens,
+                    top = PerfilSpacing.iconeInterno,
+                    bottom = PerfilSpacing.iconeInterno
+                )
+            ) {
+                FotoPerfil(fotoUrl = fotoUrl, tamanho = 32.dp)
+
+                Spacer(Modifier.width(PerfilSpacing.entreItens))
+
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    CoresTemaPerfil.forEach { cor ->
+                        val selecionada = cor == corSelecionada
+                        val escala by animateFloatAsState(
+                            targetValue = if (selecionada) 1f else 0.72f,
+                            animationSpec = tween(180),
+                            label = "escalaCorTema"
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(20.dp)
+                                .clip(CircleShape)
+                                .clickable { onCorSelecionada(cor) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(20.dp * escala)
+                                    .clip(CircleShape)
+                                    .background(cor)
+                                    .then(
+                                        if (selecionada) Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                                        else Modifier
+                                    )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EstadoVazio(
+    texto: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector = Icons.AutoMirrored.Filled.MenuBook,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().height(80.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }

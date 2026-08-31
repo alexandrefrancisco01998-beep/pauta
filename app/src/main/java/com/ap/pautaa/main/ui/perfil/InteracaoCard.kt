@@ -1,7 +1,9 @@
 package com.ap.pautaa.main.ui.perfil
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
@@ -18,10 +20,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -37,6 +43,12 @@ enum class CardInteracao {
     ESPECIALIDADE
 }
 
+/**
+ * Vitrine Profissional — layout em "moldura única" (padrão gamificado
+ * tipo Duolingo/estatísticas): um Card externo com título + ícone de
+ * cabeçalho, e dentro uma grade 2x3 de itens com ícone colorido em bolha,
+ * valor em destaque e legenda. Substitui os 6 Cards soltos anteriores.
+ */
 @Composable
 fun InteracaoCard(
     userId: String,
@@ -51,101 +63,117 @@ fun InteracaoCard(
     val data by viewModel.perfilData
     val placeholder = stringResource(R.string.perfil_resumo_placeholder)
 
-    Column(
+    Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = 16.dp),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
+        Column(modifier = Modifier.padding(16.dp)) {
 
-        Text(
-            text = stringResource(R.string.perfil_resumo_profissional_titulo),
-            fontSize = 18.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
+            // Cabeçalho da seção
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.perfil_resumo_profissional_titulo),
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    imageVector = Icons.Default.QueryStats,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
 
-        Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-        Row(modifier = Modifier.fillMaxWidth()) {
-
-            CardItem(
-                modifier = Modifier.weight(1f),
-                icon = Icons.Default.QueryStats,
-                titulo = data.ultimaAvaliacaoNota.ifBlank { placeholder },
-                legenda = stringResource(R.string.perfil_card_ultima_avaliacao),
-                onClick = {
-                    onAbrirCard(CardInteracao.ULTIMA_AVALIACAO, data)
-                }
+            androidx.compose.material3.HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant
             )
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            CardItem(
-                modifier = Modifier.weight(1f),
-                icon = Icons.Default.School,
-                titulo = data.totalCertificados.toString(),
-                legenda = stringResource(R.string.perfil_card_certificados),
-                onClick = {
-                    onAbrirCard(CardInteracao.CERTIFICADOS, data)
+            // Grade 2 colunas x 3 linhas — cada item é uma "sub-célula",
+            // não um Card próprio, para reforçar a moldura única.
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    EstatisticaItem(
+                        modifier = Modifier.weight(1f),
+                        icon = Icons.Default.QueryStats,
+                        iconTint = Color(0xFF2E9BF7),
+                        valor = data.ultimaAvaliacaoNota.ifBlank { placeholder },
+                        legenda = stringResource(R.string.perfil_card_ultima_avaliacao),
+                        onClick = { onAbrirCard(CardInteracao.ULTIMA_AVALIACAO, data) }
+                    )
+                    EstatisticaItem(
+                        modifier = Modifier.weight(1f),
+                        icon = Icons.Default.School,
+                        iconTint = Color(0xFFE0A82E),
+                        valor = data.totalCertificados.toString(),
+                        legenda = stringResource(R.string.perfil_card_certificados),
+                        onClick = { onAbrirCard(CardInteracao.CERTIFICADOS, data) }
+                    )
                 }
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Row(modifier = Modifier.fillMaxWidth()) {
-
-            CardItem(
-                modifier = Modifier.weight(1f),
-                icon = Icons.Default.Groups,
-                titulo = data.nomeZip.ifBlank { placeholder },
-                legenda = stringResource(R.string.perfil_card_minha_zip),
-                onClick = {
-                    onAbrirCard(CardInteracao.ZIP, data)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    EstatisticaItem(
+                        modifier = Modifier.weight(1f),
+                        icon = Icons.Default.Groups,
+                        iconTint = Color(0xFF3EAD6E),
+                        valor = data.nomeZip.ifBlank { placeholder },
+                        legenda = stringResource(R.string.perfil_card_minha_zip),
+                        onClick = { onAbrirCard(CardInteracao.ZIP, data) }
+                    )
+                    EstatisticaItem(
+                        modifier = Modifier.weight(1f),
+                        icon = Icons.Default.EmojiEvents,
+                        iconTint = Color(0xFFD9862E),
+                        valor = data.escalaoAtual.ifBlank { placeholder },
+                        legenda = stringResource(R.string.perfil_card_categoria),
+                        onClick = { onAbrirCard(CardInteracao.ESCALAO, data) }
+                    )
                 }
-            )
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            CardItem(
-                modifier = Modifier.weight(1f),
-                icon = Icons.Default.EmojiEvents,
-                titulo = data.escalaoAtual.ifBlank { placeholder },
-                legenda = stringResource(R.string.perfil_card_categoria),
-                onClick = {
-                    onAbrirCard(CardInteracao.ESCALAO, data)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    EstatisticaItem(
+                        modifier = Modifier.weight(1f),
+                        icon = Icons.Default.Schedule,
+                        iconTint = Color(0xFF8E5AC9),
+                        valor = calcularAnosServico(data.anoInicioServico, placeholder),
+                        legenda = stringResource(R.string.perfil_card_anos_servico),
+                        onClick = { onAbrirCard(CardInteracao.ANOS_SERVICO, data) }
+                    )
+                    EstatisticaItem(
+                        modifier = Modifier.weight(1f),
+                        icon = Icons.Default.Star,
+                        iconTint = Color(0xFFD64550),
+                        valor = data.especialidade.ifBlank { placeholder },
+                        legenda = stringResource(R.string.perfil_card_especialidade),
+                        onClick = { onAbrirCard(CardInteracao.ESPECIALIDADE, data) }
+                    )
                 }
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Row(modifier = Modifier.fillMaxWidth()) {
-
-            CardItem(
-                modifier = Modifier.weight(1f),
-                icon = Icons.Default.Schedule,
-                titulo = calcularAnosServico(
-                    data.anoInicioServico,
-                    placeholder
-                ),
-                legenda = stringResource(R.string.perfil_card_anos_servico),
-                onClick = {
-                    onAbrirCard(CardInteracao.ANOS_SERVICO, data)
-                }
-            )
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            CardItem(
-                modifier = Modifier.weight(1f),
-                icon = Icons.Default.Star,
-                titulo = data.especialidade.ifBlank { placeholder },
-                legenda = stringResource(R.string.perfil_card_especialidade),
-                onClick = {
-                    onAbrirCard(CardInteracao.ESPECIALIDADE, data)
-                }
-            )
+            }
         }
     }
 }
@@ -161,61 +189,59 @@ private fun calcularAnosServico(
     return (anoAtual - ano).coerceAtLeast(0).toString()
 }
 
-
+/**
+ * Item de estatística no padrão "bolha de ícone colorida + valor + legenda",
+ * como usado em telas de progresso/gamificação (ex: Duolingo).
+ */
 @Composable
-private fun CardItem(
+private fun EstatisticaItem(
     modifier: Modifier = Modifier,
     icon: ImageVector,
-    titulo: String,
+    iconTint: Color,
+    valor: String,
     legenda: String,
     onClick: () -> Unit
 ) {
-    Card(
-        modifier = modifier,
-        onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
-
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 0.dp,
-            pressedElevation = 0.dp,
-            focusedElevation = 0.dp,
-            hoveredElevation = 0.dp,
-            draggedElevation = 0.dp
-        )
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .clickable(onClick = onClick)
+            .padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-
-        Column(
-            modifier = Modifier.padding(16.dp)
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(iconTint.copy(alpha = 0.15f)),
+            contentAlignment = Alignment.Center
         ) {
-
             Icon(
                 imageVector = icon,
                 contentDescription = legenda,
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.size(28.dp)
+                tint = iconTint,
+                modifier = Modifier.size(20.dp)
             )
+        }
 
-            Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.width(10.dp))
 
+        Column {
             Text(
-                text = titulo,
+                text = valor,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-
-            Spacer(modifier = Modifier.height(2.dp))
-
             Text(
                 text = legenda,
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

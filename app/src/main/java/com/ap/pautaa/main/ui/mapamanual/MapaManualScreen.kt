@@ -216,7 +216,7 @@ fun MapaManualScreen(
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
-                            .size(160.dp)
+                            .size(240.dp)
                     )
                     Text(
                         "Mapa Manual — ${trimestreActivo}º Trimestre",
