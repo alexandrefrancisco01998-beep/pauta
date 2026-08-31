@@ -1,22 +1,22 @@
 package com.ap.pautaa.main.ui.disciplinas
 
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -39,19 +39,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.DisciplinaViewModel
-import com.ap.pautaa.R
 import com.ap.pautaa.entity.Disciplina
 
 /** Dados preenchidos no formulário de nova disciplina. */
@@ -103,27 +101,21 @@ fun DisciplinasScreen(
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = 16.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 16.dp, bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 16.dp, bottom = 96.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
-            ) {
-                items(
-                    items = disciplinas,
-                    key = { it.id }
-                ) { disciplina ->
-                    DisciplinaCard(
-                        disciplina = disciplina,
-                        onClick = { onAbrirDisciplina(disciplina.id, disciplina.nome) }
-                    )
-                }
+            items(
+                items = disciplinas,
+                key = { it.id }
+            ) { disciplina ->
+                DisciplinaCard(
+                    disciplina = disciplina,
+                    onClick = { onAbrirDisciplina(disciplina.id, disciplina.nome) }
+                )
             }
         }
 
@@ -264,40 +256,88 @@ private fun AdicionarDisciplinaSheet(
 //  CARD DISCIPLINA
 // ─────────────────────────────────────────────────────────
 
+/** Gera uma cor de fundo para o bloco de iniciais a partir do nome. */
+private fun corParaDisciplina(nome: String): Color {
+    val cores = listOf(
+        Color(0xFFFF8FAB), // rosa
+        Color(0xFF42A5F5), // azul
+        Color(0xFF00E676), // verde vivo
+        Color(0xFFFFD54F), // amarelo
+        Color(0xFFAB47BC), // roxo
+        Color(0xFFFF7043), // laranja
+        Color(0xFF26C6DA), // ciano
+    )
+    return cores[nome.length % cores.size]
+}
+
+/** Extrai até 2 letras iniciais do nome (ex.: "Matemática" → "MA"). */
+private fun iniciaisDisciplina(nome: String): String {
+    val palavras = nome.trim().split("\\s+".toRegex()).filter { it.isNotEmpty() }
+    return when {
+        palavras.size >= 2 -> (palavras[0].take(1) + palavras[1].take(1)).uppercase()
+        palavras.size == 1 -> palavras[0].take(2).uppercase()
+        else -> "?"
+    }
+}
+
 @Composable
 private fun DisciplinaCard(
     disciplina: DisciplinaItem,
     onClick: () -> Unit
 ) {
-    Box(
+    Card(
         modifier = Modifier
             .fillMaxWidth()
-            .aspectRatio(0.95f)
-            .clickable(onClick = onClick)
+            .height(100.dp)
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        // Imagem da pasta guardada em res/drawable, ocupando o card
-        Image(
-            painter = painterResource(id = R.drawable.ic_pasta_disciplina),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.fillMaxSize()
-        )
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Bloco colorido com as iniciais
+            Box(
+                modifier = Modifier
+                    .width(110.dp)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp))
+                    .background(corParaDisciplina(disciplina.nome)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = iniciaisDisciplina(disciplina.nome),
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
 
-        // Nome da disciplina escrito por cima da pasta, centrado
-        Text(
-            text = disciplina.nome.uppercase(),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = Color(0xFF3A2A1A), // castanho escuro, legível sobre o dourado
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .align(Alignment.Center)
-                .fillMaxWidth(0.8f)
-                // Desce ligeiramente para ficar no "corpo" da pasta,
-                // abaixo da aba, tal como no mockup
-                .padding(top = 18.dp)
-        )
+            // Informações da disciplina
+            Column(
+                modifier = Modifier
+                    .padding(horizontal = 16.dp)
+                    .weight(1f),
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = disciplina.nome,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = disciplina.descricao,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color(0xFF555555),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
     }
 }
