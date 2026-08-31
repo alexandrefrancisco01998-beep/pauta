@@ -391,9 +391,6 @@
     </style>
 
     <!-- Popup menu com fundo drawable customizado -->
-    <style name="PopupMenuDarkStyle" parent="Widget.Material3.PopupMenu">
-        <item name="android:popupBackground">@drawable/option_item_bg_dark</item>
-    </style>
 
 
     <!-- =========================================================
@@ -448,28 +445,8 @@
          ========================================================= -->
 
     <!-- EditText de lançamento de notas -->
-    <style name="NotaEditTextStyle">
-        <item name="android:layout_width">50dp</item>
-        <item name="android:layout_height">match_parent</item>
-        <item name="android:background">@drawable/edit_cell_bg</item>
-        <item name="android:gravity">center</item>
-        <item name="android:inputType">numberDecimal</item>
-        <item name="android:maxLength">4</item>
-        <item name="android:padding">4dp</item>
-        <item name="android:textColor">@android:color/black</item>
-        <item name="android:textSize">14sp</item>
-    </style>
 
     <!-- Botão de avaliação (Rating) -->
-    <style name="RatingButtonStyle">
-        <item name="android:layout_width">50dp</item>
-        <item name="android:layout_height">50dp</item>
-        <item name="android:layout_margin">8dp</item>
-        <item name="android:background">@drawable/rating_button_unselected</item>
-        <item name="android:textColor">@color/color_surface</item>
-        <item name="android:textSize">16sp</item>
-        <item name="android:textStyle">bold</item>
-    </style>
 
     <!-- Botão NPS (Net Promoter Score) -->
     <style name="NPSButtonStyle">
