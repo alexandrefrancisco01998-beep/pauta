@@ -48,13 +48,25 @@ fun EscolaTrabalhoScreen(
     val obrigatorio = stringResource(R.string.campo_obrigatorio)
     val sucesso = stringResource(R.string.guardado_com_sucesso)
 
+    // Se já existir um nome de escola no cache local, reflete imediatamente
+    // na TopBar/HomeScreen sem esperar o professor entrar nesta tela e
+    // salvar manualmente.
     LaunchedEffect(Unit) {
+        if (escola.isNotBlank()) {
+            onEscolaAlterada(escola)
+        }
         carregarPerfilDoFirestore { doc ->
             val novaEscola = doc.getString("nomeEscola") ?: escola
             escola = novaEscola
             provincia = doc.getString("provincia") ?: provincia
             distrito = doc.getString("distrito") ?: distrito
             escolaHelper.salvarNomeEscola(novaEscola)
+            if (novaEscola.isNotBlank()) {
+                // Notifica App.kt para atualizar o nome na TopBar/HomeScreen
+                // mesmo quando o valor vem do Firestore, sem o professor
+                // precisar salvar manualmente nesta tela.
+                onEscolaAlterada(novaEscola)
+            }
         }
     }
 

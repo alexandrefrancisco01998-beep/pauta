@@ -1,14 +1,20 @@
 package com.ap.pautaa.main.ui.home
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -21,6 +27,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import android.Manifest
 import android.content.Context
@@ -37,6 +45,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
 import com.ap.pautaa.BackupManager
+import com.ap.pautaa.R
 import com.ap.pautaa.dao.TurmaViewModel
 import com.ap.pautaa.entity.Turma as TurmaEntity
 import com.ap.pautaa.sala.Sala
@@ -175,72 +184,98 @@ fun HomeScreen(
     val salasMembro = salasUiState.salasMembroOuVazio()
     val operacaoEmProgresso = operacaoSalaUiState is OperacaoSalaUiState.EmProgresso
 
+    // Nenhuma turma local, nenhuma sala criada e nenhuma sala em que
+    // entrou → mostra o estado vazio centralizado em vez das secções.
+    val semConteudo = turmasLocais.isEmpty() && salasCriador.isEmpty() && salasMembro.isEmpty()
+
     Box(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp)
-        ) {
-            item {
+        if (semConteudo) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 CabecalhoEscola(
                     escolaNome = escolaNome,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
                 )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    EstadoVazioHome(modifier = Modifier.padding(horizontal = 32.dp))
+                }
             }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp)
+            ) {
+                item {
+                    CabecalhoEscola(
+                        escolaNome = escolaNome,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                    )
+                }
 
-            secaoComTitulo(
-                titulo = "Localmente",
-                itens = turmasLocais,
-                key = { "local_${it.id}" }
-            ) { turma ->
-                CardTurma(
-                    turma = turma,
-                    onDisciplina = { onDisciplina(turma) },
-                    onAlunos = { onAlunos(turma) },
-                    onPauta = { onPauta(turma) },
-                    onPresenca = { onPresenca(turma) },
-                    onExames = { onExames(turma) },
-                    onMapas = { onMapas(turma) },
-                    onHorario = { onHorario(turma) },
-                    onLongPress = { dialogo = DialogoHome.OpcoesTurma(turma) },
-                    onBackup = {
-                        backupManager.fazerBackupTurma(
-                            turma = turma,
-                            onSucesso = { codigoTurma, totalAlunos ->
-                                Toast.makeText(
-                                    context,
-                                    "Backup concluído! Código: $codigoTurma ($totalAlunos aluno(s))",
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            },
-                            onErro = { mensagem -> Toast.makeText(context, mensagem, Toast.LENGTH_LONG).show() }
-                        )
-                    },
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-                )
-            }
+                secaoComTitulo(
+                    titulo = "Localmente",
+                    itens = turmasLocais,
+                    key = { "local_${it.id}" }
+                ) { turma ->
+                    CardTurma(
+                        turma = turma,
+                        onDisciplina = { onDisciplina(turma) },
+                        onAlunos = { onAlunos(turma) },
+                        onPauta = { onPauta(turma) },
+                        onPresenca = { onPresenca(turma) },
+                        onExames = { onExames(turma) },
+                        onMapas = { onMapas(turma) },
+                        onHorario = { onHorario(turma) },
+                        onLongPress = { dialogo = DialogoHome.OpcoesTurma(turma) },
+                        onBackup = {
+                            backupManager.fazerBackupTurma(
+                                turma = turma,
+                                onSucesso = { codigoTurma, totalAlunos ->
+                                    Toast.makeText(
+                                        context,
+                                        "Backup concluído! Código: $codigoTurma ($totalAlunos aluno(s))",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                },
+                                onErro = { mensagem -> Toast.makeText(context, mensagem, Toast.LENGTH_LONG).show() }
+                            )
+                        },
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                    )
+                }
 
-            secaoComTitulo(
-                titulo = "Que criei",
-                itens = salasCriador,
-                key = { "criador_${it.salaId}" }
-            ) { salaRef ->
-                CardSala(
-                    salaRef = salaRef,
-                    onLongClick = { dialogo = DialogoHome.OpcoesSala(salaRef, souCriador = true) },
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-                )
-            }
+                secaoComTitulo(
+                    titulo = "Que criei",
+                    itens = salasCriador,
+                    key = { "criador_${it.salaId}" }
+                ) { salaRef ->
+                    CardSala(
+                        salaRef = salaRef,
+                        onLongClick = { dialogo = DialogoHome.OpcoesSala(salaRef, souCriador = true) },
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                    )
+                }
 
-            secaoComTitulo(
-                titulo = "Que entrei",
-                itens = salasMembro,
-                key = { "membro_${it.salaId}" }
-            ) { salaRef ->
-                CardSala(
-                    salaRef = salaRef,
-                    onLongClick = { dialogo = DialogoHome.OpcoesSala(salaRef, souCriador = false) },
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
-                )
+                secaoComTitulo(
+                    titulo = "Que entrei",
+                    itens = salasMembro,
+                    key = { "membro_${it.salaId}" }
+                ) { salaRef ->
+                    CardSala(
+                        salaRef = salaRef,
+                        onLongClick = { dialogo = DialogoHome.OpcoesSala(salaRef, souCriador = false) },
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                    )
+                }
             }
         }
 
@@ -454,6 +489,35 @@ private fun HomeDialogsHost(
                 salasViewModel.limparInfoSala()
                 fechar()
             }
+        )
+    }
+}
+
+/**
+ * Estado vazio central mostrado quando o usuário não tem turmas locais
+ * nem salas online (nem criadas, nem em que entrou). Ilustração +
+ * mensagem, no mesmo espírito do estado "Nenhuma mensagem não lida"
+ * do WhatsApp.
+ *
+ * Ilustração esperada em res/drawable/ic_empty_state.xml (ou .png/.webp).
+ */
+@Composable
+private fun EstadoVazioHome(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.ic_empty_state),
+            contentDescription = null,
+            modifier = Modifier.size(180.dp)
+        )
+        Text(
+            text = "Ainda não tens turmas nem salas",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 24.dp)
         )
     }
 }
