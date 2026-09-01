@@ -37,6 +37,7 @@ export {
   publishNow,
 } from "./functions/facebookbot";
 
+export { extrairNomesFoto }      from "./functions/extrairNomesFoto";
 
 
 

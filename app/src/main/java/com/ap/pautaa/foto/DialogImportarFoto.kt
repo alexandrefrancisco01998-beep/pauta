@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,20 +21,23 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.Divider
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -44,8 +48,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
@@ -55,6 +61,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -103,12 +110,12 @@ private object Fase {
     const val ERRO_TITULO    = "Reconhecimento inteligente"
     const val ERRO_SUBTITULO = "Extrai a identidade da tua turma a partir de uma foto"
     const val ERRO_AGENTE    = "O nosso agente está sobrecarregado. Tenta novamente em instantes."
-    const val ERRO_LIMITE    = "Atingiste o limite de 2 análises por dia. Volta amanhã."
+    const val ERRO_LIMITE    = "Atingiste o limite de 20 análises por dia. Volta amanhã."
     const val ERRO_INTERNET  = "Esta funcionalidade requer ligação à internet."
     const val ERRO_VAZIO     = "Nenhuma identidade detetada. Verifica a qualidade da foto."
 }
 
-// ── Estados internos do fluxo (substitui os antigos "mostrarX" do Fragment) ──
+// ── Estados internos do fluxo ───────────────────────────────────────────
 private enum class EstadoImportacao {
     ESCOLHER_FONTE,
     PROGRESSO,
@@ -116,24 +123,6 @@ private enum class EstadoImportacao {
     ERRO
 }
 
-/**
- * Bottom sheet para importar alunos a partir de uma foto (OCR + género via
- * Cloud Function "extrairNomesFoto"). Substitui o antigo DialogImportarFoto
- * (BottomSheetDialogFragment) por um Composable puro — sem Fragment, sem
- * FragmentManager, sem cast de Context para FragmentActivity.
- *
- * Tanto "Tirar Foto" como "Galeria" processam a imagem via IA (Gemini) —
- * não há mais um botão separado "Método IA".
- *
- * @param turmaId ID da turma/disciplina para a qual os alunos serão importados.
- * @param onDismiss chamado quando o sheet deve fechar (concluído ou cancelado).
- * @param onNomesImportados chamado com a lista de (nome, género) selecionada
- *        pelo utilizador, quando ele confirma "Integrar à Turma".
- * @param onAbrirPagamento chamado quando o utilizador escolhe fazer upgrade PRO.
- * @param onAbrirLogin chamado quando não há utilizador autenticado.
- * @param abrirCameraDirectamente se true, já abre a câmera assim que o sheet aparece.
- * @param abrirGaleriaDirectamente se true, já abre a galeria assim que o sheet aparece.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ImportarFotoBottomSheet(
@@ -206,17 +195,15 @@ fun ImportarFotoBottomSheet(
         val data = hashMapOf("base64Image" to base64Image)
         val result = functions.getHttpsCallable("extrairNomesFoto").call(data).await()
 
-        @Suppress("UNCHECKED_CAST")
-        val response = result.getData() as? Map<String, Any?>
-            ?: throw Exception("Resposta vazia")
+        val response = result.getData() as? Map<*, *> ?: throw Exception("Resposta inválida do servidor")
+        val listaNomes = response["nomes"] as? List<*> ?: emptyList<Any>()
 
-        @Suppress("UNCHECKED_CAST")
-        val nomes = response["nomes"] as? List<Map<String, Any?>> ?: emptyList()
-
-        return nomes.map { item ->
-            val nome = item["nome"] as? String ?: ""
-            val genero = item["genero"] as? String ?: ""
-            Pair(nome, genero)
+        return listaNomes.mapNotNull { item ->
+            if (item is Map<*, *>) {
+                val nome = item["nome"] as? String ?: ""
+                val genero = item["genero"] as? String ?: ""
+                if (nome.isNotBlank()) Pair(nome, genero) else null
+            } else null
         }
     }
 
@@ -224,8 +211,6 @@ fun ImportarFotoBottomSheet(
         if (e is FirebaseFunctionsException) {
             return when (e.code) {
                 FirebaseFunctionsException.Code.PERMISSION_DENIED -> {
-                    // A sessão local dizia PRO mas o backend recusou —
-                    // reabre o convite de upgrade em vez de um erro genérico.
                     mostrarDialogoPro = true
                     Fase.ERRO_TITULO
                 }
@@ -250,13 +235,12 @@ fun ImportarFotoBottomSheet(
         definirLegendaFase(Fase.IA_TITULO, Fase.IA_SUBTITULO)
 
         scope.launch {
-            // Ciclo de mensagens de status enquanto processa.
             val cicloJob = launch {
                 var index = 0
                 while (true) {
                     txtStatus = Fase.IA_ESTADOS[index % Fase.IA_ESTADOS.size]
                     index++
-                    kotlinx.coroutines.delay(1800)
+                    delay(1800)
                 }
             }
             try {
@@ -329,17 +313,20 @@ fun ImportarFotoBottomSheet(
     }
 
     fun abrirCamera() {
-        val fotoFile = File(context.cacheDir, "lista_${System.currentTimeMillis()}.jpg")
-        val uri = FileProvider.getUriForFile(
-            context,
-            "${context.packageName}.fileprovider",
-            fotoFile
-        )
-        fotoUri = uri
-        cameraLauncher.launch(uri)
+        try {
+            val fotoFile = File(context.cacheDir, "lista_${System.currentTimeMillis()}.jpg")
+            val uri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                fotoFile
+            )
+            fotoUri = uri
+            cameraLauncher.launch(uri)
+        } catch (e: Exception) {
+            mostrarErroFinal("Falha ao preparar câmara. Tenta novamente.")
+        }
     }
 
-    // Dispara câmera/galeria automaticamente, uma única vez, se solicitado.
     LaunchedEffect(Unit) {
         when {
             abrirCameraDirectamente -> abrirCamera()
@@ -380,10 +367,27 @@ fun ImportarFotoBottomSheet(
             Text(text = txtSubtitulo, fontSize = 14.sp, color = Color.Gray)
 
             if (estado == EstadoImportacao.ESCOLHER_FONTE || estado == EstadoImportacao.ERRO) {
-                Spacer(modifier = Modifier.height(16.dp))
-                LinhaBotaoFonte(texto = "Tirar Foto") { abrirCamera() }
-                Spacer(modifier = Modifier.height(8.dp))
-                LinhaBotaoFonte(texto = "Galeria") { galleryLauncher.launch("image/*") }
+                Spacer(modifier = Modifier.height(20.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    CartaoFonteOpcao(
+                        titulo = "Tirar Foto",
+                        subtitulo = "Usar câmara",
+                        icone = Icons.Outlined.PhotoCamera,
+                        modifier = Modifier.weight(1f),
+                        onClick = { abrirCamera() }
+                    )
+
+                    CartaoFonteOpcao(
+                        titulo = "Galeria",
+                        subtitulo = "Escolher ficheiro",
+                        icone = Icons.Outlined.PhotoLibrary,
+                        modifier = Modifier.weight(1f),
+                        onClick = { galleryLauncher.launch("image/*") }
+                    )
+                }
             }
 
             if (estado == EstadoImportacao.PROGRESSO) {
@@ -450,18 +454,48 @@ fun ImportarFotoBottomSheet(
 
 // ── Composables auxiliares ────────────────────────────────────────────────
 @Composable
-private fun LinhaBotaoFonte(
-    texto: String,
+private fun CartaoFonteOpcao(
+    titulo: String,
+    subtitulo: String,
+    icone: ImageVector,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
+    OutlinedCard(
+        onClick = onClick,
+        modifier = modifier
     ) {
-        Text(text = texto, fontSize = 15.sp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 20.dp, horizontal = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = icone,
+                contentDescription = titulo,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .height(36.dp)
+                    .width(36.dp)
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = titulo,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = subtitulo,
+                fontSize = 12.sp,
+                color = Color.Gray,
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }
 
