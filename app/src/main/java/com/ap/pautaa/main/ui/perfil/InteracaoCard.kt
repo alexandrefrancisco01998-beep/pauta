@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.QueryStats
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
@@ -169,6 +170,7 @@ private fun calcularAnosServico(
  * um círculo tonal com ícone, seguido do título e da legenda por baixo.
  * O próprio círculo é o alvo de toque, com ripple contido na sua forma.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CardItem(
     modifier: Modifier = Modifier,
