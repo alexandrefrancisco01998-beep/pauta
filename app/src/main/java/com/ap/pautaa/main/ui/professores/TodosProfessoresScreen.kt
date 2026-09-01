@@ -13,6 +13,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,11 +34,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -49,27 +57,36 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import com.ap.pautaa.pro.ProStatusChecker
+import com.google.firebase.auth.FirebaseAuth
 
 /** Keys dos elementos partilhados com PerfilProfessorScreen — mesmo padrão de
  *  key nos dois lados (foto/nome) é o que faz o Compose animar a transição. */
@@ -99,8 +116,108 @@ private fun corAvatarPara(id: String): Color {
     return CoresAvatarSemFoto[indice]
 }
 
+/** Borda cinza discreta em volta das fotos dos colegas — separa o avatar
+ *  do fundo sem chamar atenção, igual a qualquer lista de contactos. */
+private val LarguraBordaAvatar = 1.5.dp
+private val CorBordaAvatar = Color(0xFFE0E0E0)
+
+/** Borda em gradiente colorido reservada só para a própria pessoa
+ *  (usuário logado) na lista — o mesmo truque visual do "anel de story"
+ *  do Instagram/WhatsApp para destacar "este sou eu" entre os colegas. */
+private val LarguraBordaUsuario = 2.dp
+private val GradienteBordaUsuario = Brush.linearGradient(
+    colors = listOf(Color(0xFF6366F1), Color(0xFFEC4899), Color(0xFFF59E0B))
+)
+
+/** Cores do selo "PRO" — dourado/âmbar, o mesmo tom usado em qualquer
+ *  selo de assinatura premium, para destoar do resto da paleta neutra
+ *  da tela e ser reconhecido de imediato. */
+private val GradientePro = Brush.linearGradient(
+    colors = listOf(Color(0xFFF6C453), Color(0xFFE0A125))
+)
+private val CorTextoPro = Color(0xFF6B4A00)
+
+/** Selo "PRO" em pill, mostrado ao lado do nome na lista principal de
+ *  colegas — só para quem tem assinatura ativa segundo o
+ *  [ProStatusChecker]. */
+@Composable
+private fun BadgePro(modifier: Modifier = Modifier) {
+    Surface(
+        shape = RoundedCornerShape(6.dp),
+        color = Color.Transparent,
+        modifier = modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(GradientePro)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Star,
+                contentDescription = null,
+                tint = CorTextoPro,
+                modifier = Modifier.size(10.dp)
+            )
+            Spacer(Modifier.width(2.dp))
+            Text(
+                text = "PRO",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = CorTextoPro
+            )
+        }
+    }
+}
+
+/** Versão compacta do selo "PRO" — só a estrela num círculo dourado,
+ *  sobreposta no canto do avatar circular do carrossel de "Colegas
+ *  ativos agora", onde não há espaço para o pill com texto. */
+@Composable
+private fun BadgeProMini(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .size(16.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(1.5.dp)
+            .clip(CircleShape)
+            .background(GradientePro),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Default.Star,
+            contentDescription = "Pro",
+            tint = CorTextoPro,
+            modifier = Modifier.size(9.dp)
+        )
+    }
+}
+
 private fun inicialPara(nome: String): String =
     nome.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+
+/**
+ * Estado "pro" de um professor, lido do [ProStatusChecker]. Enquanto o
+ * cache local (`proUids`) ainda não terminou de carregar (`isLoaded ==
+ * false`), cai no fallback assíncrono do próprio checker (RTDB direto →
+ * Cloud Function) e atualiza assim que a resposta chega — sem isso, a
+ * primeira renderização da lista sempre mostraria "não é pro" para todo
+ * mundo, mesmo para quem é, só porque o listener do RTDB ainda não
+ * tinha respondido.
+ */
+@Composable
+private fun rememberEhPro(uid: String): Boolean {
+    var ehPro by remember(uid) { mutableStateOf(ProStatusChecker.isPro(uid)) }
+    LaunchedEffect(uid, ProStatusChecker.isLoaded) {
+        if (ProStatusChecker.isLoaded) {
+            ehPro = ProStatusChecker.isPro(uid)
+        } else {
+            ProStatusChecker.isPro(uid) { resultado -> ehPro = resultado }
+        }
+    }
+    return ehPro
+}
 
 /**
  * Ecrã "Todos os Professores" (rota TodosProfessores), aberto a partir do
@@ -144,6 +261,31 @@ fun TodosProfessoresScreen(
 
     val professores = uiState.professores
     val query = uiState.query
+
+    // Id do professor logado — usado só para destacar o próprio avatar
+    // com a borda em gradiente na lista de colegas.
+    val meuUserId = remember { FirebaseAuth.getInstance().currentUser?.uid }
+
+    // Modo de pesquisa: a TopBar começa mostrando só "Colegas" + lupa;
+    // ao tocar na lupa, ela vira um campo de busca com histórico — mesmo
+    // padrão de "pesquisa expansível" do Instagram/Play Store, em vez do
+    // campo de texto sempre visível.
+    var buscaAtiva by remember { mutableStateOf(false) }
+    val historicoPesquisas = remember { mutableStateListOf<String>() }
+
+    fun registrarNoHistorico(termo: String) {
+        val termoLimpo = termo.trim()
+        if (termoLimpo.isEmpty()) return
+        historicoPesquisas.removeAll { it.equals(termoLimpo, ignoreCase = true) }
+        historicoPesquisas.add(0, termoLimpo)
+        while (historicoPesquisas.size > 6) historicoPesquisas.removeAt(historicoPesquisas.lastIndex)
+    }
+
+    fun fecharBusca() {
+        if (query.isNotBlank()) registrarNoHistorico(query)
+        buscaAtiva = false
+        viewModel.onQueryChange("")
+    }
 
     val ativos = remember(professores) {
         professores
@@ -196,43 +338,58 @@ fun TodosProfessoresScreen(
         // + margem que o ecrã pai já aplica a todas as rotas.
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                // Seta de voltar + campo de busca na mesma barra, como na
-                // lista de contactos do WhatsApp — sem título, a seta e o
-                // input dividem o espaço da TopAppBar.
-                navigationIcon = {
-                    IconButton(onClick = onVoltar) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
-                    }
-                },
-                title = {
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = viewModel::onQueryChange,
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Encontre seu colega") },
-                        singleLine = true,
-                        shape = MaterialTheme.shapes.extraLarge,
-                        trailingIcon = {
-                            AnimatedVisibility(visible = query.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) {
-                                IconButton(onClick = { viewModel.onQueryChange("") }) {
-                                    Icon(Icons.Default.Close, contentDescription = "Limpar")
-                                }
-                            }
-                        },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            focusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
-                            unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent
+            if (buscaAtiva) {
+                // Modo busca: seta volta a fechar a pesquisa (não a tela),
+                // e o título vira o campo de busca com borda cinza. Usa
+                // TopAppBar normal (não centralizado) para o campo ocupar
+                // toda a largura disponível, em vez de ficar espremido
+                // pela lógica de centralização do CenterAlignedTopAppBar.
+                TopAppBar(
+                    navigationIcon = {
+                        IconButton(onClick = { fecharBusca() }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Fechar pesquisa")
+                        }
+                    },
+                    title = {
+                        CampoBuscaColegas(
+                            value = query,
+                            onChange = viewModel::onQueryChange,
+                            onBuscar = { termo -> registrarNoHistorico(termo) }
                         )
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        scrolledContainerColor = Color.Transparent
                     )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    scrolledContainerColor = Color.Transparent
                 )
-            )
+            } else {
+                // Modo normal: título "Colegas" centrado + lupa de
+                // pesquisa à direita — igual ao ecrã "Colleagues" de
+                // referência, em vez do campo de texto sempre visível.
+                CenterAlignedTopAppBar(
+                    navigationIcon = {
+                        IconButton(onClick = onVoltar) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        }
+                    },
+                    title = {
+                        Text(
+                            text = "Colegas",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    },
+                    actions = {
+                        IconButton(onClick = { buscaAtiva = true }) {
+                            Icon(Icons.Default.Search, contentDescription = "Pesquisar")
+                        }
+                    },
+                    colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                        containerColor = Color.Transparent,
+                        scrolledContainerColor = Color.Transparent
+                    )
+                )
+            }
         }
     ) { paddingValues ->
         Box(
@@ -241,6 +398,19 @@ fun TodosProfessoresScreen(
                 .padding(paddingValues)
         ) {
             when {
+                // Campo de busca aberto e ainda sem texto digitado: mostra
+                // o histórico de pesquisas recentes no lugar da lista —
+                // mesmo comportamento do campo de busca do Play Store.
+                buscaAtiva && query.isBlank() -> {
+                    HistoricoBuscaColegas(
+                        itens = historicoPesquisas,
+                        onSelecionar = { termo ->
+                            viewModel.onQueryChange(termo)
+                            registrarNoHistorico(termo)
+                        },
+                        onLimpar = { historicoPesquisas.clear() }
+                    )
+                }
                 // Só mostra o skeleton quando ainda não há nada para exibir
                 // (nem cache, nem busca anterior) — mesmo critério usado em
                 // SeguidoresScreen. Se já existe uma lista vinda da cache
@@ -268,7 +438,8 @@ fun TodosProfessoresScreen(
                                     ativos = ativos,
                                     onProfessorClick = onAbrirProfessor,
                                     sharedTransitionScope = sharedTransitionScope,
-                                    animatedContentScope = animatedContentScope
+                                    animatedContentScope = animatedContentScope,
+                                    meuUserId = meuUserId
                                 )
                                 Spacer(Modifier.height(20.dp))
                                 CabecalhoSecao(
@@ -288,7 +459,8 @@ fun TodosProfessoresScreen(
                                     onFollowClick = { viewModel.alternarFollow(professor) },
                                     mostrarBotaoSeguir = true,
                                     sharedTransitionScope = sharedTransitionScope,
-                                    animatedContentScope = animatedContentScope
+                                    animatedContentScope = animatedContentScope,
+                                    ehUsuarioAtual = professor.id.isNotEmpty() && professor.id == meuUserId
                                 )
                             }
                             if (uiState.carregandoMais) {
@@ -423,7 +595,8 @@ private fun CarrosselAtivos(
     ativos: List<ProfessorItem>,
     onProfessorClick: (String) -> Unit,
     sharedTransitionScope: SharedTransitionScope?,
-    animatedContentScope: AnimatedContentScope?
+    animatedContentScope: AnimatedContentScope?,
+    meuUserId: String?
 ) {
     LazyRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -434,7 +607,8 @@ private fun CarrosselAtivos(
                 professor = professor,
                 onClick = { onProfessorClick(professor.id) },
                 sharedTransitionScope = sharedTransitionScope,
-                animatedContentScope = animatedContentScope
+                animatedContentScope = animatedContentScope,
+                ehUsuarioAtual = professor.id.isNotEmpty() && professor.id == meuUserId
             )
         }
     }
@@ -446,8 +620,10 @@ private fun CardAtivo(
     professor: ProfessorItem,
     onClick: () -> Unit,
     sharedTransitionScope: SharedTransitionScope?,
-    animatedContentScope: AnimatedContentScope?
+    animatedContentScope: AnimatedContentScope?,
+    ehUsuarioAtual: Boolean = false
 ) {
+    val ehPro = rememberEhPro(professor.id)
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainer,
@@ -467,7 +643,8 @@ private fun CardAtivo(
                     tamanho = 56.dp,
                     sharedKey = fotoKey(professor.id),
                     sharedTransitionScope = sharedTransitionScope,
-                    animatedContentScope = animatedContentScope
+                    animatedContentScope = animatedContentScope,
+                    ehUsuarioAtual = ehUsuarioAtual
                 )
                 if (professor.isOnline) {
                     Box(
@@ -480,6 +657,9 @@ private fun CardAtivo(
                             .clip(CircleShape)
                             .background(CorOnline)
                     )
+                }
+                if (ehPro) {
+                    BadgeProMini(modifier = Modifier.align(Alignment.TopEnd))
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -527,8 +707,10 @@ private fun LinhaProfessor(
     onFollowClick: () -> Unit,
     mostrarBotaoSeguir: Boolean,
     sharedTransitionScope: SharedTransitionScope?,
-    animatedContentScope: AnimatedContentScope?
+    animatedContentScope: AnimatedContentScope?,
+    ehUsuarioAtual: Boolean = false
 ) {
+    val ehPro = rememberEhPro(professor.id)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -548,7 +730,8 @@ private fun LinhaProfessor(
                     tamanho = 64.dp,
                     sharedKey = fotoKey(professor.id),
                     sharedTransitionScope = sharedTransitionScope,
-                    animatedContentScope = animatedContentScope
+                    animatedContentScope = animatedContentScope,
+                    ehUsuarioAtual = ehUsuarioAtual
                 )
                 if (professor.isOnline) {
                     Box(
@@ -568,15 +751,22 @@ private fun LinhaProfessor(
             Spacer(Modifier.width(14.dp))
 
             Column(modifier = Modifier.weight(1f)) {
-                NomeComTransicao(
-                    nome = professor.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Start,
-                    sharedKey = nomeKey(professor.id),
-                    sharedTransitionScope = sharedTransitionScope,
-                    animatedContentScope = animatedContentScope
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    NomeComTransicao(
+                        nome = professor.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Start,
+                        sharedKey = nomeKey(professor.id),
+                        sharedTransitionScope = sharedTransitionScope,
+                        animatedContentScope = animatedContentScope,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (ehPro) {
+                        Spacer(Modifier.width(6.dp))
+                        BadgePro()
+                    }
+                }
                 Text(
                     text = professor.specialty,
                     style = MaterialTheme.typography.bodyMedium,
@@ -671,11 +861,20 @@ private fun FotoRetangular(
     tamanho: androidx.compose.ui.unit.Dp,
     sharedKey: String? = null,
     sharedTransitionScope: SharedTransitionScope? = null,
-    animatedContentScope: AnimatedContentScope? = null
+    animatedContentScope: AnimatedContentScope? = null,
+    ehUsuarioAtual: Boolean = false
 ) {
+    val formato = RoundedCornerShape(16.dp)
     var modifier = Modifier
         .size(tamanho)
-        .clip(RoundedCornerShape(16.dp))
+        .clip(formato)
+        .then(
+            if (ehUsuarioAtual) {
+                Modifier.border(LarguraBordaUsuario, GradienteBordaUsuario, formato)
+            } else {
+                Modifier.border(LarguraBordaAvatar, CorBordaAvatar, formato)
+            }
+        )
 
     if (sharedKey != null && sharedTransitionScope != null && animatedContentScope != null) {
         with(sharedTransitionScope) {
@@ -735,11 +934,19 @@ private fun FotoCircular(
     tamanho: androidx.compose.ui.unit.Dp,
     sharedKey: String? = null,
     sharedTransitionScope: SharedTransitionScope? = null,
-    animatedContentScope: AnimatedContentScope? = null
+    animatedContentScope: AnimatedContentScope? = null,
+    ehUsuarioAtual: Boolean = false
 ) {
     var modifier = Modifier
         .size(tamanho)
         .clip(CircleShape)
+        .then(
+            if (ehUsuarioAtual) {
+                Modifier.border(LarguraBordaUsuario, GradienteBordaUsuario, CircleShape)
+            } else {
+                Modifier.border(LarguraBordaAvatar, CorBordaAvatar, CircleShape)
+            }
+        )
 
     if (sharedKey != null && sharedTransitionScope != null && animatedContentScope != null) {
         with(sharedTransitionScope) {
@@ -793,13 +1000,14 @@ private fun NomeComTransicao(
     textAlign: TextAlign,
     sharedKey: String,
     sharedTransitionScope: SharedTransitionScope?,
-    animatedContentScope: AnimatedContentScope?
+    animatedContentScope: AnimatedContentScope?,
+    modifier: Modifier = Modifier
 ) {
-    var modifier: Modifier = Modifier
+    var modifierFinal: Modifier = modifier
 
     if (sharedTransitionScope != null && animatedContentScope != null) {
         with(sharedTransitionScope) {
-            modifier = modifier.sharedBounds(
+            modifierFinal = modifierFinal.sharedBounds(
                 sharedTransitionScope.rememberSharedContentState(key = sharedKey),
                 animatedVisibilityScope = animatedContentScope
             )
@@ -813,8 +1021,131 @@ private fun NomeComTransicao(
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         textAlign = textAlign,
-        modifier = modifier
+        modifier = modifierFinal
     )
+}
+
+/**
+ * Campo de busca mostrado dentro da TopAppBar quando o modo pesquisa está
+ * ativo. Borda cinza fixa (foco ou não) — pedido explícito de design, em
+ * vez do destaque colorido padrão do Material ao focar. Ganha foco
+ * automático assim que aparece, para o teclado abrir sozinho.
+ */
+@Composable
+private fun CampoBuscaColegas(
+    value: String,
+    onChange: (String) -> Unit,
+    onBuscar: (String) -> Unit
+) {
+    val focusRequester = remember { FocusRequester() }
+    val teclado = LocalSoftwareKeyboardController.current
+
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        modifier = Modifier
+            .fillMaxWidth()
+            .focusRequester(focusRequester),
+        placeholder = { Text("Encontre seu colega") },
+        singleLine = true,
+        shape = MaterialTheme.shapes.extraLarge,
+        leadingIcon = {
+            Icon(
+                Icons.Default.Search,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        },
+        trailingIcon = {
+            AnimatedVisibility(visible = value.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) {
+                IconButton(onClick = { onChange("") }) {
+                    Icon(Icons.Default.Close, contentDescription = "Limpar")
+                }
+            }
+        },
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = {
+            onBuscar(value)
+            teclado?.hide()
+        }),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            focusedBorderColor = CorBordaAvatar,
+            unfocusedBorderColor = CorBordaAvatar
+        )
+    )
+
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+}
+
+/**
+ * Histórico de pesquisas recentes, mostrado no lugar da lista de colegas
+ * enquanto o campo de busca está aberto e vazio — mesmo padrão do campo
+ * de busca do Play Store: toca num termo antigo para repetir a pesquisa.
+ */
+@Composable
+private fun HistoricoBuscaColegas(
+    itens: List<String>,
+    onSelecionar: (String) -> Unit,
+    onLimpar: () -> Unit
+) {
+    if (itens.isEmpty()) {
+        Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+            Text(
+                text = "As suas pesquisas recentes aparecem aqui.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+        return
+    }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)
+        ) {
+            CabecalhoSecao(texto = "Pesquisas recentes", modifier = Modifier.weight(1f))
+            Text(
+                text = "Limpar",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .clickable(onClick = onLimpar)
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            )
+        }
+        itens.forEach { termo ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onSelecionar(termo) }
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                Icon(
+                    Icons.Default.History,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(14.dp))
+                Text(
+                    text = termo,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
 }
 
 @Composable
