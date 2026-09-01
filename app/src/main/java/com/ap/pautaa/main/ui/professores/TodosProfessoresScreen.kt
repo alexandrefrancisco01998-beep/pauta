@@ -23,18 +23,24 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +56,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -156,6 +163,31 @@ fun TodosProfessoresScreen(
         }
     }
 
+    // Paginação: só os primeiros `quantidadeVisivel` da lista (já
+    // filtrada) são de facto renderizados na LazyColumn.
+    val quantidadeVisivel = uiState.quantidadeVisivel
+    val listaPaginada = remember(listaFiltrada, quantidadeVisivel) {
+        if (listaFiltrada.size <= quantidadeVisivel) listaFiltrada
+        else listaFiltrada.take(quantidadeVisivel)
+    }
+    val temMaisParaCarregar = listaPaginada.size < listaFiltrada.size
+
+    val listState = rememberLazyListState()
+
+    // Dispara carregarMais() quando o item visível mais próximo do fim
+    // já está a poucas posições do fim da lista renderizada — mesmo
+    // princípio de "infinite scroll" do Play Store/Instagram: a próxima
+    // página começa a preparar-se antes da pessoa bater no fundo, para
+    // o scroll nunca parecer travar.
+    LaunchedEffect(listState, temMaisParaCarregar, listaPaginada.size) {
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
+            .collect { ultimoIndiceVisivel ->
+                if (temMaisParaCarregar && ultimoIndiceVisivel >= listState.layoutInfo.totalItemsCount - 5) {
+                    viewModel.carregarMais(listaFiltrada.size)
+                }
+            }
+    }
+
     Scaffold(
         containerColor = Color.Transparent,
         // Mesmo tratamento de insets do Scaffold externo (App.kt): sem isso,
@@ -222,6 +254,7 @@ fun TodosProfessoresScreen(
                 }
                 else -> {
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(bottom = 24.dp)
                     ) {
@@ -248,13 +281,18 @@ fun TodosProfessoresScreen(
                         if (listaFiltrada.isEmpty()) {
                             item { EstadoVazioBusca(query) }
                         } else {
-                            items(listaFiltrada, key = { it.id }) { professor ->
+                            items(listaPaginada, key = { it.id }) { professor ->
                                 LinhaProfessor(
                                     professor = professor,
                                     onClick = { onAbrirProfessor(professor.id) },
+                                    onFollowClick = { viewModel.alternarFollow(professor) },
+                                    mostrarBotaoSeguir = true,
                                     sharedTransitionScope = sharedTransitionScope,
                                     animatedContentScope = animatedContentScope
                                 )
+                            }
+                            if (uiState.carregandoMais) {
+                                item { RodapeCarregandoMais() }
                             }
                         }
                     }
@@ -296,6 +334,26 @@ private fun rememberShimmerAlpha(): Float {
     return alpha
 }
 
+/** Spinner discreto no fim da lista enquanto a próxima página de 30
+ *  professores é revelada — mesmo espírito do "carregando mais" do feed
+ *  do Instagram/Play Store: pequeno, centrado, sem tirar o foco de quem
+ *  já está visível na tela. */
+@Composable
+private fun RodapeCarregandoMais() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 20.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(24.dp),
+            strokeWidth = 2.5.dp,
+            color = MaterialTheme.colorScheme.primary
+        )
+    }
+}
+
 @Composable
 private fun ListaProfessoresSkeleton() {
     val alpha = rememberShimmerAlpha()
@@ -304,6 +362,9 @@ private fun ListaProfessoresSkeleton() {
     }
 }
 
+/** Skeleton no formato do cartão final (foto retangular + 3 linhas de
+ *  texto + pill de botão) — para o "salto" entre carregando e carregado
+ *  ser mínimo, em vez de skeleton circular virando cartão retangular. */
 @Composable
 private fun LinhaProfessorSkeleton(alpha: Float) {
     val corBase = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = alpha)
@@ -311,32 +372,48 @@ private fun LinhaProfessorSkeleton(alpha: Float) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(48.dp)
-                .clip(CircleShape)
+                .size(64.dp)
+                .clip(RoundedCornerShape(16.dp))
                 .background(corBase)
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(0.45f)
-                    .height(14.dp)
+                    .fillMaxWidth(0.5f)
+                    .height(15.dp)
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .background(corBase)
+            )
+            Spacer(Modifier.height(7.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.32f)
+                    .height(12.dp)
                     .clip(MaterialTheme.shapes.extraSmall)
                     .background(corBase)
             )
             Spacer(Modifier.height(6.dp))
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(0.28f)
-                    .height(11.dp)
+                    .fillMaxWidth(0.4f)
+                    .height(10.dp)
                     .clip(MaterialTheme.shapes.extraSmall)
                     .background(corBase)
             )
         }
+        Spacer(Modifier.width(8.dp))
+        Box(
+            modifier = Modifier
+                .width(72.dp)
+                .height(30.dp)
+                .clip(MaterialTheme.shapes.large)
+                .background(corBase)
+        )
     }
 }
 
@@ -425,76 +502,220 @@ private fun CardAtivo(
     }
 }
 
+/** Formata contagens grandes como "1.2K" — mesmo padrão do card de
+ *  referência ("1.2K Followers"), em vez do número cru "1200". */
+private fun formatarContagem(valor: Int): String = when {
+    valor >= 1_000_000 -> "%.1fM".format(valor / 1_000_000.0).replace(".0M", "M")
+    valor >= 1_000 -> "%.1fK".format(valor / 1_000.0).replace(".0K", "K")
+    else -> valor.toString()
+}
+
 /**
- * Linha de professor no estilo da lista de contactos do WhatsApp: avatar,
- * nome, e a especialidade fazendo o papel do "número/status" que o
- * WhatsApp mostra à direita — sem badge de seguir e sem nada clicável
- * além da própria linha, que abre o perfil.
+ * Cartão de professor no estilo "Colleagues": foto retangular à
+ * esquerda, nome + especialidade + contadores de Followers/Following ao
+ * centro, e um botão Follow/Following à direita — reproduz o design de
+ * referência fornecido. Diferente da versão anterior (WhatsApp-style com
+ * avatar circular), aqui a linha tem duas ações: tocar no cartão abre o
+ * perfil, tocar no botão alterna seguir/deixar de seguir, sem abrir o
+ * perfil (mesmo padrão de BadgeSeguir em SeguidoresScreen).
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun LinhaProfessor(
     professor: ProfessorItem,
     onClick: () -> Unit,
+    onFollowClick: () -> Unit,
+    mostrarBotaoSeguir: Boolean,
     sharedTransitionScope: SharedTransitionScope?,
     animatedContentScope: AnimatedContentScope?
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp)
     ) {
-        Box {
-            FotoCircular(
-                fotoUrl = professor.photoUrl,
-                nome = professor.name,
-                id = professor.id,
-                tamanho = 48.dp,
-                sharedKey = fotoKey(professor.id),
-                sharedTransitionScope = sharedTransitionScope,
-                animatedContentScope = animatedContentScope
-            )
-            if (professor.isOnline) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .size(13.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .padding(2.dp)
-                        .clip(CircleShape)
-                        .background(CorOnline)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        ) {
+            Box {
+                FotoRetangular(
+                    fotoUrl = professor.photoUrl,
+                    nome = professor.name,
+                    id = professor.id,
+                    tamanho = 64.dp,
+                    sharedKey = fotoKey(professor.id),
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedContentScope = animatedContentScope
+                )
+                if (professor.isOnline) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .offset(x = 2.dp, y = 2.dp)
+                            .size(14.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .padding(2.dp)
+                            .clip(CircleShape)
+                            .background(CorOnline)
+                    )
+                }
+            }
+
+            Spacer(Modifier.width(14.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                NomeComTransicao(
+                    nome = professor.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Start,
+                    sharedKey = nomeKey(professor.id),
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedContentScope = animatedContentScope
+                )
+                Text(
+                    text = professor.specialty,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 1.dp)
+                )
+                Text(
+                    text = "${formatarContagem(professor.followersCount)} Followers  •  " +
+                            "${formatarContagem(professor.followingCount)} Following",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 3.dp)
+                )
+            }
+
+            if (mostrarBotaoSeguir) {
+                Spacer(Modifier.width(8.dp))
+                BotaoSeguir(seguindo = professor.isFollowing, onClick = onFollowClick)
+            }
+        }
+        HorizontalDivider(
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+            modifier = Modifier.padding(start = 94.dp)
+        )
+    }
+}
+
+/** Botão Follow/Following do cartão — pill preto sólido "Follow" quando
+ *  ainda não segue, pill cinza claro "Following" (com check) quando já
+ *  segue, no mesmo espírito visual do card de referência. */
+@Composable
+private fun BotaoSeguir(seguindo: Boolean, onClick: () -> Unit) {
+    if (seguindo) {
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            modifier = Modifier.clickable(onClick = onClick)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = "Following",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
-
-        Spacer(Modifier.width(12.dp))
-
-        Column(modifier = Modifier.weight(1f)) {
-            NomeComTransicao(
-                nome = professor.name,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Start,
-                sharedKey = nomeKey(professor.id),
-                sharedTransitionScope = sharedTransitionScope,
-                animatedContentScope = animatedContentScope
-            )
+    } else {
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.clickable(onClick = onClick)
+        ) {
             Text(
-                text = professor.specialty,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                text = "Follow",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp)
             )
         }
     }
 }
 
 /**
- * Foto circular do professor. Quando os escopos de shared transition são
+ * Foto retangular (cantos arredondados) do professor, usada na lista
+ * principal — reproduz o formato do card de referência ("Colleagues"),
+ * em vez do avatar circular usado no carrossel de ativos. Mesma lógica
+ * de shared transition e de fallback (cor pastel + inicial) de
+ * [FotoCircular], só muda o formato do clip.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun FotoRetangular(
+    fotoUrl: String,
+    nome: String,
+    id: String,
+    tamanho: androidx.compose.ui.unit.Dp,
+    sharedKey: String? = null,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedContentScope: AnimatedContentScope? = null
+) {
+    var modifier = Modifier
+        .size(tamanho)
+        .clip(RoundedCornerShape(16.dp))
+
+    if (sharedKey != null && sharedTransitionScope != null && animatedContentScope != null) {
+        with(sharedTransitionScope) {
+            modifier = modifier.sharedElement(
+                sharedTransitionScope.rememberSharedContentState(key = sharedKey),
+                animatedVisibilityScope = animatedContentScope
+            )
+        }
+    }
+
+    if (fotoUrl.isNotEmpty()) {
+        Box(
+            modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            AsyncImage(
+                model = fotoUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+    } else {
+        Box(
+            modifier = modifier.background(corAvatarPara(id)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = inicialPara(nome),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.Black.copy(alpha = 0.6f)
+            )
+        }
+    }
+}
+
+/**
+ * Foto circular do professor, usada no carrossel de "Colegas ativos
+ * agora" no topo da lista. Quando os escopos de shared transition são
  * fornecidos, marca a foto como elemento partilhado (sharedElement) com a
  * key indicada — o par com a mesma key em PerfilProfessorScreen faz o
  * Compose animar a foto "voando" de um sítio para o outro em vez de
