@@ -118,15 +118,15 @@ private fun corAvatarPara(id: String): Color {
 
 /** Borda cinza discreta em volta das fotos dos colegas — separa o avatar
  *  do fundo sem chamar atenção, igual a qualquer lista de contactos. */
-private val LarguraBordaAvatar = 1.5.dp
+private val LarguraBordaAvatar = 3.dp
 private val CorBordaAvatar = Color(0xFFE0E0E0)
 
 /** Borda em gradiente colorido reservada só para a própria pessoa
  *  (usuário logado) na lista — o mesmo truque visual do "anel de story"
  *  do Instagram/WhatsApp para destacar "este sou eu" entre os colegas. */
-private val LarguraBordaUsuario = 2.dp
+private val LarguraBordaUsuario = 3.dp
 private val GradienteBordaUsuario = Brush.linearGradient(
-    colors = listOf(Color(0xFF6366F1), Color(0xFFEC4899), Color(0xFFF59E0B))
+    colors = listOf(Color(0xFF7C3AED), Color(0xFFDB2777), Color(0xFFF59E0B))
 )
 
 /** Cores do selo "PRO" — dourado/âmbar, o mesmo tom usado em qualquer

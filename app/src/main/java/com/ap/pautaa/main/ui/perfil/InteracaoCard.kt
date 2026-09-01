@@ -1,34 +1,31 @@
 package com.ap.pautaa.main.ui.perfil
 
-import androidx.compose.foundation.layout.*
-
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.QueryStats
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.automirrored.outlined.TrendingUp
+import androidx.compose.material.icons.outlined.AccountBalance
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Groups2
+import androidx.compose.material.icons.outlined.MilitaryTech
+import androidx.compose.material.icons.outlined.School
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RippleConfiguration
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,7 +42,6 @@ enum class CardInteracao {
     ESPECIALIDADE
 }
 
-/** Um item da grade de resumo profissional. */
 private data class ResumoItem(
     val icon: ImageVector,
     val valor: String,
@@ -69,37 +65,37 @@ fun InteracaoCard(
 
     val itens = listOf(
         ResumoItem(
-            icon = Icons.Default.QueryStats,
+            icon = Icons.AutoMirrored.Outlined.TrendingUp,
             valor = data.ultimaAvaliacaoNota.ifBlank { placeholder },
             rotulo = stringResource(R.string.perfil_card_ultima_avaliacao),
             tipo = CardInteracao.ULTIMA_AVALIACAO
         ),
         ResumoItem(
-            icon = Icons.Default.School,
+            icon = Icons.Outlined.School,
             valor = data.totalCertificados.toString(),
             rotulo = stringResource(R.string.perfil_card_certificados),
             tipo = CardInteracao.CERTIFICADOS
         ),
         ResumoItem(
-            icon = Icons.Default.Groups,
+            icon = Icons.Outlined.Groups2,
             valor = data.nomeZip.ifBlank { placeholder },
             rotulo = stringResource(R.string.perfil_card_minha_zip),
             tipo = CardInteracao.ZIP
         ),
         ResumoItem(
-            icon = Icons.Default.EmojiEvents,
+            icon = Icons.Outlined.MilitaryTech,
             valor = data.escalaoAtual.ifBlank { placeholder },
             rotulo = stringResource(R.string.perfil_card_categoria),
             tipo = CardInteracao.ESCALAO
         ),
         ResumoItem(
-            icon = Icons.Default.Schedule,
+            icon = Icons.Outlined.CalendarMonth,
             valor = calcularAnosServico(data.anoInicioServico, placeholder),
             rotulo = stringResource(R.string.perfil_card_anos_servico),
             tipo = CardInteracao.ANOS_SERVICO
         ),
         ResumoItem(
-            icon = Icons.Default.Star,
+            icon = Icons.Outlined.AccountBalance,
             valor = data.especialidade.ifBlank { placeholder },
             rotulo = stringResource(R.string.perfil_card_especialidade),
             tipo = CardInteracao.ESPECIALIDADE
@@ -111,24 +107,22 @@ fun InteracaoCard(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
-
         Text(
             text = stringResource(R.string.perfil_resumo_profissional_titulo),
-            fontSize = 18.sp,
+            fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(bottom = 12.dp)
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Grade 2 colunas x 3 linhas
-        itens.chunked(2).forEach { linha ->
+        // Grade 3 colunas x 2 linhas — estilo quadradinhos
+        itens.chunked(3).forEach { linha ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 linha.forEach { item ->
-                    ResumoCard(
+                    QuadradoCard(
                         modifier = Modifier.weight(1f),
                         icon = item.icon,
                         valor = item.valor,
@@ -136,35 +130,24 @@ fun InteracaoCard(
                         onClick = { onAbrirCard(item.tipo, data) }
                     )
                 }
-                // Preenche a célula vazia se a última linha tiver só 1 item
-                if (linha.size < 2) {
+                // Preenche células vazias na última linha incompleta
+                repeat(3 - linha.size) {
                     Spacer(modifier = Modifier.weight(1f))
                 }
             }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
         }
     }
 }
 
-private fun calcularAnosServico(
-    anoInicio: String,
-    placeholder: String
-): String {
+private fun calcularAnosServico(anoInicio: String, placeholder: String): String {
     val ano = anoInicio.toIntOrNull() ?: return placeholder
-    val anoAtual = java.util.Calendar.getInstance()
-        .get(java.util.Calendar.YEAR)
-
+    val anoAtual = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
     return (anoAtual - ano).coerceAtLeast(0).toString()
 }
 
-
-/**
- * Card retangular compacto do resumo profissional: valor em negrito no topo,
- * rótulo com menor contraste abaixo, sobre uma superfície surfaceVariant.
- */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ResumoCard(
+private fun QuadradoCard(
     modifier: Modifier = Modifier,
     icon: ImageVector,
     valor: String,
@@ -173,50 +156,47 @@ private fun ResumoCard(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
 
-    CompositionLocalProvider(
-        LocalRippleConfiguration provides RippleConfiguration(
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+    Box(
+        modifier = modifier
+            .aspectRatio(1f)                          // célula quadrada
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(color = MaterialTheme.colorScheme.primary),
+                onClick = onClick
+            )
+            .padding(12.dp)
     ) {
-        Surface(
-            onClick = onClick,
-            modifier = modifier,
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            interactionSource = interactionSource
+        // Ícone no canto superior esquerdo
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .size(26.dp)
+                .align(Alignment.TopStart)
+        )
+
+        // Valor + rótulo fixados na parte inferior
+        Column(
+            modifier = Modifier.align(Alignment.BottomStart)
         ) {
-            Row(
-                modifier = Modifier.padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
-
-                Spacer(modifier = Modifier.width(10.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = valor,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = rotulo,
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Start,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
+            Text(
+                text = valor,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = rotulo,
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

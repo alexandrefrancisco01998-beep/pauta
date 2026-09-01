@@ -1,17 +1,20 @@
 package com.ap.pautaa.main.ui.disciplinas
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -19,16 +22,22 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,13 +47,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.Image
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import com.ap.pautaa.R
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -52,9 +59,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.DisciplinaViewModel
+import com.ap.pautaa.R
 import com.ap.pautaa.entity.Disciplina
 
-/** Dados preenchidos no formulário de nova disciplina. */
+/** Dados preenchidos no formulário de disciplina. */
 data class NovaDisciplina(
     val nome: String,
     val professor: String,
@@ -64,9 +72,12 @@ data class NovaDisciplina(
 
 /** Modelo de apresentação interno ao ecrã. */
 private data class DisciplinaItem(
-    val id: String,
+    val id: Long,
     val nome: String,
-    val descricao: String
+    val professor: String,
+    val cargaHoraria: String,
+    val detalhes: String,
+    val descricaoFormatada: String
 )
 
 @Composable
@@ -81,24 +92,26 @@ fun DisciplinasScreen(
             .getInstance(context.applicationContext as android.app.Application)
     )
 
-    // Converte turmaId (String da nav) para Long para o Room
     val turmaIdLong = turmaId.toLongOrNull() ?: 0L
 
-    // Observa a lista reactiva do Room para esta turma
     val disciplinasRoom by viewModel
         .buscarDisciplinasPorTurmaId(turmaIdLong)
         .observeAsState(emptyList())
 
-    // Converte entidades Room → modelo de apresentação
     val disciplinas = disciplinasRoom.map { entidade ->
         DisciplinaItem(
-            id = entidade.id.toString(),
+            id = entidade.id,
             nome = entidade.nome,
-            descricao = entidade.prof.ifBlank { "Pauta e notas" }
+            professor = entidade.prof,
+            cargaHoraria = entidade.nomecarga,
+            detalhes = entidade.descricao,
+            descricaoFormatada = entidade.prof.ifBlank { "Pauta e notas" }
         )
     }
 
     var sheetAberto by remember { mutableStateOf(false) }
+    var disciplinaParaEditar by remember { mutableStateOf<DisciplinaItem?>(null) }
+    var disciplinaParaApagar by remember { mutableStateOf<DisciplinaItem?>(null) }
 
     Box(
         modifier = Modifier.fillMaxSize()
@@ -116,7 +129,9 @@ fun DisciplinasScreen(
             ) { disciplina ->
                 DisciplinaCard(
                     disciplina = disciplina,
-                    onClick = { onAbrirDisciplina(disciplina.id, disciplina.nome) }
+                    onClick = { onAbrirDisciplina(disciplina.id.toString(), disciplina.nome) },
+                    onEditar = { disciplinaParaEditar = disciplina },
+                    onApagar = { disciplinaParaApagar = disciplina }
                 )
             }
         }
@@ -134,12 +149,14 @@ fun DisciplinasScreen(
         }
     }
 
+    // Sheet de Criação
     if (sheetAberto) {
-        AdicionarDisciplinaSheet(
+        DisciplinaFormSheet(
+            titulo = "Adicionar disciplina",
+            textoBotao = "Adicionar disciplina",
             onDismiss = { sheetAberto = false },
             onConfirmar = { nova ->
                 sheetAberto = false
-                // Persiste no Room directamente
                 viewModel.inserirDisciplina(
                     Disciplina(
                         nome = nova.nome,
@@ -153,23 +170,87 @@ fun DisciplinasScreen(
             }
         )
     }
+
+    // Sheet de Edição
+    disciplinaParaEditar?.let { item ->
+        DisciplinaFormSheet(
+            titulo = "Editar disciplina",
+            textoBotao = "Salvar alterações",
+            dadosIniciais = NovaDisciplina(
+                nome = item.nome,
+                professor = item.professor,
+                cargaHoraria = item.cargaHoraria,
+                detalhes = item.detalhes
+            ),
+            onDismiss = { disciplinaParaEditar = null },
+            onConfirmar = { editada ->
+                disciplinaParaEditar = null
+                viewModel.inserirDisciplina(
+                    Disciplina(
+                        id = item.id,
+                        nome = editada.nome,
+                        prof = editada.professor,
+                        nomecarga = editada.cargaHoraria,
+                        descricao = editada.detalhes,
+                        turmaId = turmaIdLong
+                    )
+                )
+            }
+        )
+    }
+
+    // Diálogo de Confirmação de Exclusão
+    disciplinaParaApagar?.let { item ->
+        AlertDialog(
+            onDismissRequest = { disciplinaParaApagar = null },
+            title = { Text("Apagar disciplina") },
+            text = { Text("Tem certeza que deseja apagar \"${item.nome}\"? Esta ação não pode ser desfeita.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        disciplinaParaApagar = null
+                        viewModel.deletarDisciplina(
+                            Disciplina(
+                                id = item.id,
+                                nome = item.nome,
+                                prof = item.professor,
+                                nomecarga = item.cargaHoraria,
+                                descricao = item.detalhes,
+                                turmaId = turmaIdLong
+                            )
+                        )
+                    }
+                ) {
+                    Text("Apagar", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { disciplinaParaApagar = null }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
 }
 
 // ─────────────────────────────────────────────────────────
-//  BOTTOM SHEET — Adicionar disciplina
+//  BOTTOM SHEET DE FORMULÁRIO (Criação/Edição)
 // ─────────────────────────────────────────────────────────
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AdicionarDisciplinaSheet(
+private fun DisciplinaFormSheet(
+    titulo: String,
+    textoBotao: String,
+    dadosIniciais: NovaDisciplina? = null,
     onDismiss: () -> Unit,
     onConfirmar: (NovaDisciplina) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState()
-    var nome by remember { mutableStateOf("") }
-    var professor by remember { mutableStateOf("") }
-    var cargaHoraria by remember { mutableStateOf("") }
-    var detalhes by remember { mutableStateOf("") }
+    var nome by remember { mutableStateOf(dadosIniciais?.nome ?: "") }
+    var professor by remember { mutableStateOf(dadosIniciais?.professor ?: "") }
+    var cargaHoraria by remember { mutableStateOf(dadosIniciais?.cargaHoraria ?: "") }
+    var detalhes by remember { mutableStateOf(dadosIniciais?.detalhes ?: "") }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -182,7 +263,7 @@ private fun AdicionarDisciplinaSheet(
                 .padding(horizontal = 20.dp, vertical = 4.dp)
         ) {
             Text(
-                text = "Adicionar disciplina",
+                text = titulo,
                 style = MaterialTheme.typography.titleLarge
             )
 
@@ -246,7 +327,7 @@ private fun AdicionarDisciplinaSheet(
                 modifier = Modifier.fillMaxWidth(),
                 enabled = nome.isNotBlank()
             ) {
-                Text("Adicionar disciplina")
+                Text(textoBotao)
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -255,62 +336,112 @@ private fun AdicionarDisciplinaSheet(
 }
 
 // ─────────────────────────────────────────────────────────
-//  CARD DISCIPLINA
+//  CARD DISCIPLINA COM MENU DE CONTEXTO
 // ─────────────────────────────────────────────────────────
 
-
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DisciplinaCard(
     disciplina: DisciplinaItem,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onEditar: () -> Unit,
+    onApagar: () -> Unit
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(100.dp)
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Imagem da disciplina
-            Image(
-                painter = painterResource(id = R.drawable.ic_pasta_disciplina),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .width(110.dp)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp))
-            )
+    var menuExpandido by remember { mutableStateOf(false) }
 
-            // Informações da disciplina
-            Column(
+    Box {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(90.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = { menuExpandido = true }
+                ),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Row(
                 modifier = Modifier
-                    .padding(horizontal = 16.dp)
-                    .weight(1f),
-                verticalArrangement = Arrangement.Center
+                    .fillMaxSize()
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = disciplina.nome,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = disciplina.descricao,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFF555555),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                // Container do Ícone com ajuste correto de dimensões
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_pasta_disciplina),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(40.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(16.dp))
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = disciplina.nome,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = disciplina.descricaoFormatada,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFF555555),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
+        }
+
+        // Menu suspenso ancorado ao cartão
+        DropdownMenu(
+            expanded = menuExpandido,
+            onDismissRequest = { menuExpandido = false }
+        ) {
+            DropdownMenuItem(
+                text = { Text("Editar") },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = null
+                    )
+                },
+                onClick = {
+                    menuExpandido = false
+                    onEditar()
+                }
+            )
+            DropdownMenuItem(
+                text = { Text("Apagar", color = MaterialTheme.colorScheme.error) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                },
+                onClick = {
+                    menuExpandido = false
+                    onApagar()
+                }
+            )
         }
     }
 }
