@@ -683,7 +683,7 @@ private fun CardAtivo(
 }
 
 /** Formata contagens grandes como "1.2K" — mesmo padrão do card de
- *  referência ("1.2K Followers"), em vez do número cru "1200". */
+ *  referência ("1.2K Seguidores"), em vez do número cru "1200". */
 private fun formatarContagem(valor: Int): String = when {
     valor >= 1_000_000 -> "%.1fM".format(valor / 1_000_000.0).replace(".0M", "M")
     valor >= 1_000 -> "%.1fK".format(valor / 1_000.0).replace(".0K", "K")
@@ -692,8 +692,8 @@ private fun formatarContagem(valor: Int): String = when {
 
 /**
  * Cartão de professor no estilo "Colleagues": foto retangular à
- * esquerda, nome + especialidade + contadores de Followers/Following ao
- * centro, e um botão Follow/Following à direita — reproduz o design de
+ * esquerda, nome + especialidade + contadores de Seguidores/Seguindo ao
+ * centro, e um botão Seguir/Seguindo à direita — reproduz o design de
  * referência fornecido. Diferente da versão anterior (WhatsApp-style com
  * avatar circular), aqui a linha tem duas ações: tocar no cartão abre o
  * perfil, tocar no botão alterna seguir/deixar de seguir, sem abrir o
@@ -776,8 +776,8 @@ private fun LinhaProfessor(
                     modifier = Modifier.padding(top = 1.dp)
                 )
                 Text(
-                    text = "${formatarContagem(professor.followersCount)} Followers  •  " +
-                            "${formatarContagem(professor.followingCount)} Following",
+                    text = "${formatarContagem(professor.followersCount)} Seguidores  •  " +
+                            "${formatarContagem(professor.followingCount)} Seguindo",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -798,8 +798,8 @@ private fun LinhaProfessor(
     }
 }
 
-/** Botão Follow/Following do cartão — pill preto sólido "Follow" quando
- *  ainda não segue, pill cinza claro "Following" (com check) quando já
+/** Botão Seguir/Seguindo do cartão — pill preto sólido "Seguir" quando
+ *  ainda não segue, pill cinza claro "Seguindo" (com check) quando já
  *  segue, no mesmo espírito visual do card de referência. */
 @Composable
 private fun BotaoSeguir(seguindo: Boolean, onClick: () -> Unit) {
@@ -821,7 +821,7 @@ private fun BotaoSeguir(seguindo: Boolean, onClick: () -> Unit) {
                 )
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    text = "Following",
+                    text = "Seguindo",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -835,7 +835,7 @@ private fun BotaoSeguir(seguindo: Boolean, onClick: () -> Unit) {
             modifier = Modifier.clickable(onClick = onClick)
         ) {
             Text(
-                text = "Follow",
+                text = "Seguir",
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.surface,
