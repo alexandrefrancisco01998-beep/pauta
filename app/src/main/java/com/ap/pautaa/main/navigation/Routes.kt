@@ -24,7 +24,10 @@ object Alunos
 object MapaManual
 
 @Serializable
-data class AlunosDaTurma(val turmaId: String)
+data class AlunosDaTurma(
+    val turmaId: String,
+    val salaId: String = "" // Suporta o ID da sala no Firestore
+)
 
 @Serializable
 data class Disciplinas(

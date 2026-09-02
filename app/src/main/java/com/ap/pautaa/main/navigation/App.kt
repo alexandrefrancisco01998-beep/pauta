@@ -63,6 +63,7 @@ import com.ap.pautaa.main.theme.AppTheme
 import com.ap.pautaa.main.theme.TemaPrefs
 import com.ap.pautaa.main.theme.ThemeMode
 import com.ap.pautaa.main.ui.alunos.AlunosScreen
+import com.ap.pautaa.main.ui.alunos.AlunosSalaOnlineScreen
 import com.ap.pautaa.main.ui.configuracoes.ConfiguracoesScreen
 import com.ap.pautaa.main.ui.configuracoes.ContaScreen
 import com.ap.pautaa.main.ui.configuracoes.DadosPessoaisScreen
@@ -261,6 +262,9 @@ fun App(professorIdNotificacao: String? = null) {
                                 onHorario = { turma -> navController.navigate(Horario(turma.id.toString())) },
                                 onDisciplinaSala = { salaId ->
                                     navController.navigate(Disciplinas(turmaId = "-1", salaId = salaId))
+                                },
+                                onAlunosSala = { salaId ->
+                                    navController.navigate(AlunosDaTurma(turmaId = "-1", salaId = salaId))
                                 }
                             )
                         }
@@ -342,16 +346,26 @@ fun App(professorIdNotificacao: String? = null) {
                         }
 
                         composable<AlunosDaTurma> { backStackEntry ->
-                            val alunos: AlunosDaTurma = backStackEntry.toRoute()
-                            AlunosScreen(
-                                turmaId = alunos.turmaId.toLong(),
-                                alunoHelper = remember { com.ap.pautaa.AlunoHelper(context) },
-                                onTotalChange = { },
-                                onAbrirLogin = { navController.navigate(Perfil) },
-                                onAbrirPagamento = { navController.navigate(Payment) },
-                                onTopBarActionsChange = { alunosActions = it },
-                                onFinish = { navController.popBackStack() }
-                            )
+                            val alunosRoute: AlunosDaTurma = backStackEntry.toRoute()
+
+                            if (alunosRoute.salaId.isNotBlank()) {
+                                AlunosSalaOnlineScreen(
+                                    salaId = alunosRoute.salaId,
+                                    onAbrirLogin = { navController.navigate(Perfil) },
+                                    onAbrirPagamento = { navController.navigate(Payment) },
+                                    onTopBarActionsChange = { alunosActions = it }
+                                )
+                            } else {
+                                AlunosScreen(
+                                    turmaId = alunosRoute.turmaId.toLong(),
+                                    alunoHelper = remember { com.ap.pautaa.AlunoHelper(context) },
+                                    onTotalChange = { },
+                                    onAbrirLogin = { navController.navigate(Perfil) },
+                                    onAbrirPagamento = { navController.navigate(Payment) },
+                                    onTopBarActionsChange = { alunosActions = it },
+                                    onFinish = { navController.popBackStack() }
+                                )
+                            }
                         }
 
                         composable<Pauta> { backStackEntry ->
