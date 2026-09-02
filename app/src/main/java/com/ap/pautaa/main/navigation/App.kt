@@ -302,9 +302,9 @@ fun App(professorIdNotificacao: String? = null) {
 
                         composable<Horario> { backStackEntry ->
                             val horario: Horario = backStackEntry.toRoute()
-                            HorarioScreen(turmaId = horario.turmaId)
+                            // Conversão de String para Long para corresponder à assinatura do HorarioScreen
+                            HorarioScreen(turmaId = horario.turmaId.toLongOrNull() ?: 0L)
                         }
-
                         composable<Presenca> { backStackEntry ->
                             val presenca: Presenca = backStackEntry.toRoute()
                             PresencaScreen(turmaId = presenca.turmaId, onTopBarActionsChange = { presencaActions = it })
