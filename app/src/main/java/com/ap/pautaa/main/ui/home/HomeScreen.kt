@@ -165,37 +165,17 @@ fun HomeScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         if (semConteudo) {
-            Column(
+            Box(
                 modifier = Modifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally
+                contentAlignment = Alignment.Center
             ) {
-                CabecalhoEscola(
-                    escolaNome = escolaNome,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    contentAlignment = Alignment.Center
-                ) {
-                    EstadoVazioHome(modifier = Modifier.padding(horizontal = 32.dp))
-                }
+                EstadoVazioHome(modifier = Modifier.padding(horizontal = 32.dp))
             }
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 8.dp, bottom = 96.dp)
+                contentPadding = PaddingValues(top = 12.dp, bottom = 96.dp)
             ) {
-                item {
-                    CabecalhoEscola(
-                        escolaNome = escolaNome,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-                    )
-                }
-
                 secaoComTitulo(
                     titulo = "Localmente",
                     itens = turmasLocais,
