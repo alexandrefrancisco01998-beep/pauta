@@ -16,64 +16,36 @@ import java.io.File
 /**
  * Gera thumbnails (Bitmap) para os cards do grid de Pauta, renderizando a
  * 1ª página do PDF real de cada opção (A4, frequência, exames, boletim,
- * bilhetinhos) — não são cores/ícones simbólicos, é o preview verdadeiro.
+ * bilhetinhos) — preview verdadeiro.
  *
- * Estratégia (recomendada para este caso, evita I/O repetido e trabalho
- * na UI thread):
- * 1. O PDF de amostra é gerado uma única vez em `context.cacheDir` (não no
- *    Uri escolhido pelo utilizador — é só para preview).
- * 2. A 1ª página desse PDF é rasterizada com `android.graphics.pdf.PdfRenderer`
- *    (API nativa do Android, sem dependências extra) para um Bitmap pequeno
- *    (tamanho de card, não a resolução total da página).
- * 3. O Bitmap resultante é salvo como PNG em `cacheDir/pauta_thumbs/`,
- *    chaveado por turma + tipo + estilo. Chamadas seguintes reaproveitam
- *    esse PNG sem regerar o PDF.
- * 4. Tudo corre em `Dispatchers.IO`; nunca bloqueia a thread de composição.
- * 5. Um semáforo limita a 3 o número de PDFs de amostra gerados ao mesmo
- *    tempo (ver [MAX_GERACOES_SIMULTANEAS]) — evita sobrecarregar a primeira
- *    abertura da tela, quando até 14 cards pedem thumbnail de uma vez.
- *
- * Se a turma não tiver alunos (os geradores de PDF verificam isso e não
- * escrevem nada), devolve `null` — a UI deve mostrar um placeholder.
- *
- * Regra do limiar de 25 alunos:
- * - Antes de a turma atingir 25 alunos, nenhum PDF de amostra é gerado —
- *   devolve `null` (placeholder) sem custo de I/O.
- * - Assim que a turma atinge (ou já tinha, na primeira chamada) 25+ alunos,
- *   o thumbnail é gerado UMA ÚNICA VEZ e "fixado": um arquivo `.lock` marca
- *   isso no cache. Depois de fixado, o thumbnail nunca mais é regenerado
- *   nem reavaliado — mesmo que o número de alunos volte a mudar — e chamadas
- *   seguintes só leem o PNG do cache, sem sequer consultar [contarAlunos].
+ * Estratégia de Cache "Generate Once, Read Forever":
+ * 1. O PDF de amostra é gerado uma única vez em `context.cacheDir`.
+ * 2. A 1ª página é rasterizada com `android.graphics.pdf.PdfRenderer` para um Bitmap.
+ * 3. O Bitmap é guardado como PNG em `cacheDir/pauta_thumbs/` junto com um `.lock` de fixação.
+ * 4. Utiliza Double-Checking com Semaphore para impedir que chamadas concorrentes
+ *    regerem a mesma miniatura ao mesmo tempo.
  */
 object PautaThumbnailGenerator {
 
     private const val LARGURA_THUMB_PX = 220
     private const val ALTURA_THUMB_PX = 300
 
-    /** Turma precisa de pelo menos este número de alunos para gerar (e fixar) o thumbnail. */
+    /** Turma precisa de pelo menos este número de alunos para gerar e fixar o thumbnail. */
     private const val MINIMO_ALUNOS_PARA_THUMBNAIL = 25
 
-    // Limita quantos PDFs de amostra são gerados ao mesmo tempo: a primeira
-    // abertura da tela dispara até 14 cards de uma vez (5 pautas + 9
-    // bilhetinhos), e cada geração já faz sync + leitura de alunos/notas —
-    // gerar tudo em paralelo pesaria bastante numa turma grande. As chamadas
-    // extras ficam em fila e entram assim que uma vaga libera; o cache em
-    // disco garante que isso só acontece uma vez por turma.
+    /** Limita quantas amostras pesadas de PDF podem ser geradas simultaneamente. */
     private const val MAX_GERACOES_SIMULTANEAS = 3
     private val semaforo = Semaphore(MAX_GERACOES_SIMULTANEAS)
 
     private fun pastaCache(context: Context): File =
         File(context.cacheDir, "pauta_thumbs").apply { mkdirs() }
 
-    /** Marca que o thumbnail de [chave] já foi gerado e fixado definitivamente. */
+    /** Marca que o thumbnail de [chave] já foi gerado e fixado definitivamente no disco. */
     private fun arquivoLock(context: Context, chave: String): File =
         File(pastaCache(context), "$chave.lock")
 
     /**
-     * Devolve o Bitmap em cache para [chave], se existir, ainda for válido e
-     * já tiver sido fixado (ver regra do limiar de 25 alunos). [chave] deve
-     * identificar turma + tipo de pauta/bilhetinho (ex: "12_A4",
-     * "12_bilhetinho_E1").
+     * Tenta obter o Bitmap em cache para a [chave] imediatamente, se já estiver fixado.
      */
     suspend fun obterOuNulo(context: Context, chave: String): Bitmap? = withContext(Dispatchers.IO) {
         val arquivo = File(pastaCache(context), "$chave.png")
@@ -86,21 +58,7 @@ object PautaThumbnailGenerator {
     }
 
     /**
-     * Gera (se ainda não existir em cache) o thumbnail de uma pauta/bilhetinho,
-     * a partir de um PDF de amostra escrito por [escreverPdfDeAmostra].
-     *
-     * [escreverPdfDeAmostra] deve chamar o `gerarNoUri`/equivalente do gerador
-     * correspondente (A4PdfGenerator, BilhetinhoPdfGenerator, etc.) apontando
-     * para o Uri de um arquivo temporário — é a mesma lógica de exportação já
-     * usada no botão de download, só que o destino é o cache, não o SAF.
-     *
-     * [contarAlunos] só é chamado enquanto o thumbnail ainda não estiver
-     * fixado (ver regra do limiar de 25 alunos na doc da classe) — depois de
-     * fixado, nem é invocado.
-     *
-     * Retorna `null` se: a turma ainda não tem os 25 alunos exigidos, o PDF
-     * não foi gerado (turma sem alunos/disciplinas), ou a renderização
-     * falhar — em qualquer um desses casos a UI mostra o placeholder.
+     * Obtém o thumbnail do cache ou gera-o uma única vez caso ainda não exista.
      */
     suspend fun gerarSeNecessario(
         context: Context,
@@ -111,24 +69,29 @@ object PautaThumbnailGenerator {
         val pngCache = File(pastaCache(context), "$chave.png")
         val lock = arquivoLock(context, chave)
 
-        // Já fixado: só lê o PNG do cache, não reavalia mais nada.
+        // 1. Verificação ultra-rápida fora do semáforo: se já está gerado e fixado, retorna imediatamente
         if (lock.exists() && pngCache.exists() && pngCache.length() > 0L) {
             return@withContext runCatching {
                 android.graphics.BitmapFactory.decodeFile(pngCache.absolutePath)
             }.getOrNull()
         }
 
-        // Ainda não fixado: só vale a pena gerar se a turma já tiver o
-        // mínimo de alunos exigido — evita trabalho (e fixação prematura)
-        // para turmas pequenas.
-        val numeroAlunos = contarAlunos()
-        if (numeroAlunos < MINIMO_ALUNOS_PARA_THUMBNAIL) {
-            return@withContext null
-        }
-
-        // Só o trabalho pesado (gerar PDF + rasterizar) passa pelo semáforo —
-        // leituras já em cache (acima) não esperam fila.
+        // 2. Entra no semáforo para sincronizar threads que tentem processar a mesma chave ao mesmo tempo
         semaforo.withPermit {
+            // Double-check dentro do semáforo: se outra corrotina acabou de gerar enquanto aguardávamos na fila
+            if (lock.exists() && pngCache.exists() && pngCache.length() > 0L) {
+                return@withPermit runCatching {
+                    android.graphics.BitmapFactory.decodeFile(pngCache.absolutePath)
+                }.getOrNull()
+            }
+
+            // 3. Verifica se a turma atinge o mínimo de alunos para compensar gerar o preview
+            val numeroAlunos = contarAlunos()
+            if (numeroAlunos < MINIMO_ALUNOS_PARA_THUMBNAIL) {
+                return@withPermit null
+            }
+
+            // 4. Executa a geração do PDF e escrita no cache
             gerarEEscreverCache(context, chave, pngCache, lock, escreverPdfDeAmostra)
         }
     }
@@ -140,46 +103,37 @@ object PautaThumbnailGenerator {
         lock: File,
         escreverPdfDeAmostra: suspend (destino: Uri) -> Unit
     ): Bitmap? {
-        // Outra chamada pode ter fixado o cache enquanto esperávamos na fila.
-        if (lock.exists() && pngCache.exists() && pngCache.length() > 0L) {
-            return runCatching {
-                android.graphics.BitmapFactory.decodeFile(pngCache.absolutePath)
-            }.getOrNull()
-        }
-
         val pdfTemp = File(pastaCache(context), "$chave.pdf")
-        runCatching {
-            // Uri local via FileProvider — o próprio gerador escreve nele
-            // como se fosse o destino escolhido pelo utilizador no SAF.
+
+        try {
+            // Cria URI temporário local via FileProvider para o gerador escrever a amostra
             val authority = "${context.packageName}.fileprovider"
             val uriTemp = FileProvider.getUriForFile(context, authority, pdfTemp)
             escreverPdfDeAmostra(uriTemp)
-        }.onFailure {
-            pdfTemp.delete()
-            return null
-        }
 
-        if (!pdfTemp.exists() || pdfTemp.length() == 0L) {
-            // Gerador não escreveu nada — normalmente por falta de alunos/disciplinas.
-            pdfTemp.delete()
-            return null
-        }
+            if (!pdfTemp.exists() || pdfTemp.length() == 0L) {
+                pdfTemp.delete()
+                return null
+            }
 
-        val bitmap = runCatching { rasterizarPrimeiraPagina(pdfTemp) }.getOrNull()
-        pdfTemp.delete() // já extraímos a imagem; não precisamos guardar o PDF de amostra
+            // Rasteriza a primeira página do PDF para Bitmap
+            val bitmap = rasterizarPrimeiraPagina(pdfTemp)
+            pdfTemp.delete() // Apaga o PDF temporário pois só precisamos do PNG
 
-        if (bitmap != null) {
-            runCatching {
+            if (bitmap != null) {
+                // Guarda a imagem PNG no cache
                 pngCache.outputStream().use { out ->
                     bitmap.compress(Bitmap.CompressFormat.PNG, 90, out)
                 }
-            }.onSuccess {
-                // Fixa definitivamente: chamadas seguintes não regeram mais,
-                // mesmo que o número de alunos volte a mudar depois.
-                runCatching { lock.createNewFile() }
+                // Cria o ficheiro .lock garantindo que não será regerado futuramente
+                lock.createNewFile()
             }
+            return bitmap
+        } catch (e: Exception) {
+            pdfTemp.delete()
+            pngCache.delete()
+            return null
         }
-        return bitmap
     }
 
     private fun rasterizarPrimeiraPagina(pdfFile: File): Bitmap? {
@@ -192,8 +146,7 @@ object PautaThumbnailGenerator {
                         ALTURA_THUMB_PX,
                         Bitmap.Config.ARGB_8888
                     )
-                    // Fundo branco — páginas de PDF costumam ter fundo transparente
-                    // antes da renderização, o que ficaria preto sem isto.
+                    // Fundo branco obrigatório (PDFs costumam ter fundo transparente)
                     bitmap.eraseColor(Color.WHITE)
                     page.render(
                         bitmap,
@@ -208,11 +161,7 @@ object PautaThumbnailGenerator {
     }
 
     /**
-     * Limpa todas as thumbnails em cache de uma turma, incluindo o `.lock`
-     * de fixação — ou seja, "desfixa" e permite gerar de novo (sujeito à
-     * regra dos 25 alunos) caso alguém precise forçar uma atualização
-     * manual. Não é chamada automaticamente pela regra do limiar; hoje não
-     * há nenhuma chamada a esta função no projeto.
+     * Limpa do disco as miniaturas em cache e os ficheiros `.lock` associados a uma turma.
      */
     suspend fun invalidarTurma(context: Context, turmaId: Long) = withContext(Dispatchers.IO) {
         val prefixo = "${turmaId}_"

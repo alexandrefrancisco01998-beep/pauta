@@ -18,10 +18,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -43,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
@@ -50,10 +51,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.ap.pautaa.entity.Turma as TurmaEntity
 import com.ap.pautaa.sala.SalaRef
-
-// ─────────────────────────────────────────────────────────
-//  GENÉRICOS
-// ─────────────────────────────────────────────────────────
 
 @Composable
 fun DialogoConfirmacaoDestrutiva(
@@ -67,7 +64,7 @@ fun DialogoConfirmacaoDestrutiva(
 ) {
     AlertDialog(
         onDismissRequest = { if (!carregando) onDismiss() },
-        title = { Text(titulo) },
+        title = { Text(titulo, fontWeight = FontWeight.Bold) },
         text = {
             if (carregando) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -80,8 +77,12 @@ fun DialogoConfirmacaoDestrutiva(
             }
         },
         confirmButton = {
-            TextButton(enabled = !carregando, onClick = onConfirmar) {
-                Text(textoConfirmar, color = MaterialTheme.colorScheme.error)
+            Button(
+                enabled = !carregando,
+                onClick = onConfirmar,
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Text(textoConfirmar, color = MaterialTheme.colorScheme.onError)
             }
         },
         dismissButton = {
@@ -105,9 +106,13 @@ fun DialogoCodigoAcesso(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Código da Sala") },
+        title = { Text("Código da Sala", fontWeight = FontWeight.Bold) },
         text = { Text(corpo) },
-        confirmButton = { TextButton(onClick = onCopiar) { Text("Copiar Código") } },
+        confirmButton = {
+            Button(onClick = onCopiar, shape = RoundedCornerShape(8.dp)) {
+                Text("Copiar Código")
+            }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Fechar") } }
     )
 }
@@ -122,20 +127,16 @@ fun OpcaoItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = 12.dp, horizontal = 8.dp),
+            .padding(vertical = 10.dp, horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = corTexto)
-        Text(label, style = MaterialTheme.typography.bodyLarge, color = corTexto)
+        Icon(icon, contentDescription = null, tint = corTexto, modifier = Modifier.size(20.dp))
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = corTexto)
     }
 }
-
-// ─────────────────────────────────────────────────────────
-//  TURMA LOCAL (Formulário em Tela Cheia)
-// ─────────────────────────────────────────────────────────
 
 @Composable
 fun DialogoCriarTurma(
@@ -206,14 +207,15 @@ private fun TurmaFormDialog(
                     }
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
                         modifier = Modifier
                             .weight(1f)
                             .padding(start = 4.dp)
                     )
                     Button(
                         enabled = podeGuardar,
-                        shape = RoundedCornerShape(50),
+                        shape = RoundedCornerShape(8.dp),
                         onClick = {
                             onConfirm(
                                 nome.text.trim(),
@@ -232,7 +234,7 @@ private fun TurmaFormDialog(
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 20.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     OutlinedTextField(
                         value = nome,
@@ -289,13 +291,13 @@ fun DialogoOpcoesTurma(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(nomeTurma) },
+        title = { Text(nomeTurma, fontWeight = FontWeight.Bold) },
         text = {
             Column {
-                OpcaoItem(Icons.Default.Edit, "Editar", onClick = onEditar)
-                OpcaoItem(Icons.Default.CloudUpload, "Gerir Online", onClick = onGerirOnline)
+                OpcaoItem(Icons.Outlined.Edit, "Editar", onClick = onEditar)
+                OpcaoItem(Icons.Outlined.CloudUpload, "Gerir Online", onClick = onGerirOnline)
                 OpcaoItem(
-                    Icons.Default.Delete,
+                    Icons.Outlined.Delete,
                     "Apagar",
                     corTexto = MaterialTheme.colorScheme.error,
                     onClick = onApagar
@@ -315,7 +317,7 @@ fun DialogoGerirOnline(
 ) {
     AlertDialog(
         onDismissRequest = { if (!carregando) onDismiss() },
-        title = { Text("Gerir Online") },
+        title = { Text("Gerir Online", fontWeight = FontWeight.Bold) },
         text = {
             if (carregando) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -328,17 +330,15 @@ fun DialogoGerirOnline(
             }
         },
         confirmButton = {
-            TextButton(enabled = !carregando, onClick = onPublicar) { Text("Publicar") }
+            Button(enabled = !carregando, onClick = onPublicar, shape = RoundedCornerShape(8.dp)) {
+                Text("Publicar")
+            }
         },
         dismissButton = {
             TextButton(enabled = !carregando, onClick = onDismiss) { Text("Cancelar") }
         }
     )
 }
-
-// ─────────────────────────────────────────────────────────
-//  SALA ONLINE
-// ─────────────────────────────────────────────────────────
 
 @Composable
 fun DialogoCriarSala(
@@ -352,7 +352,7 @@ fun DialogoCriarSala(
 
     AlertDialog(
         onDismissRequest = { if (!carregando) onDismiss() },
-        title = { Text("Criar Sala") },
+        title = { Text("Criar Sala na Escola", fontWeight = FontWeight.Bold) },
         text = {
             Column {
                 OutlinedTextField(nome, { nome = it }, label = { Text("Nome da sala") }, singleLine = true, enabled = !carregando, modifier = Modifier.fillMaxWidth())
@@ -371,10 +371,11 @@ fun DialogoCriarSala(
             }
         },
         confirmButton = {
-            TextButton(
+            Button(
                 enabled = !carregando,
+                shape = RoundedCornerShape(8.dp),
                 onClick = {
-                    if (nome.text.isBlank() || classe.text.isBlank()) return@TextButton
+                    if (nome.text.isBlank() || classe.text.isBlank()) return@Button
                     onConfirmar(nome.text.trim(), classe.text.trim(), descricao.text.trim())
                 }
             ) { Text("Criar Sala") }
@@ -393,18 +394,14 @@ fun DialogoEntrarSala(
 
     AlertDialog(
         onDismissRequest = { if (!carregando) onDismiss() },
-        title = { Text("Entrar numa Sala") },
+        title = { Text("Entrar numa Sala", fontWeight = FontWeight.Bold) },
         text = {
             Column {
                 OutlinedTextField(
                     value = codigo,
                     onValueChange = { newValue ->
                         val upper = newValue.text.uppercase()
-                        codigo = if (upper != newValue.text) {
-                            newValue.copy(text = upper)
-                        } else {
-                            newValue
-                        }
+                        codigo = if (upper != newValue.text) newValue.copy(text = upper) else newValue
                     },
                     label = { Text("Código da sala") },
                     singleLine = true,
@@ -422,8 +419,9 @@ fun DialogoEntrarSala(
             }
         },
         confirmButton = {
-            TextButton(
+            Button(
                 enabled = !carregando,
+                shape = RoundedCornerShape(8.dp),
                 onClick = { if (codigo.text.isNotBlank()) onConfirmar(codigo.text.trim()) }
             ) { Text("Entrar") }
         },
@@ -444,7 +442,7 @@ fun DialogoEditarSala(
 
     AlertDialog(
         onDismissRequest = { if (!carregando) onDismiss() },
-        title = { Text("Editar Sala") },
+        title = { Text("Editar Sala", fontWeight = FontWeight.Bold) },
         text = {
             Column {
                 OutlinedTextField(nome, { nome = it }, label = { Text("Nome da sala") }, singleLine = true, enabled = !carregando, modifier = Modifier.fillMaxWidth())
@@ -463,10 +461,11 @@ fun DialogoEditarSala(
             }
         },
         confirmButton = {
-            TextButton(
+            Button(
                 enabled = !carregando,
+                shape = RoundedCornerShape(8.dp),
                 onClick = {
-                    if (nome.text.isBlank() || classe.text.isBlank()) return@TextButton
+                    if (nome.text.isBlank() || classe.text.isBlank()) return@Button
                     onConfirmar(nome.text.trim(), classe.text.trim(), descricao.text.trim())
                 }
             ) { Text("Salvar") }
@@ -488,15 +487,15 @@ fun DialogoOpcoesSala(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("${sala.nome} - ${sala.classe}") },
+        title = { Text("${sala.nome} - ${sala.classe}", fontWeight = FontWeight.Bold) },
         text = {
             Column {
-                OpcaoItem(Icons.Default.Info, "Ver Código", onClick = onVerCodigo)
-                OpcaoItem(Icons.Default.Info, "Informações", onClick = onInformacoes)
+                OpcaoItem(Icons.Outlined.Info, "Ver Código", onClick = onVerCodigo)
+                OpcaoItem(Icons.Outlined.Info, "Informações", onClick = onInformacoes)
                 if (souCriador) {
-                    OpcaoItem(Icons.Default.Edit, "Editar Sala", onClick = onEditar)
+                    OpcaoItem(Icons.Outlined.Edit, "Editar Sala", onClick = onEditar)
                     OpcaoItem(
-                        Icons.Default.Delete,
+                        Icons.Outlined.Delete,
                         "Deletar Sala",
                         corTexto = MaterialTheme.colorScheme.error,
                         onClick = onApagar
@@ -529,7 +528,7 @@ fun DialogoInfoSala(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(nome) },
+        title = { Text(nome, fontWeight = FontWeight.Bold) },
         text = {
             if (carregando || codigo == null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -546,7 +545,9 @@ fun DialogoInfoSala(
             }
         },
         confirmButton = {
-            TextButton(enabled = codigo != null, onClick = onCopiarCodigo) { Text("Copiar Código") }
+            Button(enabled = codigo != null, onClick = onCopiarCodigo, shape = RoundedCornerShape(8.dp)) {
+                Text("Copiar Código")
+            }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Fechar") } }
     )

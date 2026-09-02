@@ -1,6 +1,5 @@
 package com.ap.pautaa.escola
 
-
 import com.google.firebase.Timestamp
 
 data class Sala(
@@ -17,17 +16,10 @@ data class Sala(
     val totalMembros: Int = 0,
     val categoria: String = "Geral",
     val privacidade: String = "publica",
-
     val dataCriacao: Timestamp = Timestamp.now(),
     val ultimaAtividade: Timestamp = Timestamp.now(),
     val escolaId: String = "",
-
-    // NOTA: campo em falta no ficheiro original — usado em EscolaFragment
-    // (extrairClasseDaTurma, parseTurmasList) e no EscolaManager.mapToEscola,
-    // mas nunca declarado no data class. Adicionado aqui para o código compilar
-    // e o filtro de tabs por classe funcionar como esperado.
     val classe: String = "",
-
     val cor: String = "bottom_nav_glow",
     val ativa: Boolean = true
 )
@@ -37,7 +29,7 @@ data class MembroSala(
     val nome: String = "",
     val foto: String = "",
     val email: String = "",
-    val tipo: String = "membro", // criador, moderador, membro
+    val tipo: String = "membro",
     val dataEntrada: Timestamp = Timestamp.now()
 )
 
@@ -48,12 +40,10 @@ data class MensagemSala(
     val autorNome: String = "",
     val autorFoto: String = "",
     val mensagem: String = "",
-    val tipo: String = "texto", // texto, imagem, arquivo, turma_compartilhada
+    val tipo: String = "texto",
     val timestamp: Timestamp = Timestamp.now(),
     val editada: Boolean = false,
-    val reactions: Map<String, List<String>> = emptyMap(), // emoji -> List<userId>
-
-    // Para compartilhamento de turmas
+    val reactions: Map<String, List<String>> = emptyMap(),
     val turmaCompartilhada: TurmaCompartilhada? = null
 )
 

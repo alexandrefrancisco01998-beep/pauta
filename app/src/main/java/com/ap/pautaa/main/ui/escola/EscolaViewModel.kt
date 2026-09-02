@@ -24,22 +24,11 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
-/**
- * ViewModel da tela de Escola — migração 1:1 da lógica que estava no
- * EscolaFragment (cache local em SharedPreferences, sync em background,
- * listener Firestore, papéis, filtro de turmas por classe).
- *
- * Nada de UI aqui: apenas estado exposto via StateFlow<EscolaUiState>.
- */
 class EscolaViewModel(application: Application) : AndroidViewModel(application) {
-
-    // ==================== UTILIDADES ====================
 
     private val isFirstLoad = AtomicBoolean(true)
     private val isSyncing = AtomicBoolean(false)
     private var listenerConfigurado = false
-
-    // ==================== CACHE ====================
 
     private val cachePrefs by lazy {
         getApplication<Application>().getSharedPreferences("escola_cache_secreto", Context.MODE_PRIVATE)
@@ -48,8 +37,6 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
     private val cacheExpirationTime: Long = TimeUnit.HOURS.toMillis(24)
     private val syncIntervalMs: Long = TimeUnit.MINUTES.toMillis(5)
 
-    // ==================== MANAGERS / FIREBASE ====================
-
     private val escolaManager by lazy { EscolaManager(getApplication()) }
     private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
@@ -57,16 +44,11 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
 
     private var escolaListener: ListenerRegistration? = null
 
-    // ==================== ESTADO ====================
-
     private val _uiState = MutableStateFlow(EscolaUiState())
     val uiState: StateFlow<EscolaUiState> = _uiState.asStateFlow()
 
     private var userId: String = ""
 
-    // ==================== CICLO DE VIDA ====================
-
-    /** Chamar a partir de um LaunchedEffect(Unit) na tela. */
     fun onEntrarNaTela() {
         carregarDadosUsuario()
         if (isFirstLoad.compareAndSet(true, false)) {
@@ -76,7 +58,6 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    /** Chamar a partir de um DisposableEffect / onResume equivalente. */
     fun onRetomarTela() {
         if (userId.isNotEmpty() && !isCacheFresh()) {
             iniciarBuscaSecreta(force = false)
@@ -90,15 +71,11 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
         listenerConfigurado = false
     }
 
-    // ==================== CALLBACK CRIAÇÃO DE ESCOLA ====================
-
     fun onEscolaCriada(escola: Escola) {
         _uiState.update { it.copy(isPedagogico = true) }
         limparCache()
         iniciarBuscaSecreta(force = true)
     }
-
-    // ==================== BUSCA SECRETA OTIMIZADA ====================
 
     private fun iniciarBuscaSecreta(force: Boolean = false) {
         if (userId.isEmpty()) {
@@ -111,7 +88,6 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
 
         viewModelScope.launch {
             carregarDadosDoCacheRapido()
-
             if (force || !isCacheFresh()) {
                 if (!isSyncing.get()) {
                     isSyncing.set(true)
@@ -128,7 +104,6 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
 
     private suspend fun carregarDadosDoCacheRapido(): Boolean {
         var hasData = false
-
         runCatching {
             carregarEscolaDoCache()?.let { escola ->
                 _uiState.update { it.copy(escolaAtual = escola, temEscola = true) }
@@ -180,7 +155,6 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
 
                 if (data != null) {
                     val escolaMap = data["escola"] as? Map<String, Any>
-
                     if (escolaMap != null) {
                         val escola = mapToEscola(escolaMap)
                         val isPedagogico = data["isPedagogico"] as? Boolean ?: false
@@ -202,7 +176,6 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
 
                         buscarDadosEscolaEmBackground(escola.id)
                         configurarListenerEscola(escola.id)
-
                     } else {
                         _uiState.update { it.copy(carregando = false, temEscola = false) }
                     }
@@ -213,7 +186,6 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
                 Log.w(TAG, "Erro ao buscar escola em background: ${e.message}")
                 _uiState.update { it.copy(carregando = false) }
             }
-
         } catch (e: Exception) {
             Log.e(TAG, "Erro na busca em background", e)
             _uiState.update { it.copy(carregando = false) }
@@ -240,7 +212,6 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
                 if (data != null) {
                     val turmas = parseTurmasList(data)
                     val professores = parseProfessoresList(data)
-                    Log.d(TAG, "buscarDadosEscola: turmas=${turmas.size} professores=${professores.size} chaveProfessoresPresente=${data.containsKey("professores")}")
                     val novoCoordenador = data["isCoordenador"] as? Boolean ?: false
                     val novoProfessor = data["isProfessor"] as? Boolean ?: false
 
@@ -259,7 +230,6 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
                     }
                     atualizarTabsVisiveis(turmas)
                     filtrarTurmasPorClasse(_uiState.value.classeAtualSelecionada)
-
                     atualizarTimestampSync()
                 }
             }
@@ -268,7 +238,6 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
                 Log.w(TAG, "Erro ao buscar dados da escola em background: ${e.message}")
                 _uiState.update { it.copy(carregando = false) }
             }
-
         } catch (e: Exception) {
             Log.e(TAG, "Erro ao buscar dados escola", e)
             _uiState.update { it.copy(carregando = false) }
@@ -276,18 +245,13 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private fun carregarDadosDoCacheSilencioso() {
-        viewModelScope.launch {
-            carregarDadosDoCacheRapido()
-        }
+        viewModelScope.launch { carregarDadosDoCacheRapido() }
     }
 
-    /** Pull-to-refresh / botão manual de atualizar. */
     fun forcarAtualizacao() {
         limparCache()
         iniciarBuscaSecreta(force = true)
     }
-
-    // ==================== CACHE LOCAL ====================
 
     private fun salvarEscolaNoCache(escola: Escola) {
         runCatching {
@@ -375,8 +339,6 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
         cachePrefs.edit().putLong("last_sync_$userId", System.currentTimeMillis()).apply()
     }
 
-    // ==================== DADOS DO USUÁRIO ====================
-
     private fun carregarDadosUsuario() {
         val currentUser = auth.currentUser ?: run {
             userId = ""
@@ -400,8 +362,6 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    // ==================== TABS / FILTRO POR CLASSE ====================
-
     private fun atualizarTabsVisiveis(turmas: List<Sala>) {
         val classes = turmas.mapNotNull { extrairClasseDaTurma(it) }.toSet().sorted()
         _uiState.update { it.copy(classesDisponiveis = classes) }
@@ -421,8 +381,6 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
             it.copy(classeAtualSelecionada = classe, turmasFiltrada = filtrada)
         }
     }
-
-    // ==================== ADICIONAR PROFESSOR ====================
 
     fun adicionarProfessor(email: String, onResultado: (sucesso: Boolean, mensagem: String) -> Unit) {
         val escola = _uiState.value.escolaAtual ?: run {
@@ -454,8 +412,6 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    // ==================== LISTENER FIRESTORE ====================
-
     private fun configurarListenerEscola(escolaId: String) {
         if (listenerConfigurado) return
         escolaListener?.remove()
@@ -477,8 +433,6 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
             }
         listenerConfigurado = true
     }
-
-    // ==================== PARSERS ====================
 
     @Suppress("UNCHECKED_CAST")
     private fun mapToEscola(map: Map<String, Any>): Escola = Escola(
@@ -539,13 +493,11 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
                     foto = map["foto"] as? String ?: "",
                     turma = map["turma"] as? String ?: "",
                     email = map["email"] as? String ?: "",
-                    vinculadoEscola = map["vinculadoEscola"] as? Boolean ?: false
+                    vinculadoEscola = map["vinculadoEscola"] as? Boolean ?: true
                 )
             }.onFailure { Log.e(TAG, "Erro ao parsear professor", it) }.getOrNull()
         }
     }
-
-    // ==================== MÉTODOS PÚBLICOS (compatibilidade) ====================
 
     fun obterEscolaAtual(): Escola? = _uiState.value.escolaAtual
     fun obterTurmas(): List<Sala> = _uiState.value.turmasCompleta

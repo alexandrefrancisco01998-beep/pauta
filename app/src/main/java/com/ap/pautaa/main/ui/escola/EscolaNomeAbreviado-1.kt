@@ -1,19 +1,5 @@
 package com.ap.pautaa.escola
 
-/**
- * Abrevia o nome de uma escola para caber na TopBar sem cortar o essencial.
- *
- * Regras (case-insensitive na deteção do prefixo, saída sempre em maiúsculas):
- *  "Escola Primária de Ramique"           -> "E.P.RAMIQUE"
- *  "Escola Secundária de Malhampsene"     -> "E.S.MALHAMPSENE"
- *  "Escola Primária Completa da Munhava"  -> "E.P.C.MUNHAVA"
- *  "Escola Técnica de Beira"              -> "E.T.BEIRA"
- *  "Instituto Médio de..."                -> "I.M...."
- *
- * Palavras de ligação ("de", "da", "do", "das", "dos") são descartadas.
- * Se o nome não seguir o padrão "<Tipo> <Qualificadores> [de] <Nome>",
- * devolve o nome original (trim), sem inventar abreviação.
- */
 private val PALAVRAS_LIGACAO = setOf("de", "da", "do", "das", "dos", "e")
 
 private val PREFIXOS_TIPO = mapOf(
@@ -58,7 +44,6 @@ fun abreviarNomeEscola(nomeOriginal: String): String {
     val siglas = mutableListOf(prefixoLetra)
     var indice = 1
 
-    // Consome qualificadores conhecidos em sequência (ex.: "Primária Completa")
     while (indice < palavras.size) {
         val palavraNormalizada = normalizar(palavras[indice])
         val letraQualificador = QUALIFICADORES[palavraNormalizada] ?: break
@@ -66,7 +51,6 @@ fun abreviarNomeEscola(nomeOriginal: String): String {
         indice++
     }
 
-    // Salta palavras de ligação antes do nome próprio da escola
     while (indice < palavras.size && normalizar(palavras[indice]) in PALAVRAS_LIGACAO) {
         indice++
     }

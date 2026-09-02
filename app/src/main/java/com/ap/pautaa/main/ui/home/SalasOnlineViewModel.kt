@@ -151,11 +151,17 @@ class SalasOnlineViewModel(
         nome: String,
         classe: String,
         descricao: String,
+        escolaId: String = "",
         onSucesso: (codigo: String) -> Unit
     ) {
         viewModelScope.launch {
             _operacaoUiState.value = OperacaoSalaUiState.EmProgresso
-            salaManager.criarSala(nome = nome, classe = classe, descricao = descricao)
+            salaManager.criarSala(
+                nome = nome,
+                classe = classe,
+                descricao = descricao,
+                escolaId = escolaId
+            )
                 .onSuccess { sala ->
                     _operacaoUiState.value = OperacaoSalaUiState.SucessoCriar(sala.codigo)
                     onSucesso(sala.codigo)

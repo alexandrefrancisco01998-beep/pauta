@@ -51,6 +51,7 @@ import com.ap.pautaa.sala.Sala
 @Composable
 fun HomeScreen(
     escolaNome: String = "",
+    escolaId: String = "",
     onEntrarNaTurma: () -> Unit,
     onCriarNaEscola: () -> Unit,
     onCriarLocalmente: () -> Unit,
@@ -286,6 +287,7 @@ fun HomeScreen(
 
     HomeDialogsHost(
         dialogo = dialogo,
+        escolaId = escolaId,
         onDialogoChange = { dialogo = it },
         turmaViewModel = turmaViewModel,
         salasViewModel = salasViewModel,
@@ -298,6 +300,7 @@ fun HomeScreen(
 @Composable
 private fun HomeDialogsHost(
     dialogo: DialogoHome,
+    escolaId: String,
     onDialogoChange: (DialogoHome) -> Unit,
     turmaViewModel: TurmaViewModel,
     salasViewModel: SalasOnlineViewModel,
@@ -321,7 +324,12 @@ private fun HomeDialogsHost(
         DialogoHome.CriarSalaOnline -> DialogoCriarSala(
             carregando = operacaoEmProgresso,
             onConfirmar = { nome, classe, descricao ->
-                salasViewModel.criarSala(nome, classe, descricao) { codigo ->
+                salasViewModel.criarSala(
+                    nome = nome,
+                    classe = classe,
+                    descricao = descricao,
+                    escolaId = escolaId
+                ) { codigo ->
                     onDialogoChange(DialogoHome.CodigoAcesso(nome, codigo))
                 }
             },

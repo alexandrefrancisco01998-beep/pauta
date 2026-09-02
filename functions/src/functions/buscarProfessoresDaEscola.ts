@@ -13,10 +13,6 @@ export const buscarProfessoresDaEscola = onCall(async (request: CallableRequest)
   const professores: object[] = [];
   const chunks = chunkArray(professoresIds, 30);
 
-  // professoresIds são UIDs de documento (users/{uid}), por isso usamos
-  // getAll() com as referências diretas, em vez de where("id", "in", chunk)
-  // — essa query dependia de um campo "id" espelhado dentro do doc do user,
-  // que podia estar ausente ou desatualizado e fazia a busca devolver vazio.
   for (const chunk of chunks) {
     const refs = chunk.map((id) => db.collection("users").doc(id));
     const snaps = await db.getAll(...refs);
@@ -28,6 +24,7 @@ export const buscarProfessoresDaEscola = onCall(async (request: CallableRequest)
         id: doc.id,
         nome: data["nome"] ?? data["name"] ?? "",
         foto: data["foto"] ?? data["photoUrl"] ?? "",
+        email: data["email"] ?? "", // <- Adicionado para sincronizar com o Kotlin
         turma: "",
         vinculadoEscola: true,
       });

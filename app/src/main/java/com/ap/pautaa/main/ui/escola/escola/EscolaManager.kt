@@ -1,44 +1,16 @@
 package com.ap.pautaa.escola.escola
 
 import android.content.Context
+import com.ap.pautaa.escola.ProfessorStory
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.tasks.await
 
-/**
- * EscolaManager — todas as operações de escrita/leitura de escola
- * passam agora por Firebase Functions (HTTPS Callable).
- *
- * Functions utilizadas:
- *  • criarEscola          → cria doc em /escolas e valida premium
- *  • adicionarProfessor   → adiciona professorId ao array professoresIds
- *  • removerProfessor     → remove professorId do array professoresIds
- *  • buscarEscolaDoPedagogico → retorna a escola onde o user é pedagógico
- *  • buscarProfessoresDaEscola → retorna lista de ProfessorStory
- *
- * Contexto mantido por compatibilidade com os pontos de chamada existentes.
- */
 class EscolaManager(private val context: Context) {
 
     private val functions = FirebaseFunctions.getInstance()
     private val auth = FirebaseAuth.getInstance()
 
-    // 
-    //  CRIAR ESCOLA
-    // 
-
-    /**
-     * Delega a criação da escola à Function [criarEscola].
-     *
-     * A Function valida o status premium do utilizador, cria o documento
-     * em /escolas, persiste o escolaVinculadaId no user e retorna o id gerado.
-     *
-     * Payload enviado:
-     *  { nome, pedagogicoId, pedagogicoNome }
-     *
-     * Resposta esperada:
-     *  { escolaId: String }
-     */
     suspend fun criarEscola(escola: Escola): Result<String> {
         return try {
             val resultado = functions
@@ -65,16 +37,6 @@ class EscolaManager(private val context: Context) {
         }
     }
 
-    // 
-    //  BUSCAR ESCOLA DO PEDAGÓGICO
-    // 
-
-    /**
-     * Chama a Function [buscarEscolaDoUsuario] com flag pedagógico.
-     *
-     * Payload: { userId }
-     * Resposta: { escola: {...} | null, isPedagogico: Boolean }
-     */
     suspend fun buscarEscolaDoPedagogico(pedagogicoId: String): Result<Escola?> {
         return try {
             val resultado = functions
@@ -98,16 +60,6 @@ class EscolaManager(private val context: Context) {
         }
     }
 
-    // 
-    //  ADICIONAR / REMOVER PROFESSOR
-    // 
-
-    /**
-     * Chama a Function [adicionarProfessor].
-     *
-     * Payload: { escolaId, professorId }
-     * Resposta: { sucesso: Boolean }
-     */
     suspend fun adicionarProfessor(escolaId: String, professorId: String): Result<Unit> {
         return try {
             functions
@@ -120,12 +72,6 @@ class EscolaManager(private val context: Context) {
         }
     }
 
-    /**
-     * Chama a Function [removerProfessor].
-     *
-     * Payload: { escolaId, professorId }
-     * Resposta: { sucesso: Boolean }
-     */
     suspend fun removerProfessor(escolaId: String, professorId: String): Result<Unit> {
         return try {
             functions
@@ -138,17 +84,7 @@ class EscolaManager(private val context: Context) {
         }
     }
 
-    // 
-    //  BUSCAR PROFESSORES
-    // 
-
-    /**
-     * Chama a Function [buscarProfessoresDaEscola].
-     *
-     * Payload: { professoresIds: [String] }
-     * Resposta: { professores: [ { id, nome, foto, turma, vinculadoEscola } ] }
-     */
-    suspend fun buscarProfessoresDaEscola(professoresIds: List<String>): Result<List<com.ap.pautaa.escola.ProfessorStory>> {
+    suspend fun buscarProfessoresDaEscola(professoresIds: List<String>): Result<List<ProfessorStory>> {
         if (professoresIds.isEmpty()) return Result.success(emptyList())
         return try {
             val resultado = functions
@@ -164,13 +100,13 @@ class EscolaManager(private val context: Context) {
 
             val professores = raw.mapNotNull { map ->
                 runCatching {
-                    com.ap.pautaa.escola.ProfessorStory(
+                    ProfessorStory(
                         id = map["id"] as? String ?: return@mapNotNull null,
                         nome = map["nome"] as? String ?: "",
                         foto = map["foto"] as? String ?: "",
                         turma = map["turma"] as? String ?: "",
                         email = map["email"] as? String ?: "",
-                        vinculadoEscola = map["vinculadoEscola"] as? Boolean ?: false
+                        vinculadoEscola = map["vinculadoEscola"] as? Boolean ?: true
                     )
                 }.getOrNull()
             }
@@ -179,10 +115,6 @@ class EscolaManager(private val context: Context) {
             Result.failure(e)
         }
     }
-
-    // 
-    //  PARSER INTERNO
-    // 
 
     @Suppress("UNCHECKED_CAST")
     private fun mapToEscola(map: Map<String, Any>): Escola = Escola(

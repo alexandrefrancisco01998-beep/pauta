@@ -22,19 +22,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Assignment
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.EventAvailable
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.Quiz
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.Smartphone
-import androidx.compose.material.icons.filled.SyncAlt
-import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Assignment
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.EventAvailable
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Quiz
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.outlined.Smartphone
+import androidx.compose.material.icons.outlined.SyncAlt
+import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FloatingActionButton
@@ -80,7 +80,7 @@ private fun CardTurmaOuSala(
         modifier = modifier
             .fillMaxWidth()
             .combinedClickable(onClick = {}, onLongClick = onLongClick),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
@@ -89,18 +89,18 @@ private fun CardTurmaOuSala(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = conteudo.titulo,
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = conteudo.subtitulo,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     conteudo.descricaoExtra?.takeIf { it.isNotBlank() }?.let {
                         Text(
                             text = it,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -113,45 +113,50 @@ private fun CardTurmaOuSala(
                         imageVector = conteudo.iconeTopo,
                         contentDescription = conteudo.descricaoIconeTopo,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(26.dp).then(clickModifier)
+                        modifier = Modifier.size(22.dp).then(clickModifier)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 atalhos.forEach { AtalhoBotao(it) }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            Row(
+            Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp))
-                    .clickable(onClick = onHorarioClick)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .clickable(onClick = onHorarioClick),
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                color = MaterialTheme.colorScheme.surface
             ) {
-                Icon(
-                    imageVector = Icons.Default.Schedule,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text("Horário", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Spacer(modifier = Modifier.weight(1f))
-                Icon(
-                    imageVector = Icons.Default.ChevronRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Schedule,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Horário de Aulas", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                    Spacer(modifier = Modifier.weight(1f))
+                    Icon(
+                        imageVector = Icons.Outlined.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
         }
     }
@@ -173,12 +178,12 @@ fun CardTurma(
 ) {
     val atalhos = remember(turma.id) {
         listOf(
-            AtalhoTurma("Disciplinas", Icons.Default.MenuBook, onDisciplina),
-            AtalhoTurma("Alunos", Icons.Default.Groups, onAlunos),
-            AtalhoTurma("Pauta", Icons.Default.Assignment, onPauta),
-            AtalhoTurma("Presença", Icons.Default.EventAvailable, onPresenca),
-            AtalhoTurma("Exames", Icons.Default.Quiz, onExames),
-            AtalhoTurma("Mapas", Icons.Default.Map, onMapas)
+            AtalhoTurma("Disciplinas", Icons.Outlined.MenuBook, onDisciplina),
+            AtalhoTurma("Alunos", Icons.Outlined.Groups, onAlunos),
+            AtalhoTurma("Pauta", Icons.Outlined.Assignment, onPauta),
+            AtalhoTurma("Presença", Icons.Outlined.EventAvailable, onPresenca),
+            AtalhoTurma("Exames", Icons.Outlined.Quiz, onExames),
+            AtalhoTurma("Mapas", Icons.Outlined.Map, onMapas)
         )
     }
     CardTurmaOuSala(
@@ -186,7 +191,7 @@ fun CardTurma(
             titulo = turma.nome,
             subtitulo = turma.classe,
             descricaoExtra = turma.descricao,
-            iconeTopo = Icons.Default.SyncAlt,
+            iconeTopo = Icons.Outlined.SyncAlt,
             descricaoIconeTopo = "Fazer backup da turma",
             onIconeTopoClick = onBackup
         ),
@@ -205,12 +210,12 @@ fun CardSala(
 ) {
     val atalhos = remember(salaRef.salaId) {
         listOf(
-            AtalhoTurma("Disciplinas", Icons.Default.MenuBook) {},
-            AtalhoTurma("Alunos", Icons.Default.Groups) {},
-            AtalhoTurma("Pauta", Icons.Default.Assignment) {},
-            AtalhoTurma("Presença", Icons.Default.EventAvailable) {},
-            AtalhoTurma("Exames", Icons.Default.Quiz) {},
-            AtalhoTurma("Mapas", Icons.Default.Map) {}
+            AtalhoTurma("Disciplinas", Icons.Outlined.MenuBook) {},
+            AtalhoTurma("Alunos", Icons.Outlined.Groups) {},
+            AtalhoTurma("Pauta", Icons.Outlined.Assignment) {},
+            AtalhoTurma("Presença", Icons.Outlined.EventAvailable) {},
+            AtalhoTurma("Exames", Icons.Outlined.Quiz) {},
+            AtalhoTurma("Mapas", Icons.Outlined.Map) {}
         )
     }
     val ehCriador = salaRef.tipo == "criador"
@@ -218,7 +223,7 @@ fun CardSala(
         conteudo = ConteudoCard(
             titulo = salaRef.nome,
             subtitulo = salaRef.classe,
-            iconeTopo = if (ehCriador) Icons.Default.WorkspacePremium else Icons.AutoMirrored.Filled.Login,
+            iconeTopo = if (ehCriador) Icons.Outlined.WorkspacePremium else Icons.AutoMirrored.Filled.Login,
             descricaoIconeTopo = if (ehCriador) "Sala que criei" else "Sala que entrei"
         ),
         atalhos = atalhos,
@@ -230,58 +235,62 @@ fun CardSala(
 
 @Composable
 fun AtalhoBotao(atalho: AtalhoTurma) {
-    Column(
+    Surface(
         modifier = Modifier
-            .width(96.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.primaryContainer)
-            .clickable(onClick = atalho.onClick)
-            .padding(vertical = 14.dp, horizontal = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+            .width(88.dp)
+            .clickable(onClick = atalho.onClick),
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
     ) {
-        Icon(
-            imageVector = atalho.icon,
-            contentDescription = atalho.label,
-            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.size(24.dp)
-        )
-        Text(
-            text = atalho.label,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        Column(
+            modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(
+                imageVector = atalho.icon,
+                contentDescription = atalho.label,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp)
+            )
+            Text(
+                text = atalho.label,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 
 @Composable
 fun CabecalhoEscola(escolaNome: String, modifier: Modifier = Modifier) {
-    if (escolaNome.isNotBlank()) return
-
     val hora = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
     val saudacao = remember(hora) {
         when (hora) {
-            in 5..11 -> "Bom dia, senhor professor"
-            in 12..17 -> "Boa tarde, senhor professor"
-            else -> "Boa noite, senhor professor"
+            in 5..11 -> "Bom dia, professor"
+            in 12..17 -> "Boa tarde, professor"
+            else -> "Boa noite, professor"
         }
     }
 
     Column(modifier = modifier) {
         Text(
-            text = saudacao,
-            style = MaterialTheme.typography.headlineSmall,
+            text = if (escolaNome.isNotBlank()) escolaNome else saudacao,
+            style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
         )
-        Text(
-            text = "Defina a sua escola em Configurações",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        if (escolaNome.isBlank()) {
+            Text(
+                text = "Vincule sua escola nas configurações",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
@@ -299,44 +308,45 @@ fun HomeSpeedDial(
     val opcoes = remember {
         listOf(
             SpeedDialOpcao("Entrar numa turma", Icons.AutoMirrored.Filled.Login) { onEntrarNaTurma() },
-            SpeedDialOpcao("Criar na minha escola", Icons.Default.School) { onCriarNaEscola() },
-            SpeedDialOpcao("Criar localmente", Icons.Default.Smartphone) { onCriarLocalmente() }
+            SpeedDialOpcao("Criar na minha escola", Icons.Outlined.School) { onCriarNaEscola() },
+            SpeedDialOpcao("Criar localmente", Icons.Outlined.Smartphone) { onCriarLocalmente() }
         )
     }
 
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         if (expandido) {
             Column(
                 horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 opcoes.forEach { opcao ->
                     Surface(
-                        shape = RoundedCornerShape(50.dp),
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        shadowElevation = 4.dp
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        shadowElevation = 2.dp
                     ) {
                         Row(
                             modifier = Modifier
                                 .clickable(onClick = opcao.onClick)
-                                .padding(horizontal = 20.dp, vertical = 14.dp),
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Icon(
                                 imageVector = opcao.icon,
                                 contentDescription = opcao.label,
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.size(22.dp)
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
                             )
                             Text(
                                 text = opcao.label,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Medium
                             )
                         }
                     }
@@ -344,11 +354,14 @@ fun HomeSpeedDial(
             }
         }
 
-        FloatingActionButton(onClick = { onExpandidoChange(!expandido) }) {
+        FloatingActionButton(
+            onClick = { onExpandidoChange(!expandido) },
+            shape = RoundedCornerShape(12.dp)
+        ) {
             val rotacao = if (expandido) 45f else 0f
             Icon(
-                imageVector = Icons.Default.Add,
-                contentDescription = if (expandido) "Fechar opções" else "Nova turma",
+                imageVector = Icons.Outlined.Add,
+                contentDescription = if (expandido) "Fechar" else "Adicionar",
                 modifier = Modifier.rotate(rotacao)
             )
         }

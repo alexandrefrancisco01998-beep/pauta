@@ -11,11 +11,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
-/**
- * Cada mapa é um clique independente: chama a sua própria Cloud Function,
- * que faz toda a agregação (todas as turmas da escola) e devolve
- * já pronto — dados da tabela + PDF em base64. O app não agrega nada.
- */
 class MapaViewModel(
     private val functions: FirebaseFunctions = FirebaseFunctions.getInstance()
 ) : ViewModel() {
@@ -27,8 +22,6 @@ class MapaViewModel(
     private val _aproveitamento =
         MutableStateFlow<MapaUiState<MapaAproveitamentoResponse>>(MapaUiState.Carregando)
     val aproveitamento: StateFlow<MapaUiState<MapaAproveitamentoResponse>> = _aproveitamento.asStateFlow()
-
-    // ==================== MAPA 1 ====================
 
     fun carregarMapaEstatistico(escolaId: String) {
         viewModelScope.launch {
@@ -52,8 +45,6 @@ class MapaViewModel(
         }
     }
 
-    // ==================== MAPA 2 ====================
-
     fun carregarMapaAproveitamento(escolaId: String) {
         viewModelScope.launch {
             _aproveitamento.value = MapaUiState.Carregando
@@ -75,8 +66,6 @@ class MapaViewModel(
             }
         }
     }
-
-    // ==================== PARSERS ====================
 
     @Suppress("UNCHECKED_CAST")
     private fun parseMapaEstatistico(data: Map<String, Any?>): MapaEstatisticoResponse {

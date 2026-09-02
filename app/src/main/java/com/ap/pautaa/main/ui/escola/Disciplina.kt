@@ -1,9 +1,5 @@
 package com.ap.pautaa.escola
 
-import androidx.room.Entity
-import androidx.room.PrimaryKey
-
-
 data class Disciplina(
     val id: Long = 0,
     val nome: String,
@@ -13,4 +9,3 @@ data class Disciplina(
     val turmaId: Long,
     val firestoreId: String? = null
 )
-
