@@ -28,10 +28,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Class
 import androidx.compose.material.icons.outlined.DomainAdd
-import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Mail
 import androidx.compose.material.icons.outlined.PersonAdd
@@ -85,7 +83,7 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EscolaScreen(
-    onAbrirTurma: (turmaId: String, turmaNome: String, criadorId: String) -> Unit,
+    onAbrirTurma: (turmaId: String, salaFirestoreId: String, turmaNome: String) -> Unit,
     onAbrirPerfilProfessor: (professorId: String, souEu: Boolean) -> Unit,
     onAbrirListaCredenciais: (escolaId: String, escolaNome: String) -> Unit,
     onAbrirMapaEstatistico: (escolaId: String) -> Unit,
@@ -171,7 +169,10 @@ fun EscolaScreen(
                 state = state,
                 gridState = gridState,
                 onSelecionarTab = viewModel::filtrarTurmasPorClasse,
-                onAbrirTurma = { turma -> onAbrirTurma(turma.id, turma.nome, turma.criadorId) },
+                onAbrirTurma = { turma ->
+                    // Repassa o ID da sala e do Firestore corretamente
+                    onAbrirTurma(turma.id, turma.id, turma.nome)
+                },
                 onAbrirPerfilProfessor = { professor ->
                     onAbrirPerfilProfessor(professor.id, professor.id == state.userId)
                 }

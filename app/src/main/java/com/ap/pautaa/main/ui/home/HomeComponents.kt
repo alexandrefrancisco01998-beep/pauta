@@ -52,6 +52,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -84,7 +85,10 @@ private fun CardTurmaOuSala(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .combinedClickable(onClick = {}, onLongClick = onLongClick),
+            .combinedClickable(
+                onClick = {},
+                onLongClick = onLongClick
+            ),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
@@ -112,13 +116,18 @@ private fun CardTurmaOuSala(
                 }
                 if (conteudo.iconeTopo != null) {
                     val clickModifier = if (conteudo.onIconeTopoClick != null) {
-                        Modifier.clickable(onClick = conteudo.onIconeTopoClick)
+                        Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(onClick = conteudo.onIconeTopoClick)
                     } else Modifier
+
                     Icon(
                         imageVector = conteudo.iconeTopo,
                         contentDescription = conteudo.descricaoIconeTopo,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(22.dp).then(clickModifier)
+                        modifier = Modifier
+                            .size(22.dp)
+                            .then(clickModifier)
                     )
                 }
             }
@@ -131,7 +140,9 @@ private fun CardTurmaOuSala(
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                atalhos.forEach { AtalhoBotao(it) }
+                atalhos.forEach { atal ->
+                    AtalhoBotao(atalho = atal)
+                }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -139,6 +150,7 @@ private fun CardTurmaOuSala(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
                     .clickable(onClick = onHorarioClick),
                 shape = RoundedCornerShape(10.dp),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -255,6 +267,7 @@ fun AtalhoBotao(atalho: AtalhoTurma) {
     Surface(
         modifier = Modifier
             .width(88.dp)
+            .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = atalho.onClick),
         shape = RoundedCornerShape(10.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -333,7 +346,9 @@ fun HomeSpeedDial(
                         shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         shadowElevation = 6.dp,
-                        modifier = Modifier.clickable(onClick = opcao.onClick)
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable(onClick = opcao.onClick)
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
