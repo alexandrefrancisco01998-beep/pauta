@@ -1,20 +1,27 @@
 package com.ap.pautaa.foto
 
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.outlined.Female
+import androidx.compose.material.icons.outlined.Male
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -22,9 +29,6 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import java.io.File
 
-/**
- * Bottom sheet de importação de foto (nomes + género), 100% Compose.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DialogImportarFotoCompose(
@@ -74,111 +78,99 @@ fun DialogImportarFotoCompose(
 
     LaunchedEffect(Unit) {
         when {
-            abrirCameraDirectamente  -> abrirCamera()
+            abrirCameraDirectamente -> abrirCamera()
             abrirGaleriaDirectamente -> galleryLauncher.launch("image/*")
         }
     }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        dragHandle = { BottomSheetDefaults.DragHandle() }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp)
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 32.dp)
         ) {
-            Text(
-                text = uiState.tituloFase,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = uiState.subtituloFase,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(Modifier.height(20.dp))
-
-            when (val fase = uiState.fase) {
-                is FaseImportacao.Antecipacao -> {
-                    BotoesFonte(
-                        onTirarFoto = { abrirCamera() },
-                        onGaleria = { galleryLauncher.launch("image/*") }
-                    )
-                }
-
-                is FaseImportacao.Metodos -> {
-                    Button(
-                        onClick = {
-                            Toast.makeText(
-                                context,
-                                "Usa o botão ao lado",
-                                Toast.LENGTH_LONG
-                            ).show()
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Método local") }
-
-                    Spacer(Modifier.height(8.dp))
-
-                    Button(
-                        onClick = { fotoUri?.let { viewModel.processarFoto(context, it) } },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text("Usar Inteligência Artificial") }
-                }
-
-                is FaseImportacao.Processando -> {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)
-                    ) {
-                        CircularProgressIndicator()
-                        Spacer(Modifier.height(16.dp))
-                        Text(
-                            text = uiState.statusTexto,
-                            style = MaterialTheme.typography.bodyMedium
+            // Cabeçalho Principal
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.AutoAwesome,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
                 }
-
-                is FaseImportacao.Recompensa -> {
-                    ListaNomesDetectados(
-                        nomes = fase.nomes,
-                        onToggle = { viewModel.alternarSelecao(it) }
-                    )
-                    Spacer(Modifier.height(16.dp))
-                    Button(
-                        onClick = {
-                            viewModel.confirmarImportacao(
-                                onSemUtilizador = {
-                                    onDismiss()
-                                    onAbrirLogin()
-                                },
-                                onImportar = { selecionados ->
-                                    onNomesImportados(selecionados)
-                                    onDismiss()
-                                }
-                            )
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text(Fase.BTN_CONSOLIDAR) }
-                }
-
-                is FaseImportacao.Erro -> {
+                Column {
                     Text(
-                        text = fase.mensagem,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium
+                        text = uiState.tituloFase,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
                     )
-                    Spacer(Modifier.height(16.dp))
-                    BotoesFonte(
-                        onTirarFoto = { abrirCamera() },
-                        onGaleria = { galleryLauncher.launch("image/*") }
+                    Text(
+                        text = uiState.subtituloFase,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+            }
+
+            Spacer(Modifier.height(24.dp))
+
+            // Conteúdo dinâmico com Animações
+            AnimatedContent(
+                targetState = uiState.fase,
+                label = "FaseImportacaoTransition"
+            ) { fase ->
+                when (fase) {
+                    is FaseImportacao.Antecipacao, is FaseImportacao.Metodos -> {
+                        PainelCaptura(
+                            onTirarFoto = { abrirCamera() },
+                            onGaleria = { galleryLauncher.launch("image/*") }
+                        )
+                    }
+
+                    is FaseImportacao.Processando -> {
+                        PainelProcessamento(statusText = uiState.statusTexto)
+                    }
+
+                    is FaseImportacao.Recompensa -> {
+                        PainelResultado(
+                            nomes = fase.nomes,
+                            onToggle = { viewModel.alternarSelecao(it) },
+                            onConfirmar = {
+                                viewModel.confirmarImportacao(
+                                    onSemUtilizador = {
+                                        onDismiss()
+                                        onAbrirLogin()
+                                    },
+                                    onImportar = { selecionados ->
+                                        onNomesImportados(selecionados)
+                                        onDismiss()
+                                    }
+                                )
+                            }
+                        )
+                    }
+
+                    is FaseImportacao.Erro -> {
+                        PainelErro(
+                            mensagem = fase.mensagem,
+                            onTirarFoto = { abrirCamera() },
+                            onGaleria = { galleryLauncher.launch("image/*") }
+                        )
+                    }
                 }
             }
         }
@@ -188,7 +180,7 @@ fun DialogImportarFotoCompose(
         DialogoPro(
             onDismiss = {
                 viewModel.fecharDialogoPro()
-                onDismiss() // Fecha a folha para evitar estado pendente
+                onDismiss()
             },
             onUpgrade = {
                 viewModel.fecharDialogoPro()
@@ -200,73 +192,172 @@ fun DialogImportarFotoCompose(
 }
 
 @Composable
-private fun BotoesFonte(
+private fun PainelCaptura(
     onTirarFoto: () -> Unit,
     onGaleria: () -> Unit
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        OutlinedButton(
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Button(
             onClick = onTirarFoto,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = RoundedCornerShape(14.dp)
         ) {
             Icon(Icons.Default.CameraAlt, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text("Tirar foto")
+            Spacer(Modifier.width(10.dp))
+            Text("Digitalizar com a Câmara", style = MaterialTheme.typography.titleMedium)
         }
+
         OutlinedButton(
             onClick = onGaleria,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = RoundedCornerShape(14.dp)
         ) {
             Icon(Icons.Default.PhotoLibrary, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text("Galeria")
+            Spacer(Modifier.width(10.dp))
+            Text("Escolher da Galeria", style = MaterialTheme.typography.titleMedium)
         }
     }
 }
 
 @Composable
-private fun ListaNomesDetectados(
-    nomes: List<NomeDetectado>,
-    onToggle: (String) -> Unit
-) {
-    LazyColumn(
-        modifier = Modifier.heightIn(max = 360.dp)
+private fun PainelProcessamento(statusText: String) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
     ) {
-        items(nomes, key = { it.nome }) { item ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Checkbox(
-                    checked = item.selecionado,
-                    onCheckedChange = { onToggle(item.nome) }
-                )
-                Text(
-                    text = when (item.genero) {
-                        "H" -> "♂"
-                        "M" -> "♀"
-                        else -> "?"
-                    },
-                    color = when (item.genero) {
-                        "H" -> Color(0xFF1565C0)
-                        "M" -> Color(0xFFC62828)
-                        else -> Color(0xFF757575)
-                    },
-                    modifier = Modifier.padding(horizontal = 8.dp)
-                )
-                Text(
-                    text = item.nome,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            HorizontalDivider(color = Color(0xFFEEEEEE))
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(24.dp)
+        ) {
+            CircularProgressIndicator(strokeWidth = 3.dp)
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = statusText,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
+    }
+}
+
+@Composable
+private fun PainelResultado(
+    nomes: List<NomeDetectado>,
+    onToggle: (String) -> Unit,
+    onConfirmar: () -> Unit
+) {
+    val selecionadosCount = nomes.count { it.selecionado }
+
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "$selecionadosCount de ${nomes.size} selecionados",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+
+        LazyColumn(
+            modifier = Modifier
+                .heightIn(max = 320.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+        ) {
+            items(
+                items = nomes,
+                key = { "${it.nome}_${it.genero}" } // Evita conflitos de key no Compose
+            ) { item ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onToggle(item.nome) }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = item.selecionado,
+                        onCheckedChange = null // Gestão tratada pelo parent clickable
+                    )
+                    Spacer(Modifier.width(8.dp))
+
+                    // Indicação de Género com Material Theme Dinâmico
+                    val (icon, tint) = when (item.genero) {
+                        "H" -> Icons.Outlined.Male to MaterialTheme.colorScheme.primary
+                        "M" -> Icons.Outlined.Female to MaterialTheme.colorScheme.tertiary
+                        else -> null to MaterialTheme.colorScheme.outline
+                    }
+
+                    if (icon != null) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = tint,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    }
+
+                    Text(
+                        text = item.nome,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            }
+        }
+
+        Spacer(Modifier.height(20.dp))
+
+        Button(
+            onClick = onConfirmar,
+            enabled = selecionadosCount > 0,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Icon(Icons.Default.CheckCircle, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text("Importar $selecionadosCount Estudante(s)")
+        }
+    }
+}
+
+@Composable
+private fun PainelErro(
+    mensagem: String,
+    onTirarFoto: () -> Unit,
+    onGaleria: () -> Unit
+) {
+    Column {
+        Surface(
+            color = MaterialTheme.colorScheme.errorContainer,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = mensagem,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(16.dp)
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+        PainelCaptura(onTirarFoto = onTirarFoto, onGaleria = onGaleria)
     }
 }
 
@@ -277,13 +368,14 @@ private fun DialogoPro(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Torna-te PRO") },
-        text = { Text("Esta funcionalidade está disponível apenas para utilizadores PRO.") },
+        icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+        title = { Text("Funcionalidade PRO") },
+        text = { Text("A digitalização inteligente de listas por foto requer uma subscrição PRO ativa.") },
         confirmButton = {
-            TextButton(onClick = onUpgrade) { Text("Upgrade") }
+            Button(onClick = onUpgrade) { Text("Obter PRO") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Agora não") }
+            TextButton(onClick = onDismiss) { Text("Cancelar") }
         }
     )
 }
