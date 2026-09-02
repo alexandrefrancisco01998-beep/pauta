@@ -52,6 +52,7 @@ class NotasStore(
 
     suspend fun carregar(alunoIds: List<Long>) {
         pronto = false
+        porAluno.clear()
         if (alunoIds.isNotEmpty()) {
             cache.preCarregar(alunoIds, disciplinaId)
             alunoIds.forEach { id ->
@@ -75,8 +76,13 @@ class NotasStore(
         val chave = "$alunoId:$campo"
         debounceJobs[chave]?.cancel()
         debounceJobs[chave] = scope.launch {
-            delay(600L)
-            cache.set(alunoId, disciplinaId, campo, valor)
+            try {
+                delay(600L)
+                cache.set(alunoId, disciplinaId, campo, valor)
+            } finally {
+                // Previne vazamento de memória removendo a referência do Job do mapa
+                debounceJobs.remove(chave)
+            }
         }
         pendentes[chave] = NotaPendente(alunoId, alunoNome, campo, valor)
     }
@@ -135,34 +141,21 @@ class NotasStore(
     /**
      * Envia ao backend todas as notas editadas pelo professor desde o último
      * envio (ou desde que o ecrã abriu), para o encarregado ser notificado
-     * campo a campo. Chamar ao sair do ecrã de notas (ex: onPause/onStop da
-     * Activity) — nunca a cada tecla, para não disparar uma chamada de rede
-     * por dígito.
-     *
-     * Não bloqueante para o professor: se falhar (sem rede, etc.), as notas
-     * voltam para o buffer e tentamos de novo na próxima chamada. O valor já
-     * está seguro localmente de qualquer forma — só a notificação em tempo
-     * real ao encarregado é que atrasa.
-     *
-     * ATENÇÃO: se [scope] for o `lifecycleScope` da Activity e ela for
-     * destruída logo a seguir (ex: usuário sai muito rápido depois de
-     * `onPause`), esta corrotina pode ser cancelada a meio do envio. Ver
-     * `NotaActivity.onPause` para o padrão recomendado (scope próprio de
-     * ciclo de vida mais longo, tipo `applicationScope` ou WorkManager, se
-     * isto se mostrar um problema real em uso).
+     * campo a campo.
      */
     fun sincronizarPendentes(
         turmaId: Long,
         turmaNome: String,
         disciplinaNome: String,
-        professorNome: String
+        professorNome: String,
+        externalScope: CoroutineScope = scope
     ) {
         if (pendentes.isEmpty()) return
 
         val lote = pendentes.values.toList()
         pendentes.clear()
 
-        scope.launch {
+        externalScope.launch {
             try {
                 syncRemoto.lancarNotas(
                     turmaId = turmaId,

@@ -35,11 +35,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/**
- * Curvas de movimento consistentes com o "motion" das apps Google (Calendar,
- * Gmail…): entrada rápida e saída suave (FastOutSlowIn), com uma mola suave
- * para elementos que reagem a toque/valor.
- */
 object GoogleMotion {
     val entrada = tween<Float>(durationMillis = 260, easing = FastOutSlowInEasing)
     val suave = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 300f)
@@ -85,14 +80,7 @@ fun AnelProgresso(
     }
 }
 
-/**
- * Traça uma borda fina à direita e em baixo da célula — a "grelha" no estilo
- * Google Sheets. É desenhada na fase de draw (drawBehind), sem criar nenhum
- * Composable extra por célula, por isso não pesa mesmo com milhares de
- * células visíveis simultaneamente (e como a tabela é lazy, só as células
- * realmente visíveis no ecrã chegam a ser desenhadas, mesmo com mil milhões
- * de linhas na base de dados).
- */
+/** Traça uma borda fina na fase de draw. */
 fun Modifier.grelhaCelula(cor: Color, direita: Boolean = true, baixo: Boolean = false): Modifier =
     this.drawBehind {
         val traco = 1.dp.toPx()
@@ -104,13 +92,7 @@ fun Modifier.grelhaCelula(cor: Color, direita: Boolean = true, baixo: Boolean = 
         }
     }
 
-/**
- * Célula de nota editável. Tem uma borda fina à direita (ver [grelhaCelula]),
- * que junta com o HorizontalDivider de cada linha para formar a grelha
- * completa estilo Google Sheets — sem cantos arredondados. Células
- * calculadas (MACS/MT) mantêm o destaque de cor de fundo para se
- * distinguirem das digitadas manualmente.
- */
+/** Célula de nota editável. */
 @Composable
 fun NotaCell(
     valor: String,

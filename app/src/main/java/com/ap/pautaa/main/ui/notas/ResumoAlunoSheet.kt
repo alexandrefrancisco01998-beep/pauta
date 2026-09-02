@@ -107,9 +107,6 @@ private fun CabecalhoAluno(aluno: Aluno, corTexto: Color) {
         .let { p -> listOfNotNull(p.firstOrNull()?.firstOrNull(), p.lastOrNull()?.firstOrNull()) }
         .joinToString("") { it.uppercase() }
 
-    // Paleta de avatar derivada do tema (em vez de cores fixas), para variar
-    // por aluno mas continuar a acompanhar a cor de destaque do Perfil e o
-    // modo claro/escuro.
     val coresAvatar = listOf(
         MaterialTheme.colorScheme.primary,
         MaterialTheme.colorScheme.secondary,

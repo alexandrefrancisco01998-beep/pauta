@@ -26,12 +26,6 @@ import java.util.Locale
 /**
  * Geração e exportação da caderneta de notas — PDF local (iText) e
  * Word/Excel remoto (Cloud Function `gerarCaderneta`).
- *
- * Antes desta classe, a `NotaActivity` e o `LancamentoRapidoFragment`
- * tinham exatamente a mesma lógica de exportação copiada duas vezes
- * (~150 linhas cada). Ambos passam agora a chamar isto — uma única
- * implementação para manter, com o mesmo comportamento visual/funcional
- * de sempre.
  */
 class CadernetaExporter(
     private val context: Context,
@@ -186,7 +180,7 @@ class CadernetaExporter(
         android.util.Base64.decode(base64, android.util.Base64.DEFAULT)
     }
 
-    /** Grava bytes arbitrários (PDF/Word/Excel já gerados) no [uri] escolhido pelo utilizador. */
+    /** Grava bytes arbitrários no [uri] escolhido pelo utilizador. */
     suspend fun gravarBytes(uri: Uri, bytes: ByteArray): Result<Unit> = runCatching {
         withContext(Dispatchers.IO) {
             val destino = context.contentResolver.openOutputStream(uri)

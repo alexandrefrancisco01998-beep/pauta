@@ -47,7 +47,6 @@ private val ITENS_TRIMESTRE = listOf("1º Trimestre", "2º Trimestre", "3º Trim
 private val ITENS_CAMPO = listOf("1ºACS", "2ºACS", "3ºACS", "AT")
 private val CAMPO_OFFSETS = listOf(0, 1, 2, 4)
 
-/** Atraso máximo entre a entrada escalonada de cada linha visível. */
 private const val ATRASO_MAX_ENTRADA_MS = 300L
 private const val ATRASO_POR_LINHA_MS = 25L
 
@@ -64,9 +63,6 @@ fun LancamentoRapidoScreen(
     var alunoResumo by remember { mutableStateOf<Aluno?>(null) }
 
     Column(modifier = modifier.fillMaxSize()) {
-
-        // ── Seletor de trimestre — chips animados, como o alternador de
-        //    "Dia / Semana / Mês" do Google Agenda ─────────────────────
         SeletorChips(
             itens = ITENS_TRIMESTRE,
             selecionado = trimestre - 1,
@@ -78,8 +74,6 @@ fun LancamentoRapidoScreen(
             onSelecionar = { campoIndex = it }
         )
 
-        // ── Conteúdo — troca com slide+fade ao mudar trimestre/campo,
-        //    igual à transição entre dias no Google Agenda ─────────────
         AnimatedContent(
             targetState = trimestre to campoIndex,
             transitionSpec = {
@@ -186,8 +180,6 @@ private fun LinhaLancamentoRapido(
     onMTAtualizada: suspend (Long, String, Int, Float?) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Entrada escalonada — cada linha aparece um pouco depois da anterior,
-    // como as listas de eventos do Google Agenda ao abrir um dia.
     var visivel by remember(aluno.id) { mutableStateOf(false) }
     LaunchedEffect(aluno.id) {
         delay((index * ATRASO_POR_LINHA_MS).coerceAtMost(ATRASO_MAX_ENTRADA_MS))

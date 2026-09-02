@@ -40,7 +40,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -71,12 +70,7 @@ private val ITENS_TRIMESTRE = listOf("1º Trimestre", "2º Trimestre", "3º Trim
 private val ITENS_CAMPO     = listOf("1ºACS", "2ºACS", "3ºACS", "AT")
 private val CAMPO_OFFSETS   = listOf(0, 1, 2, 4)
 
-// Largura fixa da zona de células no modo normal: 18 células (3 trimestres × 6) + MF.
 private val LARGURA_TABELA_CELULAS = LARGURA_CELULA * 19
-
-// ─────────────────────────────────────────────────────────────────────────────
-// ECRÃ PRINCIPAL
-// ─────────────────────────────────────────────────────────────────────────────
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
@@ -96,21 +90,7 @@ fun NotaScreen(
     var trimestreRapido  by remember { mutableIntStateOf(1) }
     var campoRapidoIndex by remember { mutableIntStateOf(0) }
 
-    // O cabeçalho da tabela (Nº/Nome/trimestres) fica sempre fixo — nunca
-    // encolhe nem desaparece ao rolar, ao contrário da versão anterior.
-    // Quem "engole" ao rolar para baixo (e volta ao rolar para cima) é a
-    // Toolbar definida no XML: a linha .nestedScroll() abaixo liga o gesto de
-    // scroll desta tela ao CoordinatorLayout/AppBarLayout do XML, para que a
-    // Toolbar colapse sozinha (comportamento nativo do Android), sem que a
-    // tabela em Compose precise de saber nada sobre isso.
-    //
-    // Do lado do XML é preciso apenas:
-    //   <AppBarLayout>
-    //     <Toolbar app:layout_scrollFlags="scroll|enterAlways|snap" .../>
-    //   </AppBarLayout>
-    //   <ComposeView app:layout_behavior="@string/appbar_scrolling_view_behavior" .../>
     val alturaCabecalho = ALTURA_CABECALHO * 2
-
     val campoRapido = (trimestreRapido - 1) * 6 + CAMPO_OFFSETS[campoRapidoIndex]
 
     Column(
@@ -121,10 +101,6 @@ fun NotaScreen(
 
         if (mostrarDica) CartaoDica(onFechar = onFecharDica)
 
-        // Cobre os dois estágios de carregamento: primeiro busca dos alunos
-        // (Room, via NotasScreen), depois carregamento das notas em si
-        // (store.pronto, via NotasCache). Sem isto, a lista de alunos vazia
-        // desenhava só o cabeçalho da tabela, sem nenhum indicador visível.
         if (carregandoAlunos || !store.pronto) {
             EstadoCarregando()
         } else {
@@ -167,10 +143,6 @@ fun NotaScreen(
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// ESTADO DE CARREGAMENTO
-// ─────────────────────────────────────────────────────────────────────────────
-
 @Composable
 private fun EstadoCarregando() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -186,10 +158,6 @@ private fun EstadoCarregando() {
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// MODO RÁPIDO — uma única LazyColumn, sem scroll horizontal (não precisa)
-// ─────────────────────────────────────────────────────────────────────────────
-
 @Composable
 private fun TabelaModoRapido(
     alunos: List<Aluno>,
@@ -204,9 +172,6 @@ private fun TabelaModoRapido(
     onResumoClick: (Aluno) -> Unit,
     onMTAtualizada: suspend (Long, String, Int, Float?) -> Unit
 ) {
-    // Lida uma única vez por composição da tela (em vez de uma vez por
-    // LinhaRapida, a cada linha visível) — mesmo padrão já usado para
-    // corGrelha em TabelaModoNormal.
     val corTexto = MaterialTheme.colorScheme.onSurface
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -235,13 +200,6 @@ private fun TabelaModoRapido(
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// MODO NORMAL — coluna congelada (Nº + Nome) + zona de células, com UMA
-// ÚNICA LazyColumn vertical para a linha inteira (ver comentário mais abaixo).
-// O scroll horizontal de cada linha (e do cabeçalho) partilha o mesmo
-// `scrollHorizontal`, por isso avançam sempre juntos como um só bloco.
-// ─────────────────────────────────────────────────────────────────────────────
-
 @Composable
 private fun TabelaModoNormal(
     alunos: List<Aluno>,
@@ -253,22 +211,9 @@ private fun TabelaModoNormal(
     onMTAtualizada: suspend (Long, String, Int, Float?) -> Unit
 ) {
     val larguraFixa = LARGURA_NUM + LARGURA_NOME
-
-    // Calculadas uma única vez por composição do ecrã (em vez de uma vez por
-    // LinhaFixa + uma vez por LinhaCelulas, a cada linha visível), e passadas
-    // para baixo — menos trabalho repetido durante o scroll com listas grandes.
     val corGrelha = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
     val corTexto  = MaterialTheme.colorScheme.onSurface
 
-    // A "pinha" entre Nome e Notas só aparece quando o utilizador começa a
-    // arrastar horizontalmente — em repouso (scrollHorizontal.value == 0)
-    // fica invisível, para não poluir o ecrã sem necessidade.
-    //
-    // A leitura de scrollHorizontal.value passa por derivedStateOf para só
-    // notificar quando o resultado (true/false) muda, e não a cada pixel
-    // arrastado. Ler scrollHorizontal.value diretamente aqui recompunha
-    // TabelaModoNormal inteira em cada pixel de scroll horizontal — incluindo
-    // a LazyColumn — o que é uma causa provável do scroll "aos saltos".
     val temScrollHorizontal by remember { derivedStateOf { scrollHorizontal.value > 0 } }
     val alphaDivisor by animateFloatAsState(
         targetValue   = if (temScrollHorizontal) 1f else 0f,
@@ -277,9 +222,6 @@ private fun TabelaModoNormal(
     )
 
     Column(modifier = Modifier.fillMaxSize()) {
-
-        // Cabeçalho: coluna fixa + células, dentro do MESMO ScrollState —
-        // arrastar o cabeçalho também desloca as linhas, e vice-versa.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -296,31 +238,6 @@ private fun TabelaModoNormal(
             }
         }
         HorizontalDivider()
-
-        // ─────────────────────────────────────────────────────────────────
-        // UMA ÚNICA LazyColumn para a linha inteira (Nº+Nome e Notas juntos).
-        // Arrastar verticalmente em QUALQUER parte da linha move a MESMA
-        // lista — já não há duas LazyColumn/duas LazyListState a tentar
-        // ficar sincronizadas, por isso não há risco de "desalinhar".
-        //
-        // O scroll horizontal de cada linha lê o mesmo `scrollHorizontal`
-        // (ScrollState) do cabeçalho, por isso todas as linhas visíveis
-        // avançam sempre exatamente juntas, tal como no cabeçalho.
-        //
-        // Como o LazyColumn só compõe as linhas visíveis (normalmente
-        // 12-20, nunca mais do que isso, seja qual for o tamanho da lista),
-        // isto continua leve mesmo com mil milhões de alunos: nunca existem
-        // mil milhões de Composables vivos ao mesmo tempo, só os poucos que
-        // cabem no ecrã.
-        // ─────────────────────────────────────────────────────────────────
-        // O nestedScroll interop com o AppBarLayout do XML (para a Toolbar
-        // colapsar) faz o Android aplicar o overscroll "stretch" nativo
-        // (Android 12+) ao chegar ao topo/fundo da lista — o efeito elástico
-        // que parecia WebView. O modo rápido não mostrava isto de forma tão
-        // visível porque não tem scroll horizontal aninhado por linha, mas o
-        // efeito de fundo é o mesmo sistema. Desligar o overscroll aqui não
-        // afeta o fling nem o nestedScroll com a Toolbar — só remove o
-        // esticar visual nas pontas.
 
         LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
             itemsIndexed(items = alunos, key = { _, a -> a.id }) { index, aluno ->
@@ -349,25 +266,12 @@ private fun TabelaModoNormal(
                             )
                         }
                     }
-                    // Uma só linha divisória para a linha inteira, desenhada FORA
-                    // do Box com horizontalScroll. Antes, LinhaFixa e LinhaCelulas
-                    // desenhavam cada uma o seu próprio HorizontalDivider — o do
-                    // lado das notas ficava dentro da layer que o horizontalScroll
-                    // usa para deslocar o conteúdo, e essa layer por vezes corta o
-                    // traço de 1dp no fim da célula, o que aparecia como uma risca
-                    // branca. Aqui fora ela é desenhada uma única vez, alinhada com
-                    // a coluna Nº/Nome, sem esse corte.
                     HorizontalDivider(color = corGrelha)
                 }
             }
         }
     }
 }
-
-
-// ─────────────────────────────────────────────────────────────────────────────
-// CABEÇALHOS
-// ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
 private fun CabecalhoRapido(
@@ -442,10 +346,6 @@ private fun CabecalhoFixo(alturaTotal: Dp) {
 
 @Composable
 private fun CabecalhoCelulas(alturaTotal: Dp) {
-    // Uma cor tonal do tema por trimestre (primary/secondary/tertiary), para
-    // o cabeçalho ficar imediatamente legível ao arrastar horizontalmente
-    // (qual bloco de 6 células pertence a qual trimestre) — e acompanhar a
-    // cor de destaque escolhida no Perfil e o modo claro/escuro.
     val coresTrimestre = listOf(
         MaterialTheme.colorScheme.primary,
         MaterialTheme.colorScheme.secondary,
@@ -465,11 +365,6 @@ private fun CabecalhoCelulas(alturaTotal: Dp) {
     }
 }
 
-/**
- * Célula de cabeçalho de trimestre, com fundo na cor Capulana correspondente
- * (a 15% de opacidade, para não pesar visualmente) e texto centrado — em vez
- * do texto "solto" à direita que [CelulaCabecalho] usa para as sub-colunas.
- */
 @Composable
 private fun CelulaCabecalhoTrimestre(texto: String, largura: Dp, cor: Color) {
     val corGrelha = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
@@ -488,10 +383,6 @@ private fun CelulaCabecalhoTrimestre(texto: String, largura: Dp, cor: Color) {
         )
     }
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// DROPDOWN DO CABEÇALHO
-// ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
 private fun DropdownCabecalho(
@@ -540,7 +431,7 @@ private fun DropdownCabecalho(
         DropdownMenu(
             expanded = aberto,
             onDismissRequest = { aberto = false },
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh // Aplicação da sua cor específica[span_2](start_span)[span_2](end_span)
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         ) {
             itens.forEachIndexed { i, texto ->
                 DropdownMenuItem(
@@ -549,13 +440,8 @@ private fun DropdownCabecalho(
                 )
             }
         }
-
     }
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// CÉLULA DE CABEÇALHO
-// ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
 private fun CelulaCabecalho(texto: String, largura: Dp, negrito: Boolean = false) {
@@ -575,10 +461,6 @@ private fun CelulaCabecalho(texto: String, largura: Dp, negrito: Boolean = false
         )
     }
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// LINHAS
-// ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
 private fun LinhaRapida(
@@ -646,7 +528,6 @@ private fun LinhaRapida(
     }
 }
 
-/** Só Nº + Nome — coluna congelada, não se move com o scroll horizontal. */
 @Composable
 private fun LinhaFixa(
     index        : Int,
@@ -659,8 +540,6 @@ private fun LinhaFixa(
 ) {
     val (preenchidos, total) = store.progresso(aluno.id)
 
-    // O divisor horizontal desta linha é desenhado pelo chamador (TabelaModoNormal),
-    // uma única vez para a linha inteira — ver comentário junto ao itemsIndexed.
     Row(
         modifier          = modifier.height(ALTURA_LINHA),
         verticalAlignment = Alignment.CenterVertically
@@ -704,19 +583,6 @@ private fun LinhaFixa(
     }
 }
 
-/**
- * As 18 células + Média Final de uma linha, no modo normal.
- *
- * O `Modifier.horizontalScroll` que desloca este conteúdo vive no Box que
- * embrulha cada linha (em TabelaModoNormal), lendo o MESMO ScrollState
- * partilhado pelo cabeçalho e por todas as outras linhas — por isso todas
- * avançam sempre em sincronia, mesmo havendo um Box por linha em vez de um
- * único Box ancestral. Como só as linhas visíveis existem (LazyColumn
- * recicla), ter um Box por linha não pesa mais nem com biliões de alunos.
- *
- * Não desenha o próprio HorizontalDivider — quem desenha é o chamador
- * (TabelaModoNormal), fora deste Box com horizontalScroll.
- */
 @Composable
 private fun LinhaCelulas(
     aluno         : Aluno,
@@ -724,8 +590,6 @@ private fun LinhaCelulas(
     corGrelha     : Color,
     onMTAtualizada: suspend (Long, String, Int, Float?) -> Unit
 ) {
-    // O divisor horizontal desta linha é desenhado pelo chamador (TabelaModoNormal),
-    // fora do Box com horizontalScroll — ver comentário junto ao itemsIndexed.
     Row(
         modifier          = Modifier.width(LARGURA_TABELA_CELULAS).height(ALTURA_LINHA),
         verticalAlignment = Alignment.CenterVertically
@@ -746,7 +610,6 @@ private fun LinhaCelulas(
             )
         }
 
-        // Média Final — cor de fundo plana, sem borda nem sombra
         val mf = store.mediaFinal(aluno.id)
         Box(
             modifier = Modifier
@@ -774,10 +637,6 @@ private fun LinhaCelulas(
         }
     }
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// CARTÃO DE DICA — sem Card/elevação, fundo plano nativo
-// ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
 private fun CartaoDica(onFechar: () -> Unit) {
