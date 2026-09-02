@@ -7,6 +7,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,21 +49,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.DisciplinaViewModel
 import com.ap.pautaa.R
 import com.ap.pautaa.entity.Disciplina
 
-/** Dados preenchidos no formulário de disciplina. */
 data class NovaDisciplina(
     val nome: String,
     val professor: String,
@@ -70,7 +71,6 @@ data class NovaDisciplina(
     val detalhes: String
 )
 
-/** Modelo de apresentação interno ao ecrã. */
 private data class DisciplinaItem(
     val id: Long,
     val nome: String,
@@ -88,7 +88,7 @@ fun DisciplinasScreen(
 ) {
     val context = LocalContext.current
     val viewModel: DisciplinaViewModel = viewModel(
-        factory = androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory
+        factory = ViewModelProvider.AndroidViewModelFactory
             .getInstance(context.applicationContext as android.app.Application)
     )
 
@@ -98,15 +98,18 @@ fun DisciplinasScreen(
         .buscarDisciplinasPorTurmaId(turmaIdLong)
         .observeAsState(emptyList())
 
-    val disciplinas = disciplinasRoom.map { entidade ->
-        DisciplinaItem(
-            id = entidade.id,
-            nome = entidade.nome,
-            professor = entidade.prof,
-            cargaHoraria = entidade.nomecarga,
-            detalhes = entidade.descricao,
-            descricaoFormatada = entidade.prof.ifBlank { "Pauta e notas" }
-        )
+    // Otimizado com remember para evitar recomposição custosa desnecessária
+    val disciplinas = remember(disciplinasRoom) {
+        disciplinasRoom.map { entidade ->
+            DisciplinaItem(
+                id = entidade.id,
+                nome = entidade.nome,
+                professor = entidade.prof,
+                cargaHoraria = entidade.nomecarga,
+                detalhes = entidade.descricao,
+                descricaoFormatada = entidade.prof.ifBlank { "Pauta e notas" }
+            )
+        }
     }
 
     var sheetAberto by remember { mutableStateOf(false) }
@@ -116,23 +119,31 @@ fun DisciplinasScreen(
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 16.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            items(
-                items = disciplinas,
-                key = { it.id }
-            ) { disciplina ->
-                DisciplinaCard(
-                    disciplina = disciplina,
-                    onClick = { onAbrirDisciplina(disciplina.id.toString(), disciplina.nome) },
-                    onEditar = { disciplinaParaEditar = disciplina },
-                    onApagar = { disciplinaParaApagar = disciplina }
-                )
+        if (disciplinas.isEmpty()) {
+            // Estado Vazio (Empty State)
+            EmptyDisciplinasState(
+                modifier = Modifier.align(Alignment.Center)
+            )
+        } else {
+            // Lista com disciplinas
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp),
+                contentPadding = PaddingValues(top = 16.dp, bottom = 96.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(
+                    items = disciplinas,
+                    key = { it.id }
+                ) { disciplina ->
+                    DisciplinaCard(
+                        disciplina = disciplina,
+                        onClick = { onAbrirDisciplina(disciplina.id.toString(), disciplina.nome) },
+                        onEditar = { disciplinaParaEditar = disciplina },
+                        onApagar = { disciplinaParaApagar = disciplina }
+                    )
+                }
             }
         }
 
@@ -149,7 +160,7 @@ fun DisciplinasScreen(
         }
     }
 
-    // Sheet de Criação
+    // Modal Sheet de Criar
     if (sheetAberto) {
         DisciplinaFormSheet(
             titulo = "Adicionar disciplina",
@@ -171,7 +182,7 @@ fun DisciplinasScreen(
         )
     }
 
-    // Sheet de Edição
+    // Modal Sheet de Editar
     disciplinaParaEditar?.let { item ->
         DisciplinaFormSheet(
             titulo = "Editar disciplina",
@@ -199,7 +210,7 @@ fun DisciplinasScreen(
         )
     }
 
-    // Diálogo de Confirmação de Exclusão
+    // Diálogo de Eliminação
     disciplinaParaApagar?.let { item ->
         AlertDialog(
             onDismissRequest = { disciplinaParaApagar = null },
@@ -234,7 +245,42 @@ fun DisciplinasScreen(
 }
 
 // ─────────────────────────────────────────────────────────
-//  BOTTOM SHEET DE FORMULÁRIO (Criação/Edição)
+//  COMPOSABLE DE ESTADO VAZIO (EMPTY STATE)
+// ─────────────────────────────────────────────────────────
+
+@Composable
+private fun EmptyDisciplinasState(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.sem_disciplina),
+            contentDescription = null,
+            modifier = Modifier.size(120.dp),
+            contentScale = ContentScale.Fit
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            text = "Nenhuma disciplina cadastrada",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "Toque no botão '+' para adicionar a primeira disciplina desta turma.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+// ─────────────────────────────────────────────────────────
+//  BOTTOM SHEET DE FORMULÁRIO
 // ─────────────────────────────────────────────────────────
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -336,7 +382,7 @@ private fun DisciplinaFormSheet(
 }
 
 // ─────────────────────────────────────────────────────────
-//  CARD DISCIPLINA COM MENU DE CONTEXTO
+//  CARD DISCIPLINA
 // ─────────────────────────────────────────────────────────
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -360,7 +406,9 @@ private fun DisciplinaCard(
                     onLongClick = { menuExpandido = true }
                 ),
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            ),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
         ) {
             Row(
@@ -369,7 +417,6 @@ private fun DisciplinaCard(
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Container do Ícone com ajuste correto de dimensões
                 Box(
                     modifier = Modifier
                         .size(64.dp)
@@ -402,7 +449,7 @@ private fun DisciplinaCard(
                     Text(
                         text = disciplina.descricaoFormatada,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color(0xFF555555),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -410,7 +457,6 @@ private fun DisciplinaCard(
             }
         }
 
-        // Menu suspenso ancorado ao cartão
         DropdownMenu(
             expanded = menuExpandido,
             onDismissRequest = { menuExpandido = false }

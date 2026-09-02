@@ -17,6 +17,7 @@
     "build": "tsc"
   },
   "dependencies": {
+    "@google/genai": "^2.20.0",
     "@sparticuz/chromium": "^149.0.0",
     "@types/pdfkit": "^0.17.6",
     "docx": "^9.6.1",

@@ -204,7 +204,7 @@ fun MapaManualScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(24.dp),
+                    .padding(14.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Column(
@@ -219,7 +219,7 @@ fun MapaManualScreen(
                             .size(240.dp)
                     )
                     Text(
-                        "Mapa Manual — ${trimestreActivo}º Trimestre",
+                        "Mapa de ${trimestreActivo}º Trimestre",
                         style = MaterialTheme.typography.headlineSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )

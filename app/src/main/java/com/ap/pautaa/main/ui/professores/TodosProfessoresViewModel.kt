@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.ap.pautaa.pro.ProStatusChecker
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
@@ -26,13 +27,6 @@ import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * Presença de um professor na tela de "Todos os Professores".
- *
- * followersCount/followingCount/isFollowing voltaram (design em cartão
- * estilo "Colleagues": foto retangular + contadores + botão
- * Follow/Following à direita, a pedido).
- */
 data class ProfessorItem(
     val id: String = "",
     val name: String = "",
@@ -42,61 +36,30 @@ data class ProfessorItem(
     var lastActive: Long = 0L,
     val followersCount: Int = 0,
     val followingCount: Int = 0,
-    val isFollowing: Boolean = false
+    val isFollowing: Boolean = false,
+    val isPro: Boolean = false
 )
 
 const val ATIVO_THRESHOLD_MS = 30 * 60 * 1000L // 30 minutos
 
-/**
- * "Ativo agora" deixou de ser o valor cru de isOnline vindo do Firebase.
- * Esse campo pisca sozinho — reconexões, app indo/voltando do segundo
- * plano por um instante — e cada piscada fazia a bolinha verde e o
- * carrossel de "ativos" tremerem na tela.
- *
- * Em vez de refletir o Firebase em tempo real, a tela só considera o
- * professor "ativo" (online agora OU ativo recentemente) quando essa
- * presença já dura pelo menos [ATIVO_THRESHOLD_MS] — ou seja, ativo por
- * alguns minutos seguidos, não apenas "ativo neste instante".
- */
 fun ProfessorItem.estaAtivo(agora: Long = System.currentTimeMillis()): Boolean {
     if (lastActive <= 0L) return false
     val decorrido = agora - lastActive
     return decorrido in 0..ATIVO_THRESHOLD_MS
 }
 
-/** Quantos professores a lista revela por "página" ao rolar — mesmo
- *  número tanto no primeiro carregamento quanto em cada carregamento
- *  seguinte, a pedido (30 de cada vez). */
 const val TAMANHO_PAGINA = 30
+private const val MAX_HISTORICO_ITEMS = 6
 
 data class TodosProfessoresUiState(
     val carregando: Boolean = true,
     val professores: List<ProfessorItem> = emptyList(),
     val query: String = "",
-    // Paginação client-side: a lista completa já está em `professores`
-    // (uma única leitura ao Firestore), mas a UI só renderiza os
-    // primeiros `quantidadeVisivel` itens da lista filtrada — o resto
-    // só aparece conforme a pessoa rola até perto do fim. Evita montar
-    // de uma vez uma LazyColumn com centenas de linhas (cada uma com
-    // AsyncImage) quando a escola tem muitos professores.
     val quantidadeVisivel: Int = TAMANHO_PAGINA,
-    val carregandoMais: Boolean = false
+    val carregandoMais: Boolean = false,
+    val historicoBusca: List<String> = emptyList()
 )
 
-/**
- * ViewModel da tela "Todos os Professores" — escopado à entry da rota
- * TodosProfessores no NavHost (App.kt), não à composable em si.
- *
- * Isto é o que resolve o "buscar de novo toda hora": o Compose Navigation
- * descompõe a tela quando se navega para o perfil de um professor
- * (PerfilProfessor), então qualquer `remember`/`DisposableEffect` dentro da
- * própria composable é perdido e volta a rodar do zero ao voltar. Um
- * ViewModel obtido com o `NavBackStackEntry` da rota, em vez de dentro da
- * composable, só é destruído quando essa entry sai mesmo do back stack
- * (ex.: o usuário volta até sair da tela) — enquanto ela ficar lá (ida e
- * volta até o perfil do amigo), os dados carregados aqui continuam vivos e
- * a UI só precisa reler o último estado, sem nova consulta ao Firestore.
- */
 class TodosProfessoresViewModel(application: Application) : AndroidViewModel(application) {
 
     private val firestore = FirebaseFirestore.getInstance()
@@ -114,13 +77,10 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
         getApplication<Application>().getSharedPreferences("todos_professores_cache", Context.MODE_PRIVATE)
     }
 
-    /**
-     * Chamado a partir de um LaunchedEffect(Unit) na composable. Só busca no
-     * Firestore da primeira vez que este ViewModel existe — se a tela for
-     * revisitada com a mesma instância (ex.: voltar do perfil do amigo),
-     * não refaz a consulta; a lista e o estado do campo de busca já estão
-     * no uiState tal como a pessoa deixou.
-     */
+    init {
+        carregarHistoricoBusca()
+    }
+
     fun carregarSeNecessario() {
         if (carregouUmaVez) return
         carregouUmaVez = true
@@ -131,20 +91,12 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
             return
         }
 
-        // Mesmo padrão do SeguidoresViewModel: lê a cache local primeiro e
-        // publica de imediato, para a lista aparecer na hora (sem spinner
-        // de tela cheia) mesmo antes do Firestore responder. A busca de
-        // rede continua a seguir e substitui a lista quando terminar.
         lerCache(uid)?.let { cache ->
             _uiState.update { it.copy(professores = cache) }
         }
 
         viewModelScope.launch {
             try {
-                // Busca em paralelo: todos os utilizadores + a lista de quem
-                // o próprio utilizador já segue (mesmo padrão do
-                // SeguidoresViewModel) — precisa dos dois para saber que
-                // botão mostrar (Follow / Following) em cada linha.
                 val documentosDeferred = coroutineScope {
                     val docs = async { firestore.collection("users").get().await() }
                     val following = async {
@@ -162,6 +114,7 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
                 val lista = documentos.mapNotNull { doc ->
                     val id = doc.id
                     if (id == uid) return@mapNotNull null
+
                     ProfessorItem(
                         id = id,
                         name = doc.getString("name") ?: "Usuário",
@@ -169,14 +122,14 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
                         photoUrl = doc.getString("photoUrl") ?: "",
                         followersCount = doc.getLong("followersCount")?.toInt() ?: 0,
                         followingCount = doc.getLong("followingCount")?.toInt() ?: 0,
-                        isFollowing = meuFollowingIds.contains(id)
+                        isFollowing = meuFollowingIds.contains(id),
+                        isPro = ProStatusChecker.isPro(id)
                     )
                 }.sortedBy { it.name.lowercase() }
 
                 _uiState.update { it.copy(professores = lista) }
                 salvarCache(uid, lista)
-            } catch (e: Exception) {
-                // falha na rede: mantém o que já estava (cache ou lista anterior)
+            } catch (_: Exception) {
             } finally {
                 _uiState.update { it.copy(carregando = false) }
             }
@@ -185,14 +138,6 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
         }
     }
 
-    /**
-     * Revela mais [TAMANHO_PAGINA] itens da lista já carregada. Chamada
-     * pela UI quando o scroll chega perto do fim — não faz nova consulta
-     * ao Firestore (os dados já estão todos em `professores`), só amplia
-     * quantos itens a LazyColumn renderiza. O `carregandoMais` liga um
-     * spinner breve no rodapé para dar feedback de que "está a carregar
-     * mais", como pedido, mesmo sendo uma operação local e rápida.
-     */
     fun carregarMais(tamanhoListaFiltrada: Int) {
         val estadoAtual = _uiState.value
         if (estadoAtual.carregandoMais) return
@@ -200,7 +145,7 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
 
         _uiState.update { it.copy(carregandoMais = true) }
         viewModelScope.launch {
-            delay(350) // spinner curto, só para feedback visual
+            delay(350)
             _uiState.update {
                 it.copy(
                     quantidadeVisivel = it.quantidadeVisivel + TAMANHO_PAGINA,
@@ -210,9 +155,6 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
         }
     }
 
-    /** Segue/deixa de seguir um professor a partir da lista — otimista
-     *  (atualiza a UI e a cache na hora, reverte se a escrita falhar),
-     *  mesmo padrão do SeguidoresViewModel. */
     fun alternarFollow(professor: ProfessorItem) {
         val uid = currentUserId ?: return
         val novoEstado = !professor.isFollowing
@@ -278,12 +220,41 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
     }
 
     fun onQueryChange(novaQuery: String) {
-        // Nova busca = nova lista filtrada, então a paginação volta à
-        // primeira página — senão uma busca que reduz muito os
-        // resultados poderia, por acidente, já "revelar" mais itens do
-        // que o normal, ou uma busca mais ampla ficar presa mostrando
-        // poucos itens da página anterior.
         _uiState.update { it.copy(query = novaQuery, quantidadeVisivel = TAMANHO_PAGINA) }
+    }
+
+    fun registrarNoHistorico(termo: String) {
+        val termoLimpo = termo.trim()
+        if (termoLimpo.isEmpty()) return
+
+        val historicoAtual = _uiState.value.historicoBusca.toMutableList()
+        historicoAtual.removeAll { it.equals(termoLimpo, ignoreCase = true) }
+        historicoAtual.add(0, termoLimpo)
+        if (historicoAtual.size > MAX_HISTORICO_ITEMS) {
+            historicoAtual.removeAt(historicoAtual.lastIndex)
+        }
+
+        _uiState.update { it.copy(historicoBusca = historicoAtual) }
+        salvarHistoricoBusca(historicoAtual)
+    }
+
+    fun limparHistoricoBusca() {
+        _uiState.update { it.copy(historicoBusca = emptyList()) }
+        prefs.edit().remove("historico_busca_colegas").apply()
+    }
+
+    private fun salvarHistoricoBusca(historico: List<String>) {
+        val jsonArray = JSONArray(historico)
+        prefs.edit().putString("historico_busca_colegas", jsonArray.toString()).apply()
+    }
+
+    private fun carregarHistoricoBusca() {
+        val json = prefs.getString("historico_busca_colegas", null) ?: return
+        try {
+            val array = JSONArray(json)
+            val lista = (0 until array.length()).map { array.getString(it) }
+            _uiState.update { it.copy(historicoBusca = lista) }
+        } catch (_: Exception) { }
     }
 
     private fun chaveCache(userId: String) = "lista_professores_$userId"
@@ -300,12 +271,11 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
                 obj.put("followersCount", item.followersCount)
                 obj.put("followingCount", item.followingCount)
                 obj.put("isFollowing", item.isFollowing)
+                obj.put("isPro", item.isPro)
                 array.put(obj)
             }
             prefs.edit().putString(chaveCache(userId), array.toString()).apply()
-        } catch (_: Exception) {
-            // ignora exceções de escrita na cache
-        }
+        } catch (_: Exception) { }
     }
 
     private fun lerCache(userId: String): List<ProfessorItem>? {
@@ -321,7 +291,8 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
                     photoUrl = obj.optString("photoUrl", ""),
                     followersCount = obj.optInt("followersCount", 0),
                     followingCount = obj.optInt("followingCount", 0),
-                    isFollowing = obj.optBoolean("isFollowing", false)
+                    isFollowing = obj.optBoolean("isFollowing", false),
+                    isPro = obj.optBoolean("isPro", false)
                 )
             }
         } catch (_: Exception) {

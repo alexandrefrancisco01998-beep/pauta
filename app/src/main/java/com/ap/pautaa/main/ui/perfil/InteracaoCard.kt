@@ -2,30 +2,28 @@ package com.ap.pautaa.main.ui.perfil
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.TrendingUp
-import androidx.compose.material.icons.outlined.AccountBalance
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Groups2
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.LocationCity
 import androidx.compose.material.icons.outlined.MilitaryTech
-import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.outlined.TrendingUp
+import androidx.compose.material.icons.outlined.Verified
+import androidx.compose.material.icons.outlined.WorkHistory
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,6 +40,7 @@ enum class CardInteracao {
     ESPECIALIDADE
 }
 
+/** Um item da grade de resumo profissional. */
 private data class ResumoItem(
     val icon: ImageVector,
     val valor: String,
@@ -65,19 +64,19 @@ fun InteracaoCard(
 
     val itens = listOf(
         ResumoItem(
-            icon = Icons.AutoMirrored.Outlined.TrendingUp,
+            icon = Icons.Outlined.TrendingUp,
             valor = data.ultimaAvaliacaoNota.ifBlank { placeholder },
             rotulo = stringResource(R.string.perfil_card_ultima_avaliacao),
             tipo = CardInteracao.ULTIMA_AVALIACAO
         ),
         ResumoItem(
-            icon = Icons.Outlined.School,
+            icon = Icons.Outlined.Verified,
             valor = data.totalCertificados.toString(),
             rotulo = stringResource(R.string.perfil_card_certificados),
             tipo = CardInteracao.CERTIFICADOS
         ),
         ResumoItem(
-            icon = Icons.Outlined.Groups2,
+            icon = Icons.Outlined.LocationCity,
             valor = data.nomeZip.ifBlank { placeholder },
             rotulo = stringResource(R.string.perfil_card_minha_zip),
             tipo = CardInteracao.ZIP
@@ -89,13 +88,13 @@ fun InteracaoCard(
             tipo = CardInteracao.ESCALAO
         ),
         ResumoItem(
-            icon = Icons.Outlined.CalendarMonth,
+            icon = Icons.Outlined.WorkHistory,
             valor = calcularAnosServico(data.anoInicioServico, placeholder),
             rotulo = stringResource(R.string.perfil_card_anos_servico),
             tipo = CardInteracao.ANOS_SERVICO
         ),
         ResumoItem(
-            icon = Icons.Outlined.AccountBalance,
+            icon = Icons.Outlined.EmojiEvents,
             valor = data.especialidade.ifBlank { placeholder },
             rotulo = stringResource(R.string.perfil_card_especialidade),
             tipo = CardInteracao.ESPECIALIDADE
@@ -103,100 +102,123 @@ fun InteracaoCard(
     )
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+        modifier = Modifier.fillMaxWidth()
     ) {
+
         Text(
             text = stringResource(R.string.perfil_resumo_profissional_titulo),
-            fontSize = 16.sp,
+            fontSize = 18.sp,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(bottom = 12.dp)
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
         )
 
-        // Grade 3 colunas x 2 linhas — estilo quadradinhos
-        itens.chunked(3).forEach { linha ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                linha.forEach { item ->
-                    QuadradoCard(
+        val linhaCor = MaterialTheme.colorScheme.outlineVariant
+
+        // Linha divisória acima da grade
+        HorizontalDivider(linhaCor)
+
+        // Grade 3 colunas x 2 linhas, com linhas separando as células (efeito "xadrez")
+        itens.chunked(3).forEachIndexed { indiceLinha, linha ->
+            Row(modifier = Modifier.fillMaxWidth()) {
+                linha.forEachIndexed { indiceColuna, item ->
+                    GradeItem(
                         modifier = Modifier.weight(1f),
                         icon = item.icon,
                         valor = item.valor,
                         rotulo = item.rotulo,
                         onClick = { onAbrirCard(item.tipo, data) }
                     )
-                }
-                // Preenche células vazias na última linha incompleta
-                repeat(3 - linha.size) {
-                    Spacer(modifier = Modifier.weight(1f))
+                    if (indiceColuna < linha.size - 1) {
+                        VerticalDivider(linhaCor)
+                    }
                 }
             }
-            Spacer(modifier = Modifier.height(10.dp))
+            HorizontalDivider(linhaCor)
         }
     }
 }
 
-private fun calcularAnosServico(anoInicio: String, placeholder: String): String {
+private fun calcularAnosServico(
+    anoInicio: String,
+    placeholder: String
+): String {
     val ano = anoInicio.toIntOrNull() ?: return placeholder
-    val anoAtual = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+    val anoAtual = java.util.Calendar.getInstance()
+        .get(java.util.Calendar.YEAR)
+
     return (anoAtual - ano).coerceAtLeast(0).toString()
 }
 
 @Composable
-private fun QuadradoCard(
+private fun HorizontalDivider(cor: androidx.compose.ui.graphics.Color) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(cor)
+    )
+}
+
+@Composable
+private fun VerticalDivider(cor: androidx.compose.ui.graphics.Color) {
+    Box(
+        modifier = Modifier
+            .fillMaxHeight()
+            .width(1.dp)
+            .background(cor)
+    )
+}
+
+/**
+ * Célula da grade estilo "menu de serviços": ícone, valor em negrito
+ * e rótulo abaixo, tudo em cor única do tema — sem fundo próprio,
+ * separada das vizinhas por linhas finas (divisores).
+ */
+@Composable
+private fun GradeItem(
     modifier: Modifier = Modifier,
     icon: ImageVector,
     valor: String,
     rotulo: String,
     onClick: () -> Unit
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-
-    Box(
+    Column(
         modifier = modifier
-            .aspectRatio(1f)                          // célula quadrada
-            .clip(RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = ripple(color = MaterialTheme.colorScheme.primary),
-                onClick = onClick
-            )
-            .padding(12.dp)
+            .clickable(onClick = onClick)
+            .padding(vertical = 20.dp, horizontal = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Ícone no canto superior esquerdo
         Icon(
             imageVector = icon,
-            contentDescription = null,
+            contentDescription = rotulo,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .size(26.dp)
-                .align(Alignment.TopStart)
+            modifier = Modifier.size(28.dp)
         )
 
-        // Valor + rótulo fixados na parte inferior
-        Column(
-            modifier = Modifier.align(Alignment.BottomStart)
-        ) {
-            Text(
-                text = valor,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = rotulo,
-                fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Text(
+            text = valor,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(modifier = Modifier.height(2.dp))
+
+        Text(
+            text = rotulo,
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }

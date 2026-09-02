@@ -6,31 +6,25 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
 import com.ap.pautaa.CodigoHelper
+import com.ap.pautaa.foto.DialogImportarFotoCompose
 import com.google.firebase.firestore.ktx.firestore
 import com.google.firebase.ktx.Firebase
 import kotlinx.coroutines.Dispatchers
@@ -42,28 +36,26 @@ import java.text.Collator
 import java.util.*
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  TELA
+//  ESTADOS
 // ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Estado da consulta de código do aluno, exibido em [DialogoCodigoAluno].
- * O código em si (`alunos_codigo` no Firestore) não é gerado localmente —
- * é criado pelo servidor no backup e localizado aqui por
- * (codigoTurma, alunoNumero), já que o documento é indexado pelo próprio
- * código e não guarda o id local do aluno.
- */
 private sealed class CodigoAlunoUiState {
     data object Carregando : CodigoAlunoUiState()
     data class Sucesso(val codigo: String, val alunoNome: String) : CodigoAlunoUiState()
     data class Erro(val mensagem: String) : CodigoAlunoUiState()
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+//  TELA PRINCIPAL
+// ─────────────────────────────────────────────────────────────────────────────
+
 @Composable
 fun AlunosScreen(
     turmaId: Long,
     alunoHelper: AlunoHelper,
     onTotalChange: (Int) -> Unit = {},
-    onImportPhoto: ((List<Pair<String, String>>) -> Unit) -> Unit,
+    onAbrirLogin: () -> Unit = {},
+    onAbrirPagamento: () -> Unit = {},
     onTopBarActionsChange: (AlunosTopBarActions) -> Unit = {},
     onImprimirAluno: (Aluno) -> Unit = {},
     onFinish: () -> Unit
@@ -82,13 +74,12 @@ fun AlunosScreen(
     var nomeTurma by remember { mutableStateOf("") }
 
     var showAddDialog by remember { mutableStateOf(false) }
+    var mostrarImportarFoto by remember { mutableStateOf(false) }
     var editingAluno by remember { mutableStateOf<Aluno?>(null) }
     var deletingAluno by remember { mutableStateOf<Aluno?>(null) }
     var codigoAlunoUiState by remember { mutableStateOf<CodigoAlunoUiState?>(null) }
 
-    // ── Exportação de PDF (sem Activity — direto aqui via SAF) ────────────
-    // coroutineScope é declarado aqui (em vez de junto ao listState, mais
-    // abaixo) porque o launcher de exportação já precisa dele.
+    // ── Exportação de PDF ─────────────────────────────────────────────────
     val coroutineScope = rememberCoroutineScope()
     var exportandoPdf by remember { mutableStateOf(false) }
     var filtroPdfPendente by remember { mutableStateOf<FiltroExportacao?>(null) }
@@ -134,14 +125,8 @@ fun AlunosScreen(
         criarDocumentoPdfLauncher.launch(nomeExportacao(nomeClasse, "", filtro))
     }
 
-    // Mapa da Turma (Estatísticas/Órfãos/Deficientes) — sub-tela alternativa
-    // dentro de Alunos, aberta pela pílula "Idade" (ver mais abaixo).
     var filtroLista by remember { mutableStateOf(FiltroListaAlunos.TODOS) }
 
-    // Busca o código do aluno: pega o codigoTurma salvo localmente
-    // (gerado no último backup) e usa-o junto do número do aluno para
-    // localizar o documento em "alunos_codigo" no Firestore, cuja chave
-    // é o próprio código (ex: "FKJ9DY"), não o id local do aluno.
     suspend fun buscarCodigoAluno(aluno: Aluno) {
         codigoAlunoUiState = CodigoAlunoUiState.Carregando
         try {
@@ -178,10 +163,6 @@ fun AlunosScreen(
         }
     }
 
-    // Estado da lista, elevado para cá para o ExtendedFAB reagir ao scroll:
-    // enquanto há scroll em curso, ele encolhe para só ícone (reação
-    // imediata), voltando ao texto completo assim que a lista para. Os
-    // FABs em si nunca somem, apenas o Extended pode encolher.
     val listState = rememberLazyListState()
     val fabExpandido by remember { derivedStateOf { !listState.isScrollInProgress } }
 
@@ -237,10 +218,7 @@ fun AlunosScreen(
         )
     }
 
-    // ── Mapa da Turma (Estatísticas/Órfãos/Deficientes) ────────────────────
-    // Ativado pela pílula "Idade". Não navega para outra tela: o cabeçalho
-    // (busca + pílulas na TopBar) permanece fixo, e só o conteúdo abaixo,
-    // dentro deste mesmo Scaffold, troca para as abas do mapa.
+    // ── Mapa da Turma ───────────────────────────────────────────────────────
     val mapaTurmaEstado = rememberMapaTurmaState(
         turmaId = turmaId,
         alunoHelper = alunoHelper,
@@ -299,19 +277,14 @@ fun AlunosScreen(
             } else {
                 Column(horizontalAlignment = Alignment.End) {
                     ExtendedFloatingActionButton(
-                        onClick = {
-                            onImportPhoto { nomes -> massAddAlunos(alunoHelper, turmaId, nomeClasse, nomes) { reload() } }
-                        },
+                        onClick = { mostrarImportarFoto = true },
                         expanded = fabExpandido,
                         containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor   = MaterialTheme.colorScheme.onTertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                         icon = { Icon(Icons.Default.CameraAlt, contentDescription = null) },
                         text = { Text("Importar foto") }
                     )
                     Spacer(Modifier.height(12.dp))
-                    // FAB padrão do Material 3 (56dp) — o tamanho recomendado
-                    // para a maioria dos casos; o LargeFloatingActionButton
-                    // (96dp) é indicado só para telas grandes/tablets.
                     FloatingActionButton(
                         onClick = { showAddDialog = true }
                     ) { Icon(Icons.Default.Add, contentDescription = "Adicionar aluno") }
@@ -328,17 +301,17 @@ fun AlunosScreen(
                 MapaTurmaConteudo(estado = mapaTurmaEstado)
             } else {
                 ListaAlunosContent(
-                    alunos           = filteredAlunos,
-                    onEditAluno      = { editingAluno = it },
-                    onDeleteAluno    = { deletingAluno = it },
+                    alunos = filteredAlunos,
+                    onEditAluno = { editingAluno = it },
+                    onDeleteAluno = { deletingAluno = it },
                     onVerCodigoAluno = { aluno -> coroutineScope.launch { buscarCodigoAluno(aluno) } },
-                    onImprimirAluno  = onImprimirAluno,
-                    listState        = listState
+                    onImprimirAluno = onImprimirAluno,
+                    listState = listState
                 )
                 AnimatedVisibility(
-                    visible  = filteredAlunos.isEmpty(),
-                    enter    = fadeIn(tween(300)),
-                    exit     = fadeOut(tween(150)),
+                    visible = filteredAlunos.isEmpty(),
+                    enter = fadeIn(tween(300)),
+                    exit = fadeOut(tween(150)),
                     modifier = Modifier.align(Alignment.Center)
                 ) {
                     EmptyState(isSearching = searchQuery.isNotBlank())
@@ -347,11 +320,24 @@ fun AlunosScreen(
         }
     }
 
-    // ── Diálogos ─────────────────────────────────────────────────────────────
+    // ── DIÁLOGOS ─────────────────────────────────────────────────────────────
+
+    if (mostrarImportarFoto) {
+        DialogImportarFotoCompose(
+            disciplinaId = turmaId,
+            onDismiss = { mostrarImportarFoto = false },
+            onNomesImportados = { nomes ->
+                massAddAlunos(alunoHelper, turmaId, nomeClasse, nomes) { reload() }
+            },
+            onAbrirLogin = onAbrirLogin,
+            onAbrirPagamento = onAbrirPagamento
+        )
+    }
+
     if (showAddDialog) {
         AlunoFormDialog(
-            title     = "Adicionar Aluno",
-            initial   = null,
+            title = "Adicionar Aluno",
+            initial = null,
             onDismiss = { showAddDialog = false },
             onConfirm = { nome, genero, idade, temDef, tipoDef, ehOrfao, tipoOrfao ->
                 alunoHelper.addAluno(
@@ -369,8 +355,8 @@ fun AlunosScreen(
 
     editingAluno?.let { aluno ->
         AlunoFormDialog(
-            title     = "Editar Aluno",
-            initial   = aluno,
+            title = "Editar Aluno",
+            initial = aluno,
             onDismiss = { editingAluno = null },
             onConfirm = { nome, genero, idade, temDef, tipoDef, ehOrfao, tipoOrfao ->
                 alunoHelper.updateAluno(
@@ -389,9 +375,9 @@ fun AlunosScreen(
     deletingAluno?.let { aluno ->
         AlertDialog(
             onDismissRequest = { deletingAluno = null },
-            icon  = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            icon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
             title = { Text("Excluir aluno") },
-            text  = { Text("Deseja realmente excluir ${aluno.nome}?") },
+            text = { Text("Deseja realmente excluir ${aluno.nome}?") },
             confirmButton = {
                 TextButton(onClick = {
                     alunoHelper.deleteAluno(aluno.id)
@@ -470,7 +456,7 @@ private fun DialogoCodigoAluno(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  IMPORTAÇÃO EM MASSA (botão "Importar foto")
+//  IMPORTAÇÃO EM MASSA
 // ─────────────────────────────────────────────────────────────────────────────
 
 private fun massAddAlunos(
@@ -488,10 +474,10 @@ private fun massAddAlunos(
         in 8..12 -> (15..19).random()
         else     -> (10..14).random()
     }
-    val existentes   = alunoHelper.getAlunosByDisciplina(turmaId).map { it.nome.trim().lowercase() }.toSet()
+    val existentes = alunoHelper.getAlunosByDisciplina(turmaId).map { it.nome.trim().lowercase() }.toSet()
     val jaAdicionados = mutableSetOf<String>()
     nomes.forEach { (nomeRaw, genero) ->
-        val nome  = nomeRaw.trim()
+        val nome = nomeRaw.trim()
         val lower = nome.lowercase()
         if (lower.isNotEmpty() && lower !in existentes && lower !in jaAdicionados) {
             jaAdicionados += lower

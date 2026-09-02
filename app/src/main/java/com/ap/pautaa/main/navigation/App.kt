@@ -1,4 +1,5 @@
 package com.ap.pautaa.main.navigation
+
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 
@@ -87,6 +88,7 @@ import com.ap.pautaa.main.ui.configuracoes.DadosPessoaisScreen
 import com.ap.pautaa.main.ui.configuracoes.EscolaTrabalhoScreen
 import com.ap.pautaa.main.ui.configuracoes.ContaScreen
 import androidx.compose.foundation.isSystemInDarkTheme
+import com.ap.pautaa.foto.DialogImportarFotoCompose
 
 @OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -95,34 +97,21 @@ fun App(professorIdNotificacao: String? = null) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
 
-    // Clique em "Ver perfil" na notificação de novo seguidor: navega assim
-    // que o NavHost estiver pronto (onCreate) ou sempre que o valor mudar
-    // (app já aberta, notificação tocada de novo — ver onNewIntent em
-    // MainActivity).
     LaunchedEffect(professorIdNotificacao) {
         if (professorIdNotificacao != null) {
             navController.navigate(PerfilProfessor(professorIdNotificacao))
         }
     }
 
-    // Topbar fixa: não esconde ao rolar o conteúdo, só muda de cor/elevação
-    // quando há conteúdo por baixo dela.
     val topBarScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val isPerfil = currentDestination?.hasRoute<Perfil>() == true
     val isNotificacoes = currentDestination?.hasRoute<Notificacoes>() == true
-    // Configurações e os seus sub-ecrãs (Perfil Público, Info Contacto,
-    // Dados Pessoais, Escola e Trabalho, Conta) — sem bottom navigation,
-    // tal como Notificações.
     val isConfigOuSub = currentDestination?.hasRoute<Configuracoes>() == true ||
             currentDestination?.hasRoute<ConfigPerfilPublico>() == true ||
             currentDestination?.hasRoute<ConfigInfoContacto>() == true ||
             currentDestination?.hasRoute<ConfigDadosPessoais>() == true ||
             currentDestination?.hasRoute<ConfigEscolaTrabalho>() == true ||
             currentDestination?.hasRoute<ConfigConta>() == true
-    // Todos os Professores tem a sua própria TopAppBar (com o input de
-    // busca M3) — esconde a AppTopBar global, tal como Configurações e
-    // Notificações. Perfil de Professor (o "Amigo") usa a AppTopBar e a
-    // bottom navigation normalmente, como qualquer outro ecrã do grafo.
     val isTodosProfessores = currentDestination?.hasRoute<TodosProfessores>() == true
 
     var perfilPrecisaLogin by remember {
@@ -135,10 +124,8 @@ fun App(professorIdNotificacao: String? = null) {
 
     val context = LocalContext.current
 
-    // Inicializar uma vez — carrega o modo guardado (claro/escuro/sistema)
     AppSettings.inicializar(context)
 
-    // Resolve se a app fica escura ou clara consoante a preferência
     val sistemaEscuro = isSystemInDarkTheme()
     val temaEscuro = when (AppSettings.temaModo) {
         ThemeMode.CLARO  -> false
@@ -155,9 +142,6 @@ fun App(professorIdNotificacao: String? = null) {
         )
     }
 
-
-
-
     var notasActions by remember { mutableStateOf(NotasTopBarActions()) }
     var pautaActions by remember { mutableStateOf(com.ap.pautaa.main.ui.pauta.PautaTopBarActions()) }
     var alunosActions by remember { mutableStateOf(com.ap.pautaa.main.ui.alunos.AlunosTopBarActions()) }
@@ -167,35 +151,17 @@ fun App(professorIdNotificacao: String? = null) {
     var presencaActions by remember { mutableStateOf(com.ap.pautaa.main.ui.presenca.PresencaTopBarActions()) }
     var mapaManualActions by remember { mutableStateOf(MapaManualTopBarActions()) }
 
-    // Trimestre selecionado nas telas de Mapas do trimestre — controlado
-    // pelo dropdown na AppTopBar (o MapasScreen não desenha mais tabs
-    // próprias, só mostra o conteúdo do trimestre recebido aqui).
     var mapaTrimestre by remember { mutableStateOf(1) }
-
-    // A engrenagem da AppTopBar, nas telas de Mapas do trimestre, abre o
-    // dialog de "Regras de avaliação da turma" que vivia antes na topbar
-    // própria do MapasScreen (removida — ver MapasScreen.kt).
     var mapaAbrirRegras by remember { mutableStateOf(false) }
 
-    // Nome da escola — lido do EscolaHelper ao arrancar e atualizado quando
-    // o utilizador o altera em Configurações > Escola e Trabalho. Vazio
-    // quando não há escola configurada, para a TopBar mostrar a saudação
-    // dinâmica (Bom dia/Boa tarde/Boa noite) em vez de um nome fictício.
     var escolaNome by remember {
         mutableStateOf(
             com.ap.pautaa.EscolaHelper(context).getNomeEscola().orEmpty()
         )
     }
 
-    // Menu dos "3 pontinhos" na Home (Restaurar turmas / Apoio técnico) e o
-    // bottom sheet de apoio técnico que ele abre — vivem aqui porque
-    // precisam de desenhar por cima da Scaffold inteira.
     var menuHomeAberto by remember { mutableStateOf(false) }
     var apoioTecnicoAberto by remember { mutableStateOf(false) }
-    var importarFotoTurmaId by remember { mutableStateOf<Long?>(null) }
-    var onNomesImportadosCallback by remember {
-        mutableStateOf<(List<Pair<String, String>>) -> Unit>({})
-    }
 
     val backupManager = remember {
         BackupManager(
@@ -291,11 +257,6 @@ fun App(professorIdNotificacao: String? = null) {
                         .background(MaterialTheme.colorScheme.background)
                 }
             ) {
-                // SharedTransitionLayout envolve o NavHost inteiro para permitir
-                // que a foto + nome do professor "voem" suavemente do card na
-                // lista (TodosProfessoresScreen / carrossel de ativos) até o
-                // cabeçalho do perfil (PerfilProfessorScreen) ao navegar —
-                // em vez de trocar de tela de forma abrupta.
                 SharedTransitionLayout {
                     NavHost(
                         navController = navController,
@@ -364,10 +325,7 @@ fun App(professorIdNotificacao: String? = null) {
                                         navController.navigate(PerfilProfessor(professorId))
                                     }
                                 },
-                                onAbrirListaCredenciais = { _, _ ->
-                                    // TODO: ligar à tela/lista de credenciais de
-                                    // professores quando essa rota existir no NavHost.
-                                },
+                                onAbrirListaCredenciais = { _, _ -> },
                                 onAbrirMapaEstatistico = { escolaId ->
                                     navController.navigate(MapaEstatistico(escolaId))
                                 },
@@ -375,8 +333,6 @@ fun App(professorIdNotificacao: String? = null) {
                                     navController.navigate(MapaAproveitamento(escolaId))
                                 },
                                 verificarStatusProEExecutar = { acao ->
-                                    // TODO: ligar ao ProDelegate real do projeto
-                                    // (com.ap.pautaa.bottomnavapp.fragments.home.ProDelegate)
                                     acao()
                                 },
                                 onTopBarActionsChange = {
@@ -462,13 +418,15 @@ fun App(professorIdNotificacao: String? = null) {
                             AlunosScreen(
                                 turmaId = turmaIdLong,
                                 alunoHelper = remember { com.ap.pautaa.AlunoHelper(context) },
-                                onTotalChange = { /* total de alunos, se precisar exibir em algum lugar */ },
+                                onTotalChange = { },
+                                onAbrirLogin = {
+                                    navController.navigate(Perfil)
+                                },
+                                onAbrirPagamento = {
+                                    navController.navigate(Payment)
+                                },
                                 onTopBarActionsChange = {
                                     alunosActions = it
-                                },
-                                onImportPhoto = { onResultado ->
-                                    onNomesImportadosCallback = onResultado
-                                    importarFotoTurmaId = turmaIdLong
                                 },
                                 onFinish = {
                                     navController.popBackStack()
@@ -476,7 +434,6 @@ fun App(professorIdNotificacao: String? = null) {
                             )
                         }
 
-                        // ALTERADO SOMENTE ESTE BLOCO
                         composable<Pauta> { backStackEntry ->
                             val pauta: Pauta = backStackEntry.toRoute()
 
@@ -496,11 +453,7 @@ fun App(professorIdNotificacao: String? = null) {
 
                             DisciplinasScreen(
                                 turmaId = disciplinas.turmaId,
-                                onAdicionarDisciplina = { nova ->
-                                    /* nova.nome, nova.professor,
-                                       nova.cargaHoraria, nova.detalhes —
-                                       ligar ao Firestore/Room aqui */
-                                },
+                                onAdicionarDisciplina = { nova -> },
                                 onAbrirDisciplina = { disciplinaId, disciplinaNome ->
                                     navController.navigate(
                                         Notas(
@@ -593,9 +546,6 @@ fun App(professorIdNotificacao: String? = null) {
                             ContaScreen(
                                 onBack = { navController.popBackStack() },
                                 onSessaoTerminada = {
-                                    // Volta ao topo da pilha (rota Perfil), onde o
-                                    // PerfilViewModel já reage ao signOut() sozinho
-                                    // e passa a mostrar LoginScreen.
                                     navController.popBackStack(Perfil, inclusive = false)
                                 }
                             )
@@ -724,27 +674,6 @@ fun App(professorIdNotificacao: String? = null) {
                     androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
                 }
             }
-        }
-
-        // Bottom sheet de importar alunos por foto — Composable puro, sem
-        // Fragment/FragmentManager. Renderizado aqui (fora do NavHost) para
-        // não fechar/reabrir junto com a navegação de AlunosScreen.
-        importarFotoTurmaId?.let { turmaIdImportacao ->
-            com.ap.pautaa.foto.ImportarFotoBottomSheet(
-                turmaId = turmaIdImportacao,
-                onDismiss = { importarFotoTurmaId = null },
-                onNomesImportados = { nomes ->
-                    onNomesImportadosCallback(nomes)
-                },
-                onAbrirPagamento = {
-                    importarFotoTurmaId = null
-                    navController.navigate(Payment)
-                },
-                onAbrirLogin = {
-                    importarFotoTurmaId = null
-                    navController.navigate(Perfil)
-                }
-            )
         }
     }
 }
