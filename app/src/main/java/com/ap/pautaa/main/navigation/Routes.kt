@@ -29,7 +29,7 @@ data class AlunosDaTurma(val turmaId: String)
 @Serializable
 data class Disciplinas(
     val turmaId: String,
-    val salaId: String = "" // Adicionado para suportar Salas Online do Firestore
+    val salaId: String = "" // Suporte a Salas Online do Firestore
 )
 
 @Serializable

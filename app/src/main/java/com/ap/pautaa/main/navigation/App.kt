@@ -258,13 +258,18 @@ fun App(professorIdNotificacao: String? = null) {
                                 onPresenca = { turma -> navController.navigate(Presenca(turma.id.toString())) },
                                 onExames = { turma -> navController.navigate(Exames(turma.id.toString())) },
                                 onMapas = { turma -> navController.navigate(MapaTurma(turma.id.toString())) },
-                                onHorario = { turma -> navController.navigate(Horario(turma.id.toString())) }
+                                onHorario = { turma -> navController.navigate(Horario(turma.id.toString())) },
+                                onDisciplinaSala = { salaId ->
+                                    navController.navigate(Disciplinas(turmaId = "-1", salaId = salaId))
+                                }
                             )
                         }
 
                         composable<Escola> {
                             EscolaScreen(
-                                onAbrirTurma = { turmaId, _, _ -> navController.navigate(Disciplinas(turmaId)) },
+                                onAbrirTurma = { turmaId, salaFirestoreId, _ ->
+                                    navController.navigate(Disciplinas(turmaId = turmaId, salaId = salaFirestoreId))
+                                },
                                 onAbrirPerfilProfessor = { professorId, souEu ->
                                     if (souEu) navController.navigate(Perfil)
                                     else navController.navigate(PerfilProfessor(professorId))
