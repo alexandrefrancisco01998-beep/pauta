@@ -216,17 +216,23 @@ fun CardTurma(
 @Composable
 fun CardSala(
     salaRef: SalaRef,
+    onDisciplina: () -> Unit,
+    onAlunos: () -> Unit,
+    onPauta: () -> Unit,
+    onPresenca: () -> Unit,
+    onExames: () -> Unit,
+    onMapas: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val atalhos = remember(salaRef.salaId) {
         listOf(
-            AtalhoTurma("Disciplinas", Icons.Outlined.MenuBook) {},
-            AtalhoTurma("Alunos", Icons.Outlined.Groups) {},
-            AtalhoTurma("Pauta", Icons.Outlined.Assignment) {},
-            AtalhoTurma("Presença", Icons.Outlined.EventAvailable) {},
-            AtalhoTurma("Exames", Icons.Outlined.Quiz) {},
-            AtalhoTurma("Mapas", Icons.Outlined.Map) {}
+            AtalhoTurma("Disciplinas", Icons.Outlined.MenuBook, onDisciplina),
+            AtalhoTurma("Alunos", Icons.Outlined.Groups, onAlunos),
+            AtalhoTurma("Pauta", Icons.Outlined.Assignment, onPauta),
+            AtalhoTurma("Presença", Icons.Outlined.EventAvailable, onPresenca),
+            AtalhoTurma("Exames", Icons.Outlined.Quiz, onExames),
+            AtalhoTurma("Mapas", Icons.Outlined.Map, onMapas)
         )
     }
     val ehCriador = salaRef.tipo == "criador"

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -61,7 +60,14 @@ fun HomeScreen(
     onPresenca: (TurmaEntity) -> Unit,
     onExames: (TurmaEntity) -> Unit,
     onMapas: (TurmaEntity) -> Unit,
-    onHorario: (TurmaEntity) -> Unit
+    onHorario: (TurmaEntity) -> Unit,
+    // Callbacks para navegação em Salas Online
+    onDisciplinaSala: (salaId: String) -> Unit = {},
+    onAlunosSala: (salaId: String) -> Unit = {},
+    onPautaSala: (salaId: String) -> Unit = {},
+    onPresencaSala: (salaId: String) -> Unit = {},
+    onExamesSala: (salaId: String) -> Unit = {},
+    onMapasSala: (salaId: String) -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -215,6 +221,12 @@ fun HomeScreen(
                 ) { salaRef ->
                     CardSala(
                         salaRef = salaRef,
+                        onDisciplina = { onDisciplinaSala(salaRef.salaId) },
+                        onAlunos = { onAlunosSala(salaRef.salaId) },
+                        onPauta = { onPautaSala(salaRef.salaId) },
+                        onPresenca = { onPresencaSala(salaRef.salaId) },
+                        onExames = { onExamesSala(salaRef.salaId) },
+                        onMapas = { onMapasSala(salaRef.salaId) },
                         onLongClick = { dialogo = DialogoHome.OpcoesSala(salaRef, souCriador = true) },
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
                     )
@@ -227,6 +239,12 @@ fun HomeScreen(
                 ) { salaRef ->
                     CardSala(
                         salaRef = salaRef,
+                        onDisciplina = { onDisciplinaSala(salaRef.salaId) },
+                        onAlunos = { onAlunosSala(salaRef.salaId) },
+                        onPauta = { onPautaSala(salaRef.salaId) },
+                        onPresenca = { onPresencaSala(salaRef.salaId) },
+                        onExames = { onExamesSala(salaRef.salaId) },
+                        onMapas = { onMapasSala(salaRef.salaId) },
                         onLongClick = { dialogo = DialogoHome.OpcoesSala(salaRef, souCriador = false) },
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
                     )
