@@ -145,7 +145,7 @@ fun AppTopBar(
                         )
                     } else {
                         Box(contentAlignment = Alignment.CenterStart) {
-                            AnimatedVisibility(
+                            androidx.compose.animation.AnimatedVisibility(
                                 visible = !perfilRolado,
                                 enter = fadeIn(),
                                 exit = fadeOut()
@@ -374,15 +374,12 @@ fun AppTopBar(
                         Icon(Icons.Outlined.Settings, contentDescription = "Configurações")
                     }
                 } else if (isHome) {
-                    // Ícone 1: Apoio Técnico (?)
                     IconButton(onClick = onAbrirApoioTecnico) {
                         Icon(Icons.Outlined.HelpOutline, contentDescription = "Apoio Técnico")
                     }
-                    // Ícone 2: Sincronizar/Restaurar
                     IconButton(onClick = onRestaurarTurmas) {
                         Icon(Icons.Outlined.Sync, contentDescription = "Restaurar turmas")
                     }
-                    // Ícone 3: Avatar do Perfil do Utilizador à direita
                     Box(
                         modifier = Modifier
                             .padding(end = 8.dp)
