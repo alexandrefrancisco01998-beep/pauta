@@ -96,7 +96,7 @@ private val LARANJA_ATUAL = Color(0xFFFFA500)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HorarioScreen(turmaId: Long) {
+fun HorarioScreen(turmaId: String) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val isLightMode = LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
