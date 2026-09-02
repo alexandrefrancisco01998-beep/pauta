@@ -5,31 +5,38 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,14 +46,13 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.ap.pautaa.entity.Turma as TurmaEntity
 import com.ap.pautaa.sala.SalaRef
 
 // ─────────────────────────────────────────────────────────
-//  GENÉRICOS — reutilizados por turma e sala, eliminando a
-//  triplicação de AlertDialog de confirmação com loading que
-//  existia no arquivo original (deletar sala, deletar turma,
-//  publicar online seguiam o mesmo padrão).
+//  GENÉRICOS
 // ─────────────────────────────────────────────────────────
 
 @Composable
@@ -128,7 +134,7 @@ fun OpcaoItem(
 }
 
 // ─────────────────────────────────────────────────────────
-//  TURMA LOCAL
+//  TURMA LOCAL (Formulário em Tela Cheia)
 // ─────────────────────────────────────────────────────────
 
 @Composable
@@ -136,68 +142,11 @@ fun DialogoCriarTurma(
     onConfirmar: (nome: String, descricao: String, classe: String, diretor: String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var nome by remember { mutableStateOf(TextFieldValue("")) }
-    var descricao by remember { mutableStateOf(TextFieldValue("")) }
-    var classe by remember { mutableStateOf(TextFieldValue("")) }
-    var diretor by remember { mutableStateOf(TextFieldValue("")) }
-    var erroNome by remember { mutableStateOf(false) }
-    var erroClasse by remember { mutableStateOf(false) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Nova turma local") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = nome,
-                    onValueChange = { nome = it; erroNome = false },
-                    label = { Text("Nome da turma *") },
-                    isError = erroNome,
-                    supportingText = if (erroNome) ({ Text("Campo obrigatório") }) else null,
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = classe,
-                    onValueChange = { classe = it; erroClasse = false },
-                    label = { Text("Classe *") },
-                    isError = erroClasse,
-                    supportingText = if (erroClasse) ({ Text("Campo obrigatório") }) else null,
-                    singleLine = true,
-                    placeholder = { Text("Ex: 6ª Classe") },
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = descricao,
-                    onValueChange = { descricao = it },
-                    label = { Text("Período / Descrição") },
-                    singleLine = true,
-                    placeholder = { Text("Ex: Manhã") },
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = diretor,
-                    onValueChange = { diretor = it },
-                    label = { Text("Director de turma") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                erroNome = nome.text.isBlank()
-                erroClasse = classe.text.isBlank()
-                if (!erroNome && !erroClasse) {
-                    onConfirmar(nome.text.trim(), descricao.text.trim(), classe.text.trim(), diretor.text.trim())
-                }
-            }) { Text("Criar") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+    TurmaFormDialog(
+        title = "Nova turma local",
+        initial = null,
+        onDismiss = onDismiss,
+        onConfirm = onConfirmar
     )
 }
 
@@ -207,32 +156,127 @@ fun DialogoEditarTurma(
     onConfirmar: (nome: String, descricao: String, classe: String, diretor: String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var nome by remember { mutableStateOf(TextFieldValue(turma.nome, TextRange(turma.nome.length))) }
-    var descricao by remember { mutableStateOf(TextFieldValue(turma.descricao, TextRange(turma.descricao.length))) }
-    var classe by remember { mutableStateOf(TextFieldValue(turma.classe, TextRange(turma.classe.length))) }
-    var diretor by remember { mutableStateOf(TextFieldValue(turma.diretor, TextRange(turma.diretor.length))) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Editar Turma") },
-        text = {
-            Column {
-                OutlinedTextField(nome, { nome = it }, label = { Text("Nome") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(descricao, { descricao = it }, label = { Text("Descrição") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(classe, { classe = it }, label = { Text("Classe") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(diretor, { diretor = it }, label = { Text("Diretor de turma") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                if (nome.text.isNotBlank()) onConfirmar(nome.text.trim(), descricao.text.trim(), classe.text.trim(), diretor.text.trim())
-            }) { Text("Salvar") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+    TurmaFormDialog(
+        title = "Editar turma",
+        initial = turma,
+        onDismiss = onDismiss,
+        onConfirm = onConfirmar
     )
+}
+
+@Composable
+private fun TurmaFormDialog(
+    title: String,
+    initial: TurmaEntity?,
+    onDismiss: () -> Unit,
+    onConfirm: (nome: String, descricao: String, classe: String, diretor: String) -> Unit
+) {
+    var nome by remember {
+        mutableStateOf(TextFieldValue(initial?.nome ?: "", TextRange(initial?.nome?.length ?: 0)))
+    }
+    var classe by remember {
+        mutableStateOf(TextFieldValue(initial?.classe ?: "", TextRange(initial?.classe?.length ?: 0)))
+    }
+    var descricao by remember {
+        mutableStateOf(TextFieldValue(initial?.descricao ?: "", TextRange(initial?.descricao?.length ?: 0)))
+    }
+    var diretor by remember {
+        mutableStateOf(TextFieldValue(initial?.diretor ?: "", TextRange(initial?.diretor?.length ?: 0)))
+    }
+
+    val podeGuardar = nome.text.isNotBlank() && classe.text.isNotBlank()
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background
+        ) {
+            Column(Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                    }
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 4.dp)
+                    )
+                    Button(
+                        enabled = podeGuardar,
+                        shape = RoundedCornerShape(50),
+                        onClick = {
+                            onConfirm(
+                                nome.text.trim(),
+                                descricao.text.trim(),
+                                classe.text.trim(),
+                                diretor.text.trim()
+                            )
+                        }
+                    ) {
+                        Text("Guardar")
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                ) {
+                    OutlinedTextField(
+                        value = nome,
+                        onValueChange = { nome = it },
+                        label = { Text("Nome da turma *") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedTextField(
+                        value = classe,
+                        onValueChange = { classe = it },
+                        label = { Text("Classe *") },
+                        placeholder = { Text("Ex: 6ª Classe") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedTextField(
+                        value = descricao,
+                        onValueChange = { descricao = it },
+                        label = { Text("Período / Descrição") },
+                        placeholder = { Text("Ex: Manhã") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedTextField(
+                        value = diretor,
+                        onValueChange = { diretor = it },
+                        label = { Text("Director de turma") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(Modifier.height(24.dp))
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -355,7 +399,6 @@ fun DialogoEntrarSala(
                 OutlinedTextField(
                     value = codigo,
                     onValueChange = { newValue ->
-                        // Aplicar uppercase mantendo a seleção
                         val upper = newValue.text.uppercase()
                         codigo = if (upper != newValue.text) {
                             newValue.copy(text = upper)
@@ -497,8 +540,8 @@ fun DialogoInfoSala(
             } else {
                 Text(
                     "Criador: ${criadorNome.orEmpty()}\n\n" +
-                        "Descrição: ${descricao?.ifBlank { "Sem descrição" } ?: "Sem descrição"}\n\n" +
-                        "Código: $codigo\nMembros: ${totalMembros ?: 0}"
+                            "Descrição: ${descricao?.ifBlank { "Sem descrição" } ?: "Sem descrição"}\n\n" +
+                            "Código: $codigo\nMembros: ${totalMembros ?: 0}"
                 )
             }
         },

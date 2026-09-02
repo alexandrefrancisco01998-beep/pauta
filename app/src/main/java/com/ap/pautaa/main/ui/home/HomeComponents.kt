@@ -37,8 +37,8 @@ import androidx.compose.material.icons.filled.SyncAlt
 import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -56,18 +56,8 @@ import com.ap.pautaa.entity.Turma as TurmaEntity
 import com.ap.pautaa.sala.SalaRef
 import java.util.Calendar
 
-// ─────────────────────────────────────────────────────────
-//  MODELO COMUM PARA CARD DE TURMA/SALA
-// ─────────────────────────────────────────────────────────
-
 data class AtalhoTurma(val label: String, val icon: ImageVector, val onClick: () -> Unit)
 
-/**
- * Representa o que os cards de turma local e sala online têm em comum,
- * permitindo um único Composable de card (CardTurmaOuSala) ao invés de
- * duas implementações quase idênticas (CardTurma / CardSala do arquivo
- * original).
- */
 private data class ConteudoCard(
     val titulo: String,
     val subtitulo: String,
@@ -213,8 +203,6 @@ fun CardSala(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Atalhos ainda não têm ação real para salas online (SalaRef não é
-    // uma TurmaEntity local) — mesmo placeholder do comportamento original.
     val atalhos = remember(salaRef.salaId) {
         listOf(
             AtalhoTurma("Disciplinas", Icons.Default.MenuBook) {},
@@ -269,10 +257,6 @@ fun AtalhoBotao(atalho: AtalhoTurma) {
     }
 }
 
-// ─────────────────────────────────────────────────────────
-//  CABEÇALHO — escola ou saudação por hora do dia
-// ─────────────────────────────────────────────────────────
-
 @Composable
 fun CabecalhoEscola(escolaNome: String, modifier: Modifier = Modifier) {
     if (escolaNome.isNotBlank()) return
@@ -300,10 +284,6 @@ fun CabecalhoEscola(escolaNome: String, modifier: Modifier = Modifier) {
         )
     }
 }
-
-// ─────────────────────────────────────────────────────────
-//  SPEED DIAL
-// ─────────────────────────────────────────────────────────
 
 private data class SpeedDialOpcao(val label: String, val icon: ImageVector, val onClick: () -> Unit)
 
@@ -374,11 +354,6 @@ fun HomeSpeedDial(
         }
     }
 }
-
-// ─────────────────────────────────────────────────────────
-//  HELPER: seção com título + lista de itens (evita repetir
-//  o bloco "item { Text(...) } + items(...)" 3x na HomeScreen)
-// ─────────────────────────────────────────────────────────
 
 fun <T> LazyListScope.secaoComTitulo(
     titulo: String,

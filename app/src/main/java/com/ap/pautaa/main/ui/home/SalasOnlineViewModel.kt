@@ -24,23 +24,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
-/**
- * Responsável por toda a comunicação com Firestore para salas online:
- * carregar "minhasSalas"/"salasComoMembro", criar, entrar, editar,
- * deletar e sair de sala.
- *
- * Arquitetura "local-first": [salasHelper] guarda um cache resumido
- * (SalaRef) em SQLite puro (SQLiteOpenHelper, sem Room). A tela nunca
- * lê o Firestore diretamente — [salasUiState] é sempre alimentado a
- * partir do cache local, que é atualizado em segundo plano sempre que
- * há uma sincronização bem-sucedida com o Firestore. Isso faz a Home
- * abrir instantaneamente e funcionar offline, com os dados online
- * "chegando por cima" assim que há internet.
- *
- * A interface de repositório (SalaRepository) pode ser extraída depois
- * se for necessário mockar em testes de unidade sem depender do SDK
- * do Firebase.
- */
 class SalasOnlineViewModel(
     private val salaManager: SalaManager,
     private val salasHelper: SalasHelper,
@@ -57,11 +40,6 @@ class SalasOnlineViewModel(
     private val _infoSala = MutableStateFlow<Sala?>(null)
     val infoSala: StateFlow<Sala?> = _infoSala.asStateFlow()
 
-    /**
-     * Ponto de entrada usado pela tela. Mostra o cache local
-     * imediatamente e dispara uma sincronização com o Firestore em
-     * segundo plano.
-     */
     fun carregarMinhasSalas() {
         viewModelScope.launch {
             val uid = auth.currentUser?.uid
@@ -70,24 +48,14 @@ class SalasOnlineViewModel(
                 return@launch
             }
 
-            // 1) Local-first: mostra o que já está salvo no SQLite antes
-            // de qualquer chamada de rede. Funciona 100% offline.
             val cache = withContext(Dispatchers.IO) { salasHelper.obterSalas() }
             val cacheVazio = cache.criador.isEmpty() && cache.membro.isEmpty()
             _salasUiState.value = if (cacheVazio) SalasUiState.Carregando else cache
 
-            // 2) Sincroniza com o Firestore em segundo plano e, se der
-            // certo, regrava o cache local e atualiza a UI de novo.
             sincronizarComFirestore(uid, mostrarErroSeFalhar = cacheVazio)
         }
     }
 
-    /**
-     * Sincronização "passiva": pode ser chamada periodicamente (ex: a
-     * partir de um Worker do WorkManager) sem afetar o estado de
-     * carregamento da tela — só atualiza o cache local em silêncio se
-     * a sincronização der certo.
-     */
     fun sincronizarEmBackground() {
         val uid = auth.currentUser?.uid ?: return
         viewModelScope.launch {
@@ -107,17 +75,8 @@ class SalasOnlineViewModel(
                 "Sem conexão. Verifique a internet e tente novamente."
             )
         }
-        // Se já havia cache local e a sincronização falhou, mantemos os
-        // dados locais na tela em vez de substituir por um erro.
     }
 
-    /**
-     * Mesma lógica de antes: lê "minhasSalas" (criador) e
-     * "salasComoMembro" (entrei por código) em paralelo, busca os
-     * documentos completos de "salas/{id}", filtra inativas, com retry
-     * e backoff exponencial (até 3 tentativas). Só é chamada quando há
-     * necessidade de sincronizar com o Firestore.
-     */
     private suspend fun buscarSalasFirestore(uid: String): SalasUiState.Sucesso? {
         val maxRetries = 3
         repeat(maxRetries) { tentativa ->
@@ -249,9 +208,6 @@ class SalasOnlineViewModel(
             _operacaoUiState.value = OperacaoSalaUiState.EmProgresso
             salaManager.deletarSala(salaId)
                 .onSuccess {
-                    // Remove do cache local na hora, sem esperar o próximo
-                    // fetch — a UI reflete a exclusão imediatamente mesmo
-                    // se a sincronização subsequente demorar.
                     withContext(Dispatchers.IO) { salasHelper.removerSala(salaId) }
                     _operacaoUiState.value = OperacaoSalaUiState.Ociosa
                     onSucesso()

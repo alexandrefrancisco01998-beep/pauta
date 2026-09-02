@@ -1,7 +1,5 @@
 package com.ap.pautaa
 
-
-import android.app.ProgressDialog
 import android.content.Context
 import android.util.Log
 import com.ap.pautaa.entity.Turma
@@ -9,6 +7,7 @@ import com.ap.pautaa.repositorio.NotaRepository
 import com.ap.pautaa.sala.SalaManager
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -16,23 +15,10 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
 /**
- * TurmaOnlineManager
+ * TurmaOnlineManager Refatorado
  *
- * Publica uma Turma local (Room/SQLite) como Sala real no Firestore,
- * com a estrutura exacta que AlunoActivity, DisciplinaActivity e NotaActivity lêem.
- *
- * Estrutura gerada:
- *
- *   salas/{salaId}                                     ← criado via SalaManager
- *     disciplinas/{discFirestoreId}                    ← DisciplinaActivity lê aqui
- *       nome, professor, cargaHoraria, descricao
- *
- *     alunos/{alunoFirestoreId}                        ← AlunoActivity lê aqui
- *       nome, genero, idade, temDeficiencia ...
- *       notas/{discFirestoreId}                        ← NotaActivity lê aqui
- *         campo_0: "15"
- *         campo_1: "12"
- *         ...
+ * Garante idempotência (sem duplicação ao re-publicar) usando IDs determinísticos
+ * baseados no banco SQLite local e executa inserções via WriteBatch.
  */
 class TurmaOnlineManager(
     private val context: Context,
@@ -46,12 +32,9 @@ class TurmaOnlineManager(
     private val firestore   = FirebaseFirestore.getInstance()
     private val salaManager = SalaManager(context)
 
-    // ─────────────────────────────────────────────────────────────
-    //  Ponto de entrada público
-    // ─────────────────────────────────────────────────────────────
-
     fun publicarTurma(
         turma: Turma,
+        onProgresso: (mensagem: String) -> Unit = {},
         onSucesso: (codigoSala: String) -> Unit,
         onErro: (mensagem: String) -> Unit
     ) {
@@ -60,49 +43,37 @@ class TurmaOnlineManager(
             return
         }
 
-        val progress = ProgressDialog(context).apply {
-            setMessage("A preparar sala online…")
-            isIndeterminate = true
-            setCancelable(false)
-            show()
-        }
-
         CoroutineScope(Dispatchers.IO).launch {
             try {
-
-                // ── 1. Validar alunos ────────────────────────────────────────
+                // ── 1. Validar Alunos ────────────────────────────────────────
                 val alunos = try {
                     alunoHelper.getAlunosByTurma(turma.id)
                 } catch (e: Exception) { emptyList() }
 
                 if (alunos.isEmpty()) {
                     withContext(Dispatchers.Main) {
-                        progress.dismiss()
                         onErro("A turma não tem alunos.\nAdicione alunos antes de publicar online.")
                     }
                     return@launch
                 }
 
-                // ── 2. Validar disciplinas ───────────────────────────────────
+                // ── 2. Validar Disciplinas ───────────────────────────────────
                 val disciplinas = try {
                     appDatabase.disciplinaDao().buscarPorTurmaIdSync(turma.id)
                 } catch (e: Exception) { emptyList() }
 
                 if (disciplinas.isEmpty()) {
                     withContext(Dispatchers.Main) {
-                        progress.dismiss()
                         onErro("A turma não tem disciplinas.\nAdicione disciplinas antes de publicar online.")
                     }
                     return@launch
                 }
 
                 withContext(Dispatchers.Main) {
-                    progress.setMessage("A criar sala no Firestore…")
+                    onProgresso("A criar ou localizar sala no Firestore…")
                 }
 
-                // ── 3. Obter ou criar Sala ───────────────────────────────────
-                // Nota: salaManager.criarSala() resolve o escolaId automaticamente
-                // a partir de users/{uid}.escolaVinculadaId quando não é passado.
+                // ── 3. Obter ou Criar Sala ───────────────────────────────────
                 val existente = buscarSalaExistente(turma.id)
                 val salaId: String
                 val codigoSala: String
@@ -110,46 +81,19 @@ class TurmaOnlineManager(
                 if (existente != null) {
                     salaId     = existente.first
                     codigoSala = existente.second
-                    Log.d(TAG, "Sala existente reutilizada: $salaId")
+                    Log.d(TAG, "Sala existente re-utilizada: $salaId")
 
-                    // Corrige salas antigas publicadas antes de existir o vínculo com a escola:
-                    // se a sala não tem escolaId gravado, tenta preenchê-lo agora.
-                    try {
-                        val doc = firestore.collection("salas").document(salaId).get().await()
-                        val escolaIdAtual = doc.getString("escolaId") ?: ""
-                        if (escolaIdAtual.isEmpty()) {
-                            val uid = FirebaseAuth.getInstance().currentUser?.uid
-                            val escolaIdProfessor = if (uid != null) {
-                                firestore.collection("users").document(uid).get().await()
-                                    .getString("escolaVinculadaId") ?: ""
-                            } else ""
-
-                            if (escolaIdProfessor.isNotEmpty()) {
-                                firestore.collection("salas").document(salaId)
-                                    .update("escolaId", escolaIdProfessor)
-                                    .await()
-                                firestore.collection("escolas").document(escolaIdProfessor)
-                                    .update("turmasIds", com.google.firebase.firestore.FieldValue.arrayUnion(salaId))
-                                    .await()
-                                Log.d(TAG, "escolaId retroativamente vinculado à sala $salaId")
-                            }
-                        }
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Não foi possível corrigir escolaId da sala existente: ${e.message}")
-                    }
+                    corrigerViculoEscolaSeNecessario(salaId)
                 } else {
-                    // escolaId resolvido automaticamente dentro de criarSala()
-                    // a partir de users/{uid}.escolaVinculadaId.
                     val resultado = salaManager.criarSala(
-                        nome      = turma.nome      ?: "Turma sem nome",
-                        classe    = turma.classe    ?: "",
+                        nome      = turma.nome ?: "Turma sem nome",
+                        classe    = turma.classe ?: "",
                         descricao = turma.descricao ?: "",
-                        cor       = turma.cor       ?: "bottom_nav_glow"
+                        cor       = turma.cor ?: "bottom_nav_glow"
                     )
 
                     if (resultado.isFailure) {
                         withContext(Dispatchers.Main) {
-                            progress.dismiss()
                             onErro("Erro ao criar sala: ${resultado.exceptionOrNull()?.message}")
                         }
                         return@launch
@@ -160,114 +104,117 @@ class TurmaOnlineManager(
                     codigoSala = sala.codigo
 
                     marcarTurmaPublicada(turma.id, salaId, codigoSala)
-                    Log.d(TAG, "Nova sala criada: $salaId | código: $codigoSala")
                 }
 
                 val salaRef = firestore.collection("salas").document(salaId)
 
-                // ── 4. Publicar disciplinas ──────────────────────────────────
-                // salas/{salaId}/disciplinas/{docId}
-                //   nome, professor, cargaHoraria, descricao   ← nomes que DisciplinaActivity usa
+                // ── 4. Publicar Disciplinas e Alunos em Batch (Idempotente) ───
                 withContext(Dispatchers.Main) {
-                    progress.setMessage("A publicar ${disciplinas.size} disciplinas…")
+                    onProgresso("A sincronizar disciplinas e alunos…")
                 }
 
-                // localId → firestoreId  (necessário para ligar notas)
-                val disciplinaIdMap = mutableMapOf<Long, String>()
+                val batch = firestore.batch()
+                val notaRepository = NotaRepository(context)
 
+                // 4a. Disciplinas com ID determinístico
                 for (disc in disciplinas) {
+                    val discDocId = "disc_${disc.id}"
+                    val discRef = salaRef.collection("disciplinas").document(discDocId)
+
                     val data = hashMapOf(
-                        "nome"          to (disc.nome      ?: ""),
-                        "professor"     to (disc.prof      ?: ""),   // DisciplinaActivity lê "professor"
-                        "cargaHoraria"  to (disc.nomecarga ?: ""),   // DisciplinaActivity lê "cargaHoraria"
+                        "nome"          to (disc.nome ?: ""),
+                        "professor"     to (disc.prof ?: ""),
+                        "cargaHoraria"  to (disc.nomecarga ?: ""),
                         "descricao"     to (disc.descricao ?: ""),
                         "criadoEm"      to System.currentTimeMillis()
                     )
-                    val docRef = salaRef.collection("disciplinas").add(data).await()
-                    disciplinaIdMap[disc.id] = docRef.id
-                    Log.d(TAG, "Disciplina '${disc.nome}' → ${docRef.id}")
+                    batch.set(discRef, data, SetOptions.merge())
                 }
 
-                // ── 5. Publicar alunos + notas ───────────────────────────────
-                // salas/{salaId}/alunos/{docId}
-                //   nome, genero, idade ...                     ← AlunoActivity lê aqui
-                //   notas/{discFirestoreId}                     ← NotaActivity lê aqui
-                //     campo_0: "15", campo_1: "12", ...
-                withContext(Dispatchers.Main) {
-                    progress.setMessage("A publicar ${alunos.size} alunos e notas…")
-                }
-
-                val notaRepository = NotaRepository(context)
-
+                // 4b. Alunos com ID determinístico
                 for (aluno in alunos) {
-                    // Documento do aluno
+                    val alunoDocId = "aluno_${aluno.id}"
+                    val alunoRef = salaRef.collection("alunos").document(alunoDocId)
+
                     val alunoData = hashMapOf(
-                        "nome"            to (aluno.nome            ?: ""),
-                        "genero"          to (aluno.genero          ?: "M"),
-                        "idade"           to (aluno.idade           ?: 0),
-                        "numero"          to (aluno.numero          ?: 0),
-                        "temDeficiencia"  to (aluno.temDeficiencia  ?: false),
+                        "nome"            to (aluno.nome ?: ""),
+                        "genero"          to (aluno.genero ?: "M"),
+                        "idade"           to (aluno.idade ?: 0),
+                        "numero"          to (aluno.numero ?: 0),
+                        "temDeficiencia"  to (aluno.temDeficiencia ?: false),
                         "tipoDeficiencia" to (aluno.tipoDeficiencia ?: ""),
-                        "ehOrfao"         to (aluno.ehOrfao         ?: false),
-                        "tipoOrfao"       to (aluno.tipoOrfao       ?: ""),
+                        "ehOrfao"         to (aluno.ehOrfao ?: false),
+                        "tipoOrfao"       to (aluno.tipoOrfao ?: ""),
                         "criadoEm"        to System.currentTimeMillis()
                     )
+                    batch.set(alunoRef, alunoData, SetOptions.merge())
 
-                    val alunoRef = salaRef.collection("alunos").add(alunoData).await()
-                    Log.d(TAG, "Aluno '${aluno.nome}' → ${alunoRef.id}")
-
-                    // Subcoleção notas: uma por disciplina
-                    // salas/{salaId}/alunos/{alunoId}/notas/{discFirestoreId}
-                    //   campo_0: "15", campo_1: "12", ...
-                    for ((localDiscId, firestoreDiscId) in disciplinaIdMap) {
+                    // 4c. Notas do aluno
+                    for (disc in disciplinas) {
+                        val discDocId = "disc_${disc.id}"
                         val notasMap = try {
                             notaRepository.getNotasByAlunoAndDisciplina(
                                 alunoId      = aluno.id,
-                                disciplinaId = localDiscId
+                                disciplinaId = disc.id
                             )
                         } catch (e: Exception) { emptyMap() }
 
-                        if (notasMap.isEmpty()) continue
+                        if (notasMap.isNotEmpty()) {
+                            val notasFirestore = notasMap
+                                .mapKeys { (k, _) -> "campo_$k" }
+                                .filterValues { it.isNotBlank() }
 
-                        // converter chaves Int → "campo_N"  (NotaActivity lê "campo_0", "campo_1"...)
-                        val notasFirestore = notasMap
-                            .mapKeys { (k, _) -> "campo_$k" }
-                            .filterValues { it.isNotBlank() }
-
-                        if (notasFirestore.isNotEmpty()) {
-                            alunoRef.collection("notas")
-                                .document(firestoreDiscId)  // ID = firestoreId da disciplina
-                                .set(notasFirestore)
-                                .await()
+                            if (notasFirestore.isNotEmpty()) {
+                                val notaRef = alunoRef.collection("notas").document(discDocId)
+                                batch.set(notaRef, notasFirestore, SetOptions.merge())
+                            }
                         }
                     }
                 }
 
-                Log.d(TAG, "Publicação concluída: ${alunos.size} alunos, ${disciplinas.size} disciplinas")
+                // Executa todas as gravações de forma atômica
+                batch.commit().await()
+
+                Log.d(TAG, "Publicação síncrona/idempotente concluída com sucesso.")
 
                 withContext(Dispatchers.Main) {
-                    progress.dismiss()
                     onSucesso(codigoSala)
                 }
 
             } catch (e: Exception) {
                 Log.e(TAG, "Erro ao publicar turma", e)
                 withContext(Dispatchers.Main) {
-                    progress.dismiss()
                     onErro("Erro inesperado: ${e.message ?: "Erro desconhecido"}")
                 }
             }
         }
     }
 
-    // ─────────────────────────────────────────────────────────────
-    //  Helpers — controlo de duplicados
-    // ─────────────────────────────────────────────────────────────
+    private suspend fun corrigerViculoEscolaSeNecessario(salaId: String) {
+        try {
+            val doc = firestore.collection("salas").document(salaId).get().await()
+            val escolaIdAtual = doc.getString("escolaId") ?: ""
+            if (escolaIdAtual.isEmpty()) {
+                val uid = FirebaseAuth.getInstance().currentUser?.uid
+                val escolaIdProfessor = if (uid != null) {
+                    firestore.collection("users").document(uid).get().await()
+                        .getString("escolaVinculadaId") ?: ""
+                } else ""
 
-    /**
-     * Verifica cache local (SharedPreferences) e depois Firestore.
-     * Retorna Pair(salaId, codigo) ou null se não existir.
-     */
+                if (escolaIdProfessor.isNotEmpty()) {
+                    firestore.collection("salas").document(salaId)
+                        .update("escolaId", escolaIdProfessor)
+                        .await()
+                    firestore.collection("escolas").document(escolaIdProfessor)
+                        .update("turmasIds", com.google.firebase.firestore.FieldValue.arrayUnion(salaId))
+                        .await()
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Falha ao ajustar vínculo com a escola: ${e.message}")
+        }
+    }
+
     private suspend fun buscarSalaExistente(turmaId: Long): Pair<String, String>? {
         return try {
             val prefs       = context.getSharedPreferences("turma_online_map", Context.MODE_PRIVATE)
@@ -281,7 +228,6 @@ class TurmaOnlineManager(
                 }
             }
 
-            // Fallback: procurar no Firestore pelo campo turmaLocalId
             val userId = FirebaseAuth.getInstance().currentUser?.uid ?: return null
             val salas  = firestore.collection("salas")
                 .whereEqualTo("criadorId", userId)
@@ -311,10 +257,8 @@ class TurmaOnlineManager(
                 .putString("sala_codigo_$turmaId", codigo)
                 .apply()
 
-            // Guardar turmaLocalId no Firestore para pesquisa futura
             firestore.collection("salas").document(salaId)
                 .update("turmaLocalId", turmaId)
-
         } catch (e: Exception) {
             Log.w(TAG, "Erro ao guardar mapeamento: ${e.message}")
         }

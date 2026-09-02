@@ -1,5 +1,12 @@
 package com.ap.pautaa.main.ui.home
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,7 +28,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,13 +35,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import android.Manifest
-import android.content.Context
-import android.content.pm.PackageManager
-import android.os.Build
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -50,20 +48,6 @@ import com.ap.pautaa.dao.TurmaViewModel
 import com.ap.pautaa.entity.Turma as TurmaEntity
 import com.ap.pautaa.sala.Sala
 
-/**
- * HomeScreen refatorada.
- *
- * Responsabilidade única: orquestrar layout + delegar eventos aos
- * ViewModels (TurmaViewModel para turmas locais, SalasOnlineViewModel
- * para salas Firestore). Toda lógica de rede, retry/backoff e regras de
- * negócio foi movida para os ViewModels — ver SalasOnlineViewModel.kt
- * e TurmaViewModel.kt.
- *
- * O estado de "qual diálogo está aberto" (antes ~15 variáveis booleanas/
- * nullable soltas) agora é uma única sealed class `DialogoHome` — ver
- * HomeUiState.kt — o que torna impossível dois diálogos abertos ao
- * mesmo tempo por engano.
- */
 @Composable
 fun HomeScreen(
     escolaNome: String = "",
@@ -80,12 +64,6 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
 
-    // ── PERMISSÕES EM RUNTIME (Notificação + Câmera) ────────────────────────
-    // Notificação (Android 13+): sem isso o FCM entrega o push, mas o
-    // sistema descarta a notificação silenciosamente — nenhum erro é gerado.
-    // Câmera: necessária para fotos de perfil/publicações; sem o pedido em
-    // runtime, o app quebra ou a ação de câmera falha silenciosamente mesmo
-    // com a permissão declarada no Manifest.
     val permissaoNotificacaoLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { concedida ->
@@ -151,8 +129,6 @@ fun HomeScreen(
     var dialogo by remember { mutableStateOf<DialogoHome>(DialogoHome.Nenhum) }
     var speedDialExpandido by remember { mutableStateOf(false) }
 
-    // Recarrega sempre que o ecrã volta a ficar visível — igual ao
-    // onResume() do antigo HomeFragment.
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -184,8 +160,6 @@ fun HomeScreen(
     val salasMembro = salasUiState.salasMembroOuVazio()
     val operacaoEmProgresso = operacaoSalaUiState is OperacaoSalaUiState.EmProgresso
 
-    // Nenhuma turma local, nenhuma sala criada e nenhuma sala em que
-    // entrou → mostra o estado vazio centralizado em vez das secções.
     val semConteudo = turmasLocais.isEmpty() && salasCriador.isEmpty() && salasMembro.isEmpty()
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -321,11 +295,6 @@ fun HomeScreen(
     )
 }
 
-/**
- * Centraliza o `when` que decide qual diálogo renderizar, mantendo a
- * função HomeScreen focada em layout. Cada branch delega a ação real
- * para o ViewModel correspondente.
- */
 @Composable
 private fun HomeDialogsHost(
     dialogo: DialogoHome,
@@ -493,14 +462,6 @@ private fun HomeDialogsHost(
     }
 }
 
-/**
- * Estado vazio central mostrado quando o usuário não tem turmas locais
- * nem salas online (nem criadas, nem em que entrou). Ilustração +
- * mensagem, no mesmo espírito do estado "Nenhuma mensagem não lida"
- * do WhatsApp.
- *
- * Ilustração esperada em res/drawable/ic_empty_state.xml (ou .png/.webp).
- */
 @Composable
 private fun EstadoVazioHome(modifier: Modifier = Modifier) {
     Column(

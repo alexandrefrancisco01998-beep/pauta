@@ -7,9 +7,7 @@ import android.widget.Toast
 
 /**
  * Copia [texto] para a área de transferência e mostra um Toast de
- * confirmação. Substitui a lógica de clipboard que estava duplicada
- * em 3 lugares diferentes no HomeScreen original (código da sala
- * criada, código da sala selecionada, informações da sala).
+ * confirmação.
  */
 fun Context.copiarParaClipboard(
     label: String,
