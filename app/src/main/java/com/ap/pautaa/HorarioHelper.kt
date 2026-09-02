@@ -40,7 +40,6 @@ class HorarioHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME,
         onCreate(db)
     }
 
-    // Adicionar ou atualizar o horário
     fun addHorario(
         turmaId: Long,
         linha: Int,
@@ -60,22 +59,18 @@ class HorarioHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME,
             put(COLUMN_DISCIPLINA, disciplina)
         }
 
-        // Atualizar se já existir
         val affectedRows = db.update(
             TABLE_NAME, values,
             "$COLUMN_TURMA_ID = ? AND $COLUMN_LINHA = ? AND $COLUMN_DIA = ?",
             arrayOf(turmaId.toString(), linha.toString(), dia.toString())
         )
 
-        // Inserir se não existir
         if (affectedRows == 0) {
             db.insert(TABLE_NAME, null, values)
         }
-
-        db.close()
+        // Não fechar db.close() aqui para não quebrar chamadas subsequentes
     }
 
-    // Obter todos os horários de uma turma
     fun getHorario(turmaId: Long): List<Horario> {
         val db = readableDatabase
         val lista = mutableListOf<Horario>()
@@ -87,21 +82,20 @@ class HorarioHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME,
             null, null, null
         )
 
-        while (cursor.moveToNext()) {
-            val linha = cursor.getInt(0)
-            val dia = cursor.getInt(1)
-            val horaEntrada = cursor.getString(2)
-            val horaSaida = cursor.getString(3)
-            val disciplina = cursor.getString(4)
-            lista.add(Horario(linha, dia, horaEntrada, horaSaida, disciplina))
+        cursor.use {
+            while (it.moveToNext()) {
+                val linha = it.getInt(0)
+                val dia = it.getInt(1)
+                val horaEntrada = it.getString(2)
+                val horaSaida = it.getString(3)
+                val disciplina = it.getString(4)
+                lista.add(Horario(linha, dia, horaEntrada, horaSaida, disciplina))
+            }
         }
-        cursor.close()
-        db.close()
         return lista
     }
 }
 
-// Classe de dados para representar os horários
 data class Horario(
     val linha: Int,
     val dia: Int,

@@ -8,11 +8,14 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
 import android.util.Base64
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,6 +42,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,10 +51,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.FileProvider
@@ -73,15 +79,11 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
-// =========================================================================
-// MODELO DE UI (equivalente às linhas/colunas do TableLayout antigo)
-// =========================================================================
-
 private data class CelulaHorario(
     val linha: Int,
-    val dia: Int,          // 0 = coluna "Hora", 1..6 = 2ªFeira..Sábado
+    val dia: Int,
     val horaEntrada: String,
-    val horaSaida: String?,
+    val horaSaida: String,
     val disciplina: String
 )
 
@@ -90,40 +92,37 @@ private val DIAS_SEMANA = listOf("Hora", "2ª Feira", "3ª Feira", "4ª Feira", 
 private val VERDE_CABECALHO = Color(0xFF16A085)
 private val LARANJA_ATUAL = Color(0xFFFFA500)
 
-// =========================================================================
-// SCREEN
-// =========================================================================
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HorarioScreen(turmaId: String) {
+fun HorarioScreen(turmaId: Long) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val isLightMode = LocalConfiguration.current.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
             Configuration.UI_MODE_NIGHT_NO
 
-    val dbHelper = remember { HorarioHelper(context) }
+    // Instância segura do DBHelper associada ao ApplicationContext
+    val dbHelper = remember { HorarioHelper(context.applicationContext) }
+    DisposableEffect(Unit) {
+        onDispose {
+            dbHelper.close()
+        }
+    }
 
-    // Estado da grade: recarregado do dbHelper sempre que muda
-    var versao by remember { mutableStateOf(0) } // usado só para forçar reload após escrita no DB
+    var versao by remember { mutableStateOf(0) }
     var celulas by remember { mutableStateOf(carregarCelulas(dbHelper, turmaId)) }
+
     LaunchedEffect(versao) {
         celulas = carregarCelulas(dbHelper, turmaId)
     }
 
-    // Estado de UI: diálogos
     var mostrarDialogFonte by remember { mutableStateOf(false) }
     var mostrarProgresso by remember { mutableStateOf(false) }
     var horarioReconhecido by remember { mutableStateOf<Map<Pair<Int, Int>, String>?>(null) }
     var erroMensagem by remember { mutableStateOf<String?>(null) }
     var linhaEditandoHora by remember { mutableStateOf<Int?>(null) }
-
     var fotoUriPendente by remember { mutableStateOf<Uri?>(null) }
 
-    // ---- Launchers (equivalente aos registerForActivityResult) ----
-    val cameraLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.TakePicture()
-    ) { sucesso ->
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { sucesso ->
         val uri = fotoUriPendente
         if (sucesso && uri != null) {
             mostrarProgresso = true
@@ -138,18 +137,16 @@ fun HorarioScreen(turmaId: String) {
                 } catch (e: Exception) {
                     withContext(Dispatchers.Main) {
                         mostrarProgresso = false
-                        erroMensagem = e.message ?: "Ocorreu um erro."
+                        erroMensagem = e.message ?: "Ocorreu um erro ao processar a imagem."
                     }
                 }
             }
         } else if (!sucesso) {
-            android.widget.Toast.makeText(context, "Foto cancelada", android.widget.Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Captura cancelada", Toast.LENGTH_SHORT).show()
         }
     }
 
-    val galeriaLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
-    ) { uri ->
+    val galeriaLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             mostrarProgresso = true
             scope.launch(Dispatchers.IO) {
@@ -157,18 +154,18 @@ fun HorarioScreen(turmaId: String) {
                     val resultado = chamarGeminiHorario(context, uriParaBase64(context, uri))
                     withContext(Dispatchers.Main) {
                         mostrarProgresso = false
-                        if (resultado.isEmpty()) erroMensagem = "Nenhum dado reconhecido. Verifica a qualidade da foto."
+                        if (resultado.isEmpty()) erroMensagem = "Nenhum dado reconhecido. Verifica a imagem selecionada."
                         else horarioReconhecido = resultado
                     }
                 } catch (e: Exception) {
                     withContext(Dispatchers.Main) {
                         mostrarProgresso = false
-                        erroMensagem = e.message ?: "Ocorreu um erro."
+                        erroMensagem = e.message ?: "Ocorreu um erro ao ler a imagem."
                     }
                 }
             }
         } else {
-            android.widget.Toast.makeText(context, "Seleção da galeria cancelada", android.widget.Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Seleção cancelada", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -211,13 +208,11 @@ fun HorarioScreen(turmaId: String) {
                         celula?.horaSaida ?: "00:00",
                         novoTexto.trim()
                     )
-                    versao++
                 }
             )
         }
     }
 
-    // ---- Diálogo: escolher fonte (câmara / galeria) ----
     if (mostrarDialogFonte) {
         AlertDialog(
             onDismissRequest = { mostrarDialogFonte = false },
@@ -250,9 +245,8 @@ fun HorarioScreen(turmaId: String) {
         )
     }
 
-    // ---- Diálogo: progresso do scan ----
     if (mostrarProgresso) {
-        Dialog(onDismissRequest = { /* não cancelável, como no original */ }) {
+        Dialog(onDismissRequest = {}) {
             Box(
                 modifier = Modifier
                     .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp))
@@ -261,13 +255,12 @@ fun HorarioScreen(turmaId: String) {
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     CircularProgressIndicator()
-                    Text("A reconhecer horário...", modifier = Modifier.padding(top = 16.dp))
+                    Text("A reconhecer horário com Gemini...", modifier = Modifier.padding(top = 16.dp))
                 }
             }
         }
     }
 
-    // ---- Diálogo: confirmar e aplicar horário reconhecido ----
     horarioReconhecido?.let { horario ->
         val totalLinhas = horario.keys.map { it.first }.distinct().size
         AlertDialog(
@@ -279,7 +272,7 @@ fun HorarioScreen(turmaId: String) {
                     aplicarHorario(dbHelper, turmaId, horario)
                     horarioReconhecido = null
                     versao++
-                    android.widget.Toast.makeText(context, "Horário importado com sucesso", android.widget.Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "Horário importado com sucesso", Toast.LENGTH_SHORT).show()
                 }) { Text("Substituir") }
             },
             dismissButton = {
@@ -288,7 +281,6 @@ fun HorarioScreen(turmaId: String) {
         )
     }
 
-    // ---- Diálogo: erro ----
     erroMensagem?.let { msg ->
         AlertDialog(
             onDismissRequest = { erroMensagem = null },
@@ -300,7 +292,6 @@ fun HorarioScreen(turmaId: String) {
         )
     }
 
-    // ---- Diálogo: editar hora entrada/saída (substitui os 2 NumberPicker em sequência) ----
     linhaEditandoHora?.let { linha ->
         val celulaAtual = celulas.find { it.linha == linha && it.dia == 0 }
         SeletorHoraEntradaSaida(
@@ -316,10 +307,6 @@ fun HorarioScreen(turmaId: String) {
     }
 }
 
-// =========================================================================
-// GRADE (equivalente ao TableLayout com TableRow/EditText)
-// =========================================================================
-
 @Composable
 private fun GradeHorario(
     celulas: List<CelulaHorario>,
@@ -329,11 +316,9 @@ private fun GradeHorario(
 ) {
     val horarioAtual = remember { SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date()) }
     val diaAtual = remember { Calendar.getInstance().get(Calendar.DAY_OF_WEEK) }
-
     val totalLinhas = maxOf(TOTAL_LINHAS_MIN, (celulas.maxOfOrNull { it.linha } ?: -1) + 1)
 
     Column(modifier = Modifier.horizontalScroll(rememberScrollState())) {
-        // Cabeçalho
         Row {
             DIAS_SEMANA.forEach { dia ->
                 Box(
@@ -343,7 +328,12 @@ private fun GradeHorario(
                         .padding(12.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(dia, color = Color.White, fontWeight = FontWeight.Bold, fontSize = MaterialTheme.typography.titleSmall.fontSize)
+                    Text(
+                        text = dia,
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = MaterialTheme.typography.titleSmall.fontSize
+                    )
                 }
             }
         }
@@ -353,17 +343,16 @@ private fun GradeHorario(
             val horaSaida = celulas.find { it.linha == linha && it.dia == 0 }?.horaSaida ?: "00:00"
 
             Row {
-                // Coluna Hora — não editável diretamente, abre o seletor
                 CelulaHoraGrade(
                     texto = "$horaEntrada - $horaSaida",
                     isLightMode = isLightMode,
                     onClick = { onEditarHora(linha) }
                 )
 
-                // Colunas de disciplina (dia 1..6)
                 for (dia in 1..6) {
                     val disciplina = celulas.find { it.linha == linha && it.dia == dia }?.disciplina ?: ""
                     val emCurso = dia + 1 == diaAtual && isCurrentTime(horarioAtual, horaEntrada, horaSaida)
+
                     CelulaDisciplinaGrade(
                         valorInicial = disciplina,
                         isLightMode = isLightMode,
@@ -382,6 +371,7 @@ private fun CelulaHoraGrade(texto: String, isLightMode: Boolean, onClick: () -> 
         modifier = Modifier
             .width(120.dp)
             .border(1.dp, if (isLightMode) Color.LightGray else Color.DarkGray)
+            .clickable { onClick() }
             .padding(12.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -390,10 +380,9 @@ private fun CelulaHoraGrade(texto: String, isLightMode: Boolean, onClick: () -> 
             color = if (isLightMode) Color.Black else Color.White,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.fillMaxWidth(),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            textAlign = TextAlign.Center
         )
     }
-    // Área clicável sobreposta (Box acima só estiliza; o clique fica no wrapper abaixo)
 }
 
 @Composable
@@ -404,10 +393,7 @@ private fun CelulaDisciplinaGrade(
     onValorConfirmado: (String) -> Unit
 ) {
     var texto by remember(valorInicial) { mutableStateOf(valorInicial) }
-    val corFundo = when {
-        destacada -> LARANJA_ATUAL
-        else -> Color.Transparent
-    }
+    val corFundo = if (destacada) LARANJA_ATUAL else Color.Transparent
     val corTexto = if (isLightMode) Color.Black else Color.White
 
     OutlinedTextField(
@@ -415,26 +401,20 @@ private fun CelulaDisciplinaGrade(
         onValueChange = { texto = it },
         modifier = Modifier
             .width(120.dp)
-            .background(corFundo),
+            .background(corFundo)
+            .onFocusChanged { focusState ->
+                if (!focusState.isFocused && texto != valorInicial) {
+                    onValorConfirmado(texto)
+                }
+            },
         textStyle = androidx.compose.ui.text.TextStyle(
             color = corTexto,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            textAlign = TextAlign.Center,
             fontWeight = FontWeight.Bold
         ),
         singleLine = true
     )
-
-    LaunchedEffect(texto) {
-        // Equivalente ao setOnFocusChangeListener(!hasFocus) do original:
-        // aqui gravamos com debounce simples ao parar de digitar.
-        kotlinx.coroutines.delay(600)
-        if (texto != valorInicial) onValorConfirmado(texto)
-    }
 }
-
-// =========================================================================
-// SELETOR DE HORA (substitui os 2 diálogos custom_time_picker/saida com NumberPicker)
-// =========================================================================
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -444,7 +424,7 @@ private fun SeletorHoraEntradaSaida(
     onConfirmar: (horaEntrada: String, horaSaida: String) -> Unit,
     onCancelar: () -> Unit
 ) {
-    var etapa by remember { mutableStateOf(0) } // 0 = entrada, 1 = saída
+    var etapa by remember { mutableStateOf(0) }
     var horaEntrada by remember { mutableStateOf(horaEntradaInicial) }
 
     val (hE, mE) = horaEntradaInicial.split(":").let {
@@ -466,10 +446,10 @@ private fun SeletorHoraEntradaSaida(
         confirmButton = {
             TextButton(onClick = {
                 if (etapa == 0) {
-                    horaEntrada = String.format("%02d:%02d", stateEntrada.hour, stateEntrada.minute)
+                    horaEntrada = String.format(Locale.getDefault(), "%02d:%02d", stateEntrada.hour, stateEntrada.minute)
                     etapa = 1
                 } else {
-                    val horaSaida = String.format("%02d:%02d", stateSaida.hour, stateSaida.minute)
+                    val horaSaida = String.format(Locale.getDefault(), "%02d:%02d", stateSaida.hour, stateSaida.minute)
                     onConfirmar(horaEntrada, horaSaida)
                 }
             }) { Text(if (etapa == 0) "Seguinte" else "OK") }
@@ -480,17 +460,13 @@ private fun SeletorHoraEntradaSaida(
     )
 }
 
-// =========================================================================
-// CARREGAMENTO / GRAVAÇÃO (usa o HorarioHelper existente, sem alterar)
-// =========================================================================
-
 private fun carregarCelulas(dbHelper: HorarioHelper, turmaId: Long): List<CelulaHorario> {
     return dbHelper.getHorario(turmaId).map {
         CelulaHorario(
             linha = it.linha,
             dia = it.dia,
-            horaEntrada = it.horaEntrada.toString(),
-            horaSaida = it.horaSaida,
+            horaEntrada = it.horaEntrada ?: "00:00",
+            horaSaida = it.horaSaida ?: "00:00",
             disciplina = it.disciplina ?: ""
         )
     }
@@ -522,15 +498,16 @@ private fun aplicarHorario(dbHelper: HorarioHelper, turmaId: Long, horario: Map<
 private fun isCurrentTime(current: String, start: String, end: String): Boolean {
     val fmt = SimpleDateFormat("HH:mm", Locale.getDefault())
     return try {
-        fmt.parse(current)!! in fmt.parse(start)!!..fmt.parse(end)!!
+        val curDate = fmt.parse(current)
+        val startDate = fmt.parse(start)
+        val endDate = fmt.parse(end)
+        if (curDate != null && startDate != null && endDate != null) {
+            curDate in startDate..endDate
+        } else false
     } catch (e: Exception) {
         false
     }
 }
-
-// =========================================================================
-// GEMINI — SCAN DE HORÁRIO (mesma lógica/prompt do original)
-// =========================================================================
 
 private val httpClient by lazy {
     OkHttpClient.Builder()
@@ -540,13 +517,17 @@ private val httpClient by lazy {
 }
 
 private fun uriParaBase64(context: Context, uri: Uri): String {
-    val bmp = BitmapFactory.decodeStream(context.contentResolver.openInputStream(uri)!!)
+    val inputStream = context.contentResolver.openInputStream(uri)
+    val bmp = BitmapFactory.decodeStream(inputStream)
+    inputStream?.close()
+
     val red: Bitmap = if (bmp.width > 2048) {
         val r = 2048f / bmp.width
         Bitmap.createScaledBitmap(bmp, 2048, (bmp.height * r).toInt(), true)
     } else bmp
+
     val out = ByteArrayOutputStream()
-    red.compress(Bitmap.CompressFormat.JPEG, 90, out)
+    red.compress(Bitmap.CompressFormat.JPEG, 85, out)
     return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
 }
 
@@ -567,22 +548,13 @@ private fun chamarGeminiHorario(context: Context, base64Image: String): Map<Pair
         Hora (entrada e saída), 2ªFeira, 3ªFeira, 4ªFeira, 5ªFeira, 6ªFeira, Sábado.
 
         IMPORTANTE: Extrai TODAS as linhas da tabela, sem excepção.
-        A tabela pode ter entre 1 e 15 linhas — extrai todas sem parar.
-
         Formato obrigatório para cada linha:
         LINHA|HH:mm|HH:mm|disciplina2|disciplina3|disciplina4|disciplina5|disciplina6|disciplina7
 
-        Onde:
-        - Primeiro HH:mm = hora de entrada
-        - Segundo HH:mm = hora de saída
-        - disciplina2 a disciplina7 = matéria de cada dia (vazio se não houver)
-
         Regras OBRIGATÓRIAS:
-        - Responde com TODAS as linhas da tabela — não saltes nenhuma
-        - Se a célula estiver vazia, deixa em branco entre os pipes
-        - Se a hora estiver no formato 07:00 - 07:50, separa em 07:00 e 07:50
-        - Responde APENAS as linhas começadas por LINHA| sem mais nada
-        - Sem cabeçalho, sem explicações, sem JSON, sem texto extra
+        - Responde APENAS as linhas começadas por LINHA| sem mais nada.
+        - Se a célula estiver vazia, deixa em branco entre os pipes.
+        - Se a hora estiver no formato 07:00 - 07:50, separa em 07:00 e 07:50.
     """.trimIndent()
 
     val body = JSONObject().apply {
@@ -605,17 +577,19 @@ private fun chamarGeminiHorario(context: Context, base64Image: String): Map<Pair
         })
     }.toString()
 
-    val resp = httpClient.newCall(
-        Request.Builder()
-            .url("https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=$apiKey")
-            .addHeader("Content-Type", "application/json")
-            .post(body.toRequestBody("application/json".toMediaType()))
-            .build()
-    ).execute()
+    // Endpoint ajustado para o modelo estável gemini-2.5-flash
+    val request = Request.Builder()
+        .url("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$apiKey")
+        .addHeader("Content-Type", "application/json")
+        .post(body.toRequestBody("application/json".toMediaType()))
+        .build()
 
-    if (!resp.isSuccessful) throw Exception("HTTP ${resp.code}")
+    val resp = httpClient.newCall(request).execute()
 
-    val texto = JSONObject(resp.body!!.string())
+    if (!resp.isSuccessful) throw Exception("Erro na API Gemini: HTTP ${resp.code}")
+
+    val responseBody = resp.body?.string() ?: throw Exception("Resposta vazia da API")
+    val texto = JSONObject(responseBody)
         .getJSONArray("candidates").getJSONObject(0)
         .getJSONObject("content").getJSONArray("parts")
         .getJSONObject(0).getString("text")
@@ -629,8 +603,8 @@ private fun chamarGeminiHorario(context: Context, base64Image: String): Map<Pair
         .filter { it.startsWith("LINHA|") }
         .forEach { linha ->
             val campos = linha.split("|")
-            val entrada = campos.getOrElse(1) { "" }.trim()
-            val saida = campos.getOrElse(2) { "" }.trim()
+            val entrada = campos.getOrNull(1)?.trim() ?: ""
+            val saida = campos.getOrNull(2)?.trim() ?: ""
 
             if (entrada.isNotEmpty() && saida.isNotEmpty()) {
                 resultado[Pair(linhaIndex, 0)] = "$entrada - $saida"
@@ -638,7 +612,7 @@ private fun chamarGeminiHorario(context: Context, base64Image: String): Map<Pair
 
             val mapDia = mapOf(3 to 1, 4 to 2, 5 to 3, 6 to 4, 7 to 5, 8 to 6)
             mapDia.forEach { (campoIdx, diaInterno) ->
-                val disc = campos.getOrElse(campoIdx) { "" }.trim()
+                val disc = campos.getOrNull(campoIdx)?.trim() ?: ""
                 if (disc.isNotEmpty()) {
                     resultado[Pair(linhaIndex, diaInterno)] = disc
                 }
