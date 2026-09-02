@@ -4,7 +4,6 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -16,7 +15,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,43 +28,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.ap.pautaa.AlunoHelper
-import com.ap.pautaa.DisciplinaHelper
 import com.ap.pautaa.AppDatabase
-import com.ap.pautaa.mapas.mapas.AproveitamentoPedagogico
-import com.ap.pautaa.mapas.mapas.ClasseData
-import com.ap.pautaa.mapas.mapas.CriterioAprovacao
-import com.ap.pautaa.mapas.mapas.CriterioAvaliado
-import com.ap.pautaa.mapas.mapas.DisciplinaResultado
-import com.ap.pautaa.mapas.mapas.ApAd
-import com.ap.pautaa.mapas.mapas.LinhaNivelCumprimento
-import com.ap.pautaa.mapas.mapas.NivelCumprimento
-import com.ap.pautaa.mapas.mapas.NivelCumprimentoRepository
-import com.ap.pautaa.mapas.mapas.extrairClasseDoNomeDaTurma
-import com.ap.pautaa.mapas.mapas.RegrasAvaliacaoRepository
-import com.ap.pautaa.mapas.mapas.RegrasAvaliacaoTurma
-import com.ap.pautaa.mapas.mapas.ResultadoAvaliacao
+import com.ap.pautaa.DisciplinaHelper
+import com.ap.pautaa.mapas.mapas.*
 import com.ap.pautaa.repositorio.NotaRepository
 import com.itextpdf.text.*
 import com.itextpdf.text.pdf.PdfPCell
 import com.itextpdf.text.pdf.PdfPTable
 import com.itextpdf.text.pdf.PdfWriter
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.*
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
 /**
- * Tela "Mapas do trimestre" — 100% Compose, sem Activity/Fragment/XML próprios.
- * Chamada a partir do NavHost com o turmaId da rota. As cores vêm do MaterialTheme
- * herdado do AppTheme aplicado mais acima na árvore (App.kt) — esta tela não define
- * tema próprio, só consome MaterialTheme.colorScheme / typography.
- *
- * Usa `AppDatabase.getDatabase(context).turmaDao()` (com.ap.pautaa.AppDatabase),
- * confirmado no AppDatabase.kt real do projeto.
+ * Tela "Mapas do trimestre" — 100% Compose.
  */
 @Composable
 fun MapasScreen(
@@ -89,6 +66,9 @@ fun MapasScreen(
     var regras by remember(turmaIdLong) { mutableStateOf(RegrasAvaliacaoTurma()) }
     var trimestreParaExportar by remember { mutableStateOf(1) }
 
+    // Gerenciador de Debounce para gravação no SQLite
+    var salvarDebounceJob by remember { mutableStateOf<Job?>(null) }
+
     val criarPdfLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf")
     ) { uri ->
@@ -103,22 +83,26 @@ fun MapasScreen(
         }
     }
 
-    fun carregarDados(trimestre: Int, nomeTurma: String) {
-        val estado = estados[trimestre] ?: return
-        scope.launch(Dispatchers.IO) {
+    suspend fun carregarTrimestreInternal(
+        trimestreAlvo: Int,
+        nomeTurma: String,
+        regrasAtuais: RegrasAvaliacaoTurma
+    ) {
+        val estado = estados[trimestreAlvo] ?: return
+        withContext(Dispatchers.IO) {
             val alunoHelper = AlunoHelper(context)
             val disciplinaHelper = DisciplinaHelper(context)
             val notaRepository = NotaRepository(context)
 
             val disciplinas = ResultadoAvaliacao.calcular(
-                turmaIdLong, trimestre, alunoHelper, notaRepository, disciplinaHelper, regras
+                turmaIdLong, trimestreAlvo, alunoHelper, notaRepository, disciplinaHelper, regrasAtuais
             )
             val classe = AproveitamentoPedagogico.calcular(
-                turmaIdLong, trimestre, nomeTurma, alunoHelper, disciplinas, regras
+                turmaIdLong, trimestreAlvo, nomeTurma, alunoHelper, disciplinas, regrasAtuais
             )
             val nomesDisciplinas = disciplinas.map { it.nome }
             val nivelCumprimento = NivelCumprimentoRepository.buscar(
-                context, turmaIdLong, trimestre, nomesDisciplinas
+                context, turmaIdLong, trimestreAlvo, nomesDisciplinas
             )
 
             withContext(Dispatchers.Main) {
@@ -131,65 +115,76 @@ fun MapasScreen(
     }
 
     /**
-     * Chamada pela UI a cada edição de AP/AD numa célula (disciplina x classe).
-     * Atualiza o estado em memória na hora (a UI responde já) e grava só essa
-     * célula no SQLite local, por trimestre.
+     * Atualização otimizada:
+     * Altera o estado local reativamente na hora e programa a escrita em banco após 500ms
      */
     fun salvarCelulaNivelCumprimento(
-        trimestre: Int,
+        trimestreAlvo: Int,
         dados: NivelCumprimento,
         disciplina: String,
         classeIndex: Int,
         ap: Int,
         ad: Int
     ) {
-        val estado = estados[trimestre] ?: return
+        val estado = estados[trimestreAlvo] ?: return
         estado.nivelCumprimento.value = dados
-        scope.launch(Dispatchers.IO) {
+
+        salvarDebounceJob?.cancel()
+        salvarDebounceJob = scope.launch(Dispatchers.IO) {
+            delay(500)
             NivelCumprimentoRepository.salvarCelula(
-                context, turmaIdLong, trimestre, disciplina, classeIndex, ap, ad
+                context, turmaIdLong, trimestreAlvo, disciplina, classeIndex, ap, ad
             )
         }
     }
 
-    // Carrega a turma (nome), depois as regras e os dados dos 3 trimestres.
-    LaunchedEffect(turmaIdLong) {
+    // Fluxo de Carregamento Inteligente
+    LaunchedEffect(turmaIdLong, trimestre) {
         if (turmaIdLong <= 0L) {
             turmaNaoEncontrada = true
             return@LaunchedEffect
         }
 
-        RegrasAvaliacaoRepository.configurarPersistenciaFirebase()
-        RegrasAvaliacaoRepository.manterSincronizado(turmaIdLong)
+        if (turmaNome == null) {
+            RegrasAvaliacaoRepository.configurarPersistenciaFirebase()
+            RegrasAvaliacaoRepository.manterSincronizado(turmaIdLong)
 
-        val turma = withContext(Dispatchers.IO) {
-            runCatching {
-                AppDatabase.getDatabase(context).turmaDao().getTurmaById(turmaIdLong)
-            }.getOrNull()
+            val turma = withContext(Dispatchers.IO) {
+                runCatching {
+                    AppDatabase.getDatabase(context).turmaDao().getTurmaById(turmaIdLong)
+                }.getOrNull()
+            }
+
+            if (turma == null) {
+                turmaNaoEncontrada = true
+                return@LaunchedEffect
+            }
+            turmaNome = turma.nome
+
+            regras = withContext(Dispatchers.IO) {
+                RegrasAvaliacaoRepository.buscarLocal(context, turmaIdLong)
+            }
         }
 
-        if (turma == null) {
-            turmaNaoEncontrada = true
-            return@LaunchedEffect
-        }
-        turmaNome = turma.nome
+        val nome = turmaNome.orEmpty()
 
-        val local = withContext(Dispatchers.IO) {
-            RegrasAvaliacaoRepository.buscarLocal(context, turmaIdLong)
-        }
-        regras = local
-        for (t in 1..3) carregarDados(t, turma.nome)
+        // 1. Carrega imediatamente o trimestre visível na UI
+        carregarTrimestreInternal(trimestre, nome, regras)
 
-        val sincronizadas = withContext(Dispatchers.IO) {
-            RegrasAvaliacaoRepository.sincronizar(context, turmaIdLong)
+        // 2. Tenta obter regras sincronizadas e atualiza os trimestres em segundo plano
+        scope.launch(Dispatchers.IO) {
+            val sincronizadas = RegrasAvaliacaoRepository.sincronizar(context, turmaIdLong)
+            withContext(Dispatchers.Main) { regras = sincronizadas }
+            carregarTrimestreInternal(trimestre, nome, sincronizadas)
+
+            for (t in 1..3) {
+                if (t != trimestre) {
+                    carregarTrimestreInternal(t, nome, sincronizadas)
+                }
+            }
         }
-        regras = sincronizadas
-        for (t in 1..3) carregarDados(t, turma.nome)
     }
 
-    // Publica o nome da turma e o controlo de trimestre assim que a turma
-    // carrega — é isso que a AppTopBar usa para montar o título e o dropdown
-    // de trimestre, já que esta tela não desenha mais o próprio cabeçalho.
     LaunchedEffect(turmaNome, trimestre) {
         if (turmaNome != null) {
             onTopBarActionsChange(
@@ -197,12 +192,13 @@ fun MapasScreen(
                     ativo = true,
                     turmaNome = turmaNome.orEmpty(),
                     trimestreAtual = trimestre,
-                    onTrimestreChange = {}, // ligado de fora via App.kt (rota já sabe o trimestre)
+                    onTrimestreChange = {},
                     onAbrirRegras = {}
                 )
             )
         }
     }
+
     DisposableEffect(Unit) {
         onDispose { onTopBarActionsChange(MapasTopBarActions(ativo = false)) }
     }
@@ -238,7 +234,7 @@ fun MapasScreen(
                             Toast.makeText(context, "Regras guardadas.", Toast.LENGTH_SHORT).show()
                         }
                         val nome = turmaNome.orEmpty()
-                        for (t in 1..3) carregarDados(t, nome)
+                        for (t in 1..3) carregarTrimestreInternal(t, nome, novasRegras)
                     }
                 },
                 onSalvarNivelCumprimento = { novoNivel, disciplina, classeIndex, ap, ad ->
@@ -252,10 +248,15 @@ fun MapasScreen(
 @Composable
 private fun MapasEstadoVazio() {
     Box(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             Icon(
                 Icons.Filled.Map,
                 contentDescription = null,
@@ -271,7 +272,7 @@ private fun MapasEstadoVazio() {
     }
 }
 
-// ─── geração de PDF ─────────────────────────────────────────────────────────
+// ─── Geração de PDF ─────────────────────────────────────────────────────────
 private fun gerarPdf(
     context: android.content.Context,
     trimestre: Int,
@@ -310,13 +311,15 @@ private fun gerarPdf(
 
                 val tbl1 = PdfPTable(23).apply {
                     widthPercentage = 100f
-                    setWidths(floatArrayOf(
-                        8f,
-                        3f, 3f, 3f, 3f, 3f, 3f,
-                        3f, 3f, 3f, 3f, 3f, 3f, 3f, 3f,
-                        3f, 3f, 3f, 3f,
-                        4f, 4f, 4f, 4f
-                    ))
+                    setWidths(
+                        floatArrayOf(
+                            8f,
+                            3f, 3f, 3f, 3f, 3f, 3f,
+                            3f, 3f, 3f, 3f, 3f, 3f, 3f, 3f,
+                            3f, 3f, 3f, 3f,
+                            4f, 4f, 4f, 4f
+                        )
+                    )
                 }
                 adicionarCabecalhoAproveitamentoPDF(tbl1)
                 adicionarLinhaAproveitamentoPDF(tbl1, c, false)
@@ -359,7 +362,7 @@ private fun gerarPdf(
                         document.add(this)
                     }
 
-                    val numCols3 = 1 + 7 * 3 // rótulo + (6 classes + Total) × (AP, AD, %)
+                    val numCols3 = 1 + 7 * 3
                     val tbl3 = PdfPTable(numCols3).apply {
                         widthPercentage = 100f
                         val w = FloatArray(numCols3)
@@ -385,7 +388,7 @@ private fun gerarPdf(
             }
         } catch (e: Exception) {
             withContext(Dispatchers.Main) {
-                Toast.makeText(context, "Erro: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, "Erro ao gerar PDF: ${e.message}", Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -396,7 +399,6 @@ private fun adicionarCabecalhoAproveitamentoPDF(table: PdfPTable) {
     val fM = Font(Font.FontFamily.HELVETICA, 6.5f, Font.BOLD, BaseColor.BLACK)
     val fS = Font(Font.FontFamily.HELVETICA, 6f, Font.BOLD, BaseColor.BLACK)
 
-    // ── Linha 1: grupos principais ──
     table.addCell(celulaPdf("CLASSE", fH, colspan = 1, rowspan = 3))
     table.addCell(celulaPdf("ALUNOS\nMATRICULADOS\nAté 03/03", fH, colspan = 2, rowspan = 2))
     table.addCell(celulaPdf("ENTRADAS\ndepois de 3/3", fH, colspan = 2, rowspan = 2))
@@ -405,7 +407,6 @@ private fun adicionarCabecalhoAproveitamentoPDF(table: PdfPTable) {
     table.addCell(celulaPdf("POSITIVOS", fH, colspan = 2, rowspan = 2))
     table.addCell(celulaPdf("PERCENTAGEM", fH, colspan = 4))
 
-    // ── Linha 2: subgrupos nomeados (Saídas e Percentagem) ──
     table.addCell(celulaPdf("Desistentes", fM, colspan = 2))
     table.addCell(celulaPdf("Transferidos", fM, colspan = 2))
     table.addCell(celulaPdf("Outros casos", fM, colspan = 2))
@@ -414,7 +415,6 @@ private fun adicionarCabecalhoAproveitamentoPDF(table: PdfPTable) {
     table.addCell(celulaPdf("Em Rel. 3/3", fM, colspan = 2))
     table.addCell(celulaPdf("Em Relec ao fim", fM, colspan = 2))
 
-    // ── Linha 3: única linha corrida de M/HM por baixo de TODOS os grupos ──
     listOf(
         "M", "HM", "M", "HM", "M", "HM",
         "M", "HM", "M", "HM", "M", "HM", "M", "HM", "M", "HM",
@@ -475,8 +475,6 @@ private fun adicionarLinhaResultadoPDF(
     table.addCell(celulaPdf(discs.sumOf { it.posHM }.toString(), f))
 }
 
-// ── Tabela 3: Nível de Cumprimento de programas de Ensino ──────────────────
-
 private fun adicionarCabecalhoNivelCumprimentoPDF(table: PdfPTable) {
     val fH = Font(Font.FontFamily.HELVETICA, 7f, Font.BOLD, BaseColor.BLACK)
     val fS = Font(Font.FontFamily.HELVETICA, 6f, Font.BOLD, BaseColor.BLACK)
@@ -534,7 +532,6 @@ private fun celulaPdf(
     borderColor = BaseColor.BLACK
 }
 
-/** Estado observável (por trimestre) usado pela UI Compose. */
 private class TrimestreState {
     val classe = mutableStateOf<ClasseData?>(null)
     val disciplinas = mutableStateOf<List<DisciplinaResultado>>(emptyList())
@@ -542,11 +539,6 @@ private class TrimestreState {
     val carregando = mutableStateOf(true)
 }
 
-/**
- * Publicado pelo MapasScreen para a AppTopBar montar o título
- * "Mapas · {trimestre} — {turma}" e o dropdown de troca de trimestre.
- * Segue o mesmo padrão de NotasTopBarActions/PautaTopBarActions.
- */
 data class MapasTopBarActions(
     val ativo: Boolean = false,
     val turmaNome: String = "",
@@ -555,19 +547,6 @@ data class MapasTopBarActions(
     val onAbrirRegras: () -> Unit = {}
 )
 
-// ─────────────────────────────────────────────────────────────────────────────
-// UI principal — cores vêm do MaterialTheme herdado do AppTheme (App.kt),
-// respeitando dark mode e a cor de destaque escolhida no Perfil.
-// ─────────────────────────────────────────────────────────────────────────────
-
-private val trimestreTitulos = listOf("1º Trimestre", "2º Trimestre", "3º Trimestre")
-
-/**
- * Conteúdo puro da tela de mapas: só as tabelas do trimestre atual + o FAB
- * de exportar PDF. Sem Scaffold, sem título, sem tabs — tudo isso agora
- * vive na AppTopBar (App.kt / TopBar.kt).
- */
-/** (novoEstado, disciplina, classeIndex, ap, ad) da célula que acabou de ser editada. */
 private typealias OnSalvarCelulaNivel = (NivelCumprimento, String, Int, Int, Int) -> Unit
 
 @Composable
@@ -585,8 +564,6 @@ private fun MapaConteudoComFab(
     var mostrarConfiguracoes by remember { mutableStateOf(false) }
     val corTexto = MaterialTheme.colorScheme.onSurface
 
-    // A engrenagem que abre este dialog vive na AppTopBar. Quando ela é
-    // tocada, o App.kt liga `abrirRegras = true`; aqui só reagimos.
     LaunchedEffect(abrirRegras) {
         if (abrirRegras) {
             mostrarConfiguracoes = true
@@ -692,11 +669,6 @@ private fun SecaoTitulo(texto: String) {
     )
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Grade profissional: bordas finas em todas as células
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** Célula base com borda fina em todos os lados — usada em TODAS as células da grade. */
 @Composable
 private fun CelulaGrade(
     texto: String,
@@ -729,8 +701,6 @@ private fun CelulaGrade(
         )
     }
 }
-
-// ── Tabela 1: Aproveitamento Pedagógico ─────────────────────────────────────
 
 private const val LARGURA_ROTULO = 92
 private const val LARGURA_COL = 46
@@ -770,7 +740,6 @@ private fun gruposAproveitamento(): List<GrupoColunas> = listOf(
     )
 )
 
-/** Cabeçalhos fixos — nunca mudam ao trocar de trimestre. */
 private val GRUPOS_APROVEITAMENTO = gruposAproveitamento()
 
 private fun valoresAproveitamento(c: ClasseData): List<String> = listOf(
@@ -799,15 +768,10 @@ private fun TabelaAproveitamento(c: ClasseData) {
                 .background(MaterialTheme.colorScheme.background)
                 .zIndex(2f)
         ) {
-            // "Classe" ocupa a altura total das 3 linhas do header.
-            // Cada grupo (simples ou com subgrupo nomeado) desenha sempre 3 blocos da mesma altura,
-            // para que a linha final de M/HM caia no mesmo "andar" em toda a tabela.
             CelulaGrade("Classe", largura = LARGURA_ROTULO, altura = alturaTotalHeader, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
 
             GRUPOS_APROVEITAMENTO.forEach { grupo ->
                 if (grupo.subGrupos.size == 1 && grupo.subGrupos[0].titulo == null) {
-                    // Grupo simples: título, e logo abaixo M/HM já esticado para cobrir
-                    // as duas linhas restantes (sem célula vazia no meio).
                     Column {
                         CelulaGrade(
                             texto = grupo.titulo,
@@ -833,7 +797,6 @@ private fun TabelaAproveitamento(c: ClasseData) {
                         }
                     }
                 } else {
-                    // Grupo com subgrupos nomeados (Saídas, Percentagem): título + subtítulo + M/HM, 3 linhas.
                     Column {
                         CelulaGrade(
                             texto = grupo.titulo,
@@ -893,8 +856,6 @@ private fun LinhaAproveitamentoGrade(nome: String, valores: List<String>, negrit
     }
 }
 
-// ── Tabela 2: Resultado de Avaliação ────────────────────────────────────────
-
 private const val LARGURA_ROTULO_TURMA = 100
 private const val LARGURA_SUBCOL = 46
 
@@ -946,7 +907,6 @@ private fun TabelaResultado(turmaNome: String, disciplinas: List<DisciplinaResul
 @Composable
 private fun GrupoCabecalhoResultado(titulo: String) {
     Column {
-        // ── Linha 1: nome da disciplina (ou "Geral") ──
         CelulaGrade(
             texto = titulo,
             largura = 4 * LARGURA_SUBCOL,
@@ -956,7 +916,6 @@ private fun GrupoCabecalhoResultado(titulo: String) {
             tamanhoFonte = 10,
             maxLinhas = 1
         )
-        // ── Linha 2: "Avaliados" / "N° de Positivas" ──
         Row {
             CelulaGrade(
                 texto = "Avaliados",
@@ -977,7 +936,6 @@ private fun GrupoCabecalhoResultado(titulo: String) {
                 maxLinhas = 1
             )
         }
-        // ── Linha 3: M / HM / M / HM ──
         Row {
             listOf("M", "HM", "M", "HM").forEach { sub ->
                 CelulaGrade(
@@ -1004,11 +962,6 @@ private fun LinhaResultadoGrade(nome: String, valores: List<String>, negrito: Bo
         }
     }
 }
-
-// ── Tabela 3: Nível de Cumprimento de programas de Ensino ──────────────────
-// AP/AD são digitados manualmente pelo professor — só a coluna da classe da
-// turma atual fica editável; as demais (outras classes) ficam somente leitura,
-// já que esta tela só tem os dados desta turma (ver TrimestreState).
 
 private const val LARGURA_ROTULO_DISCIPLINA = 110
 private const val LARGURA_SUBCOL_NIVEL = 40
@@ -1057,7 +1010,6 @@ private fun TabelaNivelCumprimento(
             )
         }
 
-        // ── Cabeçalho: "Classes" + 1ª..6ª Classe + Total, cada um com AP | AD | % ──
         Row(
             modifier = Modifier
                 .background(MaterialTheme.colorScheme.background)
@@ -1116,7 +1068,6 @@ private fun TabelaNivelCumprimento(
             }
         }
 
-        // ── Uma linha por disciplina ──
         dados.linhas.forEachIndexed { linhaIndex, linha ->
             Row {
                 CelulaGrade(linha.disciplina, largura = LARGURA_ROTULO_DISCIPLINA, altura = ALTURA_DADOS, negrito = false, tamanhoFonte = 12, maxLinhas = 2)
@@ -1132,7 +1083,6 @@ private fun TabelaNivelCumprimento(
             }
         }
 
-        // ── Linha "Total" (soma de todas as disciplinas, só leitura) ──
         Row {
             CelulaGrade("Total", largura = LARGURA_ROTULO_DISCIPLINA, altura = ALTURA_DADOS, negrito = true, fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f), tamanhoFonte = 12, maxLinhas = 1)
             for (classeIndex in 0 until 6) {
@@ -1156,7 +1106,6 @@ private fun TabelaNivelCumprimento(
     }
 }
 
-/** Célula numérica da tabela de Nível de Cumprimento: campo editável (turma atual) ou só leitura. */
 @Composable
 private fun CelulaNumeroEditavel(valor: Int, editavel: Boolean, onValorChange: (Int) -> Unit) {
     val corTexto = MaterialTheme.colorScheme.onSurface
@@ -1200,9 +1149,6 @@ private fun CelulaNumeroEditavel(valor: Int, editavel: Boolean, onValorChange: (
     )
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Dialog de configuração de regras (por turma)
-// ─────────────────────────────────────────────────────────────────────────────
 @Composable
 private fun DialogRegrasAvaliacao(
     regrasAtuais: RegrasAvaliacaoTurma,
@@ -1231,7 +1177,6 @@ private fun DialogRegrasAvaliacao(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
             ) {
-
                 RotuloSecao("Quando o aluno está avaliado")
 
                 SeletorOpcao(
@@ -1350,9 +1295,5 @@ private fun CampoNumero(valor: String, onValor: (String) -> Unit) {
         singleLine = true,
         textStyle = androidx.compose.ui.text.TextStyle(color = corTexto, fontSize = 14.sp),
         modifier = Modifier.fillMaxWidth(0.5f)
-
-
-
-
     )
 }
