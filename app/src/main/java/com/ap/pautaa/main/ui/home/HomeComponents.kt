@@ -1,9 +1,14 @@
 package com.ap.pautaa.main.ui.home
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -43,18 +48,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ap.pautaa.entity.Turma as TurmaEntity
 import com.ap.pautaa.sala.SalaRef
-import java.util.Calendar
 
 data class AtalhoTurma(val label: String, val icon: ImageVector, val onClick: () -> Unit)
 
@@ -121,7 +126,9 @@ private fun CardTurmaOuSala(
             Spacer(modifier = Modifier.height(12.dp))
 
             Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 atalhos.forEach { AtalhoBotao(it) }
@@ -148,7 +155,11 @@ private fun CardTurmaOuSala(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Horário de Aulas", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Horário de Aulas",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
                     Spacer(modifier = Modifier.weight(1f))
                     Icon(
                         imageVector = Icons.Outlined.ChevronRight,
@@ -266,34 +277,6 @@ fun AtalhoBotao(atalho: AtalhoTurma) {
     }
 }
 
-@Composable
-fun CabecalhoEscola(escolaNome: String, modifier: Modifier = Modifier) {
-    val hora = remember { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
-    val saudacao = remember(hora) {
-        when (hora) {
-            in 5..11 -> "Bom dia, professor"
-            in 12..17 -> "Boa tarde, professor"
-            else -> "Boa noite, professor"
-        }
-    }
-
-    Column(modifier = modifier) {
-        Text(
-            text = if (escolaNome.isNotBlank()) escolaNome else saudacao,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground
-        )
-        if (escolaNome.isBlank()) {
-            Text(
-                text = "Vincule sua escola nas configurações",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
 private data class SpeedDialOpcao(val label: String, val icon: ImageVector, val onClick: () -> Unit)
 
 @Composable
@@ -313,40 +296,55 @@ fun HomeSpeedDial(
         )
     }
 
+    val rotacaoIcone by animateFloatAsState(
+        targetValue = if (expandido) 45f else 0f,
+        animationSpec = tween(durationMillis = 200),
+        label = "rotacaoFab"
+    )
+
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (expandido) {
+        AnimatedVisibility(
+            visible = expandido,
+            enter = fadeIn(animationSpec = tween(180)) + scaleIn(
+                animationSpec = tween(180),
+                transformOrigin = TransformOrigin(1f, 1f)
+            ),
+            exit = fadeOut(animationSpec = tween(150)) + scaleOut(
+                animationSpec = tween(150),
+                transformOrigin = TransformOrigin(1f, 1f)
+            )
+        ) {
             Column(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 opcoes.forEach { opcao ->
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        shadowElevation = 2.dp
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shadowElevation = 6.dp,
+                        modifier = Modifier.clickable(onClick = opcao.onClick)
                     ) {
                         Row(
-                            modifier = Modifier
-                                .clickable(onClick = opcao.onClick)
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Icon(
                                 imageVector = opcao.icon,
                                 contentDescription = opcao.label,
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                             Text(
                                 text = opcao.label,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Medium
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -356,13 +354,16 @@ fun HomeSpeedDial(
 
         FloatingActionButton(
             onClick = { onExpandidoChange(!expandido) },
-            shape = RoundedCornerShape(12.dp)
+            shape = RoundedCornerShape(16.dp),
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
         ) {
-            val rotacao = if (expandido) 45f else 0f
             Icon(
                 imageVector = Icons.Outlined.Add,
                 contentDescription = if (expandido) "Fechar" else "Adicionar",
-                modifier = Modifier.rotate(rotacao)
+                modifier = Modifier
+                    .size(24.dp)
+                    .rotate(rotacaoIcone)
             )
         }
     }
