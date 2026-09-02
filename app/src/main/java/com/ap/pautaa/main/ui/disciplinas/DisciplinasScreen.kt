@@ -52,9 +52,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -293,10 +295,18 @@ private fun DisciplinaFormSheet(
     onConfirmar: (NovaDisciplina) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState()
-    var nome by remember { mutableStateOf(dadosIniciais?.nome ?: "") }
-    var professor by remember { mutableStateOf(dadosIniciais?.professor ?: "") }
-    var cargaHoraria by remember { mutableStateOf(dadosIniciais?.cargaHoraria ?: "") }
-    var detalhes by remember { mutableStateOf(dadosIniciais?.detalhes ?: "") }
+    var nome by remember { 
+        mutableStateOf(TextFieldValue(dadosIniciais?.nome ?: "", TextRange(dadosIniciais?.nome?.length ?: 0))) 
+    }
+    var professor by remember { 
+        mutableStateOf(TextFieldValue(dadosIniciais?.professor ?: "", TextRange(dadosIniciais?.professor?.length ?: 0))) 
+    }
+    var cargaHoraria by remember { 
+        mutableStateOf(TextFieldValue(dadosIniciais?.cargaHoraria ?: "", TextRange(dadosIniciais?.cargaHoraria?.length ?: 0))) 
+    }
+    var detalhes by remember { 
+        mutableStateOf(TextFieldValue(dadosIniciais?.detalhes ?: "", TextRange(dadosIniciais?.detalhes?.length ?: 0))) 
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -363,15 +373,15 @@ private fun DisciplinaFormSheet(
                 onClick = {
                     onConfirmar(
                         NovaDisciplina(
-                            nome = nome.trim(),
-                            professor = professor.trim(),
-                            cargaHoraria = cargaHoraria.trim(),
-                            detalhes = detalhes.trim()
+                            nome = nome.text.trim(),
+                            professor = professor.text.trim(),
+                            cargaHoraria = cargaHoraria.text.trim(),
+                            detalhes = detalhes.text.trim()
                         )
                     )
                 },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = nome.isNotBlank()
+                enabled = nome.text.isNotBlank()
             ) {
                 Text(textoBotao)
             }

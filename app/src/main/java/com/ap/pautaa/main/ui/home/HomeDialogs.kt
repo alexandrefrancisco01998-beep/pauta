@@ -35,7 +35,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.ap.pautaa.entity.Turma as TurmaEntity
 import com.ap.pautaa.sala.SalaRef
@@ -134,10 +136,10 @@ fun DialogoCriarTurma(
     onConfirmar: (nome: String, descricao: String, classe: String, diretor: String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var nome by remember { mutableStateOf("") }
-    var descricao by remember { mutableStateOf("") }
-    var classe by remember { mutableStateOf("") }
-    var diretor by remember { mutableStateOf("") }
+    var nome by remember { mutableStateOf(TextFieldValue("")) }
+    var descricao by remember { mutableStateOf(TextFieldValue("")) }
+    var classe by remember { mutableStateOf(TextFieldValue("")) }
+    var diretor by remember { mutableStateOf(TextFieldValue("")) }
     var erroNome by remember { mutableStateOf(false) }
     var erroClasse by remember { mutableStateOf(false) }
 
@@ -188,10 +190,10 @@ fun DialogoCriarTurma(
         },
         confirmButton = {
             TextButton(onClick = {
-                erroNome = nome.isBlank()
-                erroClasse = classe.isBlank()
+                erroNome = nome.text.isBlank()
+                erroClasse = classe.text.isBlank()
                 if (!erroNome && !erroClasse) {
-                    onConfirmar(nome.trim(), descricao.trim(), classe.trim(), diretor.trim())
+                    onConfirmar(nome.text.trim(), descricao.text.trim(), classe.text.trim(), diretor.text.trim())
                 }
             }) { Text("Criar") }
         },
@@ -205,10 +207,10 @@ fun DialogoEditarTurma(
     onConfirmar: (nome: String, descricao: String, classe: String, diretor: String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var nome by remember { mutableStateOf(turma.nome) }
-    var descricao by remember { mutableStateOf(turma.descricao) }
-    var classe by remember { mutableStateOf(turma.classe) }
-    var diretor by remember { mutableStateOf(turma.diretor) }
+    var nome by remember { mutableStateOf(TextFieldValue(turma.nome, TextRange(turma.nome.length))) }
+    var descricao by remember { mutableStateOf(TextFieldValue(turma.descricao, TextRange(turma.descricao.length))) }
+    var classe by remember { mutableStateOf(TextFieldValue(turma.classe, TextRange(turma.classe.length))) }
+    var diretor by remember { mutableStateOf(TextFieldValue(turma.diretor, TextRange(turma.diretor.length))) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -226,7 +228,7 @@ fun DialogoEditarTurma(
         },
         confirmButton = {
             TextButton(onClick = {
-                if (nome.isNotBlank()) onConfirmar(nome.trim(), descricao.trim(), classe.trim(), diretor.trim())
+                if (nome.text.isNotBlank()) onConfirmar(nome.text.trim(), descricao.text.trim(), classe.text.trim(), diretor.text.trim())
             }) { Text("Salvar") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
@@ -300,9 +302,9 @@ fun DialogoCriarSala(
     onConfirmar: (nome: String, classe: String, descricao: String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var nome by remember { mutableStateOf("") }
-    var classe by remember { mutableStateOf("") }
-    var descricao by remember { mutableStateOf("") }
+    var nome by remember { mutableStateOf(TextFieldValue("")) }
+    var classe by remember { mutableStateOf(TextFieldValue("")) }
+    var descricao by remember { mutableStateOf(TextFieldValue("")) }
 
     AlertDialog(
         onDismissRequest = { if (!carregando) onDismiss() },
@@ -328,8 +330,8 @@ fun DialogoCriarSala(
             TextButton(
                 enabled = !carregando,
                 onClick = {
-                    if (nome.isBlank() || classe.isBlank()) return@TextButton
-                    onConfirmar(nome.trim(), classe.trim(), descricao.trim())
+                    if (nome.text.isBlank() || classe.text.isBlank()) return@TextButton
+                    onConfirmar(nome.text.trim(), classe.text.trim(), descricao.text.trim())
                 }
             ) { Text("Criar Sala") }
         },
@@ -343,7 +345,7 @@ fun DialogoEntrarSala(
     onConfirmar: (codigo: String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var codigo by remember { mutableStateOf("") }
+    var codigo by remember { mutableStateOf(TextFieldValue("")) }
 
     AlertDialog(
         onDismissRequest = { if (!carregando) onDismiss() },
@@ -352,7 +354,15 @@ fun DialogoEntrarSala(
             Column {
                 OutlinedTextField(
                     value = codigo,
-                    onValueChange = { codigo = it.uppercase() },
+                    onValueChange = { newValue ->
+                        // Aplicar uppercase mantendo a seleção
+                        val upper = newValue.text.uppercase()
+                        codigo = if (upper != newValue.text) {
+                            newValue.copy(text = upper)
+                        } else {
+                            newValue
+                        }
+                    },
                     label = { Text("Código da sala") },
                     singleLine = true,
                     enabled = !carregando,
@@ -371,7 +381,7 @@ fun DialogoEntrarSala(
         confirmButton = {
             TextButton(
                 enabled = !carregando,
-                onClick = { if (codigo.isNotBlank()) onConfirmar(codigo.trim()) }
+                onClick = { if (codigo.text.isNotBlank()) onConfirmar(codigo.text.trim()) }
             ) { Text("Entrar") }
         },
         dismissButton = { TextButton(enabled = !carregando, onClick = onDismiss) { Text("Cancelar") } }
@@ -385,9 +395,9 @@ fun DialogoEditarSala(
     onConfirmar: (nome: String, classe: String, descricao: String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var nome by remember { mutableStateOf(salaRef.nome) }
-    var classe by remember { mutableStateOf(salaRef.classe) }
-    var descricao by remember { mutableStateOf("") }
+    var nome by remember { mutableStateOf(TextFieldValue(salaRef.nome, TextRange(salaRef.nome.length))) }
+    var classe by remember { mutableStateOf(TextFieldValue(salaRef.classe, TextRange(salaRef.classe.length))) }
+    var descricao by remember { mutableStateOf(TextFieldValue("")) }
 
     AlertDialog(
         onDismissRequest = { if (!carregando) onDismiss() },
@@ -413,8 +423,8 @@ fun DialogoEditarSala(
             TextButton(
                 enabled = !carregando,
                 onClick = {
-                    if (nome.isBlank() || classe.isBlank()) return@TextButton
-                    onConfirmar(nome.trim(), classe.trim(), descricao.trim())
+                    if (nome.text.isBlank() || classe.text.isBlank()) return@TextButton
+                    onConfirmar(nome.text.trim(), classe.text.trim(), descricao.text.trim())
                 }
             ) { Text("Salvar") }
         },

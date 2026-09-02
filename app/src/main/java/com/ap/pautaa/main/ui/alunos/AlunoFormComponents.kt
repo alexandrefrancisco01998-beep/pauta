@@ -17,7 +17,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -41,15 +43,20 @@ fun AlunoFormDialog(
         ehOrfao: Boolean, tipoOrfao: String
     ) -> Unit
 ) {
-    var nome by remember { mutableStateOf(initial?.nome ?: "") }
+    var nome by remember { 
+        mutableStateOf(TextFieldValue(initial?.nome ?: "", TextRange(initial?.nome?.length ?: 0))) 
+    }
     var genero by remember { mutableStateOf(initial?.genero ?: "H") }
-    var idadeText by remember { mutableStateOf(initial?.idade?.toString() ?: "") }
+    var idadeText by remember { 
+        val text = initial?.idade?.toString() ?: ""
+        mutableStateOf(TextFieldValue(text, TextRange(text.length))) 
+    }
     var ehOrfao by remember { mutableStateOf(initial?.ehOrfao ?: false) }
     var tipoOrfao by remember { mutableStateOf(initial?.tipoOrfao ?: "") }
     var temDeficiencia by remember { mutableStateOf(initial?.temDeficiencia ?: false) }
     var tipoDeficiencia by remember { mutableStateOf(initial?.tipoDeficiencia ?: "") }
 
-    val podeGuardar = nome.isNotBlank() && idadeText.isNotBlank()
+    val podeGuardar = nome.text.isNotBlank() && idadeText.text.isNotBlank()
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -82,7 +89,7 @@ fun AlunoFormDialog(
                         shape = RoundedCornerShape(50),
                         onClick = {
                             onConfirm(
-                                nome.trim(), genero, idadeText.toIntOrNull() ?: 0,
+                                nome.text.trim(), genero, idadeText.text.toIntOrNull() ?: 0,
                                 temDeficiencia, tipoDeficiencia.trim(),
                                 ehOrfao, tipoOrfao.trim()
                             )
@@ -107,7 +114,11 @@ fun AlunoFormDialog(
 
                     OutlinedTextField(
                         value = idadeText,
-                        onValueChange = { if (it.length <= 2 && it.all(Char::isDigit)) idadeText = it },
+                        onValueChange = { 
+                            if (it.text.length <= 2 && it.text.all(Char::isDigit)) {
+                                idadeText = it 
+                            }
+                        },
                         label = { Text("Idade") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),

@@ -77,8 +77,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -867,9 +869,29 @@ private fun CampoBuscaColegas(
     val focusRequester = remember { FocusRequester() }
     val teclado = LocalSoftwareKeyboardController.current
 
+    // Estado local para evitar saltos de cursor ao digitar
+    var textFieldValue by remember {
+        mutableStateOf(TextFieldValue(value, TextRange(value.length)))
+    }
+
+    // Sincroniza com o valor externo (ex: quando limpo por botão)
+    LaunchedEffect(value) {
+        if (value != textFieldValue.text) {
+            textFieldValue = textFieldValue.copy(
+                text = value,
+                selection = TextRange(value.length)
+            )
+        }
+    }
+
     OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
+        value = textFieldValue,
+        onValueChange = {
+            textFieldValue = it
+            if (value != it.text) {
+                onChange(it.text)
+            }
+        },
         modifier = Modifier
             .fillMaxWidth()
             .focusRequester(focusRequester),

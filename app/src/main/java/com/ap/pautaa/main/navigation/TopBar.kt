@@ -59,8 +59,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination
@@ -764,6 +766,22 @@ private fun AlunosTituloComContadores(alunosActions: com.ap.pautaa.main.ui.aluno
 private fun AlunosSearchField(value: String, onChange: (String) -> Unit, onFechar: () -> Unit) {
     val cor = MaterialTheme.colorScheme.onSurface
     val focusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
+
+    // Estado local para evitar saltos de cursor ao digitar
+    var textFieldValue by remember {
+        mutableStateOf(TextFieldValue(value, TextRange(value.length)))
+    }
+
+    // Sincroniza com o valor externo (ex: quando limpo por botão)
+    LaunchedEffect(value) {
+        if (value != textFieldValue.text) {
+            textFieldValue = textFieldValue.copy(
+                text = value,
+                selection = TextRange(value.length)
+            )
+        }
+    }
+
     androidx.compose.foundation.layout.Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth()
@@ -776,8 +794,13 @@ private fun AlunosSearchField(value: String, onChange: (String) -> Unit, onFecha
         )
         androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
         BasicTextField(
-            value = value,
-            onValueChange = onChange,
+            value = textFieldValue,
+            onValueChange = {
+                textFieldValue = it
+                if (value != it.text) {
+                    onChange(it.text)
+                }
+            },
             singleLine = true,
             textStyle = MaterialTheme.typography.titleMedium.copy(color = cor),
             cursorBrush = androidx.compose.ui.graphics.SolidColor(cor),
@@ -786,7 +809,7 @@ private fun AlunosSearchField(value: String, onChange: (String) -> Unit, onFecha
                 .weight(1f)
                 .focusRequester(focusRequester),
             decorationBox = { inner ->
-                if (value.isEmpty()) {
+                if (textFieldValue.text.isEmpty()) {
                     Text(
                         "Pesquisar aluno...",
                         style = MaterialTheme.typography.titleMedium,
@@ -851,4 +874,3 @@ private fun AlunosHistoricoPesquisas(itens: List<String>, onSelecionar: (String)
         }
     }
 }
-
