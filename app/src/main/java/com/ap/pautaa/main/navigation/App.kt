@@ -70,6 +70,7 @@ import com.ap.pautaa.main.ui.configuracoes.EscolaTrabalhoScreen
 import com.ap.pautaa.main.ui.configuracoes.InfoContactoScreen
 import com.ap.pautaa.main.ui.configuracoes.PerfilPublicoScreen
 import com.ap.pautaa.main.ui.disciplinas.DisciplinasScreen
+import com.ap.pautaa.main.ui.disciplinas.DisciplinasSalaOnlineScreen
 import com.ap.pautaa.main.ui.exames.ExamesScreen
 import com.ap.pautaa.main.ui.home.HomeScreen
 import com.ap.pautaa.main.ui.horario.HorarioScreen
@@ -358,14 +359,36 @@ fun App(professorIdNotificacao: String? = null) {
                         }
 
                         composable<Disciplinas> { backStackEntry ->
-                            val disciplinas: Disciplinas = backStackEntry.toRoute()
-                            DisciplinasScreen(
-                                turmaId = disciplinas.turmaId,
-                                onAdicionarDisciplina = { },
-                                onAbrirDisciplina = { disciplinaId, disciplinaNome ->
-                                    navController.navigate(Notas(disciplinas.turmaId, disciplinaId, disciplinaNome))
-                                }
-                            )
+                            val disciplinasRoute: Disciplinas = backStackEntry.toRoute()
+
+                            if (disciplinasRoute.salaId.isNotBlank()) {
+                                DisciplinasSalaOnlineScreen(
+                                    salaId = disciplinasRoute.salaId,
+                                    onAbrirDisciplina = { disciplinaId, disciplinaNome, firestoreId ->
+                                        navController.navigate(
+                                            Notas(
+                                                turmaId = disciplinasRoute.turmaId,
+                                                disciplinaId = disciplinaId,
+                                                disciplinaNome = disciplinaNome
+                                            )
+                                        )
+                                    }
+                                )
+                            } else {
+                                DisciplinasScreen(
+                                    turmaId = disciplinasRoute.turmaId,
+                                    onAdicionarDisciplina = { },
+                                    onAbrirDisciplina = { disciplinaId, disciplinaNome ->
+                                        navController.navigate(
+                                            Notas(
+                                                turmaId = disciplinasRoute.turmaId,
+                                                disciplinaId = disciplinaId,
+                                                disciplinaNome = disciplinaNome
+                                            )
+                                        )
+                                    }
+                                )
+                            }
                         }
 
                         composable<Notas> { backStackEntry ->
@@ -593,5 +616,3 @@ private fun AppBottomBar(
         }
     }
 }
-
-

@@ -27,7 +27,10 @@ object MapaManual
 data class AlunosDaTurma(val turmaId: String)
 
 @Serializable
-data class Disciplinas(val turmaId: String)
+data class Disciplinas(
+    val turmaId: String,
+    val salaId: String = "" // Adicionado para suportar Salas Online do Firestore
+)
 
 @Serializable
 data class Pauta(val turmaId: String)
