@@ -1,10 +1,10 @@
 package com.ap.pautaa.main.navigation
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.EditNote
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.School
 import androidx.compose.ui.graphics.vector.ImageVector
 import kotlin.reflect.KClass
 
@@ -15,10 +15,10 @@ data class BottomNavItem(
     val routeClass: KClass<*>
 )
 
-/** Navegação principal. Alunos pertence à área Escola e não ao menu inferior. */
+/** Navegação principal. Alunos e Perfil pertencem às rotas superiores. */
 val bottomNavItems = listOf(
-    BottomNavItem("Home", Icons.Filled.Home, Home, Home::class),
-    BottomNavItem("Escola", Icons.Filled.School, Escola, Escola::class),
-    BottomNavItem("Mapas", Icons.Filled.EditNote, MapaManual, MapaManual::class),
-    BottomNavItem("Perfil", Icons.Filled.Person, Perfil, Perfil::class)
+    BottomNavItem("Home", Icons.Outlined.Home, Home, Home::class),
+    BottomNavItem("Escola", Icons.Outlined.School, Escola, Escola::class),
+    BottomNavItem("Mapas", Icons.Outlined.EditNote, MapaManual, MapaManual::class),
+    BottomNavItem("Notificações", Icons.Outlined.Notifications, Notificacoes, Notificacoes::class)
 )
