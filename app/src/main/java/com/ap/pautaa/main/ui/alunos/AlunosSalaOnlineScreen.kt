@@ -45,7 +45,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ap.pautaa.Aluno
-import com.ap.pautaa.EscolaHelper
 import com.ap.pautaa.escola.mapas.EstatisticaHelper
 import com.ap.pautaa.foto.DialogImportarFotoCompose
 import com.google.firebase.Timestamp
@@ -73,7 +72,6 @@ fun AlunosSalaOnlineScreen(
     val firestore = remember { FirebaseFirestore.getInstance() }
     val auth = remember { FirebaseAuth.getInstance() }
     val estatisticaHelper = remember { EstatisticaHelper(context) }
-    val escolaHelper = remember { EscolaHelper(context) }
 
     var alunos by remember { mutableStateOf<List<Aluno>>(emptyList()) }
     var carregando by remember { mutableStateOf(true) }
@@ -93,6 +91,22 @@ fun AlunosSalaOnlineScreen(
     // ── Escuta em tempo real do Firestore + Sincronização SQLite Local ──────
     DisposableEffect(salaId) {
         carregando = true
+
+        // Metadados da sala (escolaId real, nome, classe) — lidos uma única vez
+        // por composição desta tela, não a cada emissão do listener de alunos
+        // abaixo, para evitar uma leitura de rede repetida a cada mudança.
+        var salaEscolaId: String? = null
+        var salaNome = ""
+        var salaClasse = ""
+        val metadadosSalaProntos = coroutineScope.launch(Dispatchers.IO) {
+            val salaDoc = runCatching {
+                firestore.collection("salas").document(salaId).get().await()
+            }.getOrNull()
+            salaEscolaId = salaDoc?.getString("escolaId")
+            salaNome = salaDoc?.getString("nome").orEmpty()
+            salaClasse = salaDoc?.getString("classe").orEmpty()
+        }
+
         val listener: ListenerRegistration = firestore.collection("salas")
             .document(salaId)
             .collection("alunos")
@@ -122,16 +136,30 @@ fun AlunosSalaOnlineScreen(
                     alunos = lista
                     onTotalChange(lista.size)
 
-                    // Persiste a lista atualizada no SQLite para consulta dos Mapas da Escola
+                    // Persiste a lista atualizada no SQLite para consulta dos Mapas da Escola.
+                    // O escolaId usado aqui tem de ser o MESMO usado por MapaEstatisticoScreen
+                    // (o id do documento em "escolas"), nunca o nome da escola — por isso vem
+                    // do próprio documento da sala (campo "escolaId"), não de EscolaHelper (que
+                    // guarda o nome, não o id, e causaria os dados nunca baterem entre as duas
+                    // telas). A turma também é gravada via salvarTurma: a consulta que monta o
+                    // mapa estatístico parte da tabela de turmas com um JOIN para os alunos,
+                    // então sem essa linha os alunos gravados aqui nunca apareceriam lá.
                     coroutineScope.launch(Dispatchers.IO) {
-                        val escolaId = escolaHelper.getNomeEscola().orEmpty()
-                        if (escolaId.isNotBlank()) {
-                            estatisticaHelper.salvarAlunosDaTurma(
-                                escolaId = escolaId,
-                                turmaId = salaId,
-                                alunos = lista
-                            )
-                        }
+                        metadadosSalaProntos.join()
+                        val escolaIdReal = salaEscolaId
+                        if (escolaIdReal.isNullOrBlank()) return@launch
+
+                        estatisticaHelper.salvarTurma(
+                            escolaId = escolaIdReal,
+                            turmaId = salaId,
+                            nome = salaNome,
+                            classe = salaClasse
+                        )
+                        estatisticaHelper.salvarAlunosDaTurma(
+                            escolaId = escolaIdReal,
+                            turmaId = salaId,
+                            alunos = lista
+                        )
                     }
                 }
             }

@@ -20,10 +20,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ap.pautaa.Aluno
-import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
-import com.google.firebase.functions.FirebaseFunctions
 import com.itextpdf.text.BaseColor
 import com.itextpdf.text.Chunk
 import com.itextpdf.text.Document
@@ -34,12 +32,10 @@ import com.itextpdf.text.Paragraph
 import com.itextpdf.text.pdf.PdfWriter
 import com.itextpdf.text.pdf.draw.LineSeparator
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.tasks.await
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
@@ -101,57 +97,6 @@ private fun montarEstadoEscola(
     )
 }
 
-/**
- * Busca nome da escola (Firestore) e lista de turmas (Cloud Function
- * `buscarDadosEscola`, a mesma usada por `EscolaViewModel`). Esta tela
- * recebe apenas `escolaId` pela rota de navegação, então busca os seus
- * próprios dados em vez de depender do estado de outro ViewModel/tela — o
- * que a torna correta independentemente de como o utilizador chegou até
- * aqui (navegação normal, deep link, restauração de processo, etc.).
- */
-@Suppress("UNCHECKED_CAST")
-private suspend fun buscarEscolaETurmas(
-    functions: FirebaseFunctions,
-    escolaId: String
-): Pair<String, List<TurmaBasica>> = withContext(Dispatchers.IO) {
-    val userId = FirebaseAuth.getInstance().currentUser?.uid ?: ""
-
-    // Nome da escola: leitura direta do documento, a mesma fonte que
-    // EscolaViewModel usa para popular o campo "nome" de Escola.
-    val escolaNomeDeferred = async {
-        runCatching {
-            FirebaseFirestore.getInstance()
-                .collection("escolas")
-                .document(escolaId)
-                .get()
-                .await()
-                .getString("nome")
-                .orEmpty()
-        }.getOrDefault("")
-    }
-
-    // Lista de turmas: mesma Cloud Function que EscolaViewModel chama.
-    val resultado = functions
-        .getHttpsCallable("buscarDadosEscola")
-        .call(mapOf("escolaId" to escolaId, "userId" to userId))
-        .await()
-
-    val data = resultado.getData() as? Map<String, Any?> ?: emptyMap()
-    val rawTurmas = data["turmas"] as? List<*> ?: emptyList<Any?>()
-    val turmas = rawTurmas.mapNotNull { it as? Map<String, Any?> }
-        .mapNotNull { map ->
-            val id = map["id"] as? String
-            if (id.isNullOrEmpty()) return@mapNotNull null
-            TurmaBasica(
-                id = id,
-                nome = map["nome"] as? String ?: "",
-                classe = map["classe"] as? String ?: ""
-            )
-        }
-
-    escolaNomeDeferred.await() to turmas
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MapaEstatisticoScreen(
@@ -160,87 +105,120 @@ fun MapaEstatisticoScreen(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val functions = remember { FirebaseFunctions.getInstance() }
+    val firestore = remember { FirebaseFirestore.getInstance() }
 
     var carregando by remember { mutableStateOf(true) }
     var erroCarregamento by remember { mutableStateOf<String?>(null) }
     var estadoEscola by remember { mutableStateOf(MapaEscolaState()) }
-    // Incrementar isto força o DisposableEffect a recomeçar (novos listeners,
-    // nova busca), servindo como o "tentar novamente" do estado de erro.
+    // Incrementar isto força o DisposableEffect a recomeçar (novos listeners),
+    // servindo como o "tentar novamente" do estado de erro.
     var tentativa by remember { mutableIntStateOf(0) }
 
     DisposableEffect(escolaId, tentativa) {
         val listeners = mutableListOf<ListenerRegistration>()
         val repository = EstatisticaRepository(EstatisticaHelper(context))
+        // Nome da escola chega pelo listener de "escolas/{escolaId}" e é
+        // guardado aqui para ser usado sempre que o estado é remontado a
+        // partir de uma emissão do SQLite.
+        var escolaNomeAtual = ""
+        // turmaId -> listener de alunos daquela turma, para nunca duplicar
+        // o listener quando o snapshot de "salas" reemite (o Firestore
+        // reemite a query inteira a cada mudança em qualquer turma).
+        val listenersAlunosPorTurma = mutableMapOf<String, ListenerRegistration>()
 
-        coroutineScope.launch {
-            carregando = true
-            erroCarregamento = null
+        carregando = true
+        erroCarregamento = null
 
-            // Esta tela recebe apenas o escolaId pela rota de navegação, então
-            // busca o nome da escola e a lista de turmas diretamente, em vez
-            // de depender do estado de um EscolaViewModel de outra tela (que
-            // poderia estar vazio se o utilizador chegou aqui sem passar
-            // antes por EscolaScreen, ou se aquele ViewModel ainda não tinha
-            // terminado de carregar).
-            val (escolaNome, turmasBrutas) = runCatching {
-                buscarEscolaETurmas(functions, escolaId)
-            }.getOrElse { e ->
-                erroCarregamento = e.message ?: "Erro ao carregar dados da escola"
-                carregando = false
-                return@launch
-            }
-
-            // Se a escola não tem turmas, não há nada para escutar/observar:
-            // sai do loading imediatamente em vez de ficar preso à espera de
-            // uma emissão que nunca vai chegar.
-            if (turmasBrutas.isEmpty()) {
-                estadoEscola = MapaEscolaState(escolaNome = escolaNome)
-                carregando = false
-                return@launch
-            }
-
-            // 1. Escuta cada subcoleção Firestore em tempo real.
-            //    Cada snapshot grava (turma + alunos) no SQLite via helper,
-            //    e essa gravação emite um sinal em helper.alteracoes.
-            turmasBrutas.forEach { sala ->
-                val listener = repository.escutarTurmaOnline(
-                    escolaId = escolaId,
-                    turmaId = sala.id,
-                    nomeTurma = sala.nome,
-                    classe = sala.classe,
-                    externalScope = coroutineScope
-                )
-                listeners.add(listener)
-            }
-
-            // 2. Observa o SQLite de forma reativa: em vez de ler uma única
-            //    vez logo após registar os listeners (o que gerava uma corrida
-            //    entre a escrita assíncrona do Firestore e a leitura síncrona
-            //    local), cada emissão reconstrói o estado da tela.
-            repository.observarEstatistica(escolaId)
-                .onEach { mapaTurmasAlunos ->
-                    estadoEscola = montarEstadoEscola(escolaNome, mapaTurmasAlunos)
-                    // A primeira emissão útil já tira a tela do estado de loading.
+        // 1. Escuta o nome da escola em tempo real.
+        val listenerEscola = firestore.collection("escolas").document(escolaId)
+            .addSnapshotListener { snapshot, erro ->
+                if (erro != null) {
+                    erroCarregamento = erro.message ?: "Erro ao carregar dados da escola"
                     carregando = false
+                    return@addSnapshotListener
                 }
-                .launchIn(coroutineScope)
+                escolaNomeAtual = snapshot?.getString("nome").orEmpty()
+                estadoEscola = estadoEscola.copy(escolaNome = escolaNomeAtual)
+            }
+        listeners.add(listenerEscola)
 
-            // 3. Dispara também uma leitura inicial explícita: cobre o caso em
-            //    que os dados já estavam no cache SQLite de uma visita
-            //    anterior, sem depender de uma nova escrita do Firestore
-            //    chegar para popular a tela pela primeira vez.
+        // 2. Escuta a lista de turmas da escola em tempo real. Sempre que uma
+        //    turma é criada/removida/alterada, este snapshot reemite, e o
+        //    bloco abaixo garante que cada turma nova ganha o seu próprio
+        //    listener de alunos (via EstatisticaRepository.escutarTurmaOnline)
+        //    sem duplicar os já existentes.
+        val listenerTurmas = firestore.collection("salas")
+            .whereEqualTo("escolaId", escolaId)
+            .addSnapshotListener { snapshot, erro ->
+                if (erro != null) {
+                    erroCarregamento = erro.message ?: "Erro ao carregar turmas da escola"
+                    carregando = false
+                    return@addSnapshotListener
+                }
+                if (snapshot == null) return@addSnapshotListener
+
+                val turmasAtuais = snapshot.documents.mapNotNull { doc ->
+                    TurmaBasica(
+                        id = doc.id,
+                        nome = doc.getString("nome") ?: "",
+                        classe = doc.getString("classe") ?: ""
+                    )
+                }
+
+                if (turmasAtuais.isEmpty()) {
+                    estadoEscola = MapaEscolaState(escolaNome = escolaNomeAtual)
+                    carregando = false
+                    return@addSnapshotListener
+                }
+
+                // Regista listener de alunos só para turmas ainda não escutadas.
+                turmasAtuais.forEach { turma ->
+                    if (!listenersAlunosPorTurma.containsKey(turma.id)) {
+                        listenersAlunosPorTurma[turma.id] = repository.escutarTurmaOnline(
+                            escolaId = escolaId,
+                            turmaId = turma.id,
+                            nomeTurma = turma.nome,
+                            classe = turma.classe,
+                            externalScope = coroutineScope
+                        )
+                    }
+                }
+
+                // Turmas que desapareceram da query: para o listener de alunos.
+                val idsAtuais = turmasAtuais.map { it.id }.toSet()
+                listenersAlunosPorTurma.keys.filter { it !in idsAtuais }.forEach { idRemovido ->
+                    listenersAlunosPorTurma.remove(idRemovido)?.remove()
+                }
+            }
+        listeners.add(listenerTurmas)
+
+        // 3. Observa o SQLite de forma reativa: cada gravação feita por um
+        //    listener de alunos (passo 2) emite em EstatisticaHelper.alteracoes,
+        //    e aqui reconstrói-se o estado da tela a partir do cache local —
+        //    em vez de uma leitura síncrona pontual que corre risco de
+        //    acontecer antes dos dados do Firestore chegarem.
+        repository.observarEstatistica(escolaId)
+            .onEach { mapaTurmasAlunos ->
+                estadoEscola = montarEstadoEscola(escolaNomeAtual, mapaTurmasAlunos)
+                carregando = false
+            }
+            .launchIn(coroutineScope)
+
+        // 4. Leitura inicial explícita do cache: cobre o caso de já existirem
+        //    dados de uma visita anterior, sem depender de uma nova escrita.
+        coroutineScope.launch {
             val cacheInicial = withContext(Dispatchers.IO) {
                 repository.obterEstatistica(escolaId)
             }
             if (cacheInicial.isNotEmpty()) {
-                estadoEscola = montarEstadoEscola(escolaNome, cacheInicial)
+                estadoEscola = montarEstadoEscola(escolaNomeAtual, cacheInicial)
+                carregando = false
             }
-            carregando = false
         }
 
         onDispose {
             listeners.forEach { it.remove() }
+            listenersAlunosPorTurma.values.forEach { it.remove() }
         }
     }
 
