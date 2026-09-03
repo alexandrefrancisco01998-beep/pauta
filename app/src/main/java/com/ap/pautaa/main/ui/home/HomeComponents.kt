@@ -64,7 +64,7 @@ import com.ap.pautaa.sala.SalaRef
 
 data class AtalhoTurma(val label: String, val icon: ImageVector, val onClick: () -> Unit)
 
-private data class ConteudoCard(
+data class ConteudoCard(
     val titulo: String,
     val subtitulo: String,
     val descricaoExtra: String? = null,
@@ -75,10 +75,10 @@ private data class ConteudoCard(
 
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
-private fun CardTurmaOuSala(
+fun CardTurmaOuSala(
     conteudo: ConteudoCard,
     atalhos: List<AtalhoTurma>,
-    onHorarioClick: () -> Unit,
+    onHorarioClick: (() -> Unit)? = null,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -145,40 +145,42 @@ private fun CardTurmaOuSala(
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            if (onHorarioClick != null) {
+                Spacer(modifier = Modifier.height(10.dp))
 
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .clickable(onClick = onHorarioClick),
-                shape = RoundedCornerShape(10.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                color = MaterialTheme.colorScheme.surface
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(onClick = onHorarioClick),
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    color = MaterialTheme.colorScheme.surface
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Schedule,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        "Horário de Aulas",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(modifier = Modifier.weight(1f))
-                    Icon(
-                        imageVector = Icons.Outlined.ChevronRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Schedule,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            "Horário de Aulas",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(modifier = Modifier.weight(1f))
+                        Icon(
+                            imageVector = Icons.Outlined.ChevronRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
         }
@@ -256,7 +258,7 @@ fun CardSala(
             descricaoIconeTopo = if (ehCriador) "Sala que criei" else "Sala que entrei"
         ),
         atalhos = atalhos,
-        onHorarioClick = {},
+        onHorarioClick = null,
         onLongClick = onLongClick,
         modifier = modifier
     )

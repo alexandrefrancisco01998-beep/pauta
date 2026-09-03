@@ -30,15 +30,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Class
 import androidx.compose.material.icons.outlined.DomainAdd
-import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Mail
+import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -77,13 +77,17 @@ import coil.compose.AsyncImage
 import com.ap.pautaa.escola.escola.Escola
 import com.ap.pautaa.escola.escola.EscolaManager
 import com.ap.pautaa.main.navigation.EscolaTopBarActions
+import com.ap.pautaa.main.ui.home.AtalhoTurma
+import com.ap.pautaa.main.ui.home.CardTurmaOuSala
+import com.ap.pautaa.main.ui.home.ConteudoCard
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EscolaScreen(
-    onAbrirTurma: (turmaId: String, salaFirestoreId: String, turmaNome: String) -> Unit,
+    onDisciplina: (turmaId: String, salaId: String) -> Unit,
+    onAlunos: (turmaId: String, salaId: String) -> Unit,
     onAbrirPerfilProfessor: (professorId: String, souEu: Boolean) -> Unit,
     onAbrirListaCredenciais: (escolaId: String, escolaNome: String) -> Unit,
     onAbrirMapaEstatistico: (escolaId: String) -> Unit,
@@ -169,10 +173,8 @@ fun EscolaScreen(
                 state = state,
                 gridState = gridState,
                 onSelecionarTab = viewModel::filtrarTurmasPorClasse,
-                onAbrirTurma = { turma ->
-                    // Repassa o ID da sala e do Firestore corretamente
-                    onAbrirTurma(turma.id, turma.id, turma.nome)
-                },
+                onDisciplina = { turma -> onDisciplina(turma.id, turma.id) },
+                onAlunos = { turma -> onAlunos(turma.id, turma.id) },
                 onAbrirPerfilProfessor = { professor ->
                     onAbrirPerfilProfessor(professor.id, professor.id == state.userId)
                 }
@@ -234,7 +236,8 @@ private fun EscolaConteudo(
     state: EscolaUiState,
     gridState: LazyGridState,
     onSelecionarTab: (Int?) -> Unit,
-    onAbrirTurma: (Sala) -> Unit,
+    onDisciplina: (Sala) -> Unit,
+    onAlunos: (Sala) -> Unit,
     onAbrirPerfilProfessor: (ProfessorStory) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
@@ -297,15 +300,18 @@ private fun EscolaConteudo(
             }
         } else {
             LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
+                columns = GridCells.Fixed(1),
                 state = gridState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(state.turmasFiltrada, key = { it.id }) { turma ->
-                    TurmaCard(turma = turma, onClick = { onAbrirTurma(turma) })
+                    CardTurmaEscola(
+                        turma = turma,
+                        onDisciplina = { onDisciplina(turma) },
+                        onAlunos = { onAlunos(turma) }
+                    )
                 }
             }
         }
@@ -351,73 +357,25 @@ private fun ProfessorStoryItem(professor: ProfessorStory, onClick: () -> Unit) {
 }
 
 @Composable
-private fun TurmaCard(turma: Sala, onClick: () -> Unit) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AsyncImage(
-                    model = turma.criadorFoto.ifBlank { null },
-                    contentDescription = turma.criadorNome,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                )
-                Spacer(Modifier.weight(1f))
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Text(
-                        text = if (turma.classe.isNotBlank()) turma.classe else "Geral",
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = turma.nome,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = turma.criadorNome,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Outlined.Group,
-                    contentDescription = null,
-                    modifier = Modifier.size(14.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    text = "${turma.totalMembros} alunos",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+private fun CardTurmaEscola(turma: Sala, onDisciplina: () -> Unit, onAlunos: () -> Unit) {
+    val atalhos = remember(turma.id) {
+        listOf(
+            AtalhoTurma("Disciplinas", Icons.Outlined.MenuBook, onDisciplina),
+            AtalhoTurma("Alunos", Icons.Outlined.Groups, onAlunos)
+        )
     }
+    CardTurmaOuSala(
+        conteudo = ConteudoCard(
+            titulo = turma.nome,
+            subtitulo = turma.classe.ifBlank { "Geral" },
+            descricaoExtra = turma.criadorNome,
+            iconeTopo = Icons.Outlined.WorkspacePremium,
+            descricaoIconeTopo = "Criador: ${turma.criadorNome}"
+        ),
+        atalhos = atalhos,
+        onHorarioClick = null,
+        onLongClick = {}
+    )
 }
 
 // ==================== LISTA DE PROFESSORES ====================
