@@ -27,16 +27,12 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,10 +48,11 @@ import java.util.Date
 import java.util.Locale
 
 /* ════════════════════════════════════════════════════════════════════════
- *  MAPA ESTATÍSTICO DA ESCOLA — todas as turmas visíveis em abas
- *  (1ª Classe, 2ª Classe, ...), cada aba mostrando a mesma grelha de
- *  idades (CelulaIdade / TabIdadeColor*) usada em MapaTurmaScreen.kt,
- *  para que a experiência seja visualmente idêntica à de uma turma só.
+ *  MAPA ESTATÍSTICO DA ESCOLA — todas as turmas numa única grelha,
+ *  empilhadas (cada turma contribui um par de linhas ALUNOS/TOTAL),
+ *  usando a mesma grelha de idades (CelulaIdade / TabIdadeColor*) de
+ *  MapaTurmaScreen.kt, para que a experiência visual seja idêntica à
+ *  de uma turma só — só que com a escola inteira visível de uma vez.
  * ════════════════════════════════════════════════════════════════════════ */
 
 @Composable
@@ -168,33 +165,17 @@ private fun ConteudoMapaEstatistico(dados: MapaEstatisticoResponse) {
             return
         }
 
-        // ── Abas — uma por turma (1ª Classe, 2ª Classe, ...) ────────────
-        var abaSelecionada by rememberSaveable { mutableIntStateOf(0) }
-        val indiceSeguro = abaSelecionada.coerceIn(0, dados.linhasPorTurma.lastIndex)
-
-        TabRow(selectedTabIndex = indiceSeguro) {
-            dados.linhasPorTurma.forEachIndexed { index, turma ->
-                Tab(
-                    selected = indiceSeguro == index,
-                    onClick = { abaSelecionada = index },
-                    text = {
-                        Text(
-                            text = turma.classe.ifBlank { turma.turmaNome },
-                            maxLines = 1
-                        )
-                    }
-                )
-            }
-        }
-
-        val turmaAtual = dados.linhasPorTurma[indiceSeguro]
-        GrelhaIdadesTurma(turma = turmaAtual)
+        // ── Grelha única — todas as turmas da escola empilhadas ─────────
+        GrelhaIdadesEscola(turmas = dados.linhasPorTurma)
     }
 }
 
-/* ── GRELHA DE IDADES POR TURMA ──────────────────────────────────────────
- * Reprodução exata de AbaEstatisticas/CelulaIdade em MapaTurmaScreen.kt —
- * mesmas cores, mesmas dimensões, mesma estrutura de linhas. ───────────── */
+/* ── GRELHA DE IDADES DA ESCOLA ───────────────────────────────────────────
+ * Todas as turmas empilhadas numa única grelha contínua: colunas de idade
+ * únicas (união das idades de todas as turmas da escola) e, para cada
+ * turma, um par de linhas ALUNOS/TOTAL — mesma estrutura visual da grelha
+ * de uma turma só em MapaTurmaScreen.kt, repetida turma após turma, com
+ * uma linha TOTAL GERAL ao final somando a escola inteira. ─────────────── */
 
 private val TabIdadeColorTextSecondary = androidx.compose.ui.graphics.Color(0xFF546E7A)
 private val TabIdadeColorSurface = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
@@ -207,19 +188,26 @@ private val TAB_IDADE_LABEL_W = 90.dp
 private val TAB_IDADE_COL_W = 52.dp
 
 @Composable
-private fun GrelhaIdadesTurma(turma: LinhaEstatisticaTurma) {
-    val idades = remember(turma) { turma.idadesGenero.keys.sorted() }
+private fun GrelhaIdadesEscola(turmas: List<LinhaEstatisticaTurma>) {
+    // União de todas as idades presentes em qualquer turma da escola —
+    // as colunas são as mesmas para todas as turmas, mesmo que uma turma
+    // não tenha nenhum aluno numa dada idade (célula fica com "0").
+    val idades = remember(turmas) {
+        turmas.flatMap { it.idadesGenero.keys }.distinct().sorted()
+    }
 
     if (idades.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
-                text = "Sem dados de idade para esta turma",
+                text = "Sem dados de idade nesta escola",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
         }
         return
     }
+
+    val totalGeral = remember(turmas) { turmas.sumOf { it.totalAlunos } }
 
     val vertScroll = rememberScrollState()
     val horizScroll = rememberScrollState()
@@ -241,11 +229,11 @@ private fun GrelhaIdadesTurma(turma: LinhaEstatisticaTurma) {
                     bg = TabIdadeColorTextSecondary, corTexto = TabIdadeColorSurface, negrito = true
                 )
             }
-            // ── Linha 2: CLASSE | XX anos (cada idade ocupa 2 colunas) ──
+            // ── Linha 2: vazio | XX anos (cada idade ocupa 2 colunas) ───
             Row {
                 CelulaIdade(
-                    texto = turma.classe.ifBlank { turma.turmaNome }, largura = TAB_IDADE_LABEL_W, altura = TAB_IDADE_ROW_H,
-                    bg = TabIdadeColorTextSecondary, corTexto = TabIdadeColorSurface, negrito = true
+                    texto = "", largura = TAB_IDADE_LABEL_W, altura = TAB_IDADE_ROW_H,
+                    bg = TabIdadeColorTextSecondary, corTexto = TabIdadeColorSurface
                 )
                 for (idade in idades) {
                     CelulaIdade(
@@ -272,46 +260,51 @@ private fun GrelhaIdadesTurma(turma: LinhaEstatisticaTurma) {
                     )
                 }
             }
-            // ── Linha 4: ALUNOS | valores H / M por idade ────────────────
-            Row {
-                CelulaIdade(
-                    texto = "ALUNOS", largura = TAB_IDADE_LABEL_W, altura = TAB_IDADE_ROW_H,
-                    bg = TabIdadeColorSurface, corTexto = TabIdadeColorTextSecondary, negrito = true
-                )
-                for (idade in idades) {
-                    val par = turma.idadesGenero[idade] ?: ParIdadeGenero()
+            // ── Um par ALUNOS/TOTAL por turma ────────────────────────────
+            for (turma in turmas) {
+                val rotulo = turma.classe.ifBlank { turma.turmaNome }
+
+                // Linha ALUNOS da turma: valores H / M por idade
+                Row {
                     CelulaIdade(
-                        texto = par.homens.toString(), largura = TAB_IDADE_COL_W, altura = TAB_IDADE_ROW_H,
-                        bg = TabIdadeColorSurface, corTexto = TabIdadeColorPrimaryDark
+                        texto = "ALUNOS\n$rotulo", largura = TAB_IDADE_LABEL_W, altura = TAB_IDADE_ROW_H,
+                        bg = TabIdadeColorSurface, corTexto = TabIdadeColorTextSecondary, negrito = true
                     )
-                    CelulaIdade(
-                        texto = par.mulheres.toString(), largura = TAB_IDADE_COL_W, altura = TAB_IDADE_ROW_H,
-                        bg = TabIdadeColorSurface, corTexto = TabIdadeColorError
-                    )
+                    for (idade in idades) {
+                        val par = turma.idadesGenero[idade] ?: ParIdadeGenero()
+                        CelulaIdade(
+                            texto = par.homens.toString(), largura = TAB_IDADE_COL_W, altura = TAB_IDADE_ROW_H,
+                            bg = TabIdadeColorSurface, corTexto = TabIdadeColorPrimaryDark
+                        )
+                        CelulaIdade(
+                            texto = par.mulheres.toString(), largura = TAB_IDADE_COL_W, altura = TAB_IDADE_ROW_H,
+                            bg = TabIdadeColorSurface, corTexto = TabIdadeColorError
+                        )
+                    }
                 }
-            }
-            // ── Linha 5: TOTAL | H+M por idade (cada um ocupa 2 colunas) ─
-            Row {
-                CelulaIdade(
-                    texto = "TOTAL", largura = TAB_IDADE_LABEL_W, altura = TAB_IDADE_ROW_H,
-                    bg = TabIdadeColorTextSecondary, corTexto = TabIdadeColorSurface, negrito = true
-                )
-                for (idade in idades) {
-                    val par = turma.idadesGenero[idade] ?: ParIdadeGenero()
+                // Linha TOTAL da turma: H+M por idade (cada um ocupa 2 colunas)
+                Row {
                     CelulaIdade(
-                        texto = (par.homens + par.mulheres).toString(), largura = TAB_IDADE_COL_W * 2, altura = TAB_IDADE_ROW_H,
+                        texto = "TOTAL\n$rotulo", largura = TAB_IDADE_LABEL_W, altura = TAB_IDADE_ROW_H,
                         bg = TabIdadeColorTextSecondary, corTexto = TabIdadeColorSurface, negrito = true
                     )
+                    for (idade in idades) {
+                        val par = turma.idadesGenero[idade] ?: ParIdadeGenero()
+                        CelulaIdade(
+                            texto = (par.homens + par.mulheres).toString(), largura = TAB_IDADE_COL_W * 2, altura = TAB_IDADE_ROW_H,
+                            bg = TabIdadeColorTextSecondary, corTexto = TabIdadeColorSurface, negrito = true
+                        )
+                    }
                 }
             }
-            // ── Linha 6: TOTAL GERAL | total único abrangendo a turma ────
+            // ── Linha final: TOTAL GERAL | soma de todas as turmas ───────
             Row {
                 CelulaIdade(
                     texto = "TOTAL GERAL", largura = TAB_IDADE_LABEL_W, altura = TAB_IDADE_ROW_H,
                     bg = TabIdadeColorTextSecondary, corTexto = TabIdadeColorSurface, negrito = true
                 )
                 CelulaIdade(
-                    texto = turma.totalAlunos.toString(), largura = TAB_IDADE_COL_W * idades.size * 2, altura = TAB_IDADE_ROW_H,
+                    texto = totalGeral.toString(), largura = TAB_IDADE_COL_W * idades.size * 2, altura = TAB_IDADE_ROW_H,
                     bg = TabIdadeColorTextSecondary, corTexto = TabIdadeColorSurface, negrito = true
                 )
             }
