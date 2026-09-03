@@ -19,10 +19,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.Aluno
-import com.ap.pautaa.escola.EscolaViewModel
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.functions.FirebaseFunctions
 import com.itextpdf.text.BaseColor
 import com.itextpdf.text.Chunk
 import com.itextpdf.text.Document
@@ -33,8 +34,12 @@ import com.itextpdf.text.Paragraph
 import com.itextpdf.text.pdf.PdfWriter
 import com.itextpdf.text.pdf.draw.LineSeparator
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.tasks.await
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
@@ -58,30 +63,146 @@ data class MapaEscolaState(
     val deficientes: List<Aluno> = emptyList()
 )
 
+/**
+ * Identificação mínima de uma turma, suficiente para este ecrã escutar o
+ * Firestore e rotular a turma. Independente do modelo `Sala` completo usado
+ * em `EscolaViewModel`, para que esta tela não dependa daquele ViewModel.
+ */
+private data class TurmaBasica(
+    val id: String,
+    val nome: String,
+    val classe: String
+)
+
+/** Converte o resultado bruto do SQLite (turma -> alunos) no estado consolidado da tela. */
+private fun montarEstadoEscola(
+    escolaNome: String,
+    mapaTurmasAlunos: Map<EstatisticaHelper.TurmaCache, List<Aluno>>
+): MapaEscolaState {
+    val turmasMapeadas = mapaTurmasAlunos.map { (turmaCache, alunos) ->
+        TurmaDadosLocal(
+            turmaId = turmaCache.turmaId,
+            turmaNome = turmaCache.nome,
+            classe = turmaCache.classe,
+            alunos = alunos
+        )
+    }
+
+    val consolidados = turmasMapeadas.flatMap { it.alunos }
+    val orfaos = consolidados.filter { it.ehOrfao }
+
+    return MapaEscolaState(
+        escolaNome = escolaNome,
+        turmas = turmasMapeadas,
+        todosAlunos = consolidados,
+        orfaosHomens = orfaos.filter { it.genero.equals("H", true) }.sortedBy { it.nome },
+        orfaosMulheres = orfaos.filter { it.genero.equals("M", true) }.sortedBy { it.nome },
+        deficientes = consolidados.filter { it.temDeficiencia }.sortedBy { it.nome }
+    )
+}
+
+/**
+ * Busca nome da escola (Firestore) e lista de turmas (Cloud Function
+ * `buscarDadosEscola`, a mesma usada por `EscolaViewModel`). Esta tela
+ * recebe apenas `escolaId` pela rota de navegação, então busca os seus
+ * próprios dados em vez de depender do estado de outro ViewModel/tela — o
+ * que a torna correta independentemente de como o utilizador chegou até
+ * aqui (navegação normal, deep link, restauração de processo, etc.).
+ */
+@Suppress("UNCHECKED_CAST")
+private suspend fun buscarEscolaETurmas(
+    functions: FirebaseFunctions,
+    escolaId: String
+): Pair<String, List<TurmaBasica>> = withContext(Dispatchers.IO) {
+    val userId = FirebaseAuth.getInstance().currentUser?.uid ?: ""
+
+    // Nome da escola: leitura direta do documento, a mesma fonte que
+    // EscolaViewModel usa para popular o campo "nome" de Escola.
+    val escolaNomeDeferred = async {
+        runCatching {
+            FirebaseFirestore.getInstance()
+                .collection("escolas")
+                .document(escolaId)
+                .get()
+                .await()
+                .getString("nome")
+                .orEmpty()
+        }.getOrDefault("")
+    }
+
+    // Lista de turmas: mesma Cloud Function que EscolaViewModel chama.
+    val resultado = functions
+        .getHttpsCallable("buscarDadosEscola")
+        .call(mapOf("escolaId" to escolaId, "userId" to userId))
+        .await()
+
+    val data = resultado.getData() as? Map<String, Any?> ?: emptyMap()
+    val rawTurmas = data["turmas"] as? List<*> ?: emptyList<Any?>()
+    val turmas = rawTurmas.mapNotNull { it as? Map<String, Any?> }
+        .mapNotNull { map ->
+            val id = map["id"] as? String
+            if (id.isNullOrEmpty()) return@mapNotNull null
+            TurmaBasica(
+                id = id,
+                nome = map["nome"] as? String ?: "",
+                classe = map["classe"] as? String ?: ""
+            )
+        }
+
+    escolaNomeDeferred.await() to turmas
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MapaEstatisticoScreen(
     escolaId: String,
-    onVoltar: () -> Unit,
-    escolaViewModel: EscolaViewModel = viewModel()
+    onVoltar: () -> Unit
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    val functions = remember { FirebaseFunctions.getInstance() }
 
     var carregando by remember { mutableStateOf(true) }
+    var erroCarregamento by remember { mutableStateOf<String?>(null) }
     var estadoEscola by remember { mutableStateOf(MapaEscolaState()) }
+    // Incrementar isto força o DisposableEffect a recomeçar (novos listeners,
+    // nova busca), servindo como o "tentar novamente" do estado de erro.
+    var tentativa by remember { mutableIntStateOf(0) }
 
-    DisposableEffect(escolaId) {
+    DisposableEffect(escolaId, tentativa) {
         val listeners = mutableListOf<ListenerRegistration>()
         val repository = EstatisticaRepository(EstatisticaHelper(context))
 
         coroutineScope.launch {
             carregando = true
-            val escolaAtual = escolaViewModel.obterEscolaAtual()
-            val escolaNome = escolaAtual?.nome.orEmpty()
-            val turmasBrutas = escolaViewModel.obterTurmas()
+            erroCarregamento = null
 
-            // 1. Escuta cada subcoleção Firestore em tempo real
+            // Esta tela recebe apenas o escolaId pela rota de navegação, então
+            // busca o nome da escola e a lista de turmas diretamente, em vez
+            // de depender do estado de um EscolaViewModel de outra tela (que
+            // poderia estar vazio se o utilizador chegou aqui sem passar
+            // antes por EscolaScreen, ou se aquele ViewModel ainda não tinha
+            // terminado de carregar).
+            val (escolaNome, turmasBrutas) = runCatching {
+                buscarEscolaETurmas(functions, escolaId)
+            }.getOrElse { e ->
+                erroCarregamento = e.message ?: "Erro ao carregar dados da escola"
+                carregando = false
+                return@launch
+            }
+
+            // Se a escola não tem turmas, não há nada para escutar/observar:
+            // sai do loading imediatamente em vez de ficar preso à espera de
+            // uma emissão que nunca vai chegar.
+            if (turmasBrutas.isEmpty()) {
+                estadoEscola = MapaEscolaState(escolaNome = escolaNome)
+                carregando = false
+                return@launch
+            }
+
+            // 1. Escuta cada subcoleção Firestore em tempo real.
+            //    Cada snapshot grava (turma + alunos) no SQLite via helper,
+            //    e essa gravação emite um sinal em helper.alteracoes.
             turmasBrutas.forEach { sala ->
                 val listener = repository.escutarTurmaOnline(
                     escolaId = escolaId,
@@ -93,31 +214,28 @@ fun MapaEstatisticoScreen(
                 listeners.add(listener)
             }
 
-            // 2. Monta os dados com a leitura do SQLite
-            val mapaTurmasAlunos = withContext(Dispatchers.IO) {
+            // 2. Observa o SQLite de forma reativa: em vez de ler uma única
+            //    vez logo após registar os listeners (o que gerava uma corrida
+            //    entre a escrita assíncrona do Firestore e a leitura síncrona
+            //    local), cada emissão reconstrói o estado da tela.
+            repository.observarEstatistica(escolaId)
+                .onEach { mapaTurmasAlunos ->
+                    estadoEscola = montarEstadoEscola(escolaNome, mapaTurmasAlunos)
+                    // A primeira emissão útil já tira a tela do estado de loading.
+                    carregando = false
+                }
+                .launchIn(coroutineScope)
+
+            // 3. Dispara também uma leitura inicial explícita: cobre o caso em
+            //    que os dados já estavam no cache SQLite de uma visita
+            //    anterior, sem depender de uma nova escrita do Firestore
+            //    chegar para popular a tela pela primeira vez.
+            val cacheInicial = withContext(Dispatchers.IO) {
                 repository.obterEstatistica(escolaId)
             }
-
-            val turmasMapeadas = mapaTurmasAlunos.map { (turmaCache, alunos) ->
-                TurmaDadosLocal(
-                    turmaId = turmaCache.turmaId,
-                    turmaNome = turmaCache.nome,
-                    classe = turmaCache.classe,
-                    alunos = alunos
-                )
+            if (cacheInicial.isNotEmpty()) {
+                estadoEscola = montarEstadoEscola(escolaNome, cacheInicial)
             }
-
-            val consolidados = turmasMapeadas.flatMap { it.alunos }
-            val orfaos = consolidados.filter { it.ehOrfao }
-
-            estadoEscola = MapaEscolaState(
-                escolaNome = escolaNome,
-                turmas = turmasMapeadas,
-                todosAlunos = consolidados,
-                orfaosHomens = orfaos.filter { it.genero.equals("H", true) }.sortedBy { it.nome },
-                orfaosMulheres = orfaos.filter { it.genero.equals("M", true) }.sortedBy { it.nome },
-                deficientes = consolidados.filter { it.temDeficiencia }.sortedBy { it.nome }
-            )
             carregando = false
         }
 
@@ -134,10 +252,14 @@ fun MapaEstatisticoScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            if (carregando) {
-                CarregandoMapa()
-            } else {
-                Column(modifier = Modifier.fillMaxSize()) {
+            when {
+                carregando -> CarregandoMapa()
+                erroCarregamento != null -> ErroMapa(
+                    mensagem = erroCarregamento.orEmpty(),
+                    onTentarNovamente = { tentativa++ },
+                    onVoltar = onVoltar
+                )
+                else -> Column(modifier = Modifier.fillMaxSize()) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
                             text = estadoEscola.escolaNome.ifEmpty { "Escola" },
@@ -354,6 +476,35 @@ private fun CelulaIdade(
 private fun EstadoVazioMapa(mensagem: String) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Text(mensagem, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun ErroMapa(mensagem: String, onTentarNovamente: () -> Unit, onVoltar: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = "Não foi possível carregar o mapa estatístico",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = mensagem,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(20.dp))
+        Row {
+            OutlinedButton(onClick = onVoltar) { Text("Voltar") }
+            Spacer(Modifier.width(12.dp))
+            Button(onClick = onTentarNovamente) { Text("Tentar novamente") }
+        }
     }
 }
 

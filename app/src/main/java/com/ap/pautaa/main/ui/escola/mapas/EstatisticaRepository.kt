@@ -5,6 +5,9 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 
 class EstatisticaRepository(
     private val helper: EstatisticaHelper,
@@ -49,5 +52,22 @@ class EstatisticaRepository(
 
     suspend fun obterEstatistica(escolaId: String): Map<EstatisticaHelper.TurmaCache, List<Aluno>> {
         return helper.getTodosAlunosDaEscola(escolaId)
+    }
+
+    /**
+     * Fluxo reativo dos dados da escola: emite um novo snapshot do SQLite
+     * sempre que o helper sinaliza uma escrita relevante para [escolaId]
+     * (turma nova ou lista de alunos de uma turma atualizada).
+     *
+     * Isto resolve a corrida entre "registar os listeners do Firestore"
+     * (assíncrono) e "ler o SQLite" (síncrono/pontual): em vez de ler uma
+     * única vez logo após registar os listeners, a UI observa este flow e
+     * recebe automaticamente cada atualização à medida que os dados chegam
+     * do Firestore e são persistidos localmente.
+     */
+    fun observarEstatistica(escolaId: String): Flow<Map<EstatisticaHelper.TurmaCache, List<Aluno>>> {
+        return helper.alteracoes
+            .filter { it == escolaId }
+            .map { helper.getTodosAlunosDaEscola(escolaId) }
     }
 }

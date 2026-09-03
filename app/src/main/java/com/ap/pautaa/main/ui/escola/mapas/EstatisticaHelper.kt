@@ -6,6 +6,9 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import com.ap.pautaa.Aluno
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.withContext
 
 class EstatisticaHelper(context: Context) :
@@ -18,6 +21,19 @@ class EstatisticaHelper(context: Context) :
         private const val TAB_TURMAS = "turmas_estat"
         private const val TAB_ALUNOS = "alunos_estat"
     }
+
+    /**
+     * Emite um sinal (o escolaId afetado) sempre que uma turma ou lista de alunos
+     * é gravada. Quem lê os dados (repository/UI) deve observar este flow e
+     * reconsultar o SQLite a cada emissão, em vez de fazer uma leitura única.
+     * replay = 1 garante que um novo coletor recebe imediatamente o último sinal,
+     * evitando estados vazios só porque chegou "atrasado".
+     */
+    private val _alteracoes = MutableSharedFlow<String>(
+        replay = 1,
+        extraBufferCapacity = 64
+    )
+    val alteracoes: SharedFlow<String> = _alteracoes.asSharedFlow()
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -72,6 +88,7 @@ class EstatisticaHelper(context: Context) :
                 put("atualizado_em", System.currentTimeMillis())
             }
             writableDatabase.insertWithOnConflict(TAB_TURMAS, null, valores, SQLiteDatabase.CONFLICT_REPLACE)
+            _alteracoes.emit(escolaId)
         }
 
     suspend fun salvarAlunosDaTurma(escolaId: String, turmaId: String, alunos: List<Aluno>) =
@@ -101,6 +118,7 @@ class EstatisticaHelper(context: Context) :
             } finally {
                 db.endTransaction()
             }
+            _alteracoes.emit(escolaId)
         }
 
     data class TurmaCache(
