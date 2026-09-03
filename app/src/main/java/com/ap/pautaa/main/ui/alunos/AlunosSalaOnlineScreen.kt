@@ -45,7 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ap.pautaa.Aluno
-import com.ap.pautaa.EscolaHelper
+import com.ap.pautaa.escola.escola.EscolaManager
 import com.ap.pautaa.escola.mapas.EstatisticaHelper
 import com.ap.pautaa.foto.DialogImportarFotoCompose
 import com.google.firebase.Timestamp
@@ -73,6 +73,7 @@ fun AlunosSalaOnlineScreen(
     val firestore = remember { FirebaseFirestore.getInstance() }
     val auth = remember { FirebaseAuth.getInstance() }
     val estatisticaHelper = remember { EstatisticaHelper(context) }
+    val escolaManager = remember { EscolaManager(context) }
 
     var alunos by remember { mutableStateOf<List<Aluno>>(emptyList()) }
     var carregando by remember { mutableStateOf(true) }
@@ -123,7 +124,7 @@ fun AlunosSalaOnlineScreen(
 
                     // Persiste a lista atualizada no SQLite para consulta dos Mapas da Escola
                     coroutineScope.launch(Dispatchers.IO) {
-                        val escolaId = EscolaHelper(context).getEscolaId().orEmpty()
+                        val escolaId = escolaManager.getEscolaAtual()?.id.orEmpty()
                         if (escolaId.isNotBlank()) {
                             estatisticaHelper.salvarAlunosDaTurma(
                                 escolaId = escolaId,
