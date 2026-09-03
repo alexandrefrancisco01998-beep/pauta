@@ -27,13 +27,9 @@ import com.itextpdf.text.BaseColor
 import com.itextpdf.text.Chunk
 import com.itextpdf.text.Document
 import com.itextpdf.text.Element
-import com.itextpdf.text.Font
 import com.itextpdf.text.FontFactory
 import com.itextpdf.text.PageSize
 import com.itextpdf.text.Paragraph
-import com.itextpdf.text.Phrase
-import com.itextpdf.text.pdf.PdfPCell
-import com.itextpdf.text.pdf.PdfPTable
 import com.itextpdf.text.pdf.PdfWriter
 import com.itextpdf.text.pdf.draw.LineSeparator
 import kotlinx.coroutines.Dispatchers
@@ -52,7 +48,7 @@ import java.util.Locale
 
 private val abasMapaEscola = listOf("Estatísticas", "Órfãos", "Deficientes")
 
-private data class TurmaDadosLocal(
+internal data class TurmaDadosLocal(
     val turmaId: Long,
     val turmaNome: String,
     val classe: String,
@@ -61,7 +57,7 @@ private data class TurmaDadosLocal(
 
 data class MapaEscolaState(
     val escolaNome: String = "",
-    val turmas: List<TurmaDadosLocal> = emptyList(),
+    internal val turmas: List<TurmaDadosLocal> = emptyList(),
     val todosAlunos: List<Aluno> = emptyList(),
     val orfaosHomens: List<Aluno> = emptyList(),
     val orfaosMulheres: List<Aluno> = emptyList(),
@@ -398,7 +394,6 @@ private fun gerarPdfEscola(
 ) {
     val margem2cm = 56.7f
     val documento = Document(PageSize.A4, margem2cm, margem2cm, margem2cm, margem2cm)
-    val pdfBranco = BaseColor.WHITE
     val pdfPreto = BaseColor.BLACK
     val pdfCinzaEscuro = BaseColor(100, 100, 100)
 
@@ -419,9 +414,7 @@ private fun gerarPdfEscola(
         documento.add(Chunk(LineSeparator(0.5f, 100f, pdfPreto, Element.ALIGN_CENTER, -2f)))
         documento.add(Paragraph(" "))
 
-        // 1. Estatísticas por Idade
         documento.add(Paragraph("Estatísticas por Turma e Idade", fSecao).apply { spacingAfter = 8f })
-        // Adiciona lógica de rendering do iText aqui...
 
         documento.close()
     }
