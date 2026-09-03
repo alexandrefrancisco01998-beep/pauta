@@ -11,9 +11,6 @@ class EstatisticaRepository(
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
 
-    /**
-     * Escuta a coleção do Firestore e atualiza o banco local sem travar a Main Thread.
-     */
     fun escutarTurmaOnline(
         escolaId: String,
         turmaId: String,
@@ -30,7 +27,6 @@ class EstatisticaRepository(
             .addSnapshotListener { snapshot, erro ->
                 if (erro != null || snapshot == null) return@addSnapshotListener
                 
-                // Mapeia os dados e faz o I/O do SQLite fora da Main Thread
                 externalScope.launch {
                     val alunos = snapshot.documents.mapIndexed { index, doc ->
                         Aluno(

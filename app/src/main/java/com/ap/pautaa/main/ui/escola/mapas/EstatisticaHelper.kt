@@ -62,10 +62,6 @@ class EstatisticaHelper(context: Context) :
         onCreate(db)
     }
 
-    /* ═══════════════════════════════════════════════════════════════════
-     *  ESCRITA — Thread-safe via Coroutines (Dispatchers.IO)
-     * ═══════════════════════════════════════════════════════════════════ */
-
     suspend fun salvarTurma(escolaId: String, turmaId: String, nome: String, classe: String) =
         withContext(Dispatchers.IO) {
             val valores = ContentValues().apply {
@@ -87,7 +83,6 @@ class EstatisticaHelper(context: Context) :
                 val agora = System.currentTimeMillis()
                 alunos.forEach { aluno ->
                     val valores = ContentValues().apply {
-                        // Mantemos o id string para evitar conflitos de hash
                         put("aluno_id", aluno.id.toString()) 
                         put("turma_id", turmaId)
                         put("escola_id", escolaId)
@@ -108,31 +103,12 @@ class EstatisticaHelper(context: Context) :
             }
         }
 
-    suspend fun removerTurma(escolaId: String, turmaId: String) = withContext(Dispatchers.IO) {
-        val db = writableDatabase
-        db.delete(TAB_ALUNOS, "turma_id = ? AND escola_id = ?", arrayOf(turmaId, escolaId))
-        db.delete(TAB_TURMAS, "turma_id = ? AND escola_id = ?", arrayOf(turmaId, escolaId))
-    }
-
-    suspend fun limparEscola(escolaId: String) = withContext(Dispatchers.IO) {
-        val db = writableDatabase
-        db.delete(TAB_ALUNOS, "escola_id = ?", arrayOf(escolaId))
-        db.delete(TAB_TURMAS, "escola_id = ?", arrayOf(escolaId))
-    }
-
-    /* ═══════════════════════════════════════════════════════════════════
-     *  LEITURA — Otimizada com JOIN (Resolve o problema N+1)
-     * ═══════════════════════════════════════════════════════════════════ */
-
     data class TurmaCache(
         val turmaId: String,
         val nome: String,
         val classe: String
     )
 
-    /**
-     * Traz todas as turmas e alunos em uma ÚNICA query SQL.
-     */
     suspend fun getTodosAlunosDaEscola(escolaId: String): Map<TurmaCache, List<Aluno>> =
         withContext(Dispatchers.IO) {
             val resultado = LinkedHashMap<TurmaCache, MutableList<Aluno>>()
@@ -171,11 +147,10 @@ class EstatisticaHelper(context: Context) :
 
                     val listaAlunos = resultado.getOrPut(turma) { mutableListOf() }
 
-                    // Verifica se existe aluno na linha (caso de turmas sem alunos)
                     if (!cursor.isNull(3)) {
                         val docId = cursor.getString(3)
                         listaAlunos += Aluno(
-                            id = docId.hashCode().toLong(), // Mantenha a conversão apenas para UI se o model exigir
+                            id = docId.hashCode().toLong(),
                             nome = cursor.getString(4),
                             genero = cursor.getString(5),
                             idade = cursor.getInt(6),

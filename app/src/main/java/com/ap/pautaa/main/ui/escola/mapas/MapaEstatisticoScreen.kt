@@ -21,8 +21,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.Aluno
-import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.escola.EscolaViewModel
+import com.google.firebase.firestore.ListenerRegistration
 import com.itextpdf.text.BaseColor
 import com.itextpdf.text.Chunk
 import com.itextpdf.text.Document
@@ -40,16 +40,10 @@ import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-/* ════════════════════════════════════════════════════════════════════════
- * MAPA COMPLETO DA ESCOLA (Estatísticas | Órfãos | Deficientes)
- * Consolida todas as turmas da escola nas 3 abas exatamente iguais
- * ao MapaTurmaScreen, com suporte à exportação de PDF único da escola.
- * ════════════════════════════════════════════════════════════════════════ */
-
 private val abasMapaEscola = listOf("Estatísticas", "Órfãos", "Deficientes")
 
 data class TurmaDadosLocal(
-    val turmaId: Long,
+    val turmaId: String,
     val turmaNome: String,
     val classe: String,
     val alunos: List<Aluno>
@@ -77,20 +71,38 @@ fun MapaEstatisticoScreen(
     var carregando by remember { mutableStateOf(true) }
     var estadoEscola by remember { mutableStateOf(MapaEscolaState()) }
 
-    LaunchedEffect(escolaId) {
-        carregando = true
-        estadoEscola = withContext(Dispatchers.IO) {
-            val alunoHelper = AlunoHelper(context)
-            val escolaNome = escolaViewModel.obterEscolaAtual()?.nome.orEmpty()
+    DisposableEffect(escolaId) {
+        val listeners = mutableListOf<ListenerRegistration>()
+        val repository = EstatisticaRepository(EstatisticaHelper(context))
+
+        coroutineScope.launch {
+            carregando = true
+            val escolaAtual = escolaViewModel.obterEscolaAtual()
+            val escolaNome = escolaAtual?.nome.orEmpty()
             val turmasBrutas = escolaViewModel.obterTurmas()
 
-            val turmasMapeadas = turmasBrutas.mapNotNull { sala ->
-                val turmaId = sala.id.toLongOrNull() ?: return@mapNotNull null
-                val alunos = alunoHelper.getAlunosByDisciplina(turmaId)
-                TurmaDadosLocal(
-                    turmaId = turmaId,
-                    turmaNome = sala.nome,
+            // 1. Escuta cada subcoleção Firestore em tempo real
+            turmasBrutas.forEach { sala ->
+                val listener = repository.escutarTurmaOnline(
+                    escolaId = escolaId,
+                    turmaId = sala.id,
+                    nomeTurma = sala.nome,
                     classe = sala.classe,
+                    externalScope = coroutineScope
+                )
+                listeners.add(listener)
+            }
+
+            // 2. Monta os dados com a leitura do SQLite
+            val mapaTurmasAlunos = withContext(Dispatchers.IO) {
+                repository.obterEstatistica(escolaId)
+            }
+
+            val turmasMapeadas = mapaTurmasAlunos.map { (turmaCache, alunos) ->
+                TurmaDadosLocal(
+                    turmaId = turmaCache.turmaId,
+                    turmaNome = turmaCache.nome,
+                    classe = turmaCache.classe,
                     alunos = alunos
                 )
             }
@@ -98,7 +110,7 @@ fun MapaEstatisticoScreen(
             val consolidados = turmasMapeadas.flatMap { it.alunos }
             val orfaos = consolidados.filter { it.ehOrfao }
 
-            MapaEscolaState(
+            estadoEscola = MapaEscolaState(
                 escolaNome = escolaNome,
                 turmas = turmasMapeadas,
                 todosAlunos = consolidados,
@@ -106,8 +118,12 @@ fun MapaEstatisticoScreen(
                 orfaosMulheres = orfaos.filter { it.genero.equals("M", true) }.sortedBy { it.nome },
                 deficientes = consolidados.filter { it.temDeficiencia }.sortedBy { it.nome }
             )
+            carregando = false
         }
-        carregando = false
+
+        onDispose {
+            listeners.forEach { it.remove() }
+        }
     }
 
     val pagerState = rememberPagerState(pageCount = { abasMapaEscola.size })
@@ -122,10 +138,9 @@ fun MapaEstatisticoScreen(
                 CarregandoMapa()
             } else {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    // Cabeçalho da Escola
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = estadoEscola.escolaNome,
+                            text = estadoEscola.escolaNome.ifEmpty { "Escola" },
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
@@ -196,7 +211,6 @@ private fun AbaEstatisticasEscola(turmas: List<TurmaDadosLocal>) {
                 .verticalScroll(vertScroll)
                 .horizontalScroll(horizScroll)
         ) {
-            // Cabeçalho idades
             Row {
                 CelulaIdade("CLASSE", TAB_IDADE_LABEL_W, TAB_IDADE_ROW_H, TabIdadeColorTextSecondary, TabIdadeColorSurface, true)
                 CelulaIdade("IDADE DOS ALUNOS EM ANOS", TAB_IDADE_COL_W * idades.size * 2, TAB_IDADE_ROW_H, TabIdadeColorTextSecondary, TabIdadeColorSurface, true)
@@ -215,12 +229,10 @@ private fun AbaEstatisticasEscola(turmas: List<TurmaDadosLocal>) {
                 }
             }
 
-            // Pares ALUNOS / TOTAL para cada turma da escola
             for (turma in turmas) {
                 val rotulo = turma.classe.ifBlank { turma.turmaNome }
                 val idadesMap = turma.alunos.groupBy { it.idade }
 
-                // Linha H/M da Turma
                 Row {
                     CelulaIdade("ALUNOS\n$rotulo", TAB_IDADE_LABEL_W, TAB_IDADE_ROW_H, TabIdadeColorSurface, TabIdadeColorTextSecondary, true)
                     for (idade in idades) {
@@ -231,7 +243,6 @@ private fun AbaEstatisticasEscola(turmas: List<TurmaDadosLocal>) {
                         CelulaIdade(m.toString(), TAB_IDADE_COL_W, TAB_IDADE_ROW_H, TabIdadeColorSurface, TabIdadeColorError)
                     }
                 }
-                // Linha TOTAL da Turma
                 Row {
                     CelulaIdade("TOTAL\n$rotulo", TAB_IDADE_LABEL_W, TAB_IDADE_ROW_H, TabIdadeColorTextSecondary, TabIdadeColorSurface, true)
                     for (idade in idades) {
@@ -241,7 +252,6 @@ private fun AbaEstatisticasEscola(turmas: List<TurmaDadosLocal>) {
                 }
             }
 
-            // Linha FINAL: Total Geral da Escola
             Row {
                 CelulaIdade("TOTAL GERAL", TAB_IDADE_LABEL_W, TAB_IDADE_ROW_H, TabIdadeColorTextSecondary, TabIdadeColorSurface, true)
                 CelulaIdade(totalGeral.toString(), TAB_IDADE_COL_W * idades.size * 2, TAB_IDADE_ROW_H, TabIdadeColorTextSecondary, TabIdadeColorSurface, true)
@@ -356,12 +366,12 @@ private fun CarregandoMapa() {
     ) {
         CircularProgressIndicator(strokeWidth = 3.dp, modifier = Modifier.size(36.dp))
         Spacer(modifier = Modifier.height(12.dp))
-        Text("Gerando mapa da escola...", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Carregando mapa da escola...", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 /* ════════════════════════════════════════════════════════════════════════
- * GERADOR DE PDF COMPLETO DA ESCOLA (Estatísticas, Órfãos, Deficientes)
+ * GERADOR DE PDF COMPLETO DA ESCOLA
  * ════════════════════════════════════════════════════════════════════════ */
 
 fun exportarMapaEscolaCompleto(
