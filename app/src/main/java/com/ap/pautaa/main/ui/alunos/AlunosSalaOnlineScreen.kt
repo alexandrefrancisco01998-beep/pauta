@@ -45,12 +45,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ap.pautaa.Aluno
+import com.ap.pautaa.EscolaHelper
+import com.ap.pautaa.escola.mapas.EstatisticaHelper
 import com.ap.pautaa.foto.DialogImportarFotoCompose
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.text.Collator
@@ -69,6 +72,7 @@ fun AlunosSalaOnlineScreen(
     val collator = remember { Collator.getInstance(Locale("pt", "MZ")).apply { strength = Collator.PRIMARY } }
     val firestore = remember { FirebaseFirestore.getInstance() }
     val auth = remember { FirebaseAuth.getInstance() }
+    val estatisticaHelper = remember { EstatisticaHelper(context) }
 
     var alunos by remember { mutableStateOf<List<Aluno>>(emptyList()) }
     var carregando by remember { mutableStateOf(true) }
@@ -85,7 +89,7 @@ fun AlunosSalaOnlineScreen(
     var codigoAlunoSelecionado by remember { mutableStateOf<Pair<String, String>?>(null) }
     var filtroLista by remember { mutableStateOf(FiltroListaAlunos.TODOS) }
 
-    // ── Escuta da subcoleção "alunos" em tempo real ──────────────────────────
+    // ── Escuta em tempo real do Firestore + Sincronização SQLite Local ──────
     DisposableEffect(salaId) {
         carregando = true
         val listener: ListenerRegistration = firestore.collection("salas")
@@ -116,6 +120,18 @@ fun AlunosSalaOnlineScreen(
 
                     alunos = lista
                     onTotalChange(lista.size)
+
+                    // Persiste a lista atualizada no SQLite para consulta dos Mapas da Escola
+                    coroutineScope.launch(Dispatchers.IO) {
+                        val escolaId = EscolaHelper(context).getEscolaId().orEmpty()
+                        if (escolaId.isNotBlank()) {
+                            estatisticaHelper.salvarAlunosDaTurma(
+                                escolaId = escolaId,
+                                turmaId = salaId,
+                                alunos = lista
+                            )
+                        }
+                    }
                 }
             }
 
