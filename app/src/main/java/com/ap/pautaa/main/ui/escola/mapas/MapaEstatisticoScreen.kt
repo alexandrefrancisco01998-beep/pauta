@@ -14,24 +14,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.GridOn
-import androidx.compose.material.icons.outlined.PictureAsPdf
-import androidx.compose.material.icons.outlined.Replay
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,117 +34,112 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.ap.pautaa.AlunoHelper
+import com.ap.pautaa.escola.EscolaViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /* ════════════════════════════════════════════════════════════════════════
  *  MAPA ESTATÍSTICO DA ESCOLA — todas as turmas numa única grelha,
- *  empilhadas (cada turma contribui um par de linhas ALUNOS/TOTAL),
- *  usando a mesma grelha de idades (CelulaIdade / TabIdadeColor*) de
- *  MapaTurmaScreen.kt, para que a experiência visual seja idêntica à
- *  de uma turma só — só que com a escola inteira visível de uma vez.
+ *  empilhadas (cada turma contribui um par de linhas ALUNOS/TOTAL).
+ *
+ *  Dados 100% locais: as turmas vêm de EscolaViewModel.obterTurmas()
+ *  (já carregadas quando o professor passou por EscolaScreen) e, para
+ *  cada turma, os alunos são lidos do SQLite local via
+ *  AlunoHelper.getAlunosByDisciplina(turmaId) — o mesmo helper que
+ *  AlunosScreen/MapaTurmaScreen já usam. Não há chamada a Cloud
+ *  Functions aqui: nenhum PDF/Excel é gerado no servidor, é só a
+ *  grelha, montada a partir do que já existe no dispositivo.
  * ════════════════════════════════════════════════════════════════════════ */
+
+private data class LinhaEstatisticaLocal(
+    val turmaId: Long,
+    val turmaNome: String,
+    val classe: String,
+    val totalAlunos: Int,
+    val idadesGenero: Map<Int, ParIdadeGenero>
+)
 
 @Composable
 fun MapaEstatisticoScreen(
     escolaId: String,
     onVoltar: () -> Unit,
-    viewModel: MapaViewModel = viewModel()
+    escolaViewModel: EscolaViewModel = viewModel()
 ) {
     val context = LocalContext.current
-    val estado by viewModel.estatistico.collectAsState()
+
+    var carregando by remember { mutableStateOf(true) }
+    var linhas by remember { mutableStateOf<List<LinhaEstatisticaLocal>>(emptyList()) }
 
     LaunchedEffect(escolaId) {
-        viewModel.carregarMapaEstatistico(escolaId)
-    }
+        carregando = true
+        linhas = withContext(Dispatchers.IO) {
+            val alunoHelper = AlunoHelper(context)
+            escolaViewModel.obterTurmas().mapNotNull { sala ->
+                val turmaId = sala.id.toLongOrNull() ?: return@mapNotNull null
+                val alunosDaTurma = alunoHelper.getAlunosByDisciplina(turmaId)
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        floatingActionButton = {
-            val sucesso = estado as? MapaUiState.Sucesso
-            val dados = sucesso?.dados
-            if (dados?.pdfBase64 != null || dados?.xlsxBase64 != null) {
-                Column(horizontalAlignment = Alignment.End) {
-                    if (dados.xlsxBase64 != null) {
-                        FloatingActionButton(
-                            onClick = {
-                                PdfSaver.abrirXlsx(
-                                    context = context,
-                                    xlsxBase64 = dados.xlsxBase64,
-                                    nomeArquivo = "mapa_estatistico_${System.currentTimeMillis()}.xlsx"
-                                )
-                            },
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Icon(Icons.Outlined.GridOn, contentDescription = "Exportar Excel")
-                        }
-                        Spacer(Modifier.height(10.dp))
+                val idadesGenero = alunosDaTurma.groupBy { it.idade }
+                    .mapValues { (_, lista) ->
+                        ParIdadeGenero(
+                            homens = lista.count { it.genero.equals("H", ignoreCase = true) },
+                            mulheres = lista.count { it.genero.equals("M", ignoreCase = true) }
+                        )
                     }
-                    if (dados.pdfBase64 != null) {
-                        FloatingActionButton(
-                            onClick = {
-                                PdfSaver.abrirPdf(
-                                    context = context,
-                                    pdfBase64 = dados.pdfBase64,
-                                    nomeArquivo = "mapa_estatistico_${System.currentTimeMillis()}.pdf"
-                                )
-                            },
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Icon(Icons.Outlined.PictureAsPdf, contentDescription = "Exportar PDF")
-                        }
-                    }
-                }
+
+                LinhaEstatisticaLocal(
+                    turmaId = turmaId,
+                    turmaNome = sala.nome,
+                    classe = sala.classe,
+                    totalAlunos = alunosDaTurma.size,
+                    idadesGenero = idadesGenero
+                )
             }
         }
-    ) { padding ->
+        carregando = false
+    }
+
+    Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
         ) {
-            when (val s = estado) {
-                is MapaUiState.Carregando -> CarregandoMapa()
-                is MapaUiState.Erro -> ErroMapa(
-                    mensagem = s.mensagem,
-                    onTentarNovamente = { viewModel.carregarMapaEstatistico(escolaId) }
+            if (carregando) {
+                CarregandoMapa()
+            } else {
+                ConteudoMapaEstatistico(
+                    escolaNome = escolaViewModel.obterEscolaAtual()?.nome.orEmpty(),
+                    turmas = linhas
                 )
-                is MapaUiState.Sucesso -> ConteudoMapaEstatistico(s.dados)
             }
         }
     }
 }
 
 @Composable
-private fun ConteudoMapaEstatistico(dados: MapaEstatisticoResponse) {
+private fun ConteudoMapaEstatistico(escolaNome: String, turmas: List<LinhaEstatisticaLocal>) {
+    val totalAlunos = remember(turmas) { turmas.sumOf { it.totalAlunos } }
+    val totalHomens = remember(turmas) { turmas.sumOf { turma -> turma.idadesGenero.values.sumOf { it.homens } } }
+    val totalMulheres = remember(turmas) { turmas.sumOf { turma -> turma.idadesGenero.values.sumOf { it.mulheres } } }
+
     Column(modifier = Modifier.fillMaxSize()) {
-        // ── Cabeçalho: nome da escola + data + resumo geral ─────────────
+        // ── Cabeçalho: nome da escola + resumo geral ────────────────────
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = dados.escolaNome,
+                text = escolaNome,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
-            if (dados.geradoEm > 0) {
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = "Gerado em ${
-                        SimpleDateFormat("dd/MM/yyyy 'às' HH:mm", Locale("pt")).format(Date(dados.geradoEm))
-                    }",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "Total: ${dados.totalAlunos}   Homens: ${dados.totalHomens}   Mulheres: ${dados.totalMulheres}",
+                text = "Total: $totalAlunos   Homens: $totalHomens   Mulheres: $totalMulheres",
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold
             )
         }
 
-        if (dados.linhasPorTurma.isEmpty()) {
+        if (turmas.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
                     text = "Nenhuma turma com alunos cadastrados nesta escola.",
@@ -166,7 +152,7 @@ private fun ConteudoMapaEstatistico(dados: MapaEstatisticoResponse) {
         }
 
         // ── Grelha única — todas as turmas da escola empilhadas ─────────
-        GrelhaIdadesEscola(turmas = dados.linhasPorTurma)
+        GrelhaIdadesEscola(turmas = turmas)
     }
 }
 
@@ -188,7 +174,7 @@ private val TAB_IDADE_LABEL_W = 90.dp
 private val TAB_IDADE_COL_W = 52.dp
 
 @Composable
-private fun GrelhaIdadesEscola(turmas: List<LinhaEstatisticaTurma>) {
+private fun GrelhaIdadesEscola(turmas: List<LinhaEstatisticaLocal>) {
     // União de todas as idades presentes em qualquer turma da escola —
     // as colunas são as mesmas para todas as turmas, mesmo que uma turma
     // não tenha nenhum aluno numa dada idade (célula fica com "0").
@@ -351,44 +337,5 @@ private fun CarregandoMapa() {
         CircularProgressIndicator(strokeWidth = 3.dp, modifier = Modifier.size(36.dp))
         Spacer(modifier = Modifier.height(12.dp))
         Text("Gerando mapa estatístico...", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun ErroMapa(mensagem: String, onTentarNovamente: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.ErrorOutline,
-            contentDescription = null,
-            modifier = Modifier.size(48.dp),
-            tint = MaterialTheme.colorScheme.error
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = "Não foi possível gerar o mapa",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = mensagem,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        Button(
-            onClick = onTentarNovamente,
-            shape = RoundedCornerShape(8.dp)
-        ) {
-            Icon(Icons.Outlined.Replay, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text("Tentar novamente")
-        }
     }
 }
