@@ -48,7 +48,7 @@ import java.util.Locale
 
 private val abasMapaEscola = listOf("Estatísticas", "Órfãos", "Deficientes")
 
-internal data class TurmaDadosLocal(
+data class TurmaDadosLocal(
     val turmaId: Long,
     val turmaNome: String,
     val classe: String,
@@ -57,7 +57,7 @@ internal data class TurmaDadosLocal(
 
 data class MapaEscolaState(
     val escolaNome: String = "",
-    internal val turmas: List<TurmaDadosLocal> = emptyList(),
+    val turmas: List<TurmaDadosLocal> = emptyList(),
     val todosAlunos: List<Aluno> = emptyList(),
     val orfaosHomens: List<Aluno> = emptyList(),
     val orfaosMulheres: List<Aluno> = emptyList(),
