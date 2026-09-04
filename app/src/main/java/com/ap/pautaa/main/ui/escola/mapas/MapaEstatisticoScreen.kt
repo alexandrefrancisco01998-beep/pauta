@@ -1,6 +1,9 @@
 package com.ap.pautaa.escola.mapas
 
 import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -9,6 +12,8 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -58,24 +63,17 @@ data class TurmaDadosLocal(
 data class MapaEscolaState(
     val escolaNome: String = "",
     val turmas: List<TurmaDadosLocal> = emptyList(),
-    val todosAlunos: List<Aluno> = emptyList(),
     val orfaosHomens: List<Aluno> = emptyList(),
     val orfaosMulheres: List<Aluno> = emptyList(),
     val deficientes: List<Aluno> = emptyList()
 )
 
-/**
- * Identificação mínima de uma turma, suficiente para este ecrã escutar o
- * Firestore e rotular a turma. Independente do modelo `Sala` completo usado
- * em `EscolaViewModel`, para que esta tela não dependa daquele ViewModel.
- */
 private data class TurmaBasica(
     val id: String,
     val nome: String,
     val classe: String
 )
 
-/** Converte o resultado bruto do SQLite (turma -> alunos) no estado consolidado da tela. */
 private fun montarEstadoEscola(
     escolaNome: String,
     mapaTurmasAlunos: Map<EstatisticaHelper.TurmaCache, List<Aluno>>
@@ -95,7 +93,6 @@ private fun montarEstadoEscola(
     return MapaEscolaState(
         escolaNome = escolaNome,
         turmas = turmasMapeadas,
-        todosAlunos = consolidados,
         orfaosHomens = orfaos.filter { it.genero.equals("H", true) }.sortedBy { it.nome },
         orfaosMulheres = orfaos.filter { it.genero.equals("M", true) }.sortedBy { it.nome },
         deficientes = consolidados.filter { it.temDeficiencia }.sortedBy { it.nome }
@@ -115,20 +112,54 @@ fun MapaEstatisticoScreen(
     var carregando by remember { mutableStateOf(true) }
     var erroCarregamento by remember { mutableStateOf<String?>(null) }
     var estadoEscola by remember { mutableStateOf(MapaEscolaState()) }
-    // Incrementar isto força o DisposableEffect a recomeçar (novos listeners),
-    // servindo como o "tentar novamente" do estado de erro.
     var tentativa by remember { mutableIntStateOf(0) }
+
+    // ── Exportação PDF ────────────────────────────────────────────────────────
+    var exportandoMapa by remember { mutableStateOf(false) }
+
+    val criarDocumentoMapaLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri: Uri? ->
+        if (uri == null) {
+            exportandoMapa = false
+            return@rememberLauncherForActivityResult
+        }
+        coroutineScope.launch {
+            try {
+                val sucesso = withContext(Dispatchers.IO) {
+                    exportarMapaEscolaCompleto(
+                        context = context,
+                        uri = uri,
+                        estado = estadoEscola
+                    )
+                }
+                if (sucesso) {
+                    Toast.makeText(context, "Mapa exportado com sucesso", Toast.LENGTH_LONG).show()
+                } else {
+                    Toast.makeText(context, "Erro ao guardar o ficheiro", Toast.LENGTH_LONG).show()
+                }
+            } catch (e: Exception) {
+                Toast.makeText(context, "Erro ao gerar PDF: ${e.message}", Toast.LENGTH_LONG).show()
+            } finally {
+                exportandoMapa = false
+            }
+        }
+    }
+
+    fun baixarMapaEscola() {
+        exportandoMapa = true
+        val escolaNomeSlug = estadoEscola.escolaNome
+            .replace(" ", "_")
+            .replace(Regex("[^a-zA-Z0-9_]"), "")
+            .take(40)
+            .ifBlank { "escola" }
+        criarDocumentoMapaLauncher.launch("Mapa_${escolaNomeSlug}.pdf")
+    }
+    // ─────────────────────────────────────────────────────────────────────────
 
     DisposableEffect(escolaId, tentativa) {
         val listenersAlunos = mutableListOf<ListenerRegistration>()
         val repository = EstatisticaRepository(EstatisticaHelper(context))
-        // Scope próprio desta execução do efeito, independente do
-        // rememberCoroutineScope() da tela (que sobrevive a recomposições).
-        // Sem isto, cada "tentar novamente" (tentativa++) lançaria um novo
-        // launchIn sobre o mesmo coroutineScope externo sem nunca cancelar
-        // o anterior — acumulando coletores do Flow observarEstatistica a
-        // cada nova tentativa. Cancelar este job no onDispose garante que a
-        // coleta anterior morre sempre que o efeito reinicia ou a tela sai.
         val efeitoJob = SupervisorJob()
         val efeitoScope = CoroutineScope(Dispatchers.Main.immediate + efeitoJob)
 
@@ -136,13 +167,6 @@ fun MapaEstatisticoScreen(
         erroCarregamento = null
 
         efeitoScope.launch {
-            // 1. Leitura única (não listener) do documento da escola: nome +
-            //    turmasIds. turmasIds é a lista consolidada de turmas
-            //    vinculadas à escola — inclui turmas de coordenador,
-            //    pedagógico e professores — então é a única fonte necessária
-            //    para saber quais salas pertencem a esta escola. Não muda
-            //    com frequência, então um get() pontual (em vez de listener
-            //    permanente) já é suficiente e mais económico.
             val escolaSnap = runCatching {
                 firestore.collection("escolas").document(escolaId).get().await()
             }.getOrElse { e ->
@@ -161,10 +185,6 @@ fun MapaEstatisticoScreen(
                 return@launch
             }
 
-            // 2. Leitura única em lote dos documentos de "salas" referenciados
-            //    por turmasIds (nome/classe raramente mudam, então não
-            //    precisa de listener aqui). whereIn(documentId) aceita até 30
-            //    valores por chamada, daí os blocos.
             val turmas = runCatching {
                 turmasIds.chunked(30).flatMap { bloco ->
                     firestore.collection("salas")
@@ -192,12 +212,6 @@ fun MapaEstatisticoScreen(
                 return@launch
             }
 
-            // 3. A partir daqui sim, listener em tempo real — mas só nos
-            //    alunos de cada turma, que é o dado que muda com frequência
-            //    e onde a atualização imediata realmente importa. Cada
-            //    snapshot grava (turma + alunos) no SQLite via helper.
-            //    Usa efeitoScope (não coroutineScope) para que os callbacks
-            //    internos também morram quando este efeito é descartado.
             turmas.forEach { turma ->
                 listenersAlunos.add(
                     repository.escutarTurmaOnline(
@@ -210,13 +224,6 @@ fun MapaEstatisticoScreen(
                 )
             }
 
-            // 4. Observa o SQLite de forma reativa: cada gravação do passo 3
-            //    emite em EstatisticaHelper.alteracoes, e aqui reconstrói-se
-            //    o estado da tela a partir do cache local — em vez de uma
-            //    leitura síncrona pontual que corre risco de acontecer antes
-            //    dos dados do Firestore chegarem. launchIn(efeitoScope): ao
-            //    cancelar efeitoJob no onDispose, este coletor também para,
-            //    evitando acumular coletores a cada "tentar novamente".
             repository.observarEstatistica(escolaId)
                 .onEach { mapaTurmasAlunos ->
                     estadoEscola = montarEstadoEscola(escolaNome, mapaTurmasAlunos)
@@ -224,9 +231,6 @@ fun MapaEstatisticoScreen(
                 }
                 .launchIn(efeitoScope)
 
-            // 5. Leitura inicial explícita do cache: cobre o caso de já
-            //    existirem dados de uma visita anterior, sem depender de uma
-            //    nova escrita do Firestore chegar primeiro.
             val cacheInicial = withContext(Dispatchers.IO) {
                 repository.obterEstatistica(escolaId)
             }
@@ -238,16 +242,36 @@ fun MapaEstatisticoScreen(
 
         onDispose {
             listenersAlunos.forEach { it.remove() }
-            // Cancela toda a hierarquia de coroutines deste efeito: o launch
-            // principal (se ainda em curso), o coletor do Flow do passo 4, e
-            // qualquer coroutine interna lançada por escutarTurmaOnline.
             efeitoJob.cancel()
         }
     }
 
     val pagerState = rememberPagerState(pageCount = { abasMapaEscola.size })
 
-    Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        // ── ExtendedFAB: igual ao padrão de AlunosScreen/MapaTurmaScreen ────
+        floatingActionButton = {
+            if (!carregando && erroCarregamento == null) {
+                ExtendedFloatingActionButton(
+                    onClick = { if (!exportandoMapa) baixarMapaEscola() },
+                    icon = {
+                        if (exportandoMapa) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Icon(Icons.Default.PictureAsPdf, contentDescription = null)
+                        }
+                    },
+                    text = {
+                        Text(if (exportandoMapa) "A gerar..." else "Baixar Mapa Completo")
+                    }
+                )
+            }
+        }
+    ) { padding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -261,25 +285,13 @@ fun MapaEstatisticoScreen(
                     onVoltar = onVoltar
                 )
                 else -> Column(modifier = Modifier.fillMaxSize()) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = estadoEscola.escolaNome.ifEmpty { "Escola" },
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = "Total: ${estadoEscola.todosAlunos.size}   Homens: ${estadoEscola.todosAlunos.count { it.genero.equals("H", true) }}   Mulheres: ${estadoEscola.todosAlunos.count { it.genero.equals("M", true) }}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-
                     TabRow(selectedTabIndex = pagerState.currentPage) {
                         abasMapaEscola.forEachIndexed { index, titulo ->
                             Tab(
                                 selected = pagerState.currentPage == index,
-                                onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index) } },
+                                onClick = {
+                                    coroutineScope.launch { pagerState.animateScrollToPage(index) }
+                                },
                                 text = { Text(titulo) }
                             )
                         }
@@ -291,7 +303,10 @@ fun MapaEstatisticoScreen(
                     ) { page ->
                         when (page) {
                             0 -> AbaEstatisticasEscola(turmas = estadoEscola.turmas)
-                            1 -> AbaOrfaosEscola(orfaosHomens = estadoEscola.orfaosHomens, orfaosMulheres = estadoEscola.orfaosMulheres)
+                            1 -> AbaOrfaosEscola(
+                                orfaosHomens = estadoEscola.orfaosHomens,
+                                orfaosMulheres = estadoEscola.orfaosMulheres
+                            )
                             2 -> AbaDeficientesEscola(alunos = estadoEscola.deficientes)
                         }
                     }
@@ -309,14 +324,11 @@ private val TAB_IDADE_COL_W   = 52.dp
 
 @Composable
 private fun AbaEstatisticasEscola(turmas: List<TurmaDadosLocal>) {
-    // Mesma paleta suave usada em MapasScreen: fundo neutro (surfaceVariant
-    // com alpha crescente por nível de cabeçalho) e texto sempre onSurface,
-    // sem cores fortes/saturadas (nem secondary, nem error como fundo).
-    val corTexto      = MaterialTheme.colorScheme.onSurface
+    val corTexto        = MaterialTheme.colorScheme.onSurface
     val fundoCabecalho1 = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
     val fundoCabecalho2 = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
     val fundoCabecalho3 = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
-    val fundoDados       = Color.Transparent
+    val fundoDados      = Color.Transparent
 
     val idades = remember(turmas) {
         turmas.flatMap { t -> t.alunos.map { it.idade } }.distinct().sorted()
@@ -327,11 +339,10 @@ private fun AbaEstatisticasEscola(turmas: List<TurmaDadosLocal>) {
         return
     }
 
-    val totalGeral = remember(turmas) { turmas.sumOf { it.alunos.size } }
+    val totalGeral  = remember(turmas) { turmas.sumOf { it.alunos.size } }
     val vertScroll  = rememberScrollState()
     val horizScroll = rememberScrollState()
-    // Altura do bloco de 2 linhas de dados de cada turma (H/M + HM), usada
-    // para "mesclar" (rowspan) a célula do nome da turma e do cabeçalho.
+
     val alturaBlocoTurma = TAB_IDADE_ROW_H * 2
     val alturaCabecalho  = TAB_IDADE_ROW_H * 3
 
@@ -341,13 +352,16 @@ private fun AbaEstatisticasEscola(turmas: List<TurmaDadosLocal>) {
                 .verticalScroll(vertScroll)
                 .horizontalScroll(horizScroll)
         ) {
-            // ── Cabeçalho: Classe/turma (mesclado nas 3 linhas) | idade | H M | HM ──
+            // ── Cabeçalho ──────────────────────────────────────────────────
             Row {
                 CelulaIdade("CLASSE", TAB_IDADE_LABEL_W, alturaCabecalho, fundoCabecalho1, corTexto, true)
                 Column {
                     Row {
                         for (idade in idades) {
-                            CelulaIdade(if (idade <= 9) "0$idade anos" else "$idade anos", TAB_IDADE_COL_W * 2, TAB_IDADE_ROW_H, fundoCabecalho1, corTexto, true)
+                            CelulaIdade(
+                                if (idade <= 9) "0$idade anos" else "$idade anos",
+                                TAB_IDADE_COL_W * 2, TAB_IDADE_ROW_H, fundoCabecalho1, corTexto, true
+                            )
                         }
                     }
                     Row {
@@ -364,9 +378,9 @@ private fun AbaEstatisticasEscola(turmas: List<TurmaDadosLocal>) {
                 }
             }
 
-            // ── Uma turma por bloco: nome mesclado nas 2 linhas | H/M | HM ──
+            // ── Dados por turma ─────────────────────────────────────────────
             for (turma in turmas) {
-                val rotulo = turma.classe.ifBlank { turma.turmaNome }
+                val rotulo    = turma.classe.ifBlank { turma.turmaNome }
                 val idadesMap = turma.alunos.groupBy { it.idade }
 
                 Row {
@@ -391,10 +405,14 @@ private fun AbaEstatisticasEscola(turmas: List<TurmaDadosLocal>) {
                 }
             }
 
-            // ── Totais gerais, só no fim ──────────────────────────────────
+            // ── Totais gerais ───────────────────────────────────────────────
             Row {
                 CelulaIdade("TOTAL GERAL", TAB_IDADE_LABEL_W, TAB_IDADE_ROW_H, fundoCabecalho1, corTexto, true)
-                CelulaIdade(totalGeral.toString(), TAB_IDADE_COL_W * idades.size * 2, TAB_IDADE_ROW_H, fundoCabecalho1, corTexto, true)
+                CelulaIdade(
+                    totalGeral.toString(),
+                    TAB_IDADE_COL_W * idades.size * 2, TAB_IDADE_ROW_H,
+                    fundoCabecalho1, corTexto, true
+                )
             }
         }
     }
@@ -408,14 +426,27 @@ private fun AbaOrfaosEscola(orfaosHomens: List<Aluno>, orfaosMulheres: List<Alun
         EstadoVazioMapa("Nenhum aluno órfão registrado nesta escola")
         return
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
+    ) {
         if (orfaosHomens.isNotEmpty()) {
-            Text("Órfãos Masculinos (${orfaosHomens.size})", fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+            Text(
+                "Órfãos Masculinos (${orfaosHomens.size})",
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
             TabelaAlunosEscola(orfaosHomens) { it.tipoOrfao.ifEmpty { "Não especificado" } }
             Spacer(Modifier.height(16.dp))
         }
         if (orfaosMulheres.isNotEmpty()) {
-            Text("Órfãos Femininos (${orfaosMulheres.size})", fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+            Text(
+                "Órfãos Femininos (${orfaosMulheres.size})",
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
             TabelaAlunosEscola(orfaosMulheres) { it.tipoOrfao.ifEmpty { "Não especificado" } }
         }
     }
@@ -429,8 +460,17 @@ private fun AbaDeficientesEscola(alunos: List<Aluno>) {
         EstadoVazioMapa("Nenhum aluno com deficiência registrado nesta escola")
         return
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Text("Total de Alunos com Deficiência: ${alunos.size}", fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
+    ) {
+        Text(
+            "Total de Alunos com Deficiência: ${alunos.size}",
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
         TabelaAlunosEscola(alunos) { it.tipoDeficiencia.ifEmpty { "Não especificado" } }
     }
 }
@@ -439,12 +479,10 @@ private fun AbaDeficientesEscola(alunos: List<Aluno>) {
 
 @Composable
 private fun TabelaAlunosEscola(alunos: List<Aluno>, observacao: (Aluno) -> String) {
-    // Mesma paleta suave de MapasScreen: cabeçalho em surfaceVariant(0.4f),
-    // zebra em surfaceVariant(0.15f)/transparente, texto sempre onSurface.
-    val corTexto = MaterialTheme.colorScheme.onSurface
+    val corTexto       = MaterialTheme.colorScheme.onSurface
     val fundoCabecalho = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-    val fundoZebra = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.15f)
-    val corBorda = corTexto.copy(alpha = 0.15f)
+    val fundoZebra     = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.15f)
+    val corBorda       = corTexto.copy(alpha = 0.15f)
 
     Column {
         Row(
@@ -453,10 +491,10 @@ private fun TabelaAlunosEscola(alunos: List<Aluno>, observacao: (Aluno) -> Strin
                 .background(fundoCabecalho)
                 .border(0.75.dp, corBorda)
         ) {
-            Text("Nº", Modifier.weight(0.1f).padding(8.dp), color = corTexto, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-            Text("Nome", Modifier.weight(0.4f).padding(8.dp), color = corTexto, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            Text("Nº",    Modifier.weight(0.1f).padding(8.dp),  color = corTexto, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            Text("Nome",  Modifier.weight(0.4f).padding(8.dp),  color = corTexto, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
             Text("Idade", Modifier.weight(0.15f).padding(8.dp), color = corTexto, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-            Text("Tipo", Modifier.weight(0.35f).padding(8.dp), color = corTexto, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            Text("Tipo",  Modifier.weight(0.35f).padding(8.dp), color = corTexto, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
         }
         alunos.forEachIndexed { index, aluno ->
             Row(
@@ -465,10 +503,10 @@ private fun TabelaAlunosEscola(alunos: List<Aluno>, observacao: (Aluno) -> Strin
                     .background(if (index % 2 == 0) Color.Transparent else fundoZebra)
                     .border(0.75.dp, corBorda)
             ) {
-                Text((index + 1).toString(), Modifier.weight(0.1f).padding(8.dp), color = corTexto, fontSize = 12.sp)
-                Text(aluno.nome, Modifier.weight(0.4f).padding(8.dp), color = corTexto, fontSize = 12.sp)
-                Text("${aluno.idade}", Modifier.weight(0.15f).padding(8.dp), color = corTexto, fontSize = 12.sp)
-                Text(observacao(aluno), Modifier.weight(0.35f).padding(8.dp), color = corTexto, fontSize = 12.sp)
+                Text((index + 1).toString(), Modifier.weight(0.1f).padding(8.dp),  color = corTexto, fontSize = 12.sp)
+                Text(aluno.nome,             Modifier.weight(0.4f).padding(8.dp),  color = corTexto, fontSize = 12.sp)
+                Text("${aluno.idade}",       Modifier.weight(0.15f).padding(8.dp), color = corTexto, fontSize = 12.sp)
+                Text(observacao(aluno),      Modifier.weight(0.35f).padding(8.dp), color = corTexto, fontSize = 12.sp)
             }
         }
     }
@@ -483,8 +521,6 @@ private fun CelulaIdade(
     corTexto: androidx.compose.ui.graphics.Color,
     negrito: Boolean = false
 ) {
-    // Borda fina translúcida sobre a cor do próprio texto — mesmo padrão de
-    // CelulaGrade em MapasScreen.kt, para consistência visual entre as telas.
     val corBorda = corTexto.copy(alpha = 0.15f)
     Box(
         modifier = Modifier
@@ -516,7 +552,9 @@ private fun EstadoVazioMapa(mensagem: String) {
 @Composable
 private fun ErroMapa(mensagem: String, onTentarNovamente: () -> Unit, onVoltar: () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -551,7 +589,11 @@ private fun CarregandoMapa() {
     ) {
         CircularProgressIndicator(strokeWidth = 3.dp, modifier = Modifier.size(36.dp))
         Spacer(modifier = Modifier.height(12.dp))
-        Text("Carregando mapa da escola...", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            "Carregando mapa da escola...",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -559,13 +601,6 @@ private fun CarregandoMapa() {
  * GERADOR DE PDF COMPLETO DA ESCOLA
  * ════════════════════════════════════════════════════════════════════════ */
 
-/**
- * Exporta o mapa geral da escola para o [uri] fornecido (tipicamente obtido
- * via ActivityResultContracts.CreateDocument). Devolve true se o ficheiro foi
- * escrito com sucesso, false caso contrário — nunca lança exceção para quem
- * chama, para que falhas de E/S (sem espaço, permissão revogada, uri
- * inválido) não derrubem o processo chamador.
- */
 fun exportarMapaEscolaCompleto(
     context: android.content.Context,
     uri: Uri,
@@ -574,23 +609,20 @@ fun exportarMapaEscolaCompleto(
     val arquivoTemp = File.createTempFile("mapa_escola", ".pdf", context.cacheDir)
     return try {
         gerarPdfEscola(
-            arquivo = arquivoTemp,
-            escolaNome = estado.escolaNome,
-            turmas = estado.turmas,
-            orfaosHomens = estado.orfaosHomens,
+            arquivo        = arquivoTemp,
+            escolaNome     = estado.escolaNome,
+            turmas         = estado.turmas,
+            orfaosHomens   = estado.orfaosHomens,
             orfaosMulheres = estado.orfaosMulheres,
-            deficientes = estado.deficientes
+            deficientes    = estado.deficientes
         )
         val destino = context.contentResolver.openOutputStream(uri)
-            ?: return false // uri inválido, permissão revogada, etc.
+            ?: return false
         destino.use { out ->
             arquivoTemp.inputStream().use { it.copyTo(out) }
         }
         true
     } catch (e: Exception) {
-        // Falta de espaço, permissão revogada a meio da escrita, erro de
-        // E/S do provider de destino, etc. — reportado como falha, não como
-        // crash do processo chamador.
         false
     } finally {
         arquivoTemp.delete()
@@ -605,25 +637,31 @@ private fun gerarPdfEscola(
     orfaosMulheres: List<Aluno>,
     deficientes: List<Aluno>
 ) {
-    val margem2cm = 56.7f
-    val documento = Document(PageSize.A4, margem2cm, margem2cm, margem2cm, margem2cm)
-    val pdfPreto = BaseColor.BLACK
+    val margem2cm    = 56.7f
+    val documento    = Document(PageSize.A4, margem2cm, margem2cm, margem2cm, margem2cm)
+    val pdfPreto     = BaseColor.BLACK
     val pdfCinzaEscuro = BaseColor(100, 100, 100)
 
     FileOutputStream(arquivo).use { saida ->
         PdfWriter.getInstance(documento, saida)
 
-        val fTitulo = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16f, pdfPreto)
+        val fTitulo    = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16f, pdfPreto)
         val fSubtitulo = FontFactory.getFont(FontFactory.HELVETICA, 11f, pdfPreto)
-        val fData = FontFactory.getFont(FontFactory.HELVETICA, 9f, pdfCinzaEscuro)
-        val fSecao = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12f, pdfPreto)
+        val fData      = FontFactory.getFont(FontFactory.HELVETICA, 9f, pdfCinzaEscuro)
+        val fSecao     = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12f, pdfPreto)
 
         documento.open()
 
-        documento.add(Paragraph("Mapa Geral da Escola", fTitulo).apply { alignment = Element.ALIGN_LEFT; spacingAfter = 3f })
-        documento.add(Paragraph(escolaNome, fSubtitulo).apply { alignment = Element.ALIGN_LEFT; spacingAfter = 3f })
+        documento.add(Paragraph("Mapa Geral da Escola", fTitulo).apply {
+            alignment = Element.ALIGN_LEFT; spacingAfter = 3f
+        })
+        documento.add(Paragraph(escolaNome, fSubtitulo).apply {
+            alignment = Element.ALIGN_LEFT; spacingAfter = 3f
+        })
         val dataAtual = SimpleDateFormat("dd 'de' MMMM 'de' yyyy", Locale("pt", "MZ")).format(java.util.Date())
-        documento.add(Paragraph("Gerado em $dataAtual", fData).apply { alignment = Element.ALIGN_LEFT; spacingAfter = 10f })
+        documento.add(Paragraph("Gerado em $dataAtual", fData).apply {
+            alignment = Element.ALIGN_LEFT; spacingAfter = 10f
+        })
         documento.add(Chunk(LineSeparator(0.5f, 100f, pdfPreto, Element.ALIGN_CENTER, -2f)))
         documento.add(Paragraph(" "))
 
