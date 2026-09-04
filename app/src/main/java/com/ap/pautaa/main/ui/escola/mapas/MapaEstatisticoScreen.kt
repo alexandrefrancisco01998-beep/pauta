@@ -33,9 +33,13 @@ import com.itextpdf.text.BaseColor
 import com.itextpdf.text.Chunk
 import com.itextpdf.text.Document
 import com.itextpdf.text.Element
+import com.itextpdf.text.Font
 import com.itextpdf.text.FontFactory
 import com.itextpdf.text.PageSize
 import com.itextpdf.text.Paragraph
+import com.itextpdf.text.Phrase
+import com.itextpdf.text.pdf.PdfPCell
+import com.itextpdf.text.pdf.PdfPTable
 import com.itextpdf.text.pdf.PdfWriter
 import com.itextpdf.text.pdf.draw.LineSeparator
 import kotlinx.coroutines.CoroutineScope
@@ -80,22 +84,20 @@ private fun montarEstadoEscola(
 ): MapaEscolaState {
     val turmasMapeadas = mapaTurmasAlunos.map { (turmaCache, alunos) ->
         TurmaDadosLocal(
-            turmaId = turmaCache.turmaId,
+            turmaId  = turmaCache.turmaId,
             turmaNome = turmaCache.nome,
-            classe = turmaCache.classe,
-            alunos = alunos
+            classe   = turmaCache.classe,
+            alunos   = alunos
         )
     }
-
     val consolidados = turmasMapeadas.flatMap { it.alunos }
     val orfaos = consolidados.filter { it.ehOrfao }
-
     return MapaEscolaState(
-        escolaNome = escolaNome,
-        turmas = turmasMapeadas,
-        orfaosHomens = orfaos.filter { it.genero.equals("H", true) }.sortedBy { it.nome },
+        escolaNome     = escolaNome,
+        turmas         = turmasMapeadas,
+        orfaosHomens   = orfaos.filter { it.genero.equals("H", true) }.sortedBy { it.nome },
         orfaosMulheres = orfaos.filter { it.genero.equals("M", true) }.sortedBy { it.nome },
-        deficientes = consolidados.filter { it.temDeficiencia }.sortedBy { it.nome }
+        deficientes    = consolidados.filter { it.temDeficiencia }.sortedBy { it.nome }
     )
 }
 
@@ -127,11 +129,7 @@ fun MapaEstatisticoScreen(
         coroutineScope.launch {
             try {
                 val sucesso = withContext(Dispatchers.IO) {
-                    exportarMapaEscolaCompleto(
-                        context = context,
-                        uri = uri,
-                        estado = estadoEscola
-                    )
+                    exportarMapaEscolaCompleto(context = context, uri = uri, estado = estadoEscola)
                 }
                 if (sucesso) {
                     Toast.makeText(context, "Mapa exportado com sucesso", Toast.LENGTH_LONG).show()
@@ -148,19 +146,19 @@ fun MapaEstatisticoScreen(
 
     fun baixarMapaEscola() {
         exportandoMapa = true
-        val escolaNomeSlug = estadoEscola.escolaNome
+        val slug = estadoEscola.escolaNome
             .replace(" ", "_")
             .replace(Regex("[^a-zA-Z0-9_]"), "")
             .take(40)
             .ifBlank { "escola" }
-        criarDocumentoMapaLauncher.launch("Mapa_${escolaNomeSlug}.pdf")
+        criarDocumentoMapaLauncher.launch("Mapa_${slug}.pdf")
     }
     // ─────────────────────────────────────────────────────────────────────────
 
     DisposableEffect(escolaId, tentativa) {
         val listenersAlunos = mutableListOf<ListenerRegistration>()
         val repository = EstatisticaRepository(EstatisticaHelper(context))
-        val efeitoJob = SupervisorJob()
+        val efeitoJob   = SupervisorJob()
         val efeitoScope = CoroutineScope(Dispatchers.Main.immediate + efeitoJob)
 
         carregando = true
@@ -189,13 +187,11 @@ fun MapaEstatisticoScreen(
                 turmasIds.chunked(30).flatMap { bloco ->
                     firestore.collection("salas")
                         .whereIn(FieldPath.documentId(), bloco)
-                        .get()
-                        .await()
-                        .documents
-                        .map { doc ->
+                        .get().await()
+                        .documents.map { doc ->
                             TurmaBasica(
-                                id = doc.id,
-                                nome = doc.getString("nome") ?: "",
+                                id     = doc.id,
+                                nome   = doc.getString("nome") ?: "",
                                 classe = doc.getString("classe") ?: ""
                             )
                         }
@@ -215,10 +211,10 @@ fun MapaEstatisticoScreen(
             turmas.forEach { turma ->
                 listenersAlunos.add(
                     repository.escutarTurmaOnline(
-                        escolaId = escolaId,
-                        turmaId = turma.id,
-                        nomeTurma = turma.nome,
-                        classe = turma.classe,
+                        escolaId      = escolaId,
+                        turmaId       = turma.id,
+                        nomeTurma     = turma.nome,
+                        classe        = turma.classe,
                         externalScope = efeitoScope
                     )
                 )
@@ -231,9 +227,7 @@ fun MapaEstatisticoScreen(
                 }
                 .launchIn(efeitoScope)
 
-            val cacheInicial = withContext(Dispatchers.IO) {
-                repository.obterEstatistica(escolaId)
-            }
+            val cacheInicial = withContext(Dispatchers.IO) { repository.obterEstatistica(escolaId) }
             if (cacheInicial.isNotEmpty()) {
                 estadoEscola = montarEstadoEscola(escolaNome, cacheInicial)
                 carregando = false
@@ -250,63 +244,44 @@ fun MapaEstatisticoScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        // ── ExtendedFAB: igual ao padrão de AlunosScreen/MapaTurmaScreen ────
         floatingActionButton = {
             if (!carregando && erroCarregamento == null) {
                 ExtendedFloatingActionButton(
                     onClick = { if (!exportandoMapa) baixarMapaEscola() },
                     icon = {
                         if (exportandoMapa) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp
-                            )
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                         } else {
                             Icon(Icons.Default.PictureAsPdf, contentDescription = null)
                         }
                     },
-                    text = {
-                        Text(if (exportandoMapa) "A gerar..." else "Baixar Mapa Completo")
-                    }
+                    text = { Text(if (exportandoMapa) "A gerar..." else "Baixar Mapa Completo") }
                 )
             }
         }
     ) { padding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when {
                 carregando -> CarregandoMapa()
                 erroCarregamento != null -> ErroMapa(
-                    mensagem = erroCarregamento.orEmpty(),
+                    mensagem          = erroCarregamento.orEmpty(),
                     onTentarNovamente = { tentativa++ },
-                    onVoltar = onVoltar
+                    onVoltar          = onVoltar
                 )
                 else -> Column(modifier = Modifier.fillMaxSize()) {
                     TabRow(selectedTabIndex = pagerState.currentPage) {
                         abasMapaEscola.forEachIndexed { index, titulo ->
                             Tab(
                                 selected = pagerState.currentPage == index,
-                                onClick = {
-                                    coroutineScope.launch { pagerState.animateScrollToPage(index) }
-                                },
-                                text = { Text(titulo) }
+                                onClick  = { coroutineScope.launch { pagerState.animateScrollToPage(index) } },
+                                text     = { Text(titulo) }
                             )
                         }
                     }
-
-                    HorizontalPager(
-                        state = pagerState,
-                        modifier = Modifier.fillMaxSize()
-                    ) { page ->
+                    HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
                         when (page) {
                             0 -> AbaEstatisticasEscola(turmas = estadoEscola.turmas)
-                            1 -> AbaOrfaosEscola(
-                                orfaosHomens = estadoEscola.orfaosHomens,
-                                orfaosMulheres = estadoEscola.orfaosMulheres
-                            )
+                            1 -> AbaOrfaosEscola(orfaosHomens = estadoEscola.orfaosHomens, orfaosMulheres = estadoEscola.orfaosMulheres)
                             2 -> AbaDeficientesEscola(alunos = estadoEscola.deficientes)
                         }
                     }
@@ -334,85 +309,38 @@ private fun AbaEstatisticasEscola(turmas: List<TurmaDadosLocal>) {
         turmas.flatMap { t -> t.alunos.map { it.idade } }.distinct().sorted()
     }
 
-    if (idades.isEmpty()) {
-        EstadoVazioMapa("Sem dados de idade nesta escola")
-        return
-    }
+    if (idades.isEmpty()) { EstadoVazioMapa("Sem dados de idade nesta escola"); return }
 
     val totalGeral  = remember(turmas) { turmas.sumOf { it.alunos.size } }
     val vertScroll  = rememberScrollState()
     val horizScroll = rememberScrollState()
-
     val alturaBlocoTurma = TAB_IDADE_ROW_H * 2
     val alturaCabecalho  = TAB_IDADE_ROW_H * 3
 
     Box(Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier
-                .verticalScroll(vertScroll)
-                .horizontalScroll(horizScroll)
-        ) {
-            // ── Cabeçalho ──────────────────────────────────────────────────
+        Column(modifier = Modifier.verticalScroll(vertScroll).horizontalScroll(horizScroll)) {
             Row {
                 CelulaIdade("CLASSE", TAB_IDADE_LABEL_W, alturaCabecalho, fundoCabecalho1, corTexto, true)
                 Column {
-                    Row {
-                        for (idade in idades) {
-                            CelulaIdade(
-                                if (idade <= 9) "0$idade anos" else "$idade anos",
-                                TAB_IDADE_COL_W * 2, TAB_IDADE_ROW_H, fundoCabecalho1, corTexto, true
-                            )
-                        }
-                    }
-                    Row {
-                        for (i in idades.indices) {
-                            CelulaIdade("H", TAB_IDADE_COL_W, TAB_IDADE_ROW_H, fundoCabecalho2, corTexto, true)
-                            CelulaIdade("M", TAB_IDADE_COL_W, TAB_IDADE_ROW_H, fundoCabecalho2, corTexto, true)
-                        }
-                    }
-                    Row {
-                        for (i in idades.indices) {
-                            CelulaIdade("HM", TAB_IDADE_COL_W * 2, TAB_IDADE_ROW_H, fundoCabecalho3, corTexto, true)
-                        }
-                    }
+                    Row { for (idade in idades) CelulaIdade(if (idade <= 9) "0$idade anos" else "$idade anos", TAB_IDADE_COL_W * 2, TAB_IDADE_ROW_H, fundoCabecalho1, corTexto, true) }
+                    Row { for (i in idades.indices) { CelulaIdade("H", TAB_IDADE_COL_W, TAB_IDADE_ROW_H, fundoCabecalho2, corTexto, true); CelulaIdade("M", TAB_IDADE_COL_W, TAB_IDADE_ROW_H, fundoCabecalho2, corTexto, true) } }
+                    Row { for (i in idades.indices) CelulaIdade("HM", TAB_IDADE_COL_W * 2, TAB_IDADE_ROW_H, fundoCabecalho3, corTexto, true) }
                 }
             }
-
-            // ── Dados por turma ─────────────────────────────────────────────
             for (turma in turmas) {
                 val rotulo    = turma.classe.ifBlank { turma.turmaNome }
                 val idadesMap = turma.alunos.groupBy { it.idade }
-
                 Row {
                     CelulaIdade(rotulo, TAB_IDADE_LABEL_W, alturaBlocoTurma, fundoDados, corTexto, true)
                     Column {
-                        Row {
-                            for (idade in idades) {
-                                val lista = idadesMap[idade] ?: emptyList()
-                                val h = lista.count { it.genero.equals("H", true) }
-                                val m = lista.count { it.genero.equals("M", true) }
-                                CelulaIdade(h.toString(), TAB_IDADE_COL_W, TAB_IDADE_ROW_H, fundoDados, corTexto)
-                                CelulaIdade(m.toString(), TAB_IDADE_COL_W, TAB_IDADE_ROW_H, fundoDados, corTexto)
-                            }
-                        }
-                        Row {
-                            for (idade in idades) {
-                                val totalIdade = idadesMap[idade]?.size ?: 0
-                                CelulaIdade(totalIdade.toString(), TAB_IDADE_COL_W * 2, TAB_IDADE_ROW_H, fundoDados, corTexto, true)
-                            }
-                        }
+                        Row { for (idade in idades) { val lista = idadesMap[idade] ?: emptyList(); CelulaIdade(lista.count { it.genero.equals("H", true) }.toString(), TAB_IDADE_COL_W, TAB_IDADE_ROW_H, fundoDados, corTexto); CelulaIdade(lista.count { it.genero.equals("M", true) }.toString(), TAB_IDADE_COL_W, TAB_IDADE_ROW_H, fundoDados, corTexto) } }
+                        Row { for (idade in idades) CelulaIdade((idadesMap[idade]?.size ?: 0).toString(), TAB_IDADE_COL_W * 2, TAB_IDADE_ROW_H, fundoDados, corTexto, true) }
                     }
                 }
             }
-
-            // ── Totais gerais ───────────────────────────────────────────────
             Row {
                 CelulaIdade("TOTAL GERAL", TAB_IDADE_LABEL_W, TAB_IDADE_ROW_H, fundoCabecalho1, corTexto, true)
-                CelulaIdade(
-                    totalGeral.toString(),
-                    TAB_IDADE_COL_W * idades.size * 2, TAB_IDADE_ROW_H,
-                    fundoCabecalho1, corTexto, true
-                )
+                CelulaIdade(totalGeral.toString(), TAB_IDADE_COL_W * idades.size * 2, TAB_IDADE_ROW_H, fundoCabecalho1, corTexto, true)
             }
         }
     }
@@ -423,30 +351,16 @@ private fun AbaEstatisticasEscola(turmas: List<TurmaDadosLocal>) {
 @Composable
 private fun AbaOrfaosEscola(orfaosHomens: List<Aluno>, orfaosMulheres: List<Aluno>) {
     if (orfaosHomens.isEmpty() && orfaosMulheres.isEmpty()) {
-        EstadoVazioMapa("Nenhum aluno órfão registrado nesta escola")
-        return
+        EstadoVazioMapa("Nenhum aluno órfão registrado nesta escola"); return
     }
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
-    ) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         if (orfaosHomens.isNotEmpty()) {
-            Text(
-                "Órfãos Masculinos (${orfaosHomens.size})",
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
+            Text("Órfãos Masculinos (${orfaosHomens.size})", fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
             TabelaAlunosEscola(orfaosHomens) { it.tipoOrfao.ifEmpty { "Não especificado" } }
             Spacer(Modifier.height(16.dp))
         }
         if (orfaosMulheres.isNotEmpty()) {
-            Text(
-                "Órfãos Femininos (${orfaosMulheres.size})",
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
+            Text("Órfãos Femininos (${orfaosMulheres.size})", fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
             TabelaAlunosEscola(orfaosMulheres) { it.tipoOrfao.ifEmpty { "Não especificado" } }
         }
     }
@@ -456,21 +370,9 @@ private fun AbaOrfaosEscola(orfaosHomens: List<Aluno>, orfaosMulheres: List<Alun
 
 @Composable
 private fun AbaDeficientesEscola(alunos: List<Aluno>) {
-    if (alunos.isEmpty()) {
-        EstadoVazioMapa("Nenhum aluno com deficiência registrado nesta escola")
-        return
-    }
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
-    ) {
-        Text(
-            "Total de Alunos com Deficiência: ${alunos.size}",
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
+    if (alunos.isEmpty()) { EstadoVazioMapa("Nenhum aluno com deficiência registrado nesta escola"); return }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+        Text("Total de Alunos com Deficiência: ${alunos.size}", fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
         TabelaAlunosEscola(alunos) { it.tipoDeficiencia.ifEmpty { "Não especificado" } }
     }
 }
@@ -483,26 +385,15 @@ private fun TabelaAlunosEscola(alunos: List<Aluno>, observacao: (Aluno) -> Strin
     val fundoCabecalho = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
     val fundoZebra     = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.15f)
     val corBorda       = corTexto.copy(alpha = 0.15f)
-
     Column {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .background(fundoCabecalho)
-                .border(0.75.dp, corBorda)
-        ) {
+        Row(Modifier.fillMaxWidth().background(fundoCabecalho).border(0.75.dp, corBorda)) {
             Text("Nº",    Modifier.weight(0.1f).padding(8.dp),  color = corTexto, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
             Text("Nome",  Modifier.weight(0.4f).padding(8.dp),  color = corTexto, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
             Text("Idade", Modifier.weight(0.15f).padding(8.dp), color = corTexto, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
             Text("Tipo",  Modifier.weight(0.35f).padding(8.dp), color = corTexto, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
         }
         alunos.forEachIndexed { index, aluno ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .background(if (index % 2 == 0) Color.Transparent else fundoZebra)
-                    .border(0.75.dp, corBorda)
-            ) {
+            Row(Modifier.fillMaxWidth().background(if (index % 2 == 0) Color.Transparent else fundoZebra).border(0.75.dp, corBorda)) {
                 Text((index + 1).toString(), Modifier.weight(0.1f).padding(8.dp),  color = corTexto, fontSize = 12.sp)
                 Text(aluno.nome,             Modifier.weight(0.4f).padding(8.dp),  color = corTexto, fontSize = 12.sp)
                 Text("${aluno.idade}",       Modifier.weight(0.15f).padding(8.dp), color = corTexto, fontSize = 12.sp)
@@ -513,32 +404,9 @@ private fun TabelaAlunosEscola(alunos: List<Aluno>, observacao: (Aluno) -> Strin
 }
 
 @Composable
-private fun CelulaIdade(
-    texto: String,
-    largura: Dp,
-    altura: Dp,
-    bg: androidx.compose.ui.graphics.Color,
-    corTexto: androidx.compose.ui.graphics.Color,
-    negrito: Boolean = false
-) {
-    val corBorda = corTexto.copy(alpha = 0.15f)
-    Box(
-        modifier = Modifier
-            .width(largura)
-            .height(altura)
-            .background(bg)
-            .border(0.75.dp, corBorda),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = texto,
-            color = corTexto,
-            fontSize = 11.sp,
-            fontWeight = if (negrito) FontWeight.SemiBold else FontWeight.Normal,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            modifier = Modifier.padding(horizontal = 4.dp)
-        )
+private fun CelulaIdade(texto: String, largura: Dp, altura: Dp, bg: androidx.compose.ui.graphics.Color, corTexto: androidx.compose.ui.graphics.Color, negrito: Boolean = false) {
+    Box(modifier = Modifier.width(largura).height(altura).background(bg).border(0.75.dp, corTexto.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
+        Text(text = texto, color = corTexto, fontSize = 11.sp, fontWeight = if (negrito) FontWeight.SemiBold else FontWeight.Normal, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.padding(horizontal = 4.dp))
     }
 }
 
@@ -551,26 +419,10 @@ private fun EstadoVazioMapa(mensagem: String) {
 
 @Composable
 private fun ErroMapa(mensagem: String, onTentarNovamente: () -> Unit, onVoltar: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-            text = "Não foi possível carregar o mapa estatístico",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
-        )
+    Column(modifier = Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Text("Não foi possível carregar o mapa estatístico", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
-        Text(
-            text = mensagem,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
+        Text(mensagem, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         Spacer(Modifier.height(20.dp))
         Row {
             OutlinedButton(onClick = onVoltar) { Text("Voltar") }
@@ -582,23 +434,25 @@ private fun ErroMapa(mensagem: String, onTentarNovamente: () -> Unit, onVoltar: 
 
 @Composable
 private fun CarregandoMapa() {
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
+    Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         CircularProgressIndicator(strokeWidth = 3.dp, modifier = Modifier.size(36.dp))
         Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            "Carregando mapa da escola...",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Text("Carregando mapa da escola...", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 /* ════════════════════════════════════════════════════════════════════════
- * GERADOR DE PDF COMPLETO DA ESCOLA
+ * GERADOR DE PDF — CORES (mesmas de MapaTurmaScreen)
+ * ════════════════════════════════════════════════════════════════════════ */
+
+private val PdfBranco      = BaseColor.WHITE
+private val PdfPreto       = BaseColor.BLACK
+private val PdfBordaCinza  = BaseColor(200, 200, 200)
+private val PdfFundoCinza  = BaseColor(245, 245, 245)
+private val PdfCinzaEscuro = BaseColor(100, 100, 100)
+
+/* ════════════════════════════════════════════════════════════════════════
+ * EXPORTAÇÃO PÚBLICA (chamada pelo FAB)
  * ════════════════════════════════════════════════════════════════════════ */
 
 fun exportarMapaEscolaCompleto(
@@ -616,11 +470,8 @@ fun exportarMapaEscolaCompleto(
             orfaosMulheres = estado.orfaosMulheres,
             deficientes    = estado.deficientes
         )
-        val destino = context.contentResolver.openOutputStream(uri)
-            ?: return false
-        destino.use { out ->
-            arquivoTemp.inputStream().use { it.copyTo(out) }
-        }
+        val destino = context.contentResolver.openOutputStream(uri) ?: return false
+        destino.use { out -> arquivoTemp.inputStream().use { it.copyTo(out) } }
         true
     } catch (e: Exception) {
         false
@@ -628,6 +479,10 @@ fun exportarMapaEscolaCompleto(
         arquivoTemp.delete()
     }
 }
+
+/* ════════════════════════════════════════════════════════════════════════
+ * GERAÇÃO DO PDF — DOCUMENTO COMPLETO
+ * ════════════════════════════════════════════════════════════════════════ */
 
 private fun gerarPdfEscola(
     arquivo: File,
@@ -637,36 +492,387 @@ private fun gerarPdfEscola(
     orfaosMulheres: List<Aluno>,
     deficientes: List<Aluno>
 ) {
-    val margem2cm    = 56.7f
-    val documento    = Document(PageSize.A4, margem2cm, margem2cm, margem2cm, margem2cm)
-    val pdfPreto     = BaseColor.BLACK
-    val pdfCinzaEscuro = BaseColor(100, 100, 100)
+    val margem2cm = 56.7f
+    val documento = Document(PageSize.A4.rotate(), margem2cm, margem2cm, margem2cm, margem2cm)
 
     FileOutputStream(arquivo).use { saida ->
         PdfWriter.getInstance(documento, saida)
 
-        val fTitulo    = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16f, pdfPreto)
-        val fSubtitulo = FontFactory.getFont(FontFactory.HELVETICA, 11f, pdfPreto)
-        val fData      = FontFactory.getFont(FontFactory.HELVETICA, 9f, pdfCinzaEscuro)
-        val fSecao     = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12f, pdfPreto)
+        val fTitulo    = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16f, PdfPreto)
+        val fSubtitulo = FontFactory.getFont(FontFactory.HELVETICA, 11f, PdfPreto)
+        val fData      = FontFactory.getFont(FontFactory.HELVETICA, 9f, PdfCinzaEscuro)
+        val fSecao     = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12f, PdfPreto)
+        val fRodape    = FontFactory.getFont(FontFactory.HELVETICA, 7f, PdfCinzaEscuro)
 
+        documento.addAuthor("APPauta")
+        documento.addCreator("APPauta")
+        documento.addTitle("Mapa Geral da Escola")
         documento.open()
 
-        documento.add(Paragraph("Mapa Geral da Escola", fTitulo).apply {
-            alignment = Element.ALIGN_LEFT; spacingAfter = 3f
-        })
-        documento.add(Paragraph(escolaNome, fSubtitulo).apply {
-            alignment = Element.ALIGN_LEFT; spacingAfter = 3f
-        })
+        // ── Cabeçalho ──────────────────────────────────────────────────────
+        documento.add(Paragraph("Mapa Geral da Escola", fTitulo).apply { alignment = Element.ALIGN_LEFT; spacingAfter = 3f })
+        documento.add(Paragraph(escolaNome, fSubtitulo).apply { alignment = Element.ALIGN_LEFT; spacingAfter = 3f })
         val dataAtual = SimpleDateFormat("dd 'de' MMMM 'de' yyyy", Locale("pt", "MZ")).format(java.util.Date())
-        documento.add(Paragraph("Gerado em $dataAtual", fData).apply {
-            alignment = Element.ALIGN_LEFT; spacingAfter = 10f
-        })
-        documento.add(Chunk(LineSeparator(0.5f, 100f, pdfPreto, Element.ALIGN_CENTER, -2f)))
+        documento.add(Paragraph("Gerado em $dataAtual", fData).apply { alignment = Element.ALIGN_LEFT; spacingAfter = 10f })
+        documento.add(Chunk(LineSeparator(0.5f, 100f, PdfPreto, Element.ALIGN_CENTER, -2f)))
         documento.add(Paragraph(" "))
 
+        // ── Secção 1: Estatísticas por turma e idade ───────────────────────
         documento.add(Paragraph("Estatísticas por Turma e Idade", fSecao).apply { spacingAfter = 8f })
+        adicionarTabelaEstatisticasEscola(documento, turmas)
+        documento.add(Paragraph(" "))
+
+        // ── Secção 2: Órfãos ───────────────────────────────────────────────
+        documento.add(Paragraph("Órfãos", fSecao).apply { spacingAfter = 8f })
+        adicionarSecaoOrfaosEscola(documento, orfaosHomens, orfaosMulheres)
+        documento.add(Paragraph(" "))
+
+        // ── Secção 3: Deficientes ──────────────────────────────────────────
+        documento.add(Paragraph("Deficientes", fSecao).apply { spacingAfter = 8f })
+        adicionarSecaoDeficientesEscola(documento, deficientes)
+
+        // ── Rodapé ─────────────────────────────────────────────────────────
+        documento.add(Paragraph(" "))
+        documento.add(Chunk(LineSeparator(0.5f, 100f, PdfPreto, Element.ALIGN_CENTER, -2f)))
+        documento.add(Paragraph("APPauta  •  Documento gerado automaticamente", fRodape).apply {
+            alignment = Element.ALIGN_CENTER; spacingBefore = 4f
+        })
 
         documento.close()
     }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+ * SECÇÃO 1 — ESTATÍSTICAS
+ * Tabela: linhas = turmas; colunas = idades (H/M/HM) + totais H/M/HM gerais
+ * ════════════════════════════════════════════════════════════════════════ */
+
+private fun celulaPdfEscola(
+    texto: String,
+    fonte: Font,
+    negrito: Boolean = false,
+    alinhamento: Int = Element.ALIGN_CENTER,
+    colspan: Int = 1,
+    rowspan: Int = 1
+): PdfPCell {
+    val f = if (negrito) FontFactory.getFont(FontFactory.HELVETICA_BOLD, fonte.size, PdfPreto) else fonte
+    return PdfPCell(Phrase(texto, f)).apply {
+        backgroundColor    = PdfBranco
+        horizontalAlignment = alinhamento
+        verticalAlignment   = Element.ALIGN_MIDDLE
+        borderColor         = PdfPreto
+        borderWidth         = 0.5f
+        setPadding(4f)
+        if (colspan > 1) this.colspan = colspan
+        if (rowspan > 1) this.rowspan = rowspan
+    }
+}
+
+private fun adicionarTabelaEstatisticasEscola(documento: Document, turmas: List<TurmaDadosLocal>) {
+    val fHeader = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 7f, PdfPreto)
+    val fDado   = FontFactory.getFont(FontFactory.HELVETICA, 7f, PdfPreto)
+
+    // Recolhe todas as idades distintas na escola
+    val idades = turmas.flatMap { t -> t.alunos.map { it.idade } }.distinct().sorted()
+
+    if (idades.isEmpty()) {
+        documento.add(Paragraph("Sem dados de idade para esta escola.", fDado))
+        return
+    }
+
+    val numIdades  = idades.size
+    // colunas: CLASSE | (H + M por idade) | Total H | Total M | Total HM
+    val numColunas = 1 + numIdades * 2 + 3
+
+    val tabela = PdfPTable(numColunas).apply { widthPercentage = 100f; spacingAfter = 10f }
+    val larguras = FloatArray(numColunas)
+    larguras[0] = 2.2f                                  // coluna CLASSE
+    for (i in 1..(numIdades * 2)) larguras[i] = 0.7f   // colunas H/M por idade
+    larguras[numColunas - 3] = 1.0f                     // total H
+    larguras[numColunas - 2] = 1.0f                     // total M
+    larguras[numColunas - 1] = 1.1f                     // total HM
+    tabela.setWidths(larguras)
+
+    // Linha 1: CLASSE (rowspan 3) | IDADE DOS ALUNOS EM ANOS | TOTAL
+    tabela.addCell(celulaPdfEscola("CLASSE", fHeader, negrito = true, rowspan = 3))
+    tabela.addCell(celulaPdfEscola("IDADE DOS ALUNOS EM ANOS", fHeader, negrito = true, colspan = numIdades * 2))
+    tabela.addCell(celulaPdfEscola("TOTAL", fHeader, negrito = true, colspan = 3))
+
+    // Linha 2: XX anos (colspan 2) por cada idade
+    for (idade in idades) {
+        val rotulo = if (idade <= 9) "0$idade anos" else "$idade anos"
+        tabela.addCell(celulaPdfEscola(rotulo, fHeader, negrito = true, colspan = 2))
+    }
+    tabela.addCell(celulaPdfEscola("H",  fHeader, negrito = true))
+    tabela.addCell(celulaPdfEscola("M",  fHeader, negrito = true))
+    tabela.addCell(celulaPdfEscola("HM", fHeader, negrito = true))
+
+    // Linha 3: H | M por cada idade + células vazias nos totais
+    for (i in idades.indices) {
+        tabela.addCell(celulaPdfEscola("H", fHeader, negrito = true))
+        tabela.addCell(celulaPdfEscola("M", fHeader, negrito = true))
+    }
+    repeat(3) { tabela.addCell(celulaPdfEscola("", fHeader)) }
+
+    // Linhas de dados — uma por turma (rowspan 2: linha H/M + linha HM)
+    var somaEscolaH = 0; var somaEscolaM = 0
+    for (turma in turmas) {
+        val rotulo    = turma.classe.ifBlank { turma.turmaNome }
+        val idadesMap = turma.alunos.groupBy { it.idade }
+            .mapValues { (_, lista) ->
+                lista.count { it.genero.equals("H", true) } to lista.count { it.genero.equals("M", true) }
+            }
+
+        var turmaH = 0; var turmaM = 0
+
+        // Linha A da turma: rótulo (rowspan 2) | H por idade | totais H/M/HM
+        tabela.addCell(celulaPdfEscola(rotulo, fDado, negrito = true, rowspan = 2))
+        for (idade in idades) {
+            val (h, m) = idadesMap[idade] ?: (0 to 0)
+            turmaH += h; turmaM += m
+            tabela.addCell(celulaPdfEscola(h.toString(), fDado))
+            tabela.addCell(celulaPdfEscola(m.toString(), fDado))
+        }
+        tabela.addCell(celulaPdfEscola(turmaH.toString(), fDado, negrito = true))
+        tabela.addCell(celulaPdfEscola(turmaM.toString(), fDado, negrito = true))
+        tabela.addCell(celulaPdfEscola((turmaH + turmaM).toString(), fDado, negrito = true))
+
+        somaEscolaH += turmaH; somaEscolaM += turmaM
+
+        // Linha B da turma: HM por idade + total HM da turma (colspan 3)
+        for (idade in idades) {
+            val (h, m) = idadesMap[idade] ?: (0 to 0)
+            tabela.addCell(celulaPdfEscola((h + m).toString(), fDado, negrito = true, colspan = 2))
+        }
+        tabela.addCell(celulaPdfEscola((turmaH + turmaM).toString(), fDado, negrito = true, colspan = 3))
+    }
+
+    // Linha de totais gerais da escola
+    tabela.addCell(celulaPdfEscola("TOTAL GERAL", fHeader, negrito = true, rowspan = 2))
+    for (idade in idades) {
+        val h = turmas.sumOf { t -> t.alunos.count { it.idade == idade && it.genero.equals("H", true) } }
+        val m = turmas.sumOf { t -> t.alunos.count { it.idade == idade && it.genero.equals("M", true) } }
+        tabela.addCell(celulaPdfEscola(h.toString(), fHeader, negrito = true))
+        tabela.addCell(celulaPdfEscola(m.toString(), fHeader, negrito = true))
+    }
+    tabela.addCell(celulaPdfEscola(somaEscolaH.toString(), fHeader, negrito = true))
+    tabela.addCell(celulaPdfEscola(somaEscolaM.toString(), fHeader, negrito = true))
+    tabela.addCell(celulaPdfEscola((somaEscolaH + somaEscolaM).toString(), fHeader, negrito = true))
+
+    for (idade in idades) {
+        val hm = turmas.sumOf { t -> t.alunos.count { it.idade == idade } }
+        tabela.addCell(celulaPdfEscola(hm.toString(), fHeader, negrito = true, colspan = 2))
+    }
+    tabela.addCell(celulaPdfEscola((somaEscolaH + somaEscolaM).toString(), fHeader, negrito = true, colspan = 3))
+
+    documento.add(tabela)
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+ * SECÇÃO 2 — ÓRFÃOS
+ * Resumo (Pai/Mãe/Ambos × H/M/HM) + tabelas detalhadas por género
+ * ════════════════════════════════════════════════════════════════════════ */
+
+private fun celulaOrfaosEscola(
+    tabela: PdfPTable,
+    texto: String,
+    fonte: Font,
+    fundo: BaseColor,
+    alinhamento: Int = Element.ALIGN_CENTER,
+    colspan: Int = 1
+) {
+    tabela.addCell(PdfPCell(Phrase(texto, fonte)).apply {
+        this.colspan        = colspan
+        backgroundColor     = fundo
+        borderColor         = PdfBordaCinza
+        horizontalAlignment = alinhamento
+        verticalAlignment   = Element.ALIGN_MIDDLE
+        setPadding(4f)
+    })
+}
+
+private fun adicionarSecaoOrfaosEscola(
+    documento: Document,
+    orfaosHomens: List<Aluno>,
+    orfaosMulheres: List<Aluno>
+) {
+    val fHeader = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8f, PdfPreto)
+    val fDado   = FontFactory.getFont(FontFactory.HELVETICA, 8f, PdfPreto)
+    val fTitulo = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11f, PdfPreto)
+
+    if (orfaosHomens.isEmpty() && orfaosMulheres.isEmpty()) {
+        documento.add(Paragraph("Nenhum aluno órfão nesta escola.", fDado))
+        return
+    }
+
+    // Resumo estatístico
+    val tabelaResumo = PdfPTable(7).apply { widthPercentage = 100f; spacingAfter = 14f }
+
+    celulaOrfaosEscola(tabelaResumo, "Órfãos só de Pai",  fHeader, PdfFundoCinza, colspan = 3)
+    celulaOrfaosEscola(tabelaResumo, "Órfãos só de Mãe",  fHeader, PdfFundoCinza, colspan = 3)
+    celulaOrfaosEscola(tabelaResumo, "Órfãos de Ambos",   fHeader, PdfFundoCinza, colspan = 3)
+    celulaOrfaosEscola(tabelaResumo, "Total",              fHeader, PdfFundoCinza, colspan = 3)
+
+    // linha H/M/HM × 4 grupos
+    repeat(4) {
+        celulaOrfaosEscola(tabelaResumo, "H",  fHeader, PdfFundoCinza)
+        celulaOrfaosEscola(tabelaResumo, "M",  fHeader, PdfFundoCinza)
+        celulaOrfaosEscola(tabelaResumo, "HM", fHeader, PdfFundoCinza)
+    }
+
+    // linha de dados
+    val pai   = orfaosHomens.count { it.tipoOrfao == "Pai" }   to orfaosMulheres.count { it.tipoOrfao == "Pai" }
+    val mae   = orfaosHomens.count { it.tipoOrfao == "Mãe" }   to orfaosMulheres.count { it.tipoOrfao == "Mãe" }
+    val ambos = orfaosHomens.count { it.tipoOrfao == "Ambos" } to orfaosMulheres.count { it.tipoOrfao == "Ambos" }
+    listOf(pai, mae, ambos).forEach { (h, m) ->
+        celulaOrfaosEscola(tabelaResumo, h.toString(), fDado, PdfBranco)
+        celulaOrfaosEscola(tabelaResumo, m.toString(), fDado, PdfBranco)
+        celulaOrfaosEscola(tabelaResumo, (h + m).toString(), fDado, PdfBranco)
+    }
+    val totalH = pai.first + mae.first + ambos.first
+    val totalM = pai.second + mae.second + ambos.second
+    celulaOrfaosEscola(tabelaResumo, totalH.toString(), fDado, PdfBranco)
+    celulaOrfaosEscola(tabelaResumo, totalM.toString(), fDado, PdfBranco)
+    celulaOrfaosEscola(tabelaResumo, (totalH + totalM).toString(), fDado, PdfBranco)
+
+    documento.add(tabelaResumo)
+
+    // Tabelas detalhadas
+    if (orfaosHomens.isNotEmpty()) {
+        documento.add(Paragraph("Órfãos Masculinos (${orfaosHomens.size})", fTitulo).apply { alignment = Element.ALIGN_LEFT; spacingAfter = 6f })
+        documento.add(tabelaOrfaosDetalheEscola(orfaosHomens, fHeader, fDado))
+        documento.add(Paragraph(" "))
+    }
+    if (orfaosMulheres.isNotEmpty()) {
+        documento.add(Paragraph("Órfãos Femininos (${orfaosMulheres.size})", fTitulo).apply { alignment = Element.ALIGN_LEFT; spacingAfter = 6f })
+        documento.add(tabelaOrfaosDetalheEscola(orfaosMulheres, fHeader, fDado))
+    }
+}
+
+private fun tabelaOrfaosDetalheEscola(alunos: List<Aluno>, fHeader: Font, fDado: Font): PdfPTable {
+    val tabela = PdfPTable(4).apply {
+        widthPercentage = 100f
+        setWidths(floatArrayOf(0.1f, 0.5f, 0.15f, 0.25f))
+        spacingAfter = 12f
+    }
+    listOf("Nº", "Nome", "Idade", "Tipo de Órfão").forEach { titulo ->
+        tabela.addCell(PdfPCell(Phrase(titulo, fHeader)).apply {
+            backgroundColor     = PdfFundoCinza
+            borderColor         = PdfBordaCinza
+            horizontalAlignment = Element.ALIGN_CENTER
+            verticalAlignment   = Element.ALIGN_MIDDLE
+            setPadding(4f)
+        })
+    }
+    alunos.forEachIndexed { index, aluno ->
+        fun cel(texto: String, alin: Int = Element.ALIGN_CENTER) = PdfPCell(Phrase(texto, fDado)).apply {
+            backgroundColor     = PdfBranco
+            borderColor         = PdfBordaCinza
+            horizontalAlignment = alin
+            verticalAlignment   = Element.ALIGN_MIDDLE
+            setPadding(4f)
+        }
+        tabela.addCell(cel((index + 1).toString()))
+        tabela.addCell(cel(aluno.nome, Element.ALIGN_LEFT))
+        tabela.addCell(cel(aluno.idade.toString()))
+        tabela.addCell(cel(aluno.tipoOrfao.ifEmpty { "Não especificado" }, Element.ALIGN_LEFT))
+    }
+    return tabela
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+ * SECÇÃO 3 — DEFICIENTES
+ * Quadro de alunos + quadro "Número de Alunos por Tipo de Deficiência"
+ * ════════════════════════════════════════════════════════════════════════ */
+
+private fun celulaDeficienciaEscola(
+    tabela: PdfPTable,
+    texto: String,
+    fonte: Font,
+    fundo: BaseColor,
+    alinhamento: Int = Element.ALIGN_CENTER,
+    colspan: Int = 1,
+    rowspan: Int = 1
+) {
+    tabela.addCell(PdfPCell(Phrase(texto, fonte)).apply {
+        this.colspan        = colspan
+        this.rowspan        = rowspan
+        backgroundColor     = fundo
+        borderColor         = PdfBordaCinza
+        horizontalAlignment = alinhamento
+        verticalAlignment   = Element.ALIGN_MIDDLE
+        setPadding(4f)
+    })
+}
+
+private fun adicionarSecaoDeficientesEscola(documento: Document, deficientes: List<Aluno>) {
+    val fHeader = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9f, PdfPreto)
+    val fDado   = FontFactory.getFont(FontFactory.HELVETICA, 8f, PdfPreto)
+    val fBold   = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9f, PdfPreto)
+    val fSub    = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 11f, PdfPreto)
+
+    if (deficientes.isEmpty()) {
+        documento.add(Paragraph("Nenhum aluno com deficiência nesta escola.", fDado))
+        return
+    }
+
+    // Quadro de alunos
+    documento.add(Paragraph("Quadro de Alunos", fSub).apply { alignment = Element.ALIGN_CENTER; spacingAfter = 8f })
+
+    val tabelaAlunos = PdfPTable(5).apply { widthPercentage = 100f }
+    try { tabelaAlunos.setWidths(floatArrayOf(0.8f, 3f, 0.8f, 1.2f, 2f)) } catch (_: Exception) { }
+
+    listOf("Nº", "Nome", "Idade", "Gênero", "Tipo de Deficiência").forEach {
+        celulaDeficienciaEscola(tabelaAlunos, it, fHeader, PdfFundoCinza)
+    }
+    deficientes.forEachIndexed { index, aluno ->
+        celulaDeficienciaEscola(tabelaAlunos, (index + 1).toString(), fDado, PdfBranco)
+        celulaDeficienciaEscola(tabelaAlunos, aluno.nome, fDado, PdfBranco, alinhamento = Element.ALIGN_LEFT)
+        celulaDeficienciaEscola(tabelaAlunos, aluno.idade.toString(), fDado, PdfBranco)
+        celulaDeficienciaEscola(tabelaAlunos, if (aluno.genero.equals("H", true)) "Masculino" else "Feminino", fDado, PdfBranco)
+        celulaDeficienciaEscola(tabelaAlunos, aluno.tipoDeficiencia.ifEmpty { "Não especificado" }, fDado, PdfBranco, alinhamento = Element.ALIGN_LEFT)
+    }
+    documento.add(tabelaAlunos)
+    documento.add(Paragraph("Total de Alunos: ${deficientes.size}", fDado).apply { alignment = Element.ALIGN_RIGHT; spacingBefore = 8f })
+    documento.add(Paragraph(" "))
+
+    // Quadro por tipo de deficiência
+    documento.add(Paragraph("Número de Alunos por Tipo de Deficiência", fSub).apply { alignment = Element.ALIGN_CENTER; spacingAfter = 8f })
+
+    val tabelaTipos = PdfPTable(5).apply { widthPercentage = 100f }
+
+    celulaDeficienciaEscola(tabelaTipos, "Tipo de Deficiência", fHeader, PdfFundoCinza, rowspan = 2)
+    celulaDeficienciaEscola(tabelaTipos, "Escola", fHeader, PdfFundoCinza, colspan = 2)
+    celulaDeficienciaEscola(tabelaTipos, "Total", fHeader, PdfFundoCinza, colspan = 2)
+    listOf("M", "HM", "M", "HM").forEach { celulaDeficienciaEscola(tabelaTipos, it, fHeader, PdfFundoCinza) }
+
+    val tiposPredefinidos = listOf(
+        "Defic. Visual (Cegueira)", "Defic. Auditiva (Surdez)",
+        "Defic. Físico-Motora", "Deficiências Intelectuais",
+        "Transtornos de Fala", "Hiperatividade",
+        "Autismo", "Mais do que uma Deficiência"
+    )
+    val tiposReais  = deficientes.map { it.tipoDeficiencia }.distinct()
+    val todosTipos  = (tiposPredefinidos + tiposReais).distinct()
+
+    todosTipos.forEach { tipo ->
+        val feminino = deficientes.count { it.tipoDeficiencia == tipo && it.genero.equals("M", true) }
+        val total    = deficientes.count { it.tipoDeficiencia == tipo }
+        if (total > 0 || tipo in tiposPredefinidos) {
+            celulaDeficienciaEscola(tabelaTipos, tipo, fDado, PdfBranco, alinhamento = Element.ALIGN_LEFT)
+            celulaDeficienciaEscola(tabelaTipos, feminino.toString(), fDado, PdfBranco)
+            celulaDeficienciaEscola(tabelaTipos, total.toString(), fDado, PdfBranco)
+            celulaDeficienciaEscola(tabelaTipos, feminino.toString(), fDado, PdfBranco)
+            celulaDeficienciaEscola(tabelaTipos, total.toString(), fDado, PdfBranco)
+        }
+    }
+
+    val totalFeminino = deficientes.count { it.genero.equals("M", true) }
+    val totalGeral    = deficientes.size
+    celulaDeficienciaEscola(tabelaTipos, "TOTAL", fBold, PdfFundoCinza)
+    listOf(totalFeminino, totalGeral, totalFeminino, totalGeral).forEach {
+        celulaDeficienciaEscola(tabelaTipos, it.toString(), fBold, PdfFundoCinza)
+    }
+
+    documento.add(tabelaTipos)
 }
