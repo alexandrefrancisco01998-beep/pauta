@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ap.pautaa.Aluno
+import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.itextpdf.text.BaseColor
@@ -31,11 +32,14 @@ import com.itextpdf.text.PageSize
 import com.itextpdf.text.Paragraph
 import com.itextpdf.text.pdf.PdfWriter
 import com.itextpdf.text.pdf.draw.LineSeparator
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.tasks.await
 import java.io.File
 import java.io.FileOutputStream
 import java.text.SimpleDateFormat
@@ -115,110 +119,128 @@ fun MapaEstatisticoScreen(
     var tentativa by remember { mutableIntStateOf(0) }
 
     DisposableEffect(escolaId, tentativa) {
-        val listeners = mutableListOf<ListenerRegistration>()
+        val listenersAlunos = mutableListOf<ListenerRegistration>()
         val repository = EstatisticaRepository(EstatisticaHelper(context))
-        // Nome da escola chega pelo listener de "escolas/{escolaId}" e é
-        // guardado aqui para ser usado sempre que o estado é remontado a
-        // partir de uma emissão do SQLite.
-        var escolaNomeAtual = ""
-        // turmaId -> listener de alunos daquela turma, para nunca duplicar
-        // o listener quando o snapshot de "salas" reemite (o Firestore
-        // reemite a query inteira a cada mudança em qualquer turma).
-        val listenersAlunosPorTurma = mutableMapOf<String, ListenerRegistration>()
+        // Scope próprio desta execução do efeito, independente do
+        // rememberCoroutineScope() da tela (que sobrevive a recomposições).
+        // Sem isto, cada "tentar novamente" (tentativa++) lançaria um novo
+        // launchIn sobre o mesmo coroutineScope externo sem nunca cancelar
+        // o anterior — acumulando coletores do Flow observarEstatistica a
+        // cada nova tentativa. Cancelar este job no onDispose garante que a
+        // coleta anterior morre sempre que o efeito reinicia ou a tela sai.
+        val efeitoJob = SupervisorJob()
+        val efeitoScope = CoroutineScope(Dispatchers.Main.immediate + efeitoJob)
 
         carregando = true
         erroCarregamento = null
 
-        // 1. Escuta o nome da escola em tempo real.
-        val listenerEscola = firestore.collection("escolas").document(escolaId)
-            .addSnapshotListener { snapshot, erro ->
-                if (erro != null) {
-                    erroCarregamento = erro.message ?: "Erro ao carregar dados da escola"
-                    carregando = false
-                    return@addSnapshotListener
-                }
-                escolaNomeAtual = snapshot?.getString("nome").orEmpty()
-                estadoEscola = estadoEscola.copy(escolaNome = escolaNomeAtual)
-            }
-        listeners.add(listenerEscola)
-
-        // 2. Escuta a lista de turmas da escola em tempo real. Sempre que uma
-        //    turma é criada/removida/alterada, este snapshot reemite, e o
-        //    bloco abaixo garante que cada turma nova ganha o seu próprio
-        //    listener de alunos (via EstatisticaRepository.escutarTurmaOnline)
-        //    sem duplicar os já existentes.
-        val listenerTurmas = firestore.collection("salas")
-            .whereEqualTo("escolaId", escolaId)
-            .addSnapshotListener { snapshot, erro ->
-                if (erro != null) {
-                    erroCarregamento = erro.message ?: "Erro ao carregar turmas da escola"
-                    carregando = false
-                    return@addSnapshotListener
-                }
-                if (snapshot == null) return@addSnapshotListener
-
-                val turmasAtuais = snapshot.documents.mapNotNull { doc ->
-                    TurmaBasica(
-                        id = doc.id,
-                        nome = doc.getString("nome") ?: "",
-                        classe = doc.getString("classe") ?: ""
-                    )
-                }
-
-                if (turmasAtuais.isEmpty()) {
-                    estadoEscola = MapaEscolaState(escolaNome = escolaNomeAtual)
-                    carregando = false
-                    return@addSnapshotListener
-                }
-
-                // Regista listener de alunos só para turmas ainda não escutadas.
-                turmasAtuais.forEach { turma ->
-                    if (!listenersAlunosPorTurma.containsKey(turma.id)) {
-                        listenersAlunosPorTurma[turma.id] = repository.escutarTurmaOnline(
-                            escolaId = escolaId,
-                            turmaId = turma.id,
-                            nomeTurma = turma.nome,
-                            classe = turma.classe,
-                            externalScope = coroutineScope
-                        )
-                    }
-                }
-
-                // Turmas que desapareceram da query: para o listener de alunos.
-                val idsAtuais = turmasAtuais.map { it.id }.toSet()
-                listenersAlunosPorTurma.keys.filter { it !in idsAtuais }.forEach { idRemovido ->
-                    listenersAlunosPorTurma.remove(idRemovido)?.remove()
-                }
-            }
-        listeners.add(listenerTurmas)
-
-        // 3. Observa o SQLite de forma reativa: cada gravação feita por um
-        //    listener de alunos (passo 2) emite em EstatisticaHelper.alteracoes,
-        //    e aqui reconstrói-se o estado da tela a partir do cache local —
-        //    em vez de uma leitura síncrona pontual que corre risco de
-        //    acontecer antes dos dados do Firestore chegarem.
-        repository.observarEstatistica(escolaId)
-            .onEach { mapaTurmasAlunos ->
-                estadoEscola = montarEstadoEscola(escolaNomeAtual, mapaTurmasAlunos)
+        efeitoScope.launch {
+            // 1. Leitura única (não listener) do documento da escola: nome +
+            //    turmasIds. turmasIds é a lista consolidada de turmas
+            //    vinculadas à escola — inclui turmas de coordenador,
+            //    pedagógico e professores — então é a única fonte necessária
+            //    para saber quais salas pertencem a esta escola. Não muda
+            //    com frequência, então um get() pontual (em vez de listener
+            //    permanente) já é suficiente e mais económico.
+            val escolaSnap = runCatching {
+                firestore.collection("escolas").document(escolaId).get().await()
+            }.getOrElse { e ->
+                erroCarregamento = e.message ?: "Erro ao carregar dados da escola"
                 carregando = false
+                return@launch
             }
-            .launchIn(coroutineScope)
 
-        // 4. Leitura inicial explícita do cache: cobre o caso de já existirem
-        //    dados de uma visita anterior, sem depender de uma nova escrita.
-        coroutineScope.launch {
+            val escolaNome = escolaSnap.getString("nome").orEmpty()
+            @Suppress("UNCHECKED_CAST")
+            val turmasIds = (escolaSnap.get("turmasIds") as? List<String>).orEmpty().distinct()
+
+            if (turmasIds.isEmpty()) {
+                estadoEscola = MapaEscolaState(escolaNome = escolaNome)
+                carregando = false
+                return@launch
+            }
+
+            // 2. Leitura única em lote dos documentos de "salas" referenciados
+            //    por turmasIds (nome/classe raramente mudam, então não
+            //    precisa de listener aqui). whereIn(documentId) aceita até 30
+            //    valores por chamada, daí os blocos.
+            val turmas = runCatching {
+                turmasIds.chunked(30).flatMap { bloco ->
+                    firestore.collection("salas")
+                        .whereIn(FieldPath.documentId(), bloco)
+                        .get()
+                        .await()
+                        .documents
+                        .map { doc ->
+                            TurmaBasica(
+                                id = doc.id,
+                                nome = doc.getString("nome") ?: "",
+                                classe = doc.getString("classe") ?: ""
+                            )
+                        }
+                }
+            }.getOrElse { e ->
+                erroCarregamento = e.message ?: "Erro ao carregar turmas da escola"
+                carregando = false
+                return@launch
+            }
+
+            if (turmas.isEmpty()) {
+                estadoEscola = MapaEscolaState(escolaNome = escolaNome)
+                carregando = false
+                return@launch
+            }
+
+            // 3. A partir daqui sim, listener em tempo real — mas só nos
+            //    alunos de cada turma, que é o dado que muda com frequência
+            //    e onde a atualização imediata realmente importa. Cada
+            //    snapshot grava (turma + alunos) no SQLite via helper.
+            //    Usa efeitoScope (não coroutineScope) para que os callbacks
+            //    internos também morram quando este efeito é descartado.
+            turmas.forEach { turma ->
+                listenersAlunos.add(
+                    repository.escutarTurmaOnline(
+                        escolaId = escolaId,
+                        turmaId = turma.id,
+                        nomeTurma = turma.nome,
+                        classe = turma.classe,
+                        externalScope = efeitoScope
+                    )
+                )
+            }
+
+            // 4. Observa o SQLite de forma reativa: cada gravação do passo 3
+            //    emite em EstatisticaHelper.alteracoes, e aqui reconstrói-se
+            //    o estado da tela a partir do cache local — em vez de uma
+            //    leitura síncrona pontual que corre risco de acontecer antes
+            //    dos dados do Firestore chegarem. launchIn(efeitoScope): ao
+            //    cancelar efeitoJob no onDispose, este coletor também para,
+            //    evitando acumular coletores a cada "tentar novamente".
+            repository.observarEstatistica(escolaId)
+                .onEach { mapaTurmasAlunos ->
+                    estadoEscola = montarEstadoEscola(escolaNome, mapaTurmasAlunos)
+                    carregando = false
+                }
+                .launchIn(efeitoScope)
+
+            // 5. Leitura inicial explícita do cache: cobre o caso de já
+            //    existirem dados de uma visita anterior, sem depender de uma
+            //    nova escrita do Firestore chegar primeiro.
             val cacheInicial = withContext(Dispatchers.IO) {
                 repository.obterEstatistica(escolaId)
             }
             if (cacheInicial.isNotEmpty()) {
-                estadoEscola = montarEstadoEscola(escolaNomeAtual, cacheInicial)
+                estadoEscola = montarEstadoEscola(escolaNome, cacheInicial)
                 carregando = false
             }
         }
 
         onDispose {
-            listeners.forEach { it.remove() }
-            listenersAlunosPorTurma.values.forEach { it.remove() }
+            listenersAlunos.forEach { it.remove() }
+            // Cancela toda a hierarquia de coroutines deste efeito: o launch
+            // principal (se ainda em curso), o coletor do Flow do passo 4, e
+            // qualquer coroutine interna lançada por escutarTurmaOnline.
+            efeitoJob.cancel()
         }
     }
 
@@ -503,24 +525,42 @@ private fun CarregandoMapa() {
  * GERADOR DE PDF COMPLETO DA ESCOLA
  * ════════════════════════════════════════════════════════════════════════ */
 
+/**
+ * Exporta o mapa geral da escola para o [uri] fornecido (tipicamente obtido
+ * via ActivityResultContracts.CreateDocument). Devolve true se o ficheiro foi
+ * escrito com sucesso, false caso contrário — nunca lança exceção para quem
+ * chama, para que falhas de E/S (sem espaço, permissão revogada, uri
+ * inválido) não derrubem o processo chamador.
+ */
 fun exportarMapaEscolaCompleto(
     context: android.content.Context,
     uri: Uri,
     estado: MapaEscolaState
-) {
+): Boolean {
     val arquivoTemp = File.createTempFile("mapa_escola", ".pdf", context.cacheDir)
-    gerarPdfEscola(
-        arquivo = arquivoTemp,
-        escolaNome = estado.escolaNome,
-        turmas = estado.turmas,
-        orfaosHomens = estado.orfaosHomens,
-        orfaosMulheres = estado.orfaosMulheres,
-        deficientes = estado.deficientes
-    )
-    context.contentResolver.openOutputStream(uri)?.use { out ->
-        arquivoTemp.inputStream().use { it.copyTo(out) }
+    return try {
+        gerarPdfEscola(
+            arquivo = arquivoTemp,
+            escolaNome = estado.escolaNome,
+            turmas = estado.turmas,
+            orfaosHomens = estado.orfaosHomens,
+            orfaosMulheres = estado.orfaosMulheres,
+            deficientes = estado.deficientes
+        )
+        val destino = context.contentResolver.openOutputStream(uri)
+            ?: return false // uri inválido, permissão revogada, etc.
+        destino.use { out ->
+            arquivoTemp.inputStream().use { it.copyTo(out) }
+        }
+        true
+    } catch (e: Exception) {
+        // Falta de espaço, permissão revogada a meio da escrita, erro de
+        // E/S do provider de destino, etc. — reportado como falha, não como
+        // crash do processo chamador.
+        false
+    } finally {
+        arquivoTemp.delete()
     }
-    arquivoTemp.delete()
 }
 
 private fun gerarPdfEscola(
@@ -548,7 +588,7 @@ private fun gerarPdfEscola(
 
         documento.add(Paragraph("Mapa Geral da Escola", fTitulo).apply { alignment = Element.ALIGN_LEFT; spacingAfter = 3f })
         documento.add(Paragraph(escolaNome, fSubtitulo).apply { alignment = Element.ALIGN_LEFT; spacingAfter = 3f })
-        val dataAtual = SimpleDateFormat("dd 'de' MMMM 'de' yyyy", Locale("pt")).format(java.util.Date())
+        val dataAtual = SimpleDateFormat("dd 'de' MMMM 'de' yyyy", Locale("pt", "MZ")).format(java.util.Date())
         documento.add(Paragraph("Gerado em $dataAtual", fData).apply { alignment = Element.ALIGN_LEFT; spacingAfter = 10f })
         documento.add(Chunk(LineSeparator(0.5f, 100f, pdfPreto, Element.ALIGN_CENTER, -2f)))
         documento.add(Paragraph(" "))
