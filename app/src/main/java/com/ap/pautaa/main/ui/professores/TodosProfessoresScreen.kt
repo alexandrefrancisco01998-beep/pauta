@@ -39,11 +39,12 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
+
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
@@ -70,6 +71,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -473,13 +475,12 @@ private fun LinhaProfessorSkeleton(alpha: Float) {
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun CarrosselAtivos(
     ativos: List<ProfessorItem>,
     onProfessorClick: (String) -> Unit,
-    sharedTransitionScope: SharedTransitionScope?,
-    animatedContentScope: AnimatedContentScope?,
+    sharedTransitionScope: Any?,
+    animatedContentScope: Any?,
     meuUserId: String?
 ) {
     LazyRow(
@@ -498,13 +499,12 @@ private fun CarrosselAtivos(
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun CardAtivo(
     professor: ProfessorItem,
     onClick: () -> Unit,
-    sharedTransitionScope: SharedTransitionScope?,
-    animatedContentScope: AnimatedContentScope?,
+    sharedTransitionScope: Any?,
+    animatedContentScope: Any?,
     ehUsuarioAtual: Boolean = false
 ) {
     Surface(
@@ -565,15 +565,14 @@ private fun CardAtivo(
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun LinhaProfessor(
     professor: ProfessorItem,
     onClick: () -> Unit,
     onFollowClick: () -> Unit,
     mostrarBotaoSeguir: Boolean,
-    sharedTransitionScope: SharedTransitionScope?,
-    animatedContentScope: AnimatedContentScope?,
+    sharedTransitionScope: Any?,
+    animatedContentScope: Any?,
     ehUsuarioAtual: Boolean = false
 ) {
     Column(
@@ -666,48 +665,42 @@ private fun LinhaProfessor(
 @Composable
 private fun BotaoSeguir(seguindo: Boolean, onClick: () -> Unit) {
     if (seguindo) {
-        Surface(
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            modifier = Modifier.clickable(onClick = onClick)
+        // Já segue: chevron simples, sem peso visual, área de toque confortável
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(14.dp)
-                )
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    text = "Seguindo",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Ver perfil",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .size(20.dp)
+                    .rotate(180f)
+            )
         }
     } else {
-        Surface(
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.clickable(onClick = onClick)
+        // Não segue: ícone PersonAdd na cor primária, fundo rounded
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.primary)
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = "Seguir",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp)
+            Icon(
+                imageVector = Icons.Default.PersonAdd,
+                contentDescription = "Seguir",
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(22.dp)
             )
         }
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun FotoRetangular(
     fotoUrl: String,
@@ -715,12 +708,12 @@ private fun FotoRetangular(
     id: String,
     tamanho: Dp,
     sharedKey: String? = null,
-    sharedTransitionScope: SharedTransitionScope? = null,
-    animatedContentScope: AnimatedContentScope? = null,
+    sharedTransitionScope: Any? = null,
+    animatedContentScope: Any? = null,
     ehUsuarioAtual: Boolean = false
 ) {
     val formato = RoundedCornerShape(16.dp)
-    var modifier = Modifier
+    val modifier = Modifier
         .size(tamanho)
         .clip(formato)
         .then(
@@ -730,15 +723,6 @@ private fun FotoRetangular(
                 Modifier.border(LarguraBordaAvatar, CorBordaAvatar, formato)
             }
         )
-
-    if (sharedKey != null && sharedTransitionScope != null && animatedContentScope != null) {
-        with(sharedTransitionScope) {
-            modifier = modifier.sharedElement(
-                sharedTransitionScope.rememberSharedContentState(key = sharedKey),
-                animatedVisibilityScope = animatedContentScope
-            )
-        }
-    }
 
     if (fotoUrl.isNotEmpty()) {
         Box(
@@ -767,7 +751,6 @@ private fun FotoRetangular(
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun FotoCircular(
     fotoUrl: String,
@@ -775,11 +758,11 @@ private fun FotoCircular(
     id: String,
     tamanho: Dp,
     sharedKey: String? = null,
-    sharedTransitionScope: SharedTransitionScope? = null,
-    animatedContentScope: AnimatedContentScope? = null,
+    sharedTransitionScope: Any? = null,
+    animatedContentScope: Any? = null,
     ehUsuarioAtual: Boolean = false
 ) {
-    var modifier = Modifier
+    val modifier = Modifier
         .size(tamanho)
         .clip(CircleShape)
         .then(
@@ -789,15 +772,6 @@ private fun FotoCircular(
                 Modifier.border(LarguraBordaAvatar, CorBordaAvatar, CircleShape)
             }
         )
-
-    if (sharedKey != null && sharedTransitionScope != null && animatedContentScope != null) {
-        with(sharedTransitionScope) {
-            modifier = modifier.sharedElement(
-                sharedTransitionScope.rememberSharedContentState(key = sharedKey),
-                animatedVisibilityScope = animatedContentScope
-            )
-        }
-    }
 
     if (fotoUrl.isNotEmpty()) {
         Box(
@@ -826,7 +800,9 @@ private fun FotoCircular(
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
+// sharedBounds no nome causava ghost text: dois layouts simultâneos durante
+// a transição aparecem como nome duplicado/sobreposto na lista.
+// Shared element só faz sentido na foto, não em texto.
 @Composable
 private fun NomeComTransicao(
     nome: String,
@@ -834,21 +810,10 @@ private fun NomeComTransicao(
     fontWeight: FontWeight,
     textAlign: TextAlign,
     sharedKey: String,
-    sharedTransitionScope: SharedTransitionScope?,
-    animatedContentScope: AnimatedContentScope?,
+    sharedTransitionScope: Any?,
+    animatedContentScope: Any?,
     modifier: Modifier = Modifier
 ) {
-    var modifierFinal: Modifier = modifier
-
-    if (sharedTransitionScope != null && animatedContentScope != null) {
-        with(sharedTransitionScope) {
-            modifierFinal = modifierFinal.sharedBounds(
-                sharedTransitionScope.rememberSharedContentState(key = sharedKey),
-                animatedVisibilityScope = animatedContentScope
-            )
-        }
-    }
-
     Text(
         text = nome,
         style = style,
@@ -856,7 +821,7 @@ private fun NomeComTransicao(
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         textAlign = textAlign,
-        modifier = modifierFinal
+        modifier = modifier
     )
 }
 
