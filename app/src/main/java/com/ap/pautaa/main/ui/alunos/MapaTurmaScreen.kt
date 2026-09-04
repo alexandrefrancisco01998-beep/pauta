@@ -13,6 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -584,10 +585,14 @@ private val TAB_IDADE_COL_W   = 52.dp
 private fun AbaEstatisticas(
     alunos: List<Aluno>
 ) {
-    val TabIdadeColorTextSecondary = MaterialTheme.colorScheme.secondary
-    val TabIdadeColorSurface       = MaterialTheme.colorScheme.surface
-    val TabIdadeColorPrimaryDark   = MaterialTheme.colorScheme.primary
-    val TabIdadeColorError         = MaterialTheme.colorScheme.error
+    // Mesma paleta suave usada em MapasScreen: fundo neutro (surfaceVariant
+    // com alpha crescente por nível de cabeçalho) e texto sempre onSurface,
+    // sem cores fortes/saturadas (nem secondary, nem error como fundo).
+    val corTexto        = MaterialTheme.colorScheme.onSurface
+    val fundoCabecalho1 = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+    val fundoCabecalho2 = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+    val fundoCabecalho3 = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
+    val fundoDados       = Color.Transparent
 
     val idadesGenero = remember(alunos) {
         alunos.groupBy { it.idade }
@@ -604,6 +609,8 @@ private fun AbaEstatisticas(
 
     val vertScroll  = rememberScrollState()
     val horizScroll = rememberScrollState()
+    val alturaBlocoDados = TAB_IDADE_ROW_H * 2
+    val alturaCabecalho  = TAB_IDADE_ROW_H * 3
 
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -611,89 +618,86 @@ private fun AbaEstatisticas(
                 .verticalScroll(vertScroll)
                 .horizontalScroll(horizScroll)
         ) {
-            // ── Linha 1: CLASSE | IDADE DOS ALUNOS EM ANOS ──────────────
+            // ── Cabeçalho: CLASSE (mesclado nas 3 linhas) | idade | H M | HM ──
             Row {
                 CelulaIdade(
-                    texto = "CLASSE", largura = TAB_IDADE_LABEL_W, altura = TAB_IDADE_ROW_H,
-                    bg = TabIdadeColorTextSecondary, corTexto = TabIdadeColorSurface, negrito = true
+                    texto = "CLASSE", largura = TAB_IDADE_LABEL_W, altura = alturaCabecalho,
+                    bg = fundoCabecalho1, corTexto = corTexto, negrito = true
                 )
-                CelulaIdade(
-                    texto = "IDADE DOS ALUNOS EM ANOS", largura = TAB_IDADE_COL_W * idades.size * 2, altura = TAB_IDADE_ROW_H,
-                    bg = TabIdadeColorTextSecondary, corTexto = TabIdadeColorSurface, negrito = true
-                )
-            }
-            // ── Linha 2: CLASSE | XX anos (cada idade ocupa 2 colunas) ──
-            Row {
-                CelulaIdade(
-                    texto = "CLASSE", largura = TAB_IDADE_LABEL_W, altura = TAB_IDADE_ROW_H,
-                    bg = TabIdadeColorTextSecondary, corTexto = TabIdadeColorSurface, negrito = true
-                )
-                for (idade in idades) {
-                    CelulaIdade(
-                        texto = if (idade <= 9) "0$idade anos" else "$idade anos",
-                        largura = TAB_IDADE_COL_W * 2, altura = TAB_IDADE_ROW_H,
-                        bg = TabIdadeColorTextSecondary, corTexto = TabIdadeColorSurface, negrito = true
-                    )
+                Column {
+                    Row {
+                        for (idade in idades) {
+                            CelulaIdade(
+                                texto = if (idade <= 9) "0$idade anos" else "$idade anos",
+                                largura = TAB_IDADE_COL_W * 2, altura = TAB_IDADE_ROW_H,
+                                bg = fundoCabecalho1, corTexto = corTexto, negrito = true
+                            )
+                        }
+                    }
+                    Row {
+                        for (i in idades.indices) {
+                            CelulaIdade(
+                                texto = "H", largura = TAB_IDADE_COL_W, altura = TAB_IDADE_ROW_H,
+                                bg = fundoCabecalho2, corTexto = corTexto, negrito = true
+                            )
+                            CelulaIdade(
+                                texto = "M", largura = TAB_IDADE_COL_W, altura = TAB_IDADE_ROW_H,
+                                bg = fundoCabecalho2, corTexto = corTexto, negrito = true
+                            )
+                        }
+                    }
+                    Row {
+                        for (i in idades.indices) {
+                            CelulaIdade(
+                                texto = "HM", largura = TAB_IDADE_COL_W * 2, altura = TAB_IDADE_ROW_H,
+                                bg = fundoCabecalho3, corTexto = corTexto, negrito = true
+                            )
+                        }
+                    }
                 }
             }
-            // ── Linha 3: vazio | H  M  H  M … ────────────────────────────
+
+            // ── Bloco de dados: ALUNOS (mesclado nas 2 linhas) | H/M | HM ───
             Row {
                 CelulaIdade(
-                    texto = "", largura = TAB_IDADE_LABEL_W, altura = TAB_IDADE_ROW_H,
-                    bg = TabIdadeColorTextSecondary, corTexto = TabIdadeColorSurface
+                    texto = "ALUNOS", largura = TAB_IDADE_LABEL_W, altura = alturaBlocoDados,
+                    bg = fundoDados, corTexto = corTexto, negrito = true
                 )
-                for (i in idades.indices) {
-                    CelulaIdade(
-                        texto = "H", largura = TAB_IDADE_COL_W, altura = TAB_IDADE_ROW_H,
-                        bg = TabIdadeColorTextSecondary, corTexto = TabIdadeColorSurface, negrito = true
-                    )
-                    CelulaIdade(
-                        texto = "M", largura = TAB_IDADE_COL_W, altura = TAB_IDADE_ROW_H,
-                        bg = TabIdadeColorTextSecondary, corTexto = TabIdadeColorSurface, negrito = true
-                    )
+                Column {
+                    Row {
+                        for (idade in idades) {
+                            val (h, m) = idadesGenero[idade] ?: (0 to 0)
+                            CelulaIdade(
+                                texto = h.toString(), largura = TAB_IDADE_COL_W, altura = TAB_IDADE_ROW_H,
+                                bg = fundoDados, corTexto = corTexto
+                            )
+                            CelulaIdade(
+                                texto = m.toString(), largura = TAB_IDADE_COL_W, altura = TAB_IDADE_ROW_H,
+                                bg = fundoDados, corTexto = corTexto
+                            )
+                        }
+                    }
+                    Row {
+                        for (idade in idades) {
+                            val (h, m) = idadesGenero[idade] ?: (0 to 0)
+                            CelulaIdade(
+                                texto = (h + m).toString(), largura = TAB_IDADE_COL_W * 2, altura = TAB_IDADE_ROW_H,
+                                bg = fundoDados, corTexto = corTexto, negrito = true
+                            )
+                        }
+                    }
                 }
             }
-            // ── Linha 4: ALUNOS | valores H / M por idade ────────────────
-            Row {
-                CelulaIdade(
-                    texto = "ALUNOS", largura = TAB_IDADE_LABEL_W, altura = TAB_IDADE_ROW_H,
-                    bg = TabIdadeColorSurface, corTexto = TabIdadeColorTextSecondary, negrito = true
-                )
-                for (idade in idades) {
-                    val (h, m) = idadesGenero[idade] ?: (0 to 0)
-                    CelulaIdade(
-                        texto = h.toString(), largura = TAB_IDADE_COL_W, altura = TAB_IDADE_ROW_H,
-                        bg = TabIdadeColorSurface, corTexto = TabIdadeColorPrimaryDark
-                    )
-                    CelulaIdade(
-                        texto = m.toString(), largura = TAB_IDADE_COL_W, altura = TAB_IDADE_ROW_H,
-                        bg = TabIdadeColorSurface, corTexto = TabIdadeColorError
-                    )
-                }
-            }
-            // ── Linha 5: TOTAL | H+M por idade (cada um ocupa 2 colunas) ─
-            Row {
-                CelulaIdade(
-                    texto = "TOTAL", largura = TAB_IDADE_LABEL_W, altura = TAB_IDADE_ROW_H,
-                    bg = TabIdadeColorTextSecondary, corTexto = TabIdadeColorSurface, negrito = true
-                )
-                for (idade in idades) {
-                    val (h, m) = idadesGenero[idade] ?: (0 to 0)
-                    CelulaIdade(
-                        texto = (h + m).toString(), largura = TAB_IDADE_COL_W * 2, altura = TAB_IDADE_ROW_H,
-                        bg = TabIdadeColorTextSecondary, corTexto = TabIdadeColorSurface, negrito = true
-                    )
-                }
-            }
-            // ── Linha 6: TOTAL GERAL | total único abrangendo tudo ───────
+
+            // ── Totais gerais, só no fim ────────────────────────────────
             Row {
                 CelulaIdade(
                     texto = "TOTAL GERAL", largura = TAB_IDADE_LABEL_W, altura = TAB_IDADE_ROW_H,
-                    bg = TabIdadeColorTextSecondary, corTexto = TabIdadeColorSurface, negrito = true
+                    bg = fundoCabecalho1, corTexto = corTexto, negrito = true
                 )
                 CelulaIdade(
                     texto = alunos.size.toString(), largura = TAB_IDADE_COL_W * idades.size * 2, altura = TAB_IDADE_ROW_H,
-                    bg = TabIdadeColorTextSecondary, corTexto = TabIdadeColorSurface, negrito = true
+                    bg = fundoCabecalho1, corTexto = corTexto, negrito = true
                 )
             }
         }
@@ -709,19 +713,22 @@ private fun CelulaIdade(
     corTexto: androidx.compose.ui.graphics.Color,
     negrito: Boolean = false
 ) {
+    // Borda fina translúcida sobre a cor do próprio texto — mesmo padrão de
+    // CelulaGrade em MapasScreen.kt, para consistência visual entre as telas.
+    val corBorda = corTexto.copy(alpha = 0.15f)
     Box(
         modifier = Modifier
             .width(largura)
             .height(altura)
             .background(bg)
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
+            .border(0.75.dp, corBorda),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = texto,
             color = corTexto,
             fontSize = 11.sp,
-            fontWeight = if (negrito) FontWeight.Bold else FontWeight.Normal,
+            fontWeight = if (negrito) FontWeight.SemiBold else FontWeight.Normal,
             textAlign = TextAlign.Center,
             maxLines = 2,
             modifier = Modifier.padding(horizontal = 4.dp)
@@ -768,23 +775,36 @@ private fun AbaDeficientes(alunos: List<Aluno>) {
 
 @Composable
 private fun TabelaAlunosSimples(alunos: List<Aluno>, observacao: (Aluno) -> String) {
+    // Mesma paleta suave de MapasScreen: cabeçalho em surfaceVariant(0.4f),
+    // zebra em surfaceVariant(0.15f)/transparente, texto sempre onSurface.
+    val corTexto = MaterialTheme.colorScheme.onSurface
+    val fundoCabecalho = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+    val fundoZebra = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.15f)
+    val corBorda = corTexto.copy(alpha = 0.15f)
+
     Column {
-        Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
-            Text("Nº", Modifier.weight(0.15f).padding(8.dp), fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            Text("Nome", Modifier.weight(0.45f).padding(8.dp), fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            Text("Idade", Modifier.weight(0.15f).padding(8.dp), fontWeight = FontWeight.Bold, fontSize = 12.sp)
-            Text("Tipo", Modifier.weight(0.25f).padding(8.dp), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .background(fundoCabecalho)
+                .border(0.75.dp, corBorda)
+        ) {
+            Text("Nº", Modifier.weight(0.15f).padding(8.dp), color = corTexto, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            Text("Nome", Modifier.weight(0.45f).padding(8.dp), color = corTexto, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            Text("Idade", Modifier.weight(0.15f).padding(8.dp), color = corTexto, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            Text("Tipo", Modifier.weight(0.25f).padding(8.dp), color = corTexto, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
         }
         alunos.forEachIndexed { index, aluno ->
             Row(
-                Modifier.fillMaxWidth().background(
-                    if (index % 2 == 0) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainerLow
-                )
+                Modifier
+                    .fillMaxWidth()
+                    .background(if (index % 2 == 0) Color.Transparent else fundoZebra)
+                    .border(0.75.dp, corBorda)
             ) {
-                Text(aluno.numero.toString(), Modifier.weight(0.15f).padding(8.dp), fontSize = 12.sp)
-                Text(aluno.nome, Modifier.weight(0.45f).padding(8.dp), fontSize = 12.sp)
-                Text("${aluno.idade}", Modifier.weight(0.15f).padding(8.dp), fontSize = 12.sp)
-                Text(observacao(aluno), Modifier.weight(0.25f).padding(8.dp), fontSize = 12.sp)
+                Text(aluno.numero.toString(), Modifier.weight(0.15f).padding(8.dp), color = corTexto, fontSize = 12.sp)
+                Text(aluno.nome, Modifier.weight(0.45f).padding(8.dp), color = corTexto, fontSize = 12.sp)
+                Text("${aluno.idade}", Modifier.weight(0.15f).padding(8.dp), color = corTexto, fontSize = 12.sp)
+                Text(observacao(aluno), Modifier.weight(0.25f).padding(8.dp), color = corTexto, fontSize = 12.sp)
             }
         }
     }

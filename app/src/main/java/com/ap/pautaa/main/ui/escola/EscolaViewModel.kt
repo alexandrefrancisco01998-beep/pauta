@@ -77,11 +77,16 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
         iniciarBuscaSecreta(force = true)
     }
 
-    private fun iniciarBuscaSecreta(force: Boolean = false) {
+    private fun iniciarBuscaSecreta(force: Boolean = false, tentativas: Int = 0) {
         if (userId.isEmpty()) {
+            if (tentativas >= 6) {
+                Log.w(TAG, "userId continua vazio após várias tentativas, abortando busca")
+                _uiState.update { it.copy(carregandoEscola = false, carregandoConteudo = false) }
+                return
+            }
             viewModelScope.launch {
                 kotlinx.coroutines.delay(500)
-                iniciarBuscaSecreta(force)
+                iniciarBuscaSecreta(force, tentativas + 1)
             }
             return
         }
@@ -140,12 +145,24 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
 
             // Se turmas já vieram do cache, o shimmer de conteúdo pode sumir também;
             // caso contrário ele continua ativo até a busca em background responder.
+            //
+            // IMPORTANTE: só desligamos "carregandoEscola" aqui quando o cache
+            // realmente tinha uma escola. Se hasData for false (ex.: instalação
+            // nova sem cache), NÃO marcamos temEscola=false ainda — isso seria
+            // concluir "não tem escola" antes da rede responder, e é o que fazia
+            // a tela mostrar "criar escola" por alguns segundos antes da escola
+            // real aparecer. Deixamos carregandoEscola=true até buscarDadosEmBackground
+            // decidir de fato.
             _uiState.update {
-                it.copy(
-                    carregandoEscola = false,
-                    temEscola = hasData,
-                    carregandoConteudo = it.carregandoConteudo && !temConteudoDoCache
-                )
+                if (hasData) {
+                    it.copy(
+                        carregandoEscola = false,
+                        temEscola = true,
+                        carregandoConteudo = it.carregandoConteudo && !temConteudoDoCache
+                    )
+                } else {
+                    it
+                }
             }
         }.onFailure { Log.e(TAG, "Erro ao carregar cache rápido", it) }
 
@@ -370,7 +387,17 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             runCatching {
                 val userDoc = withContext(Dispatchers.IO) {
-                    db.collection("users").document(userId).get().await()
+                    // Cache primeiro: evita esperar rede toda vez que a tela abre.
+                    // Se não houver nada em cache ainda, cai para o servidor.
+                    runCatching {
+                        db.collection("users").document(userId)
+                            .get(com.google.firebase.firestore.Source.CACHE)
+                            .await()
+                    }.getOrElse {
+                        db.collection("users").document(userId)
+                            .get(com.google.firebase.firestore.Source.SERVER)
+                            .await()
+                    }
                 }
                 val nome = userDoc.getString("nome") ?: nomeInicial
                 val foto = userDoc.getString("foto") ?: fotoInicial
