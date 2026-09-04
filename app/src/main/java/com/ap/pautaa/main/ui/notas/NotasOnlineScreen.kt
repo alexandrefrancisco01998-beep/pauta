@@ -79,9 +79,8 @@ fun NotasOnlineScreen(
                         nome = doc.getString("nome") ?: "",
                         genero = doc.getString("genero") ?: "Não definido",
                         idade = (doc.getLong("idade") ?: 0).toInt(),
-                        turmaId = turmaIdLocal,
                         disciplinaId = disciplinaIdLocal,
-                        firestoreId = doc.id
+                        codigoUnicoAluno = doc.id
                     )
                 } catch (e: Exception) {
                     null

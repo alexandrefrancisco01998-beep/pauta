@@ -37,7 +37,7 @@ class NotasCacheOnline(
     /** Regista a correspondência alunoId -> firestoreId, usada antes de preCarregar/set. */
     fun registarAlunos(alunos: List<com.ap.pautaa.Aluno>) {
         alunos.forEach { aluno ->
-            aluno.firestoreId?.let { fid -> firestoreIdPorAluno[aluno.id] = fid }
+            aluno.codigoUnicoAluno?.let { fid -> firestoreIdPorAluno[aluno.id] = fid }
         }
     }
 
