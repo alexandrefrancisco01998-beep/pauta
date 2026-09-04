@@ -302,18 +302,17 @@ fun MapaEstatisticoScreen(
 
 /* ── ABA 1: ESTATÍSTICAS DA ESCOLA ─────────────────────────────────────── */
 
-private val TabIdadeColorTextSecondary = androidx.compose.ui.graphics.Color(0xFF546E7A)
-private val TabIdadeColorSurface       = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-private val TabIdadeColorPrimaryDark   = androidx.compose.ui.graphics.Color(0xFF0D47A1)
-private val TabIdadeColorError         = androidx.compose.ui.graphics.Color(0xFFD32F2F)
-private val TabIdadeCellBorder         = androidx.compose.ui.graphics.Color(0xFFB0BEC5)
-
 private val TAB_IDADE_ROW_H   = 36.dp
 private val TAB_IDADE_LABEL_W = 90.dp
 private val TAB_IDADE_COL_W   = 52.dp
 
 @Composable
 private fun AbaEstatisticasEscola(turmas: List<TurmaDadosLocal>) {
+    val TabIdadeColorTextSecondary = MaterialTheme.colorScheme.secondary
+    val TabIdadeColorSurface       = MaterialTheme.colorScheme.surface
+    val TabIdadeColorPrimaryDark   = MaterialTheme.colorScheme.primary
+    val TabIdadeColorError         = MaterialTheme.colorScheme.error
+
     val idades = remember(turmas) {
         turmas.flatMap { t -> t.alunos.map { it.idade } }.distinct().sorted()
     }
@@ -457,7 +456,7 @@ private fun CelulaIdade(
             .width(largura)
             .height(altura)
             .background(bg)
-            .border(0.5.dp, TabIdadeCellBorder),
+            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
         contentAlignment = Alignment.Center
     ) {
         Text(

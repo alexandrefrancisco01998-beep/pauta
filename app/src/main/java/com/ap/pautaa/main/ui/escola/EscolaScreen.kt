@@ -1,7 +1,14 @@
 package com.ap.pautaa.escola
 
 import android.content.Context
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +63,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -125,7 +133,7 @@ fun EscolaScreen(
     }
 
     LaunchedEffect(
-        state.carregando, state.temEscola, state.escolaAtual?.nome,
+        state.carregandoEscola, state.temEscola, state.escolaAtual?.nome,
         state.isPedagogico, mostrarIconesTopBar
     ) {
         onTopBarActionsChange(
@@ -167,7 +175,7 @@ fun EscolaScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         when {
-            state.carregando -> CarregandoEscola()
+            state.carregandoEscola -> EscolaSkeleton()
             !state.temEscola -> SemEscolaContent(onCriarEscola = { mostrarSheetCriarEscola = true })
             else -> EscolaConteudo(
                 state = state,
@@ -242,6 +250,12 @@ private fun EscolaConteudo(
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         Spacer(Modifier.height(8.dp))
+
+        if (state.carregandoConteudo && state.professores.isEmpty() && state.turmasCompleta.isEmpty()) {
+            // Escola já visível (cabeçalho, nome), mas turmas/professores ainda a caminho.
+            ConteudoSkeleton()
+            return@Column
+        }
 
         if (state.professores.isNotEmpty()) {
             LazyRow(
@@ -504,12 +518,122 @@ private fun ProfessorListItem(professor: ProfessorStory, souEu: Boolean, onClick
     }
 }
 
-// ==================== ESTADOS VAZIOS / CARREGANDO ====================
+// ==================== SKELETONS ====================
 
 @Composable
-private fun CarregandoEscola() {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(strokeWidth = 3.dp, modifier = Modifier.size(36.dp))
+private fun rememberShimmerAlpha(): State<Float> {
+    val transition = rememberInfiniteTransition(label = "shimmer")
+    return transition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 0.85f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 700, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "shimmerAlpha"
+    )
+}
+
+@Composable
+private fun ShimmerBlock(
+    modifier: Modifier = Modifier,
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(8.dp),
+    alpha: Float
+) {
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = alpha * 0.12f))
+    )
+}
+
+/**
+ * Esqueleto exibido enquanto ainda não sabemos se o usuário tem escola
+ * (nem cache nem rede responderam). Reflete o formato real do cabeçalho + storys
+ * + tabs + cards, para a transição para o conteúdo real ser suave.
+ */
+@Composable
+private fun EscolaSkeleton() {
+    val shimmerState = rememberShimmerAlpha()
+    val alpha = shimmerState.value
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Spacer(Modifier.height(16.dp))
+
+        // Cabeçalho: nome da escola
+        ShimmerBlock(
+            modifier = Modifier
+                .padding(horizontal = 16.dp)
+                .height(24.dp)
+                .fillMaxWidth(0.55f),
+            alpha = alpha
+        )
+        Spacer(Modifier.height(20.dp))
+
+        ConteudoSkeleton()
+    }
+}
+
+/**
+ * Esqueleto apenas do corpo (storys de professores + tabs + cards de turma),
+ * usado quando a escola já está visível mas turmas/professores ainda carregam.
+ */
+@Composable
+private fun ConteudoSkeleton() {
+    val alpha = rememberShimmerAlpha().value
+    Column(modifier = Modifier.fillMaxSize()) {
+        // Storys de professores
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            repeat(4) {
+                ShimmerBlock(
+                    modifier = Modifier.size(64.dp),
+                    shape = CircleShape,
+                    alpha = alpha
+                )
+            }
+        }
+        Spacer(Modifier.height(20.dp))
+
+        // Tabs de classe
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+            repeat(3) {
+                ShimmerBlock(
+                    modifier = Modifier
+                        .height(20.dp)
+                        .width(56.dp),
+                    alpha = alpha
+                )
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+
+        // Cards de turma
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            repeat(3) {
+                ShimmerBlock(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(88.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    alpha = alpha
+                )
+            }
+        }
     }
 }
 

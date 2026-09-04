@@ -15,7 +15,12 @@ data class EscolaUiState(
     val isPedagogico: Boolean = false,
     val isCoordenador: Boolean = false,
     val isProfessor: Boolean = false,
-    val carregando: Boolean = true,
+    // true só enquanto ainda não sabemos se o usuário tem escola (nem cache nem rede responderam).
+    // Some assim que a escola (do cache OU da rede) estiver disponível.
+    val carregandoEscola: Boolean = true,
+    // true enquanto turmas/professores/papéis ainda estão a caminho, mesmo já com a escola na tela.
+    // Controla o shimmer das listas, não o esqueleto inteiro.
+    val carregandoConteudo: Boolean = true,
     val temEscola: Boolean = false,
     val mensagemSucesso: String? = null,
     val mensagemErro: String? = null

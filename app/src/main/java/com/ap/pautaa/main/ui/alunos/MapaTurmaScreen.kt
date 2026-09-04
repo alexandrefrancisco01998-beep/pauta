@@ -572,14 +572,9 @@ fun MapaTurmaConteudo(
 }
 
 /* ── ABA 1: ESTATÍSTICAS ─────────────────────────────────────────────── */
-/* Tabela de idades reproduzida exatamente como no antigo TotalsFragment
- * (TabelaIdades/Celula), incluindo cores e dimensões fixas do original. */
-
-private val TabIdadeColorTextSecondary = androidx.compose.ui.graphics.Color(0xFF546E7A)
-private val TabIdadeColorSurface       = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-private val TabIdadeColorPrimaryDark   = androidx.compose.ui.graphics.Color(0xFF0D47A1)
-private val TabIdadeColorError         = androidx.compose.ui.graphics.Color(0xFFD32F2F)
-private val TabIdadeCellBorder         = androidx.compose.ui.graphics.Color(0xFFB0BEC5)
+/* Tabela de idades reproduzida como no antigo TotalsFragment
+ * (TabelaIdades/Celula), com dimensões fixas do original e cores
+ * vindas do tema do app (MaterialTheme.colorScheme). */
 
 private val TAB_IDADE_ROW_H   = 36.dp
 private val TAB_IDADE_LABEL_W = 90.dp
@@ -589,6 +584,11 @@ private val TAB_IDADE_COL_W   = 52.dp
 private fun AbaEstatisticas(
     alunos: List<Aluno>
 ) {
+    val TabIdadeColorTextSecondary = MaterialTheme.colorScheme.secondary
+    val TabIdadeColorSurface       = MaterialTheme.colorScheme.surface
+    val TabIdadeColorPrimaryDark   = MaterialTheme.colorScheme.primary
+    val TabIdadeColorError         = MaterialTheme.colorScheme.error
+
     val idadesGenero = remember(alunos) {
         alunos.groupBy { it.idade }
             .mapValues { (_, lista) ->
@@ -714,7 +714,7 @@ private fun CelulaIdade(
             .width(largura)
             .height(altura)
             .background(bg)
-            .border(0.5.dp, TabIdadeCellBorder),
+            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
         contentAlignment = Alignment.Center
     ) {
         Text(

@@ -104,9 +104,14 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
 
     private suspend fun carregarDadosDoCacheRapido(): Boolean {
         var hasData = false
+        var temConteudoDoCache = false
         runCatching {
+            // Assim que a escola sai do cache, já liberamos a tela principal (nome, cabeçalho).
+            // Não esperamos turmas/professores/papéis para isso.
             carregarEscolaDoCache()?.let { escola ->
-                _uiState.update { it.copy(escolaAtual = escola, temEscola = true) }
+                _uiState.update {
+                    it.copy(escolaAtual = escola, temEscola = true, carregandoEscola = false)
+                }
                 hasData = true
             }
 
@@ -115,6 +120,7 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
                 atualizarTabsVisiveis(turmas)
                 filtrarTurmasPorClasse(null)
                 hasData = true
+                temConteudoDoCache = true
             }
 
             carregarProfessoresDoCache()?.let { professores ->
@@ -132,7 +138,15 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
                 }
             }
 
-            _uiState.update { it.copy(carregando = false, temEscola = hasData) }
+            // Se turmas já vieram do cache, o shimmer de conteúdo pode sumir também;
+            // caso contrário ele continua ativo até a busca em background responder.
+            _uiState.update {
+                it.copy(
+                    carregandoEscola = false,
+                    temEscola = hasData,
+                    carregandoConteudo = it.carregandoConteudo && !temConteudoDoCache
+                )
+            }
         }.onFailure { Log.e(TAG, "Erro ao carregar cache rápido", it) }
 
         return hasData
@@ -170,25 +184,28 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
                             it.copy(
                                 escolaAtual = escola,
                                 temEscola = true,
-                                isPedagogico = isPedagogico
+                                isPedagogico = isPedagogico,
+                                carregandoEscola = false
                             )
                         }
 
                         buscarDadosEscolaEmBackground(escola.id)
                         configurarListenerEscola(escola.id)
                     } else {
-                        _uiState.update { it.copy(carregando = false, temEscola = false) }
+                        _uiState.update {
+                            it.copy(carregandoEscola = false, carregandoConteudo = false, temEscola = false)
+                        }
                     }
                 }
             }
 
             escolaResultado.onFailure { e ->
                 Log.w(TAG, "Erro ao buscar escola em background: ${e.message}")
-                _uiState.update { it.copy(carregando = false) }
+                _uiState.update { it.copy(carregandoEscola = false, carregandoConteudo = false) }
             }
         } catch (e: Exception) {
             Log.e(TAG, "Erro na busca em background", e)
-            _uiState.update { it.copy(carregando = false) }
+            _uiState.update { it.copy(carregandoEscola = false, carregandoConteudo = false) }
         } finally {
             isSyncing.set(false)
         }
@@ -225,7 +242,7 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
                             professores = professores,
                             isCoordenador = novoCoordenador,
                             isProfessor = novoProfessor,
-                            carregando = false
+                            carregandoConteudo = false
                         )
                     }
                     atualizarTabsVisiveis(turmas)
@@ -236,11 +253,11 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
 
             resultado.onFailure { e ->
                 Log.w(TAG, "Erro ao buscar dados da escola em background: ${e.message}")
-                _uiState.update { it.copy(carregando = false) }
+                _uiState.update { it.copy(carregandoConteudo = false) }
             }
         } catch (e: Exception) {
             Log.e(TAG, "Erro ao buscar dados escola", e)
-            _uiState.update { it.copy(carregando = false) }
+            _uiState.update { it.copy(carregandoConteudo = false) }
         }
     }
 
