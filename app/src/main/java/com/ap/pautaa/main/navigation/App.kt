@@ -79,6 +79,7 @@ import com.ap.pautaa.main.ui.mapamanual.MapaManualScreen
 import com.ap.pautaa.main.ui.mapamanual.MapaManualTopBarActions
 import com.ap.pautaa.main.ui.mapas.MapasScreen
 import com.ap.pautaa.main.ui.notas.NotasScreen
+import com.ap.pautaa.main.ui.notas.NotasOnlineScreen
 import com.ap.pautaa.main.ui.notificacoes.NotificacoesScreen
 import com.ap.pautaa.main.ui.pauta.PautaScreen
 import com.ap.pautaa.main.ui.perfil.PerfilScreen
@@ -386,11 +387,11 @@ fun App(professorIdNotificacao: String? = null) {
                             if (disciplinasRoute.salaId.isNotBlank()) {
                                 DisciplinasSalaOnlineScreen(
                                     salaId = disciplinasRoute.salaId,
-                                    onAbrirDisciplina = { disciplinaId, disciplinaNome, firestoreId ->
+                                    onAbrirDisciplina = { _, disciplinaNome, firestoreId ->
                                         navController.navigate(
-                                            Notas(
-                                                turmaId = disciplinasRoute.turmaId,
-                                                disciplinaId = disciplinaId,
+                                            NotasOnline(
+                                                salaId = disciplinasRoute.salaId,
+                                                disciplinaFirestoreId = firestoreId,
                                                 disciplinaNome = disciplinaNome
                                             )
                                         )
@@ -422,6 +423,18 @@ fun App(professorIdNotificacao: String? = null) {
                                 onTopBarActionsChange = { notasActions = it }
                             )
                         }
+
+                        composable<NotasOnline> { backStackEntry ->
+                            val notasOnline: NotasOnline = backStackEntry.toRoute()
+                            NotasOnlineScreen(
+                                salaId = notasOnline.salaId,
+                                disciplinaFirestoreId = notasOnline.disciplinaFirestoreId,
+                                disciplinaNome = notasOnline.disciplinaNome,
+                                turmaNome = notasOnline.turmaNome,
+                                onTopBarActionsChange = { notasActions = it }
+                            )
+                        }
+
 
                         composable<Perfil> {
                             PerfilScreen(

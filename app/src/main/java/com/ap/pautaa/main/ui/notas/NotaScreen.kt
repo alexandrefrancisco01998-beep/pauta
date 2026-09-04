@@ -76,7 +76,7 @@ private val LARGURA_TABELA_CELULAS = LARGURA_CELULA * 19
 @Composable
 fun NotaScreen(
     alunos: List<Aluno>,
-    store: NotasStore,
+    store: INotasStore,
     mostrarDica: Boolean,
     modoRapido: Boolean,
     onFecharDica: () -> Unit,
@@ -161,7 +161,7 @@ private fun EstadoCarregando() {
 @Composable
 private fun TabelaModoRapido(
     alunos: List<Aluno>,
-    store: NotasStore,
+    store: INotasStore,
     listState: LazyListState,
     alturaCabecalho: Dp,
     trimestreRapido: Int,
@@ -203,7 +203,7 @@ private fun TabelaModoRapido(
 @Composable
 private fun TabelaModoNormal(
     alunos: List<Aluno>,
-    store: NotasStore,
+    store: INotasStore,
     listState: LazyListState,
     scrollHorizontal: ScrollState,
     alturaCabecalho: Dp,
@@ -466,7 +466,7 @@ private fun CelulaCabecalho(texto: String, largura: Dp, negrito: Boolean = false
 private fun LinhaRapida(
     index           : Int,
     aluno           : Aluno,
-    store           : NotasStore,
+    store           : INotasStore,
     corTexto        : Color,
     campoRapido     : Int,
     trimestreRapido : Int,
@@ -532,7 +532,7 @@ private fun LinhaRapida(
 private fun LinhaFixa(
     index        : Int,
     aluno        : Aluno,
-    store        : NotasStore,
+    store        : INotasStore,
     corGrelha    : Color,
     corTexto     : Color,
     onResumoClick: (Aluno) -> Unit,
@@ -586,7 +586,7 @@ private fun LinhaFixa(
 @Composable
 private fun LinhaCelulas(
     aluno         : Aluno,
-    store         : NotasStore,
+    store         : INotasStore,
     corGrelha     : Color,
     onMTAtualizada: suspend (Long, String, Int, Float?) -> Unit
 ) {

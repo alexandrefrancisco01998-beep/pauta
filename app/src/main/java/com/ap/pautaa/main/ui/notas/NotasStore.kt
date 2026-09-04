@@ -33,9 +33,9 @@ class NotasStore(
     private val disciplinaId: Long,
     private val scope: CoroutineScope,
     private val syncRemoto: NotasSyncRemoto = NotasSyncRemoto()
-) {
+) : INotasStore {
     val porAluno = mutableStateMapOf<Long, SnapshotStateMap<Int, String>>()
-    var pronto by mutableStateOf(false)
+    override var pronto by mutableStateOf(false)
         private set
 
     private val fmt = DecimalFormat("#0.0")
@@ -64,14 +64,14 @@ class NotasStore(
         pronto = true
     }
 
-    fun valor(alunoId: Long, campo: Int): String = porAluno[alunoId]?.get(campo) ?: ""
+    override fun valor(alunoId: Long, campo: Int): String = porAluno[alunoId]?.get(campo) ?: ""
 
     /**
      * Atualiza o estado (UI reage já) e persiste localmente com debounce de 600ms.
      * Também marca a nota como pendente de sincronização remota — é o único
      * ponto de entrada do buffer que alimenta [sincronizarPendentes].
      */
-    fun editar(alunoId: Long, alunoNome: String, campo: Int, valor: String) {
+    override fun editar(alunoId: Long, alunoNome: String, campo: Int, valor: String) {
         porAluno.getOrPut(alunoId) { mutableStateMapOf() }[campo] = valor
         val chave = "$alunoId:$campo"
         debounceJobs[chave]?.cancel()
@@ -98,7 +98,7 @@ class NotasStore(
     }
 
     /** Recalcula MACS e MT de um trimestre e notifica o MTHelper (via callback). */
-    fun recalcularTrimestre(
+    override fun recalcularTrimestre(
         alunoId: Long,
         nome: String,
         trimestre: Int,
@@ -126,13 +126,13 @@ class NotasStore(
     }
 
     /** Média final = média das 3 MTs (trimestres 1, 2 e 3). */
-    fun mediaFinal(alunoId: Long): Float? {
+    override fun mediaFinal(alunoId: Long): Float? {
         val vals = listOf(5, 11, 17).mapNotNull { valor(alunoId, it).replace(",", ".").toFloatOrNull() }
         return if (vals.isNotEmpty()) round(vals.average().toFloat()) else null
     }
 
     /** Progresso de preenchimento — 9 campos "de entrada" (ACS1/2/3 + AT × 3 trimestres). */
-    fun progresso(alunoId: Long): Pair<Int, Int> {
+    override fun progresso(alunoId: Long): Pair<Int, Int> {
         val relevantes = listOf(0, 1, 4, 6, 7, 10, 12, 13, 16)
         val preenchidos = relevantes.count { valor(alunoId, it).isNotEmpty() }
         return preenchidos to relevantes.size

@@ -54,7 +54,7 @@ private const val ATRASO_POR_LINHA_MS = 25L
 @Composable
 fun LancamentoRapidoScreen(
     alunos: List<Aluno>,
-    store: NotasStore,
+    store: INotasStore,
     onMTAtualizada: suspend (Long, String, Int, Float?) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -173,7 +173,7 @@ private fun SeletorChips(
 private fun LinhaLancamentoRapido(
     index: Int,
     aluno: Aluno,
-    store: NotasStore,
+    store: INotasStore,
     campoReal: Int,
     trimestre: Int,
     onResumoClick: (Aluno) -> Unit,

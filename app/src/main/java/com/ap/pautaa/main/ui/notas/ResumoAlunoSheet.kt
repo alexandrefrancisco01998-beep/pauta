@@ -61,7 +61,7 @@ import kotlin.math.absoluteValue
 @Composable
 fun ResumoAlunoSheet(
     aluno: Aluno,
-    store: NotasStore,
+    store: INotasStore,
     onDismiss: () -> Unit,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 ) {
@@ -148,7 +148,7 @@ private fun CabecalhoAluno(aluno: Aluno, corTexto: Color) {
 @Composable
 private fun FaixaTrimestre(
     trimestre: Int,
-    store: NotasStore,
+    store: INotasStore,
     alunoId: Long,
     corTexto: Color,
     atraso: Long
