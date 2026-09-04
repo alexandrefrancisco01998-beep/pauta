@@ -211,11 +211,16 @@ fun TodosProfessoresScreen(
         viewModel.onQueryChange("")
     }
 
+    // Colegas ativos: prioriza quem está online, pessoas seguidas e com atividade recente sem travar no nome
     val ativos = remember(professores) {
         professores
             .filter { it.estaAtivo() }
-            .sortedWith(compareBy<ProfessorItem> { !it.isOnline }.thenBy { it.name.lowercase() })
-            .take(10)
+            .sortedWith(
+                compareByDescending<ProfessorItem> { it.isOnline }
+                    .thenByDescending { it.isFollowing }
+                    .thenByDescending { it.lastActive }
+            )
+            .take(12)
     }
 
     val listaFiltrada = remember(query, professores) {
@@ -869,12 +874,10 @@ private fun CampoBuscaColegas(
     val focusRequester = remember { FocusRequester() }
     val teclado = LocalSoftwareKeyboardController.current
 
-    // Estado local para evitar saltos de cursor ao digitar
     var textFieldValue by remember {
         mutableStateOf(TextFieldValue(value, TextRange(value.length)))
     }
 
-    // Sincroniza com o valor externo (ex: quando limpo por botão)
     LaunchedEffect(value) {
         if (value != textFieldValue.text) {
             textFieldValue = textFieldValue.copy(

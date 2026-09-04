@@ -43,6 +43,7 @@ data class ProfessorItem(
 const val ATIVO_THRESHOLD_MS = 30 * 60 * 1000L // 30 minutos
 
 fun ProfessorItem.estaAtivo(agora: Long = System.currentTimeMillis()): Boolean {
+    if (isOnline) return true
     if (lastActive <= 0L) return false
     val decorrido = agora - lastActive
     return decorrido in 0..ATIVO_THRESHOLD_MS
@@ -81,6 +82,25 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
         carregarHistoricoBusca()
     }
 
+    /**
+     * Calcula a relevância madura e personalizada para cada usuário:
+     * 1. Status Online primeiro
+     * 2. Pessoas que o usuário já segue (relacionamento/uso direto)
+     * 3. Atividade recente (visto por último)
+     * 4. Destaque Pro e engajamento global
+     */
+    private fun ordenarPorRelevanciaEUso(lista: List<ProfessorItem>): List<ProfessorItem> {
+        val agora = System.currentTimeMillis()
+        return lista.sortedWith(
+            compareByDescending<ProfessorItem> { it.isOnline }
+                .thenByDescending { it.isFollowing }
+                .thenByDescending { it.estaAtivo(agora) }
+                .thenByDescending { it.lastActive }
+                .thenByDescending { it.isPro }
+                .thenByDescending { it.followersCount }
+        )
+    }
+
     fun carregarSeNecessario() {
         if (carregouUmaVez) return
         carregouUmaVez = true
@@ -92,7 +112,7 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
         }
 
         lerCache(uid)?.let { cache ->
-            _uiState.update { it.copy(professores = cache) }
+            _uiState.update { it.copy(professores = ordenarPorRelevanciaEUso(cache)) }
         }
 
         viewModelScope.launch {
@@ -111,7 +131,7 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
                 }
                 val (documentos, meuFollowingIds) = documentosDeferred
 
-                val lista = documentos.mapNotNull { doc ->
+                val listaBruta = documentos.mapNotNull { doc ->
                     val id = doc.id
                     if (id == uid) return@mapNotNull null
 
@@ -125,10 +145,12 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
                         isFollowing = meuFollowingIds.contains(id),
                         isPro = ProStatusChecker.isPro(id)
                     )
-                }.sortedBy { it.name.lowercase() }
+                }
 
-                _uiState.update { it.copy(professores = lista) }
-                salvarCache(uid, lista)
+                val listaOrdenada = ordenarPorRelevanciaEUso(listaBruta)
+
+                _uiState.update { it.copy(professores = listaOrdenada) }
+                salvarCache(uid, listaOrdenada)
             } catch (_: Exception) {
             } finally {
                 _uiState.update { it.copy(carregando = false) }
@@ -170,8 +192,9 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
 
         _uiState.update {
             val novaLista = aplicar(it.professores, novoEstado)
-            salvarCache(uid, novaLista)
-            it.copy(professores = novaLista)
+            val reordenada = ordenarPorRelevanciaEUso(novaLista)
+            salvarCache(uid, reordenada)
+            it.copy(professores = reordenada)
         }
 
         viewModelScope.launch {
@@ -192,8 +215,9 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
             } catch (e: Exception) {
                 _uiState.update {
                     val listaRevertida = aplicar(it.professores, !novoEstado)
-                    salvarCache(uid, listaRevertida)
-                    it.copy(professores = listaRevertida)
+                    val reordenada = ordenarPorRelevanciaEUso(listaRevertida)
+                    salvarCache(uid, reordenada)
+                    it.copy(professores = reordenada)
                 }
             }
         }
@@ -204,14 +228,13 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
         statusListener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 _uiState.update { estado ->
-                    estado.copy(
-                        professores = estado.professores.map { professor ->
-                            val userSnap = snapshot.child(professor.id)
-                            val isOnline = userSnap.child("isOnline").getValue(Boolean::class.java) ?: false
-                            val lastActive = userSnap.child("lastActive").getValue(Long::class.java) ?: 0L
-                            professor.copy(isOnline = isOnline, lastActive = lastActive)
-                        }
-                    )
+                    val atualizados = estado.professores.map { professor ->
+                        val userSnap = snapshot.child(professor.id)
+                        val isOnline = userSnap.child("isOnline").getValue(Boolean::class.java) ?: false
+                        val lastActive = userSnap.child("lastActive").getValue(Long::class.java) ?: 0L
+                        professor.copy(isOnline = isOnline, lastActive = lastActive)
+                    }
+                    estado.copy(professores = ordenarPorRelevanciaEUso(atualizados))
                 }
             }
             override fun onCancelled(error: DatabaseError) {}

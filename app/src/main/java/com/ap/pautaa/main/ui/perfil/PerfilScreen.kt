@@ -42,6 +42,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Check
@@ -49,14 +50,12 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.WorkspacePremium
-import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -283,7 +282,7 @@ fun PerfilScreen(
 }
 
 // ─────────────────────────────────────────────────────────
-//  CABEÇALHO
+//  CABEÇALHO COM BOTÃO EXPANDIDO (5px RADIUS + OUTLINED)
 // ─────────────────────────────────────────────────────────
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -394,50 +393,82 @@ private fun PerfilCabecalho(
 
         Spacer(Modifier.height(PerfilSpacing.padrao))
 
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            if (uiState.donoDoPerfil) {
-                Button(
-                    onClick = onEncontrarColegas,
-                    modifier = Modifier.weight(1f),
-                    shape = MaterialTheme.shapes.large
-                ) {
-                    Icon(Icons.Default.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Encontrar Colegas")
-                }
-            } else if (uiState.aSeguir) {
-                OutlinedButton(
-                    onClick = onSeguirClick,
-                    modifier = Modifier.weight(1f),
-                    shape = MaterialTheme.shapes.large,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Seguindo")
-                }
-            } else {
-                Button(
-                    onClick = onSeguirClick,
-                    modifier = Modifier.weight(1f),
-                    shape = MaterialTheme.shapes.large
-                ) {
-                    Text("Seguir")
-                }
-            }
+        // BOTÃO EXPANDIDO (Sem área de partilha, canto 5.dp e largura total)
+        val shapeBotao = RoundedCornerShape(5.dp)
+        val borderBotao = BorderStroke(1.dp, Color(0xFFD0D5DD))
+        val paddingBotao = PaddingValues(vertical = 10.dp)
 
-            Surface(
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.size(48.dp)
+        if (uiState.donoDoPerfil) {
+            OutlinedButton(
+                onClick = onEncontrarColegas,
+                modifier = Modifier.fillMaxWidth(),
+                shape = shapeBotao,
+                border = borderBotao,
+                contentPadding = paddingBotao,
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = Color(0xFF344054)
+                )
             ) {
-                IconButton(onClick = { }) {
-                    Icon(Icons.Default.Share, contentDescription = "Compartilhar perfil")
-                }
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = Color(0xFF344054)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = "ENCONTRAR COLEGAS",
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 13.sp
+                )
+            }
+        } else if (uiState.aSeguir) {
+            OutlinedButton(
+                onClick = onSeguirClick,
+                modifier = Modifier.fillMaxWidth(),
+                shape = shapeBotao,
+                border = borderBotao,
+                contentPadding = paddingBotao,
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = Color(0xFF344054)
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = Color(0xFF12B76A) // Verde do ícone de check
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = "SEGUINDO",
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 13.sp
+                )
+            }
+        } else {
+            OutlinedButton(
+                onClick = onSeguirClick,
+                modifier = Modifier.fillMaxWidth(),
+                shape = shapeBotao,
+                border = borderBotao,
+                contentPadding = paddingBotao,
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = Color(0xFF344054)
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = Color(0xFF344054)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = "SEGUIR",
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 13.sp
+                )
             }
         }
     }
@@ -462,7 +493,7 @@ private fun formatarContador(count: Int): String = when {
 }
 
 // ─────────────────────────────────────────────────────────
-//  TABS E CONTEÚDO (Sem LazyVerticalGrid hardcoded)
+//  TABS E CONTEÚDO
 // ─────────────────────────────────────────────────────────
 
 @Composable
@@ -552,10 +583,6 @@ private val itensAulas = listOf(
     Triple("Criar Provas e Testes", Icons.Default.Quiz, "provas")
 )
 
-/**
- * ABA AULAS (Refatorada): Usa arranjos manuais de Rows que fluem 
- * dinamicamente no scroll pai sem travar nem limitar a altura.
- */
 @Composable
 private fun ConteudoAulas(onAbrirMapa: (String) -> Unit) {
     Column(
@@ -612,9 +639,6 @@ private fun ConteudoAulas(onAbrirMapa: (String) -> Unit) {
     }
 }
 
-/**
- * ABA MATERIAIS (Refatorada): Layout fluido adaptativo de 2 colunas.
- */
 @Composable
 private fun ConteudoMateriais(
     carregando: Boolean,
@@ -655,8 +679,6 @@ private fun ConteudoMateriais(
     }
 }
 
-/** Alpha animado em loop — mesmo princípio de shimmer usado em
- *  SeguidoresScreen/TodosProfessoresScreen no lugar do spinner central. */
 @Composable
 private fun rememberShimmerAlpha(): Float {
     val transicao = rememberInfiniteTransition(label = "shimmer")
@@ -1000,7 +1022,7 @@ private object PerfilSpacing {
 }
 
 val CoresTemaPerfil = listOf(
-    Color(0xFF4497F7), // Paleta padrão do app
+    Color(0xFF4497F7),
     Color(0xFF8F4A50),
     Color(0xFF2E6B4F),
     Color(0xFF2E5A8B),
