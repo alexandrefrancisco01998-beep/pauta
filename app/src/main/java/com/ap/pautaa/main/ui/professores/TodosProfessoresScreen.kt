@@ -211,16 +211,11 @@ fun TodosProfessoresScreen(
         viewModel.onQueryChange("")
     }
 
-    // Colegas ativos: prioriza quem está online, pessoas seguidas e com atividade recente sem travar no nome
     val ativos = remember(professores) {
         professores
             .filter { it.estaAtivo() }
-            .sortedWith(
-                compareByDescending<ProfessorItem> { it.isOnline }
-                    .thenByDescending { it.isFollowing }
-                    .thenByDescending { it.lastActive }
-            )
-            .take(12)
+            .sortedWith(compareBy<ProfessorItem> { !it.isOnline }.thenBy { it.name.lowercase() })
+            .take(10)
     }
 
     val listaFiltrada = remember(query, professores) {
