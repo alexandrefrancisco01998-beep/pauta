@@ -14,7 +14,7 @@
     <string name="nova_escola">Nova Escola</string>
     <string name="resumo_turmas">Aqui está o resumo das suas turmas.</string>
     <!-- Descrições de Acessibilidade -->
-    <string name="desc_home">Ir para página inicial</string>
+    <string name="campo_anos_servico">2023</string>
     <string name="desc_avatar_usuario">Perfil do usuário</string>
     <string name="desc_credenciais">Ver credenciais da escola</string>
     <!-- PermutaFragment — fragment_permuta.xml -->

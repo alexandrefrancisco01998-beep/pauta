@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -37,6 +38,7 @@ import com.ap.pautaa.R
  * antes dele, e uma ação opcional à direita (ex: "+" para adicionar, ou
  * "Salvar"). Sempre seguido de [HorizontalDivider] para separar do corpo.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SheetTopBar(
     titulo: String,
