@@ -1,4 +1,4 @@
-﻿package com.ap.pautaa.main.ui.alunos
+package com.ap.pautaa.main.ui.alunos
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
