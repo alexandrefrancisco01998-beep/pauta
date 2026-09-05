@@ -39,6 +39,7 @@ import androidx.compose.material.icons.outlined.Class
 import androidx.compose.material.icons.outlined.DomainAdd
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Mail
+import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.School
@@ -96,6 +97,7 @@ import kotlinx.coroutines.launch
 fun EscolaScreen(
     onDisciplina: (turmaId: String, salaId: String) -> Unit,
     onAlunos: (turmaId: String, salaId: String) -> Unit,
+    onMapas: (turmaId: String, salaId: String) -> Unit,
     onAbrirPerfilProfessor: (professorId: String, souEu: Boolean) -> Unit,
     onAbrirListaCredenciais: (escolaId: String, escolaNome: String) -> Unit,
     onAbrirMapaEstatistico: (escolaId: String) -> Unit,
@@ -183,6 +185,7 @@ fun EscolaScreen(
                 onSelecionarTab = viewModel::filtrarTurmasPorClasse,
                 onDisciplina = { turma -> onDisciplina(turma.id, turma.id) },
                 onAlunos = { turma -> onAlunos(turma.id, turma.id) },
+                onMapas = { turma -> onMapas(turma.id, turma.id) },
                 onAbrirPerfilProfessor = { professor ->
                     onAbrirPerfilProfessor(professor.id, professor.id == state.userId)
                 }
@@ -246,6 +249,7 @@ private fun EscolaConteudo(
     onSelecionarTab: (Int?) -> Unit,
     onDisciplina: (Sala) -> Unit,
     onAlunos: (Sala) -> Unit,
+    onMapas: (Sala) -> Unit,
     onAbrirPerfilProfessor: (ProfessorStory) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
@@ -324,7 +328,8 @@ private fun EscolaConteudo(
                     CardTurmaEscola(
                         turma = turma,
                         onDisciplina = { onDisciplina(turma) },
-                        onAlunos = { onAlunos(turma) }
+                        onAlunos = { onAlunos(turma) },
+                        onMapas = { onMapas(turma) }
                     )
                 }
             }
@@ -371,11 +376,12 @@ private fun ProfessorStoryItem(professor: ProfessorStory, onClick: () -> Unit) {
 }
 
 @Composable
-private fun CardTurmaEscola(turma: Sala, onDisciplina: () -> Unit, onAlunos: () -> Unit) {
+private fun CardTurmaEscola(turma: Sala, onDisciplina: () -> Unit, onAlunos: () -> Unit, onMapas: () -> Unit) {
     val atalhos = remember(turma.id) {
         listOf(
             AtalhoTurma("Disciplinas", Icons.Outlined.MenuBook, onDisciplina),
-            AtalhoTurma("Alunos", Icons.Outlined.Groups, onAlunos)
+            AtalhoTurma("Alunos", Icons.Outlined.Groups, onAlunos),
+            AtalhoTurma("Mapas", Icons.Outlined.Map, onMapas)
         )
     }
     CardTurmaOuSala(

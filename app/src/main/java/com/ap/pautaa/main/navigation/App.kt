@@ -81,6 +81,7 @@ import com.ap.pautaa.main.ui.horario.HorarioScreen
 import com.ap.pautaa.main.ui.mapamanual.MapaManualScreen
 import com.ap.pautaa.main.ui.mapamanual.MapaManualTopBarActions
 import com.ap.pautaa.main.ui.mapas.MapasScreen
+import com.ap.pautaa.main.ui.mapas.MapasOnlineScreen
 import com.ap.pautaa.main.ui.notas.NotasScreen
 import com.ap.pautaa.main.ui.notas.NotasOnlineScreen
 import com.ap.pautaa.main.ui.notificacoes.NotificacoesScreen
@@ -285,6 +286,9 @@ fun App(professorIdNotificacao: String? = null) {
                                 onAlunos = { turmaId, salaId ->
                                     navController.navigate(AlunosDaTurma(turmaId = turmaId, salaId = salaId))
                                 },
+                                onMapas = { turmaId, salaId ->
+                                    navController.navigate(MapaTurma(turmaId = turmaId, salaId = salaId))
+                                },
                                 onAbrirPerfilProfessor = { professorId, souEu ->
                                     if (souEu) navController.navigate(Perfil)
                                     else navController.navigate(PerfilProfessor(professorId))
@@ -342,18 +346,34 @@ fun App(professorIdNotificacao: String? = null) {
 
                         composable<MapaTurma> { backStackEntry ->
                             val mapaTurma: MapaTurma = backStackEntry.toRoute()
-                            MapasScreen(
-                                turmaId = mapaTurma.turmaId,
-                                trimestre = mapaTrimestre,
-                                abrirRegras = mapaAbrirRegras,
-                                onRegrasAbertas = { mapaAbrirRegras = false },
-                                onTopBarActionsChange = { actions ->
-                                    mapasActions = actions.copy(
-                                        onTrimestreChange = { novoTrimestre -> mapaTrimestre = novoTrimestre },
-                                        onAbrirRegras = { mapaAbrirRegras = true }
-                                    )
-                                }
-                            )
+
+                            if (mapaTurma.salaId.isNotBlank()) {
+                                MapasOnlineScreen(
+                                    salaId = mapaTurma.salaId,
+                                    trimestre = mapaTrimestre,
+                                    abrirRegras = mapaAbrirRegras,
+                                    onRegrasAbertas = { mapaAbrirRegras = false },
+                                    onTopBarActionsChange = { actions ->
+                                        mapasActions = actions.copy(
+                                            onTrimestreChange = { novoTrimestre -> mapaTrimestre = novoTrimestre },
+                                            onAbrirRegras = { mapaAbrirRegras = true }
+                                        )
+                                    }
+                                )
+                            } else {
+                                MapasScreen(
+                                    turmaId = mapaTurma.turmaId,
+                                    trimestre = mapaTrimestre,
+                                    abrirRegras = mapaAbrirRegras,
+                                    onRegrasAbertas = { mapaAbrirRegras = false },
+                                    onTopBarActionsChange = { actions ->
+                                        mapasActions = actions.copy(
+                                            onTrimestreChange = { novoTrimestre -> mapaTrimestre = novoTrimestre },
+                                            onAbrirRegras = { mapaAbrirRegras = true }
+                                        )
+                                    }
+                                )
+                            }
                         }
 
                         composable<AlunosDaTurma> { backStackEntry ->

@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,11 +22,13 @@ import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -85,6 +88,7 @@ fun AlunosSalaOnlineScreen(
     var mostrarImportarFoto by remember { mutableStateOf(false) }
     var editingAluno by remember { mutableStateOf<Aluno?>(null) }
     var deletingAluno by remember { mutableStateOf<Aluno?>(null) }
+    var alunoParaSituacao by remember { mutableStateOf<Aluno?>(null) }
     var codigoAlunoSelecionado by remember { mutableStateOf<Pair<String, String>?>(null) }
     var filtroLista by remember { mutableStateOf(FiltroListaAlunos.TODOS) }
 
@@ -121,6 +125,7 @@ fun AlunosSalaOnlineScreen(
                     val lista = snapshot.documents.mapIndexed { index, doc ->
                         Aluno(
                             id = doc.id.hashCode().toLong(),
+                            codigoUnicoAluno = doc.id,
                             nome = doc.getString("nome") ?: "",
                             genero = doc.getString("genero") ?: "H",
                             idade = doc.getLong("idade")?.toInt() ?: 0,
@@ -129,7 +134,13 @@ fun AlunosSalaOnlineScreen(
                             temDeficiencia = doc.getBoolean("temDeficiencia") ?: false,
                             tipoDeficiencia = doc.getString("tipoDeficiencia") ?: "",
                             ehOrfao = doc.getBoolean("ehOrfao") ?: false,
-                            tipoOrfao = doc.getString("tipoOrfao") ?: ""
+                            tipoOrfao = doc.getString("tipoOrfao") ?: "",
+                            // Situação na turma — usada pelo Mapa de Aproveitamento Pedagógico.
+                            // Só existe no Firestore a partir desta versão; salas antigas sem
+                            // estes campos caem nos defaults (matriculado normal, sem saída).
+                            entradaTardia = doc.getBoolean("entradaTardia") ?: false,
+                            statusSaida = doc.getString("statusSaida") ?: "",
+                            motivoSaida = doc.getString("motivoSaida") ?: ""
                         )
                     }.sortedWith { a, b -> collator.compare(a.nome.trim(), b.nome.trim()) }
 
@@ -251,6 +262,7 @@ fun AlunosSalaOnlineScreen(
                         codigoAlunoSelecionado = Pair(aluno.nome, "ONLINE-${aluno.id}")
                     },
                     onImprimirAluno = {},
+                    onEditarSituacao = { aluno -> alunoParaSituacao = aluno },
                     listState = listState
                 )
                 AnimatedVisibility(
@@ -431,4 +443,118 @@ fun AlunosSalaOnlineScreen(
             confirmButton = { TextButton(onClick = { codigoAlunoSelecionado = null }) { Text("OK") } }
         )
     }
+
+    // ── Situação do aluno na turma (entrada tardia / saída) no Firestore ─────
+    // Usado pelo Mapa de Aproveitamento Pedagógico (100% Firebase). Fica fora
+    // do AlunoFormDialog (partilhado com a tela local) para não alterar a sua
+    // assinatura.
+    alunoParaSituacao?.let { aluno ->
+        SituacaoNaTurmaDialog(
+            aluno = aluno,
+            onDismiss = { alunoParaSituacao = null },
+            onSalvar = { entradaTardia, statusSaida, motivoSaida ->
+                coroutineScope.launch {
+                    try {
+                        val docs = firestore.collection("salas").document(salaId)
+                            .collection("alunos").get().await()
+                        val target = docs.documents.find { it.id.hashCode().toLong() == aluno.id }
+                        target?.reference?.update(
+                            mapOf(
+                                "entradaTardia" to entradaTardia,
+                                "statusSaida" to statusSaida,
+                                "motivoSaida" to motivoSaida
+                            )
+                        )?.await()
+                        Toast.makeText(context, "Situação do aluno atualizada!", Toast.LENGTH_SHORT).show()
+                    } catch (e: Exception) {
+                        Toast.makeText(context, "Erro ao atualizar situação: ${e.message}", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                alunoParaSituacao = null
+            }
+        )
+    }
+}
+
+/**
+ * Dialog simples para editar a situação do aluno na turma — usado apenas pelo
+ * cálculo do Mapa de Aproveitamento Pedagógico (matrículas/entradas/saídas).
+ * Não faz parte do AlunoFormDialog partilhado com a tela local.
+ */
+@Composable
+private fun SituacaoNaTurmaDialog(
+    aluno: Aluno,
+    onDismiss: () -> Unit,
+    onSalvar: (entradaTardia: Boolean, statusSaida: String, motivoSaida: String) -> Unit
+) {
+    var entradaTardia by remember { mutableStateOf(aluno.entradaTardia) }
+    var saiuDaTurma by remember { mutableStateOf(aluno.statusSaida == "saiu") }
+    var motivoSaida by remember { mutableStateOf(aluno.motivoSaida) }
+    val motivos = listOf("Desistência", "Transferência", "Outro")
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Situação de ${aluno.nome}") },
+        text = {
+            Column(Modifier.fillMaxWidth()) {
+                Text(
+                    "Usado no Mapa de Aproveitamento Pedagógico (matrículas, entradas e saídas).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { entradaTardia = !entradaTardia },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(checked = entradaTardia, onCheckedChange = { entradaTardia = it })
+                    Text("Entrada depois de 3/3 (entrada tardia)")
+                }
+
+                Spacer(Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { saiuDaTurma = !saiuDaTurma },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(checked = saiuDaTurma, onCheckedChange = { saiuDaTurma = it })
+                    Text("Saiu da turma")
+                }
+
+                if (saiuDaTurma) {
+                    Spacer(Modifier.height(8.dp))
+                    Column {
+                        motivos.forEach { opcao ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { motivoSaida = opcao },
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(selected = motivoSaida.equals(opcao, ignoreCase = true), onClick = { motivoSaida = opcao })
+                                Text(opcao)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onSalvar(
+                    entradaTardia,
+                    if (saiuDaTurma) "saiu" else "",
+                    if (saiuDaTurma) motivoSaida else ""
+                )
+            }) { Text("Guardar") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancelar") }
+        }
+    )
 }

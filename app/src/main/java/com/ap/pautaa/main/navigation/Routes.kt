@@ -59,7 +59,10 @@ data class Presenca(val turmaId: String)
 data class Exames(val turmaId: String)
 
 @Serializable
-data class MapaTurma(val turmaId: String)
+data class MapaTurma(
+    val turmaId: String,
+    val salaId: String = "" // Suporte a Salas Online do Firestore
+)
 
 @Serializable
 object Perfil

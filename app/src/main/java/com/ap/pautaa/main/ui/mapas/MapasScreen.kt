@@ -246,7 +246,7 @@ fun MapasScreen(
 }
 
 @Composable
-private fun MapasEstadoVazio() {
+fun MapasEstadoVazio() {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -273,7 +273,7 @@ private fun MapasEstadoVazio() {
 }
 
 // ─── Geração de PDF ─────────────────────────────────────────────────────────
-private fun gerarPdf(
+fun gerarPdf(
     context: android.content.Context,
     trimestre: Int,
     uri: Uri,
@@ -394,7 +394,7 @@ private fun gerarPdf(
     }
 }
 
-private fun adicionarCabecalhoAproveitamentoPDF(table: PdfPTable) {
+fun adicionarCabecalhoAproveitamentoPDF(table: PdfPTable) {
     val fH = Font(Font.FontFamily.HELVETICA, 7f, Font.BOLD, BaseColor.BLACK)
     val fM = Font(Font.FontFamily.HELVETICA, 6.5f, Font.BOLD, BaseColor.BLACK)
     val fS = Font(Font.FontFamily.HELVETICA, 6f, Font.BOLD, BaseColor.BLACK)
@@ -423,7 +423,7 @@ private fun adicionarCabecalhoAproveitamentoPDF(table: PdfPTable) {
     ).forEach { table.addCell(celulaPdf(it, fS)) }
 }
 
-private fun adicionarLinhaAproveitamentoPDF(table: PdfPTable, c: ClasseData, bold: Boolean) {
+fun adicionarLinhaAproveitamentoPDF(table: PdfPTable, c: ClasseData, bold: Boolean) {
     val estilo = if (bold) Font.BOLD else Font.NORMAL
     val f = Font(Font.FontFamily.HELVETICA, 7f, estilo, BaseColor.BLACK)
     table.addCell(celulaPdf(c.nome, f, alinhamento = Element.ALIGN_LEFT))
@@ -439,7 +439,7 @@ private fun adicionarLinhaAproveitamentoPDF(table: PdfPTable, c: ClasseData, bol
     ).forEach { table.addCell(celulaPdf(it, f)) }
 }
 
-private fun adicionarCabecalhoResultadoPDF(table: PdfPTable, discs: List<DisciplinaResultado>) {
+fun adicionarCabecalhoResultadoPDF(table: PdfPTable, discs: List<DisciplinaResultado>) {
     val fH = Font(Font.FontFamily.HELVETICA, 7f, Font.BOLD, BaseColor.BLACK)
     val fS = Font(Font.FontFamily.HELVETICA, 6f, Font.BOLD, BaseColor.BLACK)
 
@@ -456,7 +456,7 @@ private fun adicionarCabecalhoResultadoPDF(table: PdfPTable, discs: List<Discipl
     }
 }
 
-private fun adicionarLinhaResultadoPDF(
+fun adicionarLinhaResultadoPDF(
     table: PdfPTable, nome: String,
     discs: List<DisciplinaResultado>, bold: Boolean
 ) {
@@ -475,7 +475,7 @@ private fun adicionarLinhaResultadoPDF(
     table.addCell(celulaPdf(discs.sumOf { it.posHM }.toString(), f))
 }
 
-private fun adicionarCabecalhoNivelCumprimentoPDF(table: PdfPTable) {
+fun adicionarCabecalhoNivelCumprimentoPDF(table: PdfPTable) {
     val fH = Font(Font.FontFamily.HELVETICA, 7f, Font.BOLD, BaseColor.BLACK)
     val fS = Font(Font.FontFamily.HELVETICA, 6f, Font.BOLD, BaseColor.BLACK)
 
@@ -488,7 +488,7 @@ private fun adicionarCabecalhoNivelCumprimentoPDF(table: PdfPTable) {
     }
 }
 
-private fun adicionarLinhaNivelCumprimentoPDF(table: PdfPTable, linha: LinhaNivelCumprimento, bold: Boolean) {
+fun adicionarLinhaNivelCumprimentoPDF(table: PdfPTable, linha: LinhaNivelCumprimento, bold: Boolean) {
     val estilo = if (bold) Font.BOLD else Font.NORMAL
     val f = Font(Font.FontFamily.HELVETICA, 7f, estilo, BaseColor.BLACK)
     table.addCell(celulaPdf(linha.disciplina, f, alinhamento = Element.ALIGN_LEFT))
@@ -502,7 +502,7 @@ private fun adicionarLinhaNivelCumprimentoPDF(table: PdfPTable, linha: LinhaNive
     table.addCell(celulaPdf("${linha.totalPercentual()}%", f))
 }
 
-private fun adicionarLinhaTotalNivelCumprimentoPDF(table: PdfPTable, nivel: NivelCumprimento) {
+fun adicionarLinhaTotalNivelCumprimentoPDF(table: PdfPTable, nivel: NivelCumprimento) {
     val f = Font(Font.FontFamily.HELVETICA, 7f, Font.BOLD, BaseColor.BLACK)
     table.addCell(celulaPdf("Total", f, alinhamento = Element.ALIGN_LEFT))
     for (classeIndex in 0 until 6) {
@@ -515,7 +515,7 @@ private fun adicionarLinhaTotalNivelCumprimentoPDF(table: PdfPTable, nivel: Nive
     table.addCell(celulaPdf("${nivel.totalGeralPercentual()}%", f))
 }
 
-private fun celulaPdf(
+fun celulaPdf(
     texto: String,
     font: Font,
     colspan: Int = 1,
@@ -532,7 +532,7 @@ private fun celulaPdf(
     borderColor = BaseColor.BLACK
 }
 
-private class TrimestreState {
+class TrimestreState {
     val classe = mutableStateOf<ClasseData?>(null)
     val disciplinas = mutableStateOf<List<DisciplinaResultado>>(emptyList())
     val nivelCumprimento = mutableStateOf<NivelCumprimento?>(null)
@@ -547,10 +547,10 @@ data class MapasTopBarActions(
     val onAbrirRegras: () -> Unit = {}
 )
 
-private typealias OnSalvarCelulaNivel = (NivelCumprimento, String, Int, Int, Int) -> Unit
+typealias OnSalvarCelulaNivel = (NivelCumprimento, String, Int, Int, Int) -> Unit
 
 @Composable
-private fun MapaConteudoComFab(
+fun MapaConteudoComFab(
     estado: TrimestreState,
     trimestre: Int,
     turmaNome: String,
@@ -659,7 +659,7 @@ private fun TrimestreConteudo(
 }
 
 @Composable
-private fun SecaoTitulo(texto: String) {
+fun SecaoTitulo(texto: String) {
     Text(
         text = texto,
         fontSize = 15.sp,
@@ -670,7 +670,7 @@ private fun SecaoTitulo(texto: String) {
 }
 
 @Composable
-private fun CelulaGrade(
+fun CelulaGrade(
     texto: String,
     largura: Int,
     altura: Int,
@@ -702,21 +702,21 @@ private fun CelulaGrade(
     }
 }
 
-private const val LARGURA_ROTULO = 92
-private const val LARGURA_COL = 46
-private const val ALTURA_HEADER_GRUPO = 32
-private const val ALTURA_HEADER_SUB = 30
-private const val ALTURA_DADOS = 42
+const val LARGURA_ROTULO = 92
+const val LARGURA_COL = 46
+const val ALTURA_HEADER_GRUPO = 32
+const val ALTURA_HEADER_SUB = 30
+const val ALTURA_DADOS = 42
 
-private data class SubGrupo(val titulo: String?, val colunas: List<String>)
-private data class GrupoColunas(val titulo: String, val subGrupos: List<SubGrupo>) {
+data class SubGrupo(val titulo: String?, val colunas: List<String>)
+data class GrupoColunas(val titulo: String, val subGrupos: List<SubGrupo>) {
     val totalColunas: Int get() = subGrupos.sumOf { it.colunas.size }
 }
 
-private fun grupoSimples(titulo: String, colunas: List<String>) =
+fun grupoSimples(titulo: String, colunas: List<String>) =
     GrupoColunas(titulo, listOf(SubGrupo(null, colunas)))
 
-private fun gruposAproveitamento(): List<GrupoColunas> = listOf(
+fun gruposAproveitamento(): List<GrupoColunas> = listOf(
     grupoSimples("Alunos Matriculados Até 03/03", listOf("M", "HM")),
     grupoSimples("Entradas depois de 3/3", listOf("M", "HM")),
     grupoSimples("Total", listOf("M", "HM")),
@@ -740,9 +740,9 @@ private fun gruposAproveitamento(): List<GrupoColunas> = listOf(
     )
 )
 
-private val GRUPOS_APROVEITAMENTO = gruposAproveitamento()
+val GRUPOS_APROVEITAMENTO = gruposAproveitamento()
 
-private fun valoresAproveitamento(c: ClasseData): List<String> = listOf(
+fun valoresAproveitamento(c: ClasseData): List<String> = listOf(
     c.matM, c.matHM, c.entM, c.entHM, c.totalM, c.totalHM,
     c.desM, c.desHM, c.transM, c.transHM, c.outrosM, c.outrosHM, c.totalSaidasM, c.totalSaidasHM,
     c.avalM, c.avalHM, c.posM, c.posHM
@@ -752,7 +752,7 @@ private fun valoresAproveitamento(c: ClasseData): List<String> = listOf(
 )
 
 @Composable
-private fun TabelaAproveitamento(c: ClasseData) {
+fun TabelaAproveitamento(c: ClasseData) {
     val valores = remember(c) { valoresAproveitamento(c) }
     val scrollState = rememberScrollState()
     val alturaTotalHeader = ALTURA_HEADER_GRUPO + ALTURA_HEADER_SUB + ALTURA_HEADER_SUB
@@ -846,7 +846,7 @@ private fun TabelaAproveitamento(c: ClasseData) {
 }
 
 @Composable
-private fun LinhaAproveitamentoGrade(nome: String, valores: List<String>, negrito: Boolean) {
+fun LinhaAproveitamentoGrade(nome: String, valores: List<String>, negrito: Boolean) {
     val fundo = if (negrito) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f) else Color.Transparent
     Row {
         CelulaGrade(nome, largura = LARGURA_ROTULO, altura = ALTURA_DADOS, negrito = negrito, fundo = fundo, tamanhoFonte = 12, maxLinhas = 1)
@@ -856,11 +856,11 @@ private fun LinhaAproveitamentoGrade(nome: String, valores: List<String>, negrit
     }
 }
 
-private const val LARGURA_ROTULO_TURMA = 100
-private const val LARGURA_SUBCOL = 46
+const val LARGURA_ROTULO_TURMA = 100
+const val LARGURA_SUBCOL = 46
 
 @Composable
-private fun TabelaResultado(turmaNome: String, disciplinas: List<DisciplinaResultado>) {
+fun TabelaResultado(turmaNome: String, disciplinas: List<DisciplinaResultado>) {
     if (disciplinas.isEmpty()) {
         Text(
             "Sem disciplinas para mostrar",
@@ -905,7 +905,7 @@ private fun TabelaResultado(turmaNome: String, disciplinas: List<DisciplinaResul
 }
 
 @Composable
-private fun GrupoCabecalhoResultado(titulo: String) {
+fun GrupoCabecalhoResultado(titulo: String) {
     Column {
         CelulaGrade(
             texto = titulo,
@@ -953,7 +953,7 @@ private fun GrupoCabecalhoResultado(titulo: String) {
 }
 
 @Composable
-private fun LinhaResultadoGrade(nome: String, valores: List<String>, negrito: Boolean) {
+fun LinhaResultadoGrade(nome: String, valores: List<String>, negrito: Boolean) {
     val fundo = if (negrito) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f) else Color.Transparent
     Row {
         CelulaGrade(nome, largura = LARGURA_ROTULO_TURMA, altura = ALTURA_DADOS, negrito = negrito, fundo = fundo, tamanhoFonte = 12, maxLinhas = 1)
@@ -963,12 +963,12 @@ private fun LinhaResultadoGrade(nome: String, valores: List<String>, negrito: Bo
     }
 }
 
-private const val LARGURA_ROTULO_DISCIPLINA = 110
-private const val LARGURA_SUBCOL_NIVEL = 40
-private val NOMES_CLASSES = listOf("1ª Classe", "2ª Classe", "3ª Classe", "4ª Classe", "5ª Classe", "6ª Classe")
+const val LARGURA_ROTULO_DISCIPLINA = 110
+const val LARGURA_SUBCOL_NIVEL = 40
+val NOMES_CLASSES = listOf("1ª Classe", "2ª Classe", "3ª Classe", "4ª Classe", "5ª Classe", "6ª Classe")
 
 @Composable
-private fun TabelaNivelCumprimento(
+fun TabelaNivelCumprimento(
     dados: NivelCumprimento,
     classeEditavelIndex: Int?,
     onCelulaChange: OnSalvarCelulaNivel
@@ -1107,7 +1107,7 @@ private fun TabelaNivelCumprimento(
 }
 
 @Composable
-private fun CelulaNumeroEditavel(valor: Int, editavel: Boolean, onValorChange: (Int) -> Unit) {
+fun CelulaNumeroEditavel(valor: Int, editavel: Boolean, onValorChange: (Int) -> Unit) {
     val corTexto = MaterialTheme.colorScheme.onSurface
     val corBorda = corTexto.copy(alpha = 0.15f)
 
@@ -1150,7 +1150,7 @@ private fun CelulaNumeroEditavel(valor: Int, editavel: Boolean, onValorChange: (
 }
 
 @Composable
-private fun DialogRegrasAvaliacao(
+fun DialogRegrasAvaliacao(
     regrasAtuais: RegrasAvaliacaoTurma,
     onDismiss: () -> Unit,
     onSalvar: (RegrasAvaliacaoTurma) -> Unit
@@ -1254,7 +1254,7 @@ private fun DialogRegrasAvaliacao(
 }
 
 @Composable
-private fun RotuloSecao(texto: String) {
+fun RotuloSecao(texto: String) {
     Text(
         texto,
         fontSize = 13.sp,
@@ -1265,7 +1265,7 @@ private fun RotuloSecao(texto: String) {
 }
 
 @Composable
-private fun <T> SeletorOpcao(
+fun <T> SeletorOpcao(
     opcoes: List<Pair<T, String>>,
     selecionado: T,
     onSelecionar: (T) -> Unit
@@ -1286,7 +1286,7 @@ private fun <T> SeletorOpcao(
 }
 
 @Composable
-private fun CampoNumero(valor: String, onValor: (String) -> Unit) {
+fun CampoNumero(valor: String, onValor: (String) -> Unit) {
     val corTexto = MaterialTheme.colorScheme.onSurface
     OutlinedTextField(
         value = valor,
