@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -54,7 +55,9 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
-import com.ap.pautaa.BackupManager
+import com.ap.pautaa.main.backup.RestaurarBackupHost
+import com.ap.pautaa.main.backup.RestaurarBackupViewModel
+import com.ap.pautaa.main.backup.RestaurarBackupViewModelFactory
 import com.ap.pautaa.escola.EscolaScreen
 import com.ap.pautaa.escola.mapas.MapaAproveitamentoScreen
 import com.ap.pautaa.escola.mapas.MapaEstatisticoScreen
@@ -161,13 +164,17 @@ fun App(professorIdNotificacao: String? = null) {
 
     var apoioTecnicoAberto by remember { mutableStateOf(false) }
 
-    val backupManager = remember {
-        BackupManager(
+    // Restaurar turmas agora roda em Compose (RestaurarBackupViewModel +
+    // RestaurarBackupHost), no lugar do antigo BackupManager.mostrarDialogoRestaurar().
+    // O BackupManager (fazer backup de uma turma) continua vivo dentro do
+    // HomeScreen, que cria sua própria instância — não é mais usado aqui.
+    val restaurarBackupViewModel: RestaurarBackupViewModel = viewModel(
+        factory = RestaurarBackupViewModelFactory(
             context = context,
             appDatabase = AppDatabase.getDatabase(context),
             alunoHelper = AlunoHelper(context)
         )
-    }
+    )
 
     AppTheme(darkTheme = temaEscuro, accentColor = perfilCorTema) {
         Scaffold(
@@ -198,7 +205,7 @@ fun App(professorIdNotificacao: String? = null) {
                                 TemaPrefs.guardar(context, novaCor)
                             },
                             onRestaurarTurmas = {
-                                backupManager.mostrarDialogoRestaurar()
+                                restaurarBackupViewModel.pedirConfirmacao()
                             },
                             onAbrirApoioTecnico = {
                                 apoioTecnicoAberto = true
@@ -538,6 +545,8 @@ fun App(professorIdNotificacao: String? = null) {
                 }
             }
         }
+
+        RestaurarBackupHost(viewModel = restaurarBackupViewModel)
 
         if (apoioTecnicoAberto) {
             ModalBottomSheet(onDismissRequest = { apoioTecnicoAberto = false }) {

@@ -41,10 +41,11 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
-import com.ap.pautaa.BackupManager
 import com.ap.pautaa.R
 import com.ap.pautaa.dao.TurmaViewModel
 import com.ap.pautaa.entity.Turma as TurmaEntity
+import com.ap.pautaa.main.backup.BackupTurmaHost
+import com.ap.pautaa.main.backup.BackupTurmaViewModel
 import com.ap.pautaa.sala.Sala
 
 @Composable
@@ -125,13 +126,13 @@ fun HomeScreen(
     val operacaoSalaUiState by salasViewModel.operacaoUiState.collectAsState()
     val infoSala by salasViewModel.infoSala.collectAsState()
 
-    val backupManager = remember {
-        BackupManager(
+    val backupTurmaViewModel: BackupTurmaViewModel = viewModel(
+        factory = BackupTurmaViewModel.Factory(
             context = context,
             appDatabase = AppDatabase.getDatabase(context),
             alunoHelper = AlunoHelper(context)
         )
-    }
+    )
 
     var dialogo by remember { mutableStateOf<DialogoHome>(DialogoHome.Nenhum) }
     var speedDialExpandido by remember { mutableStateOf(false) }
@@ -198,17 +199,7 @@ fun HomeScreen(
                         onHorario = { onHorario(turma) },
                         onLongPress = { dialogo = DialogoHome.OpcoesTurma(turma) },
                         onBackup = {
-                            backupManager.fazerBackupTurma(
-                                turma = turma,
-                                onSucesso = { codigoTurma, totalAlunos ->
-                                    Toast.makeText(
-                                        context,
-                                        "Backup concluído! Código: $codigoTurma ($totalAlunos aluno(s))",
-                                        Toast.LENGTH_LONG
-                                    ).show()
-                                },
-                                onErro = { mensagem -> Toast.makeText(context, mensagem, Toast.LENGTH_LONG).show() }
-                            )
+                            backupTurmaViewModel.pedirConfirmacao(turma)
                         },
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
                     )
@@ -293,6 +284,10 @@ fun HomeScreen(
         operacaoEmProgresso = operacaoEmProgresso,
         context = context
     )
+
+    // Guardar turma na nuvem agora roda em Compose (BackupTurmaViewModel +
+    // BackupTurmaHost), no lugar do antigo backupManager.fazerBackupTurma(...).
+    BackupTurmaHost(viewModel = backupTurmaViewModel)
 }
 
 @Composable

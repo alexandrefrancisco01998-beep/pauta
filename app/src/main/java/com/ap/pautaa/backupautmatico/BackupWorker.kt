@@ -6,10 +6,8 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
-import com.ap.pautaa.BackupManager
+import com.ap.pautaa.main.backup.BackupTurmaEnviador
 import com.google.firebase.auth.FirebaseAuth
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlin.coroutines.resume
 
 class BackupWorker(
     private val context: Context,
@@ -21,7 +19,7 @@ class BackupWorker(
     }
 
     override suspend fun doWork(): Result {
-        Log.d(TAG, " BACKUP AUTOMÁTICO INICIADO ")
+        Log.d(TAG, "BACKUP AUTOMÁTICO INICIADO")
 
         val currentUser = FirebaseAuth.getInstance().currentUser
         if (currentUser == null) {
@@ -40,28 +38,28 @@ class BackupWorker(
                 return Result.success()
             }
 
-            val backupManager = BackupManager(context, appDatabase, alunoHelper)
-
             for (turma in turmas) {
                 Log.d(TAG, "Fazendo backup da turma: ${turma.nome}")
 
-                // Chama exactamente o mesmo método que o utilizador chama manualmente
-                suspendCancellableCoroutine { continuation ->
-                    backupManager.fazerBackupSilencioso(
-                        turma = turma,
-                        onSucesso = { codigo, _ ->
-                            Log.d(TAG, " Turma '${turma.nome}' | Código: $codigo")
-                            continuation.resume(Unit)
-                        },
-                        onErro = { erro ->
-                            Log.e(TAG, "Erro na turma '${turma.nome}': $erro")
-                            continuation.resume(Unit)
-                        }
-                    )
+                // Mesmo motor (BackupTurmaEnviador) usado pela tela de
+                // guardar turma manualmente — sem diálogos, sem estado
+                // de UI, só o resultado final.
+                when (val resultado = BackupTurmaEnviador.enviar(
+                    context = context,
+                    appDatabase = appDatabase,
+                    alunoHelper = alunoHelper,
+                    turma = turma
+                )) {
+                    is BackupTurmaEnviador.Resultado.Sucesso -> {
+                        Log.d(TAG, "Turma '${turma.nome}' | Código: ${resultado.codigoTurma}")
+                    }
+                    is BackupTurmaEnviador.Resultado.Falha -> {
+                        Log.e(TAG, "Erro na turma '${turma.nome}': ${resultado.motivo}")
+                    }
                 }
             }
 
-            Log.d(TAG, " BACKUP AUTOMÁTICO CONCLUÍDO ")
+            Log.d(TAG, "BACKUP AUTOMÁTICO CONCLUÍDO")
             Result.success()
 
         } catch (e: Exception) {
