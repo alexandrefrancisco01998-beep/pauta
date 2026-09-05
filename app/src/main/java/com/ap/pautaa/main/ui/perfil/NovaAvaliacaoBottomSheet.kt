@@ -171,6 +171,7 @@ fun NovaAvaliacaoBottomSheet(
                         value = nota,
                         onValueChange = { nota = it },
                         label = { Text(stringResource(R.string.campo_nota)) },
+                        singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 24.dp)

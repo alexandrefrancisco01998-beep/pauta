@@ -19,10 +19,12 @@ import com.ap.pautaa.perfil.repositorio.ZipRegisto
 /**
  * Bottom sheet "Minha ZIP" (Zona de Influência Pedagógica).
  *
- * Mostra a ZIP atual E a escola atual em destaque, seguido do histórico
- * de todas as ZIPs cadastradas (cada uma com ano e duração). Botão
- * "Nova ZIP" abre o formulário pré-preenchido para adicionar um novo
- * registo; cada item da lista tem menu de 3 pontinhos para editar/apagar.
+ * Mostra a ZIP atual e a escola atual em destaque, seguido do histórico
+ * de todas as ZIPs cadastradas (cada uma com ano e duração), usando o
+ * mesmo [SheetListItemRow] e [SheetEstadoVazio] dos demais sheets do
+ * módulo Perfil. Botão "Nova ZIP" abre o formulário pré-preenchido para
+ * adicionar um novo registo; cada item da lista tem menu de 3 pontinhos
+ * para editar/apagar.
  */
 @Composable
 fun MinhaZipBottomSheet(
@@ -50,7 +52,7 @@ fun MinhaZipBottomSheet(
             fontSize = 26.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(top = 16.dp, bottom = 2.dp)
+            modifier = Modifier.padding(top = 20.dp, bottom = 2.dp)
         )
         Text(
             text = atual?.nomeEscola?.ifBlank { null } ?: stringResource(R.string.perfil_resumo_placeholder),
@@ -67,7 +69,7 @@ fun MinhaZipBottomSheet(
             Text(
                 stringResource(R.string.zip_historico_titulo),
                 fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
+                fontSize = 15.sp,
                 modifier = Modifier.weight(1f)
             )
             if (ehDono) {
@@ -80,29 +82,29 @@ fun MinhaZipBottomSheet(
         }
 
         when {
-            carregando -> {
-                Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            }
-            lista.isEmpty() -> {
-                Text(
-                    stringResource(R.string.zip_lista_vazia),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 14.sp,
-                    modifier = Modifier.padding(vertical = 20.dp)
-                )
-            }
+            carregando -> SheetCarregando()
+            lista.isEmpty() -> SheetEstadoVazio(
+                icon = Icons.Default.Groups,
+                mensagem = stringResource(R.string.zip_lista_vazia)
+            )
             else -> {
-                Column(modifier = Modifier.padding(bottom = 16.dp)) {
-                    lista.forEach { registo ->
-                        ZipRegistoItemRow(
-                            registo = registo,
-                            ehDono = ehDono,
-                            onEditar = { registoParaEditar = registo },
-                            onApagar = { registoParaApagar = registo }
+                Column(modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)) {
+                    lista.forEachIndexed { index, registo ->
+                        SheetListItemRow(
+                            icon = Icons.Default.Groups,
+                            titulo = registo.nomeZip,
+                            subtitulo = registo.nomeEscola,
+                            subtituloSecundario = "${registo.ano} · ${registo.duracao}",
+                            menu = if (ehDono) {
+                                {
+                                    ItemMenuMaisOpcoes(
+                                        onEditar = { registoParaEditar = registo },
+                                        onApagar = { registoParaApagar = registo }
+                                    )
+                                }
+                            } else null
                         )
-                        HorizontalDivider()
+                        if (index < lista.lastIndex) HorizontalDivider()
                     }
                 }
             }
@@ -134,47 +136,5 @@ fun MinhaZipBottomSheet(
             },
             onCancelar = { registoParaApagar = null }
         )
-    }
-}
-
-@Composable
-private fun ZipRegistoItemRow(
-    registo: ZipRegisto,
-    ehDono: Boolean,
-    onEditar: () -> Unit,
-    onApagar: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = Icons.Default.Groups,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(24.dp)
-        )
-        Column(
-            modifier = Modifier
-                .padding(start = 16.dp)
-                .weight(1f)
-        ) {
-            Text(text = registo.nomeZip, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            Text(
-                text = registo.nomeEscola,
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = "${registo.ano} · ${registo.duracao}",
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        if (ehDono) {
-            ItemMenuMaisOpcoes(onEditar = onEditar, onApagar = onApagar)
-        }
     }
 }

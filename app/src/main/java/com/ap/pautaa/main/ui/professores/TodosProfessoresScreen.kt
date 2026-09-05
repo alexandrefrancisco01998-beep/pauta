@@ -39,12 +39,11 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
-
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
@@ -71,7 +70,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -79,10 +77,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -315,7 +311,7 @@ fun TodosProfessoresScreen(
                     )
                 }
                 uiState.carregando && professores.isEmpty() -> {
-                    ListaProfessoresSkeleton()
+                    TelaCompletaSkeleton()
                 }
                 professores.isEmpty() -> {
                     EstadoVazioProfessores()
@@ -400,26 +396,81 @@ private fun rememberShimmerAlpha(): Float {
 }
 
 @Composable
-private fun RodapeCarregandoMais() {
-    Box(
+private fun TelaCompletaSkeleton() {
+    val alpha = rememberShimmerAlpha()
+    Column(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 20.dp),
-        contentAlignment = Alignment.Center
+            .fillMaxSize()
+            .padding(vertical = 8.dp)
     ) {
-        CircularProgressIndicator(
-            modifier = Modifier.size(24.dp),
-            strokeWidth = 2.5.dp,
-            color = MaterialTheme.colorScheme.primary
-        )
+        Box(modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 10.dp)) {
+            Box(
+                modifier = Modifier
+                    .width(140.dp)
+                    .height(14.dp)
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = alpha))
+            )
+        }
+        CarrosselAtivosSkeleton(alpha)
+        Spacer(Modifier.height(20.dp))
+        Box(modifier = Modifier.padding(start = 16.dp, bottom = 6.dp)) {
+            Box(
+                modifier = Modifier
+                    .width(160.dp)
+                    .height(14.dp)
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = alpha))
+            )
+        }
+        repeat(5) {
+            LinhaProfessorSkeleton(alpha)
+        }
     }
 }
 
 @Composable
-private fun ListaProfessoresSkeleton() {
-    val alpha = rememberShimmerAlpha()
-    Column(modifier = Modifier.fillMaxSize().padding(vertical = 8.dp)) {
-        repeat(7) { LinhaProfessorSkeleton(alpha) }
+private fun CarrosselAtivosSkeleton(alpha: Float) {
+    val corBase = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = alpha)
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp)
+    ) {
+        items(5) {
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                modifier = Modifier.width(96.dp)
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(corBase)
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(60.dp)
+                            .height(12.dp)
+                            .clip(MaterialTheme.shapes.extraSmall)
+                            .background(corBase)
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(40.dp)
+                            .height(10.dp)
+                            .clip(MaterialTheme.shapes.extraSmall)
+                            .background(corBase)
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -476,11 +527,28 @@ private fun LinhaProfessorSkeleton(alpha: Float) {
 }
 
 @Composable
+private fun RodapeCarregandoMais() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 20.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(24.dp),
+            strokeWidth = 2.5.dp,
+            color = MaterialTheme.colorScheme.primary
+        )
+    }
+}
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
 private fun CarrosselAtivos(
     ativos: List<ProfessorItem>,
     onProfessorClick: (String) -> Unit,
-    sharedTransitionScope: Any?,
-    animatedContentScope: Any?,
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedContentScope: AnimatedContentScope?,
     meuUserId: String?
 ) {
     LazyRow(
@@ -499,12 +567,13 @@ private fun CarrosselAtivos(
     }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun CardAtivo(
     professor: ProfessorItem,
     onClick: () -> Unit,
-    sharedTransitionScope: Any?,
-    animatedContentScope: Any?,
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedContentScope: AnimatedContentScope?,
     ehUsuarioAtual: Boolean = false
 ) {
     Surface(
@@ -565,14 +634,15 @@ private fun CardAtivo(
     }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun LinhaProfessor(
     professor: ProfessorItem,
     onClick: () -> Unit,
     onFollowClick: () -> Unit,
     mostrarBotaoSeguir: Boolean,
-    sharedTransitionScope: Any?,
-    animatedContentScope: Any?,
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedContentScope: AnimatedContentScope?,
     ehUsuarioAtual: Boolean = false
 ) {
     Column(
@@ -665,42 +735,48 @@ private fun LinhaProfessor(
 @Composable
 private fun BotaoSeguir(seguindo: Boolean, onClick: () -> Unit) {
     if (seguindo) {
-        // Já segue: chevron simples, sem peso visual, área de toque confortável
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clickable(onClick = onClick),
-            contentAlignment = Alignment.Center
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            modifier = Modifier.clickable(onClick = onClick)
         ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Ver perfil",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .size(20.dp)
-                    .rotate(180f)
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = "Seguindo",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     } else {
-        // Não segue: ícone PersonAdd na cor primária, fundo rounded
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.primary)
-                .clickable(onClick = onClick),
-            contentAlignment = Alignment.Center
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.clickable(onClick = onClick)
         ) {
-            Icon(
-                imageVector = Icons.Default.PersonAdd,
-                contentDescription = "Seguir",
-                tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(22.dp)
+            Text(
+                text = "Seguir",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp)
             )
         }
     }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun FotoRetangular(
     fotoUrl: String,
@@ -708,12 +784,12 @@ private fun FotoRetangular(
     id: String,
     tamanho: Dp,
     sharedKey: String? = null,
-    sharedTransitionScope: Any? = null,
-    animatedContentScope: Any? = null,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedContentScope: AnimatedContentScope? = null,
     ehUsuarioAtual: Boolean = false
 ) {
     val formato = RoundedCornerShape(16.dp)
-    val modifier = Modifier
+    var modifier = Modifier
         .size(tamanho)
         .clip(formato)
         .then(
@@ -723,6 +799,15 @@ private fun FotoRetangular(
                 Modifier.border(LarguraBordaAvatar, CorBordaAvatar, formato)
             }
         )
+
+    if (sharedKey != null && sharedTransitionScope != null && animatedContentScope != null) {
+        with(sharedTransitionScope) {
+            modifier = modifier.sharedElement(
+                sharedTransitionScope.rememberSharedContentState(key = sharedKey),
+                animatedVisibilityScope = animatedContentScope
+            )
+        }
+    }
 
     if (fotoUrl.isNotEmpty()) {
         Box(
@@ -751,6 +836,7 @@ private fun FotoRetangular(
     }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun FotoCircular(
     fotoUrl: String,
@@ -758,11 +844,11 @@ private fun FotoCircular(
     id: String,
     tamanho: Dp,
     sharedKey: String? = null,
-    sharedTransitionScope: Any? = null,
-    animatedContentScope: Any? = null,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedContentScope: AnimatedContentScope? = null,
     ehUsuarioAtual: Boolean = false
 ) {
-    val modifier = Modifier
+    var modifier = Modifier
         .size(tamanho)
         .clip(CircleShape)
         .then(
@@ -772,6 +858,15 @@ private fun FotoCircular(
                 Modifier.border(LarguraBordaAvatar, CorBordaAvatar, CircleShape)
             }
         )
+
+    if (sharedKey != null && sharedTransitionScope != null && animatedContentScope != null) {
+        with(sharedTransitionScope) {
+            modifier = modifier.sharedElement(
+                sharedTransitionScope.rememberSharedContentState(key = sharedKey),
+                animatedVisibilityScope = animatedContentScope
+            )
+        }
+    }
 
     if (fotoUrl.isNotEmpty()) {
         Box(
@@ -800,9 +895,7 @@ private fun FotoCircular(
     }
 }
 
-// sharedBounds no nome causava ghost text: dois layouts simultâneos durante
-// a transição aparecem como nome duplicado/sobreposto na lista.
-// Shared element só faz sentido na foto, não em texto.
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun NomeComTransicao(
     nome: String,
@@ -810,10 +903,21 @@ private fun NomeComTransicao(
     fontWeight: FontWeight,
     textAlign: TextAlign,
     sharedKey: String,
-    sharedTransitionScope: Any?,
-    animatedContentScope: Any?,
+    sharedTransitionScope: SharedTransitionScope?,
+    animatedContentScope: AnimatedContentScope?,
     modifier: Modifier = Modifier
 ) {
+    var modifierFinal: Modifier = modifier
+
+    if (sharedTransitionScope != null && animatedContentScope != null) {
+        with(sharedTransitionScope) {
+            modifierFinal = modifierFinal.sharedBounds(
+                sharedTransitionScope.rememberSharedContentState(key = sharedKey),
+                animatedVisibilityScope = animatedContentScope
+            )
+        }
+    }
+
     Text(
         text = nome,
         style = style,
@@ -821,7 +925,7 @@ private fun NomeComTransicao(
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         textAlign = textAlign,
-        modifier = modifier
+        modifier = modifierFinal
     )
 }
 
@@ -834,27 +938,9 @@ private fun CampoBuscaColegas(
     val focusRequester = remember { FocusRequester() }
     val teclado = LocalSoftwareKeyboardController.current
 
-    var textFieldValue by remember {
-        mutableStateOf(TextFieldValue(value, TextRange(value.length)))
-    }
-
-    LaunchedEffect(value) {
-        if (value != textFieldValue.text) {
-            textFieldValue = textFieldValue.copy(
-                text = value,
-                selection = TextRange(value.length)
-            )
-        }
-    }
-
     OutlinedTextField(
-        value = textFieldValue,
-        onValueChange = {
-            textFieldValue = it
-            if (value != it.text) {
-                onChange(it.text)
-            }
-        },
+        value = value,
+        onValueChange = onChange,
         modifier = Modifier
             .fillMaxWidth()
             .focusRequester(focusRequester),

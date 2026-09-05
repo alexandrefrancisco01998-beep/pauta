@@ -167,17 +167,18 @@ fun NovaZipBottomSheet(
             onValueChange = { duracao = it },
             label = { Text(stringResource(R.string.campo_duracao)) },
             placeholder = { Text(stringResource(R.string.campo_duracao_exemplo)) },
+            singleLine = true,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 12.dp, bottom = 8.dp)
+                .padding(top = 12.dp)
         )
 
-        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+        HorizontalDivider(modifier = Modifier.padding(vertical = 20.dp))
 
         SeletorPrivacidade(
             tipo = tipoPrivacidade,
             onTipoChange = { tipoPrivacidade = it },
-            modifier = Modifier.padding(bottom = 8.dp)
+            modifier = Modifier.padding(bottom = 16.dp)
         )
     }
 }

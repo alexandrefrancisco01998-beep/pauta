@@ -5,7 +5,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,18 +17,23 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ap.pautaa.R
 
 /**
- * Aviso discreto (estilo Snackbar) mostrado quando uma atualização
- * flexível já foi baixada e só falta reiniciar a app para aplicá-la.
+ * Banner de atualização In-App flexível.
  *
- * Usa o ícone da Play Store (ic_play_store) para deixar claro que a
- * origem da atualização é a Google Play, e não uma notificação genérica.
+ * Exibido quando o download da atualização em segundo plano é concluído
+ * via Google Play In-App Update API.
  */
 @Composable
 fun InAppUpdateSnackbar(
@@ -36,6 +41,9 @@ fun InAppUpdateSnackbar(
     onReiniciar: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Evita múltiplos disparos do callback de reinicialização
+    var processandoReiniciar by remember { mutableStateOf(false) }
+
     AnimatedVisibility(
         visible = visivel,
         enter = fadeIn() + slideInVertically(initialOffsetY = { it }),
@@ -43,34 +51,43 @@ fun InAppUpdateSnackbar(
         modifier = modifier
     ) {
         Surface(
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(12.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            shadowElevation = 6.dp,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            shadowElevation = 4.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Ícone oficial da Play Store — deixa claro que a atualização
-                // vem da loja, e não de um servidor próprio do Pautaa.
-                androidx.compose.foundation.Image(
+                Image(
                     painter = painterResource(id = R.drawable.ic_play_store),
-                    contentDescription = "Google Play",
-                    modifier = Modifier.size(28.dp)
+                    contentDescription = null, // Ícone decorativo, o contexto é dado pelo texto
+                    modifier = Modifier.size(24.dp)
                 )
+
                 Text(
-                    text = "Atualização pronta. Reinicia para aplicar.",
+                    text = "Atualização pronta. Reinicie para aplicar.",
                     style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                TextButton(onClick = onReiniciar) {
-                    Text("Reiniciar")
+
+                TextButton(
+                    enabled = !processandoReiniciar,
+                    onClick = {
+                        processandoReiniciar = true
+                        onReiniciar()
+                    }
+                ) {
+                    Text(text = "Reiniciar")
                 }
             }
         }

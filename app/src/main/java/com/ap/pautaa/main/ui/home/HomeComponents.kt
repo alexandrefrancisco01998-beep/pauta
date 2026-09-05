@@ -11,9 +11,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,7 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
@@ -74,7 +74,7 @@ data class ConteudoCard(
 )
 
 @Composable
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 fun CardTurmaOuSala(
     conteudo: ConteudoCard,
     atalhos: List<AtalhoTurma>,
@@ -86,7 +86,7 @@ fun CardTurmaOuSala(
         modifier = modifier
             .fillMaxWidth()
             .combinedClickable(
-                onClick = {},
+                onClick = {}, // Considere mapear para o clique primário da turma/sala se aplicável
                 onLongClick = onLongClick
             ),
         shape = RoundedCornerShape(16.dp),
@@ -94,7 +94,12 @@ fun CardTurmaOuSala(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
+            // Cabeçalho do Card
+            Row(
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = conteudo.titulo,
@@ -106,23 +111,23 @@ fun CardTurmaOuSala(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    conteudo.descricaoExtra?.takeIf { it.isNotBlank() }?.let {
+                    conteudo.descricaoExtra?.takeIf { it.isNotBlank() }?.let { extra ->
                         Text(
-                            text = it,
+                            text = extra,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
-                if (conteudo.iconeTopo != null) {
-                    val clickModifier = if (conteudo.onIconeTopoClick != null) {
+                conteudo.iconeTopo?.let { icone ->
+                    val clickModifier = conteudo.onIconeTopoClick?.let { onClick ->
                         Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .clickable(onClick = conteudo.onIconeTopoClick)
-                    } else Modifier
+                            .clickable(onClick = onClick)
+                    } ?: Modifier
 
                     Icon(
-                        imageVector = conteudo.iconeTopo,
+                        imageVector = icone,
                         contentDescription = conteudo.descricaoIconeTopo,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
@@ -134,31 +139,35 @@ fun CardTurmaOuSala(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            // Uso de FlowRow previne necessidade de scroll horizontal, melhorando a experiência do toque
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                maxItemsInEachRow = 3
             ) {
                 atalhos.forEach { atal ->
-                    AtalhoBotao(atalho = atal)
+                    AtalhoBotao(
+                        atalho = atal,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
                 }
             }
 
-            if (onHorarioClick != null) {
-                Spacer(modifier = Modifier.height(10.dp))
+            // Ação de Horário
+            onHorarioClick?.let { onClick ->
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable(onClick = onHorarioClick),
+                    onClick = onClick,
                     shape = RoundedCornerShape(10.dp),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     color = MaterialTheme.colorScheme.surface
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -169,7 +178,7 @@ fun CardTurmaOuSala(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            "Horário de Aulas",
+                            text = "Horário de Aulas",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -201,7 +210,7 @@ fun CardTurma(
     onBackup: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val atalhos = remember(turma.id) {
+    val atalhos = remember(turma.id, onDisciplina, onAlunos, onPauta, onPresenca, onExames, onMapas) {
         listOf(
             AtalhoTurma("Disciplinas", Icons.Outlined.MenuBook, onDisciplina),
             AtalhoTurma("Alunos", Icons.Outlined.Groups, onAlunos),
@@ -211,6 +220,7 @@ fun CardTurma(
             AtalhoTurma("Mapas", Icons.Outlined.Map, onMapas)
         )
     }
+
     CardTurmaOuSala(
         conteudo = ConteudoCard(
             titulo = turma.nome,
@@ -236,7 +246,7 @@ fun CardSala(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val atalhos = remember(salaRef.salaId) {
+    val atalhos = remember(salaRef.salaId, onDisciplina, onAlunos, onMapas) {
         listOf(
             AtalhoTurma("Disciplinas", Icons.Outlined.MenuBook, onDisciplina),
             AtalhoTurma("Alunos", Icons.Outlined.Groups, onAlunos),
@@ -244,6 +254,7 @@ fun CardSala(
         )
     }
     val ehCriador = salaRef.tipo == "criador"
+
     CardTurmaOuSala(
         conteudo = ConteudoCard(
             titulo = salaRef.nome,
@@ -259,24 +270,25 @@ fun CardSala(
 }
 
 @Composable
-fun AtalhoBotao(atalho: AtalhoTurma) {
+fun AtalhoBotao(
+    atalho: AtalhoTurma,
+    modifier: Modifier = Modifier
+) {
     Surface(
-        modifier = Modifier
-            .width(88.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(onClick = atalho.onClick),
+        onClick = atalho.onClick,
+        modifier = modifier,
         shape = RoundedCornerShape(10.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
     ) {
         Column(
-            modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
+            modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Icon(
                 imageVector = atalho.icon,
-                contentDescription = atalho.label,
+                contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp)
             )
@@ -303,11 +315,11 @@ fun HomeSpeedDial(
     onCriarLocalmente: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val opcoes = remember {
+    val opcoes = remember(onEntrarNaTurma, onCriarNaEscola, onCriarLocalmente) {
         listOf(
-            SpeedDialOpcao("Entrar numa turma", Icons.AutoMirrored.Filled.Login) { onEntrarNaTurma() },
-            SpeedDialOpcao("Criar na minha escola", Icons.Outlined.School) { onCriarNaEscola() },
-            SpeedDialOpcao("Criar localmente", Icons.Outlined.Smartphone) { onCriarLocalmente() }
+            SpeedDialOpcao("Entrar numa turma", Icons.AutoMirrored.Filled.Login, onEntrarNaTurma),
+            SpeedDialOpcao("Criar na minha escola", Icons.Outlined.School, onCriarNaEscola),
+            SpeedDialOpcao("Criar localmente", Icons.Outlined.Smartphone, onCriarLocalmente)
         )
     }
 
@@ -339,29 +351,27 @@ fun HomeSpeedDial(
             ) {
                 opcoes.forEach { opcao ->
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        shadowElevation = 6.dp,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable(onClick = opcao.onClick)
+                        onClick = opcao.onClick,
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.primary,
+                        shadowElevation = 3.dp
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Icon(
                                 imageVector = opcao.icon,
-                                contentDescription = opcao.label,
-                                tint = MaterialTheme.colorScheme.primary,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.size(20.dp)
                             )
                             Text(
                                 text = opcao.label,
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onPrimary
                             )
                         }
                     }
@@ -371,15 +381,15 @@ fun HomeSpeedDial(
 
         FloatingActionButton(
             onClick = { onExpandidoChange(!expandido) },
-            shape = RoundedCornerShape(16.dp),
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            shape = RoundedCornerShape(50),
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary
         ) {
             Icon(
                 imageVector = Icons.Outlined.Add,
-                contentDescription = if (expandido) "Fechar" else "Adicionar",
+                contentDescription = if (expandido) "Fechar menu de ações" else "Abrir menu de ações",
                 modifier = Modifier
-                    .size(24.dp)
+                    .size(26.dp)
                     .rotate(rotacaoIcone)
             )
         }

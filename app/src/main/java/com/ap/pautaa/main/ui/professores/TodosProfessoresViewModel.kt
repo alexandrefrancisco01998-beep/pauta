@@ -48,58 +48,6 @@ fun ProfessorItem.estaAtivo(agora: Long = System.currentTimeMillis()): Boolean {
     return decorrido in 0..ATIVO_THRESHOLD_MS
 }
 
-// ---------------------------------------------------------------------------
-// Relevance scoring
-//
-// Score contínuo: evita comparadores encadeados frágeis e permite gradações
-// reais entre critérios — ex: "seguindo + inativo" pode perder para
-// "não seguindo + muito ativo + popular".
-//
-// Pesos assimétricos deliberados:
-//   W_FOLLOWING  — sinal social duro: o usuário já escolheu essa pessoa
-//   W_ACTIVITY   — decay exponencial: online agora >> ativo há 1h >> inativo
-//   W_POPULARITY — log-scale: diferença entre 0→100 importa; 10k→100k quase não
-//   PRO_BOOST    — multiplicativo suave: não substitui relevância, apenas desempata
-// ---------------------------------------------------------------------------
-
-private const val W_FOLLOWING  = 1000.0
-private const val W_ACTIVITY   =  400.0
-private const val W_POPULARITY =  200.0
-private const val PRO_BOOST    =    1.08   // 8% lift multiplicativo
-private const val ACTIVITY_HALF_LIFE_MS = 15 * 60 * 1000.0   // meia-vida: 15 min
-private const val ACTIVITY_CUTOFF_MS    =  3 * 60 * 60 * 1000L  // irrelevante após 3h
-private const val POPULARITY_SOFT_CAP   = 50_000.0  // normalização do log
-
-private fun activityScore(lastActive: Long, now: Long): Double {
-    if (lastActive <= 0L) return 0.0
-    val elapsed = (now - lastActive).coerceAtLeast(0L)
-    if (elapsed > ACTIVITY_CUTOFF_MS) return 0.0
-    // e^( -elapsed * ln2 / halfLife ) → 1.0 agora, 0.5 em 15min, ~0 em 3h
-    return Math.exp(-elapsed / ACTIVITY_HALF_LIFE_MS * Math.log(2.0))
-}
-
-private fun popularityScore(followers: Int): Double =
-    Math.log1p(followers.coerceAtLeast(0).toDouble()) /
-    Math.log1p(POPULARITY_SOFT_CAP)   // [0 .. ~1]
-
-private fun ProfessorItem.relevanceScore(now: Long): Double {
-    val base =
-        (if (isFollowing) W_FOLLOWING else 0.0) +
-        W_ACTIVITY   * activityScore(lastActive, now) +
-        W_POPULARITY * popularityScore(followersCount)
-    return if (isPro) base * PRO_BOOST else base
-}
-
-private fun List<ProfessorItem>.sortedByRelevance(
-    now: Long = System.currentTimeMillis()
-): List<ProfessorItem> =
-    sortedWith(
-        compareByDescending<ProfessorItem> { it.relevanceScore(now) }
-            .thenBy { it.name.lowercase() }   // desempate final estável
-    )
-
-// ---------------------------------------------------------------------------
-
 const val TAMANHO_PAGINA = 30
 private const val MAX_HISTORICO_ITEMS = 6
 
@@ -177,7 +125,7 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
                         isFollowing = meuFollowingIds.contains(id),
                         isPro = ProStatusChecker.isPro(id)
                     )
-                }.sortedByRelevance()
+                }.sortedBy { it.name.lowercase() }
 
                 _uiState.update { it.copy(professores = lista) }
                 salvarCache(uid, lista)
@@ -211,16 +159,14 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
         val uid = currentUserId ?: return
         val novoEstado = !professor.isFollowing
 
-        fun aplicar(lista: List<ProfessorItem>, seguindo: Boolean) = lista
-            .map {
-                if (it.id == professor.id) {
-                    it.copy(
-                        isFollowing = seguindo,
-                        followersCount = (it.followersCount + if (seguindo) 1 else -1).coerceAtLeast(0)
-                    )
-                } else it
-            }
-            .sortedByRelevance()  // seguido agora entra no band W_FOLLOWING; deixado de seguir sai
+        fun aplicar(lista: List<ProfessorItem>, seguindo: Boolean) = lista.map {
+            if (it.id == professor.id) {
+                it.copy(
+                    isFollowing = seguindo,
+                    followersCount = (it.followersCount + if (seguindo) 1 else -1).coerceAtLeast(0)
+                )
+            } else it
+        }
 
         _uiState.update {
             val novaLista = aplicar(it.professores, novoEstado)
@@ -257,17 +203,18 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
         if (statusListener != null) return
         statusListener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
-                val now = System.currentTimeMillis()
                 _uiState.update { estado ->
                     estado.copy(
-                        professores = estado.professores
-                            .map { professor ->
-                                val userSnap = snapshot.child(professor.id)
-                                val isOnline = userSnap.child("isOnline").getValue(Boolean::class.java) ?: false
-                                val lastActive = userSnap.child("lastActive").getValue(Long::class.java) ?: 0L
+                        professores = estado.professores.map { professor ->
+                            val userSnap = snapshot.child(professor.id)
+                            val isOnline = userSnap.child("isOnline").getValue(Boolean::class.java) ?: false
+                            val lastActive = userSnap.child("lastActive").getValue(Long::class.java) ?: 0L
+                            if (professor.isOnline != isOnline || professor.lastActive != lastActive) {
                                 professor.copy(isOnline = isOnline, lastActive = lastActive)
+                            } else {
+                                professor
                             }
-                            .sortedByRelevance(now)  // reordena: quem ficou ativo sobe, quem saiu desce
+                        }
                     )
                 }
             }

@@ -55,6 +55,7 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -81,6 +82,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -203,7 +205,11 @@ fun PerfilScreen(
 
                 Spacer(Modifier.height(PerfilSpacing.padrao))
 
-                Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                ) {
                     when (uiState.abaSelecionada) {
                         PerfilTab.DESTAQUES -> ConteudoDestaques(
                             uiState = uiState,
@@ -226,7 +232,9 @@ fun PerfilScreen(
 
         SnackbarHost(
             hostState = snackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(16.dp)
         )
 
         if (fotoAmpliadaVisivel) {
@@ -282,7 +290,7 @@ fun PerfilScreen(
 }
 
 // ─────────────────────────────────────────────────────────
-//  CABEÇALHO COM BOTÃO EXPANDIDO (5px RADIUS + OUTLINED)
+//  SEÇÃO 1: CABEÇALHO (BOTÕES RETANGULARES - RAIO 5.DP)
 // ─────────────────────────────────────────────────────────
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -393,82 +401,84 @@ private fun PerfilCabecalho(
 
         Spacer(Modifier.height(PerfilSpacing.padrao))
 
-        // BOTÃO EXPANDIDO (Sem área de partilha, canto 5.dp e largura total)
+        // BOTÃO EXPANDIDO RETANGULAR COM RAIO LEVE (5.dp)
         val shapeBotao = RoundedCornerShape(5.dp)
-        val borderBotao = BorderStroke(1.dp, Color(0xFFD0D5DD))
         val paddingBotao = PaddingValues(vertical = 10.dp)
 
-        if (uiState.donoDoPerfil) {
-            OutlinedButton(
-                onClick = onEncontrarColegas,
-                modifier = Modifier.fillMaxWidth(),
-                shape = shapeBotao,
-                border = borderBotao,
-                contentPadding = paddingBotao,
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = Color(0xFF344054)
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = Color(0xFF344054)
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = "ENCONTRAR COLEGAS",
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 13.sp
-                )
+        when {
+            uiState.donoDoPerfil -> {
+                OutlinedButton(
+                    onClick = onEncontrarColegas,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = shapeBotao,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    contentPadding = paddingBotao,
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "ENCONTRAR COLEGAS",
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 13.sp
+                    )
+                }
             }
-        } else if (uiState.aSeguir) {
-            OutlinedButton(
-                onClick = onSeguirClick,
-                modifier = Modifier.fillMaxWidth(),
-                shape = shapeBotao,
-                border = borderBotao,
-                contentPadding = paddingBotao,
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = Color(0xFF344054)
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = Color(0xFF12B76A) // Verde do ícone de check
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = "SEGUINDO",
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 13.sp
-                )
+            uiState.aSeguir -> {
+                OutlinedButton(
+                    onClick = onSeguirClick,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = shapeBotao,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    contentPadding = paddingBotao,
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Check,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "SEGUINDO",
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 13.sp
+                    )
+                }
             }
-        } else {
-            OutlinedButton(
-                onClick = onSeguirClick,
-                modifier = Modifier.fillMaxWidth(),
-                shape = shapeBotao,
-                border = borderBotao,
-                contentPadding = paddingBotao,
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = Color(0xFF344054)
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = Color(0xFF344054)
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = "SEGUIR",
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 13.sp
-                )
+            else -> {
+                Button(
+                    onClick = onSeguirClick,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = shapeBotao,
+                    contentPadding = paddingBotao,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "SEGUIR",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
+                }
             }
         }
     }
@@ -480,9 +490,17 @@ private fun ContadorTexto(valor: Int, label: String, onClick: () -> Unit) {
         modifier = Modifier.clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = formatarContador(valor), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        Text(
+            text = formatarContador(valor),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold
+        )
         Spacer(Modifier.width(4.dp))
-        Text(text = label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -493,7 +511,7 @@ private fun formatarContador(count: Int): String = when {
 }
 
 // ─────────────────────────────────────────────────────────
-//  TABS E CONTEÚDO
+//  SEÇÃO 2: TABS E CONTEÚDO
 // ─────────────────────────────────────────────────────────
 
 @Composable
@@ -510,7 +528,12 @@ private fun PerfilTabs(abaSelecionada: PerfilTab, onAbaSelecionada: (PerfilTab) 
             Tab(
                 selected = tab == abaSelecionada,
                 onClick = { onAbaSelecionada(tab) },
-                text = { Text(label, fontWeight = if (tab == abaSelecionada) FontWeight.Bold else FontWeight.Normal) }
+                text = {
+                    Text(
+                        text = label,
+                        fontWeight = if (tab == abaSelecionada) FontWeight.Bold else FontWeight.Normal
+                    )
+                }
             )
         }
     }
@@ -540,18 +563,23 @@ private fun ConteudoDestaques(
         Spacer(Modifier.height(PerfilSpacing.secao))
 
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text("Outros Professores", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(
+                text = "Outros Professores",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.clickable(onClick = onAbrirTodosProfessores)
             ) {
                 Text(
-                    "Ver todos",
+                    text = "Ver todos",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary
                 )
                 Icon(
-                    Icons.Default.ChevronRight,
+                    imageVector = Icons.Default.ChevronRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(18.dp)
@@ -613,7 +641,7 @@ private fun ConteudoAulas(onAbrirMapa: (String) -> Unit) {
                             ) {
                                 Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                                     Icon(
-                                        icon,
+                                        imageVector = icon,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                         modifier = Modifier.size(20.dp)
@@ -622,7 +650,7 @@ private fun ConteudoAulas(onAbrirMapa: (String) -> Unit) {
                             }
                             Spacer(Modifier.weight(1f))
                             Text(
-                                titulo,
+                                text = titulo,
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 3,
@@ -679,6 +707,160 @@ private fun ConteudoMateriais(
     }
 }
 
+// ─────────────────────────────────────────────────────────
+//  CARDS E UTILS
+// ─────────────────────────────────────────────────────────
+
+@Composable
+private fun CardMaterial(publicacao: Publicacao, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .width(168.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(4f / 3f)
+                .clip(RoundedCornerShape(14.dp))
+                .background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            if (!publicacao.imageUrl.isNullOrEmpty()) {
+                AsyncImage(
+                    model = publicacao.imageUrl,
+                    contentDescription = publicacao.titulo,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(36.dp)
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = publicacao.titulo,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = publicacao.materia.ifBlank { "Documento" },
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun CardProfessor(professor: Professor, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier.width(84.dp).clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        FotoProfessorPilula(fotoUrl = professor.photoUrl, largura = 76.dp, altura = 56.dp)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = professor.name,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = professor.specialty.ifBlank { "Sem especialidade" },
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun CardMaterialCompleto(publicacao: Publicacao, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .clickable(onClick = onClick),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    ) {
+        Column {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(4f / 3f)
+                    .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                if (!publicacao.imageUrl.isNullOrEmpty()) {
+                    AsyncImage(
+                        model = publicacao.imageUrl,
+                        contentDescription = publicacao.titulo,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(36.dp)
+                    )
+                }
+            }
+
+            Column(modifier = Modifier.padding(12.dp)) {
+                Text(
+                    text = publicacao.titulo,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = if (publicacao.materia.isNotEmpty()) "${publicacao.materia} — ${formatarTempoAtras(publicacao.timestamp)}"
+                    else formatarTempoAtras(publicacao.timestamp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                if (!publicacao.documentUrl.isNullOrEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    FilledTonalButton(
+                        onClick = onClick,
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(vertical = 8.dp),
+                        shape = MaterialTheme.shapes.medium
+                    ) {
+                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Baixar PDF", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────
+//  SKELETON & FOTOS
+// ─────────────────────────────────────────────────────────
+
 @Composable
 private fun rememberShimmerAlpha(): Float {
     val transicao = rememberInfiniteTransition(label = "shimmer")
@@ -730,174 +912,6 @@ private fun MateriaisSkeleton() {
     }
 }
 
-// ─────────────────────────────────────────────────────────
-//  CARDS E UTILS
-// ─────────────────────────────────────────────────────────
-
-@Composable
-private fun CardMaterial(publicacao: Publicacao, onClick: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .width(168.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(4f / 3f)
-                .clip(RoundedCornerShape(14.dp))
-                .background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center
-        ) {
-            if (!publicacao.imageUrl.isNullOrEmpty()) {
-                AsyncImage(
-                    model = publicacao.imageUrl,
-                    contentDescription = publicacao.titulo,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                Icon(
-                    Icons.AutoMirrored.Filled.MenuBook,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(36.dp)
-                )
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        Text(
-            publicacao.titulo,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            publicacao.materia.ifBlank { "Documento" },
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
-private fun CardProfessor(professor: Professor, onClick: () -> Unit) {
-    Column(
-        modifier = Modifier.width(84.dp).clickable(onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        FotoProfessorPilula(fotoUrl = professor.photoUrl, largura = 76.dp, altura = 56.dp)
-        Spacer(Modifier.height(6.dp))
-        Text(
-            professor.name,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center
-        )
-        Text(
-            professor.specialty.ifBlank { "Sem especialidade" },
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
-private fun CardMaterialCompleto(publicacao: Publicacao, onClick: () -> Unit) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.large)
-            .clickable(onClick = onClick),
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-    ) {
-        Column {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(4f / 3f)
-                    .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                if (!publicacao.imageUrl.isNullOrEmpty()) {
-                    AsyncImage(
-                        model = publicacao.imageUrl,
-                        contentDescription = publicacao.titulo,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    Icon(
-                        Icons.AutoMirrored.Filled.MenuBook,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(36.dp)
-                    )
-                }
-            }
-
-            Column(modifier = Modifier.padding(12.dp)) {
-                Text(
-                    publicacao.titulo,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    if (publicacao.materia.isNotEmpty()) "${publicacao.materia} — ${formatarTempoAtras(publicacao.timestamp)}"
-                    else formatarTempoAtras(publicacao.timestamp),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                if (!publicacao.documentUrl.isNullOrEmpty()) {
-                    Spacer(Modifier.height(8.dp))
-                    FilledTonalButton(
-                        onClick = onClick,
-                        modifier = Modifier.fillMaxWidth(),
-                        contentPadding = PaddingValues(vertical = 8.dp),
-                        shape = MaterialTheme.shapes.medium
-                    ) {
-                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Baixar PDF", style = MaterialTheme.typography.labelMedium)
-                    }
-                }
-            }
-        }
-    }
-}
-
-private fun formatarTempoAtras(timestamp: Long): String {
-    if (timestamp == 0L) return "Recente"
-    val diff = System.currentTimeMillis() - timestamp
-    val minutos = diff / 60000
-    val horas = minutos / 60
-    val dias = horas / 24
-    val semanas = dias / 7
-    val meses = dias / 30
-    return when {
-        meses > 0 -> "${meses}m atrás"
-        semanas > 0 -> "${semanas}sem atrás"
-        dias > 0 -> "${dias}d atrás"
-        horas > 0 -> "${horas}h atrás"
-        minutos > 0 -> "${minutos}min atrás"
-        else -> "Agora"
-    }
-}
-
 @Composable
 private fun FotoPerfil(
     fotoUrl: String,
@@ -925,7 +939,7 @@ private fun FotoPerfil(
             )
         } else {
             Icon(
-                Icons.Default.Person,
+                imageVector = Icons.Default.Person,
                 contentDescription = "Foto de perfil",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(tamanho / 2)
@@ -963,7 +977,7 @@ private fun FotoPerfilAmpliadaDialog(
                 )
             } else {
                 Icon(
-                    Icons.Default.Person,
+                    imageVector = Icons.Default.Person,
                     contentDescription = "Foto de perfil",
                     tint = Color.White,
                     modifier = Modifier.size(120.dp)
@@ -1005,7 +1019,7 @@ private fun FotoProfessorPilula(fotoUrl: String, largura: Dp, altura: Dp) {
             )
         } else {
             Icon(
-                Icons.Default.Person,
+                imageVector = Icons.Default.Person,
                 contentDescription = "Foto de perfil",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(altura / 2)
@@ -1013,6 +1027,10 @@ private fun FotoProfessorPilula(fotoUrl: String, largura: Dp, altura: Dp) {
         }
     }
 }
+
+// ─────────────────────────────────────────────────────────
+//  PÍLULA DE TEMA E UTILITÁRIOS
+// ─────────────────────────────────────────────────────────
 
 private object PerfilSpacing {
     val iconeInterno = 4.dp
@@ -1042,13 +1060,13 @@ fun PerfilPill(
     AnimatedVisibility(
         visible = visivel,
         enter = fadeIn(animationSpec = tween(220)) +
-            slideInVertically(
-                animationSpec = tween(220),
-                initialOffsetY = { -it / 2 }
-            ) +
-            expandHorizontally(animationSpec = tween(220)),
+                slideInVertically(
+                    animationSpec = tween(220),
+                    initialOffsetY = { -it / 2 }
+                ) +
+                expandHorizontally(animationSpec = tween(220)),
         exit = fadeOut(animationSpec = tween(150)) +
-            shrinkHorizontally(animationSpec = tween(150)),
+                shrinkHorizontally(animationSpec = tween(150)),
         modifier = modifier
     ) {
         Surface(
@@ -1106,7 +1124,7 @@ fun PerfilPill(
 @Composable
 private fun EstadoVazio(
     texto: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector = Icons.AutoMirrored.Filled.MenuBook,
+    icon: ImageVector = Icons.AutoMirrored.Filled.MenuBook,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -1120,6 +1138,28 @@ private fun EstadoVazio(
             modifier = Modifier.size(20.dp)
         )
         Spacer(Modifier.width(10.dp))
-        Text(texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            text = texto,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+private fun formatarTempoAtras(timestamp: Long): String {
+    if (timestamp == 0L) return "Recente"
+    val diff = System.currentTimeMillis() - timestamp
+    val minutos = diff / 60000
+    val horas = minutos / 60
+    val dias = horas / 24
+    val semanas = dias / 7
+    val meses = dias / 30
+    return when {
+        meses > 0 -> "${meses}m atrás"
+        semanas > 0 -> "${semanas}sem atrás"
+        dias > 0 -> "${dias}d atrás"
+        horas > 0 -> "${horas}h atrás"
+        minutos > 0 -> "${minutos}min atrás"
+        else -> "Agora"
     }
 }
