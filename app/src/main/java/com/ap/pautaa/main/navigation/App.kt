@@ -43,7 +43,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.painter.rememberVectorPainter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -128,7 +129,6 @@ fun App(professorIdNotificacao: String? = null) {
         inAppUpdateManager?.verificarAtualizacao()
         onDispose { inAppUpdateManager?.limpar() }
     }
-
     val topBarScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val isPerfil = currentDestination?.hasRoute<Perfil>() == true
     val isNotificacoes = currentDestination?.hasRoute<Notificacoes>() == true
@@ -140,19 +140,22 @@ fun App(professorIdNotificacao: String? = null) {
             currentDestination?.hasRoute<ConfigConta>() == true
     val isTodosProfessores = currentDestination?.hasRoute<TodosProfessores>() == true
 
+    // 1. O context DEVE ser declarado aqui, antes das preferências
+    val context = LocalContext.current
+
+    AppSettings.inicializar(context)
+
     var perfilPrecisaLogin by remember {
         mutableStateOf(FirebaseAuth.getInstance().currentUser == null)
     }
     var perfilModoCadastro by remember { mutableStateOf(false) }
     var perfilNome by remember { mutableStateOf("") }
+
+    // 2. Agora o context já existe e pode ser usado com segurança
     var perfilFotoUrl by remember {
         mutableStateOf(PerfilFotoPrefs.ler(context))
     }
     var perfilRolado by remember { mutableStateOf(false) }
-
-    val context = LocalContext.current
-
-    AppSettings.inicializar(context)
 
     val sistemaEscuro = isSystemInDarkTheme()
     val temaEscuro = when (AppSettings.temaModo) {
@@ -160,7 +163,6 @@ fun App(professorIdNotificacao: String? = null) {
         ThemeMode.ESCURO -> true
         ThemeMode.SISTEMA -> sistemaEscuro
     }
-
     var perfilCorTema by remember {
         mutableStateOf(
             TemaPrefs.ler(
@@ -768,3 +770,4 @@ private object PerfilFotoPrefs {
             .apply()
     }
 }
+
