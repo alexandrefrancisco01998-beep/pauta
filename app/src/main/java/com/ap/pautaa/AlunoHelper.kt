@@ -237,6 +237,17 @@ class AlunoHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
         }
     }
 
+    /**
+     * Apaga todos os alunos ligados a uma turma (disciplina_id) — chamado
+     * quando a turma é excluída, para evitar alunos órfãos que reaparecem
+     * "dentro" de uma turma nova caso o ID volte a ser reaproveitado
+     * (ex.: reconstrução da base de dados Room das turmas).
+     */
+    fun deleteAlunosByTurma(turmaId: Long): Int {
+        val db = writableDatabase
+        return db.delete(TABLE_ALUNO, "$COLUMN_DISCIPLINA_ID = ?", arrayOf(turmaId.toString()))
+    }
+
     // ─── Utilitários ───────────────────────────────────────────────────────────
 
     fun alunoComNomeExiste(nome: String, disciplinaId: Long): Boolean {

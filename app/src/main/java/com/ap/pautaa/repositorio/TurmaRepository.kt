@@ -2,6 +2,7 @@ package com.ap.pautaa.repositorio
 
 import android.content.Context
 import android.util.Log
+import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
 import com.ap.pautaa.entity.Turma
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +25,9 @@ class TurmaRepository(private val context: Context) {
     }
 
     private val turmaDao by lazy { database.turmaDao() }
+    private val disciplinaDao by lazy { database.disciplinaDao() }
+    private val alunoHelper by lazy { AlunoHelper(context) }
+    private val notaRepository by lazy { NotaRepository(context) }
 
     suspend fun getAllTurmas(): List<Turma> {
         return withContext(Dispatchers.IO) {
@@ -94,8 +98,26 @@ class TurmaRepository(private val context: Context) {
     suspend fun deleteTurma(turmaId: Long) {
         withContext(Dispatchers.IO) {
             try {
+                // 1. Apaga as notas de cada disciplina desta turma (senão ficam
+                //    presas a um disciplinaId cuja disciplina já não existe).
+                disciplinaDao.buscarPorTurmaIdSync(turmaId).forEach { disciplina ->
+                    notaRepository.deleteNotasDisciplina(disciplina.id)
+                }
+
+                // 2. Apaga as disciplinas desta turma (a query já existia no
+                //    DAO, mas nunca era chamada a partir daqui).
+                disciplinaDao.deletarPorTurmaId(turmaId)
+
+                // 3. Apaga os alunos locais desta turma (tabela SQLite legada,
+                //    gerida pelo AlunoHelper — fora do Room). Sem isto, os
+                //    alunos ficam órfãos e reaparecem numa turma nova caso o
+                //    ID desta turma volte a ser atribuído no futuro.
+                alunoHelper.deleteAlunosByTurma(turmaId)
+
+                // 4. Só agora apaga a turma em si.
                 turmaDao.deleteTurma(turmaId)
-                Log.d(TAG, "Turma com ID $turmaId excluída")
+
+                Log.d(TAG, "Turma com ID $turmaId excluída (com alunos, disciplinas e notas)")
             } catch (e: Exception) {
                 Log.e(TAG, "Erro ao excluir turma", e)
                 throw e
@@ -141,8 +163,17 @@ class TurmaRepository(private val context: Context) {
     suspend fun deleteTurmaEntity(turma: Turma) {
         withContext(Dispatchers.IO) {
             try {
+                // Mesma limpeza em cascata de deleteTurma(id) — este método
+                // apaga pela entidade em vez do ID, mas o efeito tem de ser
+                // o mesmo, senão volta a deixar alunos/disciplinas órfãos.
+                disciplinaDao.buscarPorTurmaIdSync(turma.id).forEach { disciplina ->
+                    notaRepository.deleteNotasDisciplina(disciplina.id)
+                }
+                disciplinaDao.deletarPorTurmaId(turma.id)
+                alunoHelper.deleteAlunosByTurma(turma.id)
+
                 turmaDao.deleteTurmaEntity(turma)
-                Log.d(TAG, "Turma ${turma.nome} excluída")
+                Log.d(TAG, "Turma ${turma.nome} excluída (com alunos, disciplinas e notas)")
             } catch (e: Exception) {
                 Log.e(TAG, "Erro ao excluir entidade turma", e)
                 throw e
@@ -150,3 +181,4 @@ class TurmaRepository(private val context: Context) {
         }
     }
 }
+
