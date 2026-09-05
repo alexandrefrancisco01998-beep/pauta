@@ -3,6 +3,8 @@ package com.ap.pautaa.main.ui.perfil
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -14,9 +16,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.R
 
 /**
- * Bottom sheet "Especialidade": ModalBottomSheet nativo com [SheetTopBar]
- * padrão (título + fechar + "Salvar"), valor atual em destaque e seletor
- * de nova especialidade — mesmo padrão visual de Certificados e Escalão.
+ * Bottom sheet "Especialidade" estruturado com ModalBottomSheet nativo e skipPartiallyExpanded = false.
+ * Ação de "Salvar" e fechar movidas para a TopAppBar no Header.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,33 +67,65 @@ fun EspecialidadeBottomSheet(
         dragHandle = { BottomSheetDefaults.DragHandle() }
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            SheetTopBar(
-                titulo = stringResource(R.string.perfil_card_especialidade),
-                onFechar = onDismiss,
-                acao = if (ehDono) {
-                    {
-                        SheetTopBarSalvarAction(
-                            salvando = salvando,
-                            habilitado = especialidade.isNotBlank(),
-                            onSalvar = executarSalvarHeader,
-                            texto = stringResource(R.string.acao_salvar_especialidade)
+
+            // --- HEADER FIXO NO TOPO ---
+            TopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(R.string.perfil_card_especialidade),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onDismiss) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(R.string.acao_fechar)
                         )
                     }
-                } else null
+                },
+                actions = {
+                    if (ehDono) {
+                        if (salvando) {
+                            CircularProgressIndicator(
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .padding(end = 12.dp),
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            TextButton(
+                                onClick = { executarSalvarHeader() },
+                                enabled = especialidade.isNotBlank()
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.acao_salvar_especialidade),
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
             )
+            HorizontalDivider()
 
+            // --- CORPO ROLÁVEL ---
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
+                    .padding(16.dp)
             ) {
                 Text(
                     text = especialidadeAtual,
                     fontSize = 30.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 20.dp, bottom = 20.dp)
+                    modifier = Modifier.padding(bottom = 20.dp)
                 )
 
                 if (ehDono) {
@@ -102,7 +135,7 @@ fun EspecialidadeBottomSheet(
                         text = stringResource(R.string.especialidade_mudar_titulo),
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
-                        modifier = Modifier.padding(top = 20.dp, bottom = 12.dp)
+                        modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
                     )
 
                     ExposedDropdownMenuBox(
@@ -134,7 +167,7 @@ fun EspecialidadeBottomSheet(
                     SeletorPrivacidade(
                         tipo = tipoPrivacidade,
                         onTipoChange = { tipoPrivacidade = it },
-                        modifier = Modifier.padding(top = 20.dp)
+                        modifier = Modifier.padding(top = 16.dp)
                     )
 
                     mensagem?.let {
@@ -145,8 +178,6 @@ fun EspecialidadeBottomSheet(
                             modifier = Modifier.padding(top = 12.dp, bottom = 8.dp)
                         )
                     }
-
-                    Spacer(Modifier.height(16.dp))
                 }
             }
         }
