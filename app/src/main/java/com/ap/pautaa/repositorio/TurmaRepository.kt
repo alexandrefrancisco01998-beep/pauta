@@ -98,23 +98,20 @@ class TurmaRepository(private val context: Context) {
     suspend fun deleteTurma(turmaId: Long) {
         withContext(Dispatchers.IO) {
             try {
-                // 1. Apaga as notas de cada disciplina desta turma (senão ficam
-                //    presas a um disciplinaId cuja disciplina já não existe).
-                disciplinaDao.buscarPorTurmaIdSync(turmaId).forEach { disciplina ->
+                val disciplinas = disciplinaDao.buscarPorTurmaIdSync(turmaId)
+
+                // 1. Apaga notas e alunos de CADA disciplina desta turma,
+                //    usando o disciplina.id — que é o valor real guardado
+                //    em aluno.disciplina_id (NÃO o turmaId).
+                disciplinas.forEach { disciplina ->
                     notaRepository.deleteNotasDisciplina(disciplina.id)
+                    alunoHelper.deleteAlunosByTurma(disciplina.id)  // <- disciplina.id, não turmaId
                 }
 
-                // 2. Apaga as disciplinas desta turma (a query já existia no
-                //    DAO, mas nunca era chamada a partir daqui).
+                // 2. Só agora apaga as disciplinas
                 disciplinaDao.deletarPorTurmaId(turmaId)
 
-                // 3. Apaga os alunos locais desta turma (tabela SQLite legada,
-                //    gerida pelo AlunoHelper — fora do Room). Sem isto, os
-                //    alunos ficam órfãos e reaparecem numa turma nova caso o
-                //    ID desta turma volte a ser atribuído no futuro.
-                alunoHelper.deleteAlunosByTurma(turmaId)
-
-                // 4. Só agora apaga a turma em si.
+                // 3. Por fim, apaga a turma
                 turmaDao.deleteTurma(turmaId)
 
                 Log.d(TAG, "Turma com ID $turmaId excluída (com alunos, disciplinas e notas)")
