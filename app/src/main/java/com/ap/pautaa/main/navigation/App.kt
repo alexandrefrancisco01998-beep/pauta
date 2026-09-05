@@ -59,17 +59,15 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import coil.compose.AsyncImage
-import coil.request.CachePolicy
-import coil.request.ImageRequest
 import com.ap.pautaa.AlunoHelper
+
 import com.ap.pautaa.AppDatabase
-import com.ap.pautaa.escola.EscolaScreen
-import com.ap.pautaa.escola.mapas.MapaAproveitamentoScreen
-import com.ap.pautaa.escola.mapas.MapaEstatisticoScreen
 import com.ap.pautaa.main.backup.RestaurarBackupHost
 import com.ap.pautaa.main.backup.RestaurarBackupViewModel
 import com.ap.pautaa.main.backup.RestaurarBackupViewModelFactory
+import com.ap.pautaa.escola.EscolaScreen
+import com.ap.pautaa.escola.mapas.MapaAproveitamentoScreen
+import com.ap.pautaa.escola.mapas.MapaEstatisticoScreen
 import com.ap.pautaa.main.theme.AppSettings
 import com.ap.pautaa.main.theme.AppTheme
 import com.ap.pautaa.main.theme.TemaPrefs
@@ -89,10 +87,10 @@ import com.ap.pautaa.main.ui.home.HomeScreen
 import com.ap.pautaa.main.ui.horario.HorarioScreen
 import com.ap.pautaa.main.ui.mapamanual.MapaManualScreen
 import com.ap.pautaa.main.ui.mapamanual.MapaManualTopBarActions
-import com.ap.pautaa.main.ui.mapas.MapasOnlineScreen
 import com.ap.pautaa.main.ui.mapas.MapasScreen
-import com.ap.pautaa.main.ui.notas.NotasOnlineScreen
+import com.ap.pautaa.main.ui.mapas.MapasOnlineScreen
 import com.ap.pautaa.main.ui.notas.NotasScreen
+import com.ap.pautaa.main.ui.notas.NotasOnlineScreen
 import com.ap.pautaa.main.ui.notificacoes.NotificacoesScreen
 import com.ap.pautaa.main.ui.pauta.PautaScreen
 import com.ap.pautaa.main.ui.perfil.PerfilScreen
@@ -102,6 +100,9 @@ import com.ap.pautaa.main.ui.professores.TodosProfessoresScreen
 import com.ap.pautaa.main.ui.seguidores.SeguidoresScreen
 import com.ap.pautaa.update.InAppUpdateManager
 import com.ap.pautaa.update.InAppUpdateSnackbar
+import coil.compose.AsyncImage
+import coil.request.CachePolicy
+import coil.request.ImageRequest
 import com.google.firebase.auth.FirebaseAuth
 
 @OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3Api::class)
@@ -120,40 +121,62 @@ fun App(
         }
     }
 
+    // Google Play In-App Updates (modo flexible): a instância é criada e
+    // registada na MainActivity (onCreate), antes de STARTED — aqui só
+    // observamos o estado e disparamos a verificação/registo do listener
+    // de progresso, que pode ser feito com segurança em qualquer momento.
     DisposableEffect(inAppUpdateManager) {
         inAppUpdateManager?.registrar()
         inAppUpdateManager?.verificarAtualizacao()
         onDispose { inAppUpdateManager?.limpar() }
     }
+    val context = LocalContext.current
 
     val topBarScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val isPerfil = currentDestination?.hasRoute<Perfil>() == true
     val isNotificacoes = currentDestination?.hasRoute<Notificacoes>() == true
-    val isConfigOuSub = currentDestination?.hasRoute<Configuracoes>() == true ||
-            currentDestination?.hasRoute<ConfigPerfilPublico>() == true ||
-            currentDestination?.hasRoute<ConfigInfoContacto>() == true ||
-            currentDestination?.hasRoute<ConfigDadosPessoais>() == true ||
-            currentDestination?.hasRoute<ConfigEscolaTrabalho>() == true ||
-            currentDestination?.hasRoute<ConfigConta>() == true
-    val isTodosProfessores = currentDestination?.hasRoute<TodosProfessores>() == true
 
-    val context = LocalContext.current
-    AppSettings.inicializar(context)
+    val isConfigOuSub =
+        currentDestination?.hasRoute<Configuracoes>() == true ||
+                currentDestination?.hasRoute<ConfigPerfilPublico>() == true ||
+                currentDestination?.hasRoute<ConfigInfoContacto>() == true ||
+                currentDestination?.hasRoute<ConfigDadosPessoais>() == true ||
+                currentDestination?.hasRoute<ConfigEscolaTrabalho>() == true ||
+                currentDestination?.hasRoute<ConfigConta>() == true
+
+    val isTodosProfessores =
+        currentDestination?.hasRoute<TodosProfessores>() == true
 
     var perfilPrecisaLogin by remember {
         mutableStateOf(FirebaseAuth.getInstance().currentUser == null)
     }
-    var perfilModoCadastro by remember { mutableStateOf(false) }
-    var perfilNome by remember { mutableStateOf("") }
-    var perfilFotoUrl by remember { mutableStateOf(PerfilFotoPrefs.ler(context)) }
-    var perfilRolado by remember { mutableStateOf(false) }
+
+    var perfilModoCadastro by remember {
+        mutableStateOf(false)
+    }
+
+    var perfilNome by remember {
+        mutableStateOf("")
+    }
+
+    var perfilFotoUrl by remember {
+        mutableStateOf(PerfilFotoPrefs.ler(context))
+    }
+
+    var perfilRolado by remember {
+        mutableStateOf(false)
+    }
+
+    AppSettings.inicializar(context)
 
     val sistemaEscuro = isSystemInDarkTheme()
+
     val temaEscuro = when (AppSettings.temaModo) {
         ThemeMode.CLARO -> false
         ThemeMode.ESCURO -> true
         ThemeMode.SISTEMA -> sistemaEscuro
     }
+
     var perfilCorTema by remember {
         mutableStateOf(
             TemaPrefs.ler(
@@ -176,11 +199,17 @@ fun App(
     var mapaAbrirRegras by remember { mutableStateOf(false) }
 
     var escolaNome by remember {
-        mutableStateOf(com.ap.pautaa.EscolaHelper(context).getNomeEscola().orEmpty())
+        mutableStateOf(
+            com.ap.pautaa.EscolaHelper(context).getNomeEscola().orEmpty()
+        )
     }
 
     var apoioTecnicoAberto by remember { mutableStateOf(false) }
 
+    // Restaurar turmas agora roda em Compose (RestaurarBackupViewModel +
+    // RestaurarBackupHost), no lugar do antigo BackupManager.mostrarDialogoRestaurar().
+    // O BackupManager (fazer backup de uma turma) continua vivo dentro do
+    // HomeScreen, que cria sua própria instância — não é mais usado aqui.
     val restaurarBackupViewModel: RestaurarBackupViewModel = viewModel(
         factory = RestaurarBackupViewModelFactory(
             context = context,
@@ -218,11 +247,21 @@ fun App(
                                     perfilCorTema = novaCor
                                     TemaPrefs.guardar(context, novaCor)
                                 },
-                                onRestaurarTurmas = { restaurarBackupViewModel.pedirConfirmacao() },
-                                onAbrirApoioTecnico = { apoioTecnicoAberto = true },
-                                onAbrirPerfil = { navController.navigate(Perfil) },
-                                onAbrirConfiguracoes = { navController.navigate(Configuracoes) },
-                                onAbrirNotificacoes = { navController.navigate(Notificacoes) },
+                                onRestaurarTurmas = {
+                                    restaurarBackupViewModel.pedirConfirmacao()
+                                },
+                                onAbrirApoioTecnico = {
+                                    apoioTecnicoAberto = true
+                                },
+                                onAbrirPerfil = {
+                                    navController.navigate(Perfil)
+                                },
+                                onAbrirConfiguracoes = {
+                                    navController.navigate(Configuracoes)
+                                },
+                                onAbrirNotificacoes = {
+                                    navController.navigate(Notificacoes)
+                                },
                                 mapasActions = mapasActions,
                                 presencaActions = presencaActions,
                                 mapaManualActions = mapaManualActions
@@ -231,7 +270,9 @@ fun App(
                     }
                 },
                 bottomBar = {
-                    if (!(isPerfil && perfilPrecisaLogin) && !isNotificacoes && !isConfigOuSub && !isTodosProfessores) {
+                    if (!(isPerfil && perfilPrecisaLogin) && !isNotificacoes && !isConfigOuSub &&
+                        !isTodosProfessores
+                    ) {
                         AppBottomBar(navController, currentDestination, perfilFotoUrl)
                     }
                 }
@@ -291,11 +332,8 @@ fun App(
                                         navController.navigate(MapaTurma(turmaId = turmaId, salaId = salaId))
                                     },
                                     onAbrirPerfilProfessor = { professorId, souEu ->
-                                        if (souEu) {
-                                            navController.navigate(Perfil)
-                                        } else {
-                                            navController.navigate(PerfilProfessor(professorId))
-                                        }
+                                        if (souEu) navController.navigate(Perfil)
+                                        else navController.navigate(PerfilProfessor(professorId))
                                     },
                                     onAbrirListaCredenciais = { _, _ -> },
                                     onAbrirMapaEstatistico = { escolaId -> navController.navigate(MapaEstatistico(escolaId)) },
@@ -321,9 +359,9 @@ fun App(
 
                             composable<Horario> { backStackEntry ->
                                 val horario: Horario = backStackEntry.toRoute()
+                                // Conversão de String para Long para corresponder à assinatura do HorarioScreen
                                 HorarioScreen(turmaId = horario.turmaId.toLongOrNull() ?: 0L)
                             }
-
                             composable<Presenca> { backStackEntry ->
                                 val presenca: Presenca = backStackEntry.toRoute()
                                 PresencaScreen(turmaId = presenca.turmaId, onTopBarActionsChange = { presencaActions = it })
@@ -393,7 +431,7 @@ fun App(
                                 } else {
                                     AlunosScreen(
                                         turmaId = alunosRoute.turmaId.toLong(),
-                                        alunoHelper = remember { AlunoHelper(context) },
+                                        alunoHelper = remember { com.ap.pautaa.AlunoHelper(context) },
                                         onTotalChange = { },
                                         onAbrirLogin = { navController.navigate(Perfil) },
                                         onAbrirPagamento = { navController.navigate(Payment) },
@@ -466,6 +504,7 @@ fun App(
                                 )
                             }
 
+
                             composable<Perfil> {
                                 PerfilScreen(
                                     onLoginStateChange = { precisaLogin, modoCadastro ->
@@ -494,10 +533,10 @@ fun App(
                                 ConfiguracoesScreen(
                                     onBack = { navController.popBackStack() },
                                     onOpenPublicProfile = { navController.navigate(ConfigPerfilPublico) },
-                                    onOpenContactInfo = { navController.navigate(ConfigInfoContacto) },
-                                    onOpenPersonalData = { navController.navigate(ConfigDadosPessoais) },
-                                    onOpenSchoolWork = { navController.navigate(ConfigEscolaTrabalho) },
-                                    onOpenAccount = { navController.navigate(ConfigConta) }
+                                    onOpenContactInfo   = { navController.navigate(ConfigInfoContacto) },
+                                    onOpenPersonalData  = { navController.navigate(ConfigDadosPessoais) },
+                                    onOpenSchoolWork    = { navController.navigate(ConfigEscolaTrabalho) },
+                                    onOpenAccount       = { navController.navigate(ConfigConta) }
                                 )
                             }
 
@@ -640,6 +679,8 @@ fun App(
                 }
             }
 
+            // Aviso de atualização In-App pronta a instalar (Play Core, modo flexible),
+            // ancorado sobre a bottom bar para não interferir com a navegação.
             if (inAppUpdateManager != null) {
                 InAppUpdateSnackbar(
                     visivel = inAppUpdateManager.downloadConcluido,
@@ -675,14 +716,17 @@ private fun AppBottomBar(
                 onClick = {
                     navController.navigate(item.route) {
                         popUpTo(navController.graph.findStartDestination().id) {
-                            saveState = true
+                            saveState = false
+                            inclusive = true
                         }
                         launchSingleTop = true
-                        restoreState = true
+                        restoreState = false
                     }
                 },
                 icon = {
                     if (ehPerfil && perfilFotoUrl.isNotBlank()) {
+                        // Coil já mantém cache em disco/memória: a foto continua
+                        // a aparecer mesmo sem internet depois do primeiro carregamento.
                         AsyncImage(
                             model = ImageRequest.Builder(LocalContext.current)
                                 .data(perfilFotoUrl)
@@ -709,7 +753,9 @@ private fun AppBottomBar(
                         Icon(item.icon, contentDescription = item.label)
                     }
                 },
-                label = { Text(item.label) },
+                label = {
+                    Text(item.label)
+                },
                 colors = NavigationBarItemDefaults.colors(
                     indicatorColor = MaterialTheme.colorScheme.background,
                     selectedIconColor = MaterialTheme.colorScheme.onSurface,

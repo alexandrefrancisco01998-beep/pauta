@@ -172,7 +172,6 @@ fun NovoCertificadoBottomSheet(
                         value = curso,
                         onValueChange = { curso = it },
                         label = { Text(stringResource(R.string.campo_curso)) },
-                        singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 24.dp)
@@ -182,7 +181,6 @@ fun NovoCertificadoBottomSheet(
                         value = nota,
                         onValueChange = { nota = it },
                         label = { Text(stringResource(R.string.campo_nota)) },
-                        singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 12.dp)
