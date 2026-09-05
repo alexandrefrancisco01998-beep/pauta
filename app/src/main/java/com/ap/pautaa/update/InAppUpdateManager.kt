@@ -27,19 +27,41 @@ import com.google.android.play.core.install.model.UpdateAvailability
  * enquanto a atualização baixa em segundo plano; só é interrompido no
  * fim, quando é convidado a reiniciar a app para concluir a instalação.
  *
- * Uso (numa Activity ou dentro de um Composable com LocalContext/LocalActivity):
+ * IMPORTANTE: `registerForActivityResult` só pode ser chamado enquanto a
+ * Activity ainda está CREATED (antes de STARTED). Por isso esta classe
+ * TEM de ser instanciada em `onCreate`, nunca dentro de um `remember { }`
+ * de um Composable (o Composable já corre depois de RESUMED e isso causa
+ * `IllegalStateException: LifecycleOwner ... attempting to register while
+ * current state is RESUMED`).
  *
- *   val updateManager = remember { InAppUpdateManager(activity) }
+ * Uso correto — MainActivity:
  *
- *   DisposableEffect(Unit) {
- *       updateManager.registrar()
- *       updateManager.verificarAtualizacao()
- *       onDispose { updateManager.limpar() }
+ *   class MainActivity : ComponentActivity() {
+ *       private lateinit var inAppUpdateManager: InAppUpdateManager
+ *
+ *       override fun onCreate(savedInstanceState: Bundle?) {
+ *           super.onCreate(savedInstanceState)
+ *           inAppUpdateManager = InAppUpdateManager(this)
+ *
+ *           setContent {
+ *               App(inAppUpdateManager = inAppUpdateManager)
+ *           }
+ *       }
+ *   }
+ *
+ * Dentro do App() Composable, o registo do listener de progresso e a
+ * verificação de atualização (que não mexem no ActivityResultLauncher)
+ * continuam num DisposableEffect normal:
+ *
+ *   DisposableEffect(inAppUpdateManager) {
+ *       inAppUpdateManager?.registrar()
+ *       inAppUpdateManager?.verificarAtualizacao()
+ *       onDispose { inAppUpdateManager?.limpar() }
  *   }
  *
  *   // Quando quiseres mostrar o botão/snackbar "Reiniciar para atualizar":
- *   if (updateManager.downloadConcluido) {
- *       Snackbar(action = { TextButton(onClick = { updateManager.completarAtualizacao() }) { Text("Reiniciar") } }) {
+ *   if (inAppUpdateManager?.downloadConcluido == true) {
+ *       Snackbar(action = { TextButton(onClick = { inAppUpdateManager.completarAtualizacao() }) { Text("Reiniciar") } }) {
  *           Text("Atualização pronta")
  *       }
  *   }

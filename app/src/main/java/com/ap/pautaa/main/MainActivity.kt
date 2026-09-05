@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.ap.pautaa.main.navigation.App
+import com.ap.pautaa.update.InAppUpdateManager
 
 class MainActivity : ComponentActivity() {
 
@@ -20,9 +21,18 @@ class MainActivity : ComponentActivity() {
     // navegação quando a Activity já está aberta (app em background).
     private var professorIdNotificacao by mutableStateOf<String?>(null)
 
+    // Google Play In-App Updates (modo flexible). Tem de ser criado aqui em
+    // onCreate — registerForActivityResult só pode ser chamado enquanto a
+    // Activity ainda está CREATED, antes de STARTED. Criar isto dentro de
+    // um remember { } no Composable App() falha com
+    // "LifecycleOwner ... attempting to register while current state is RESUMED".
+    private lateinit var inAppUpdateManager: InAppUpdateManager
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         professorIdNotificacao = intent?.getStringExtra("abrir_perfil_professor")
+
+        inAppUpdateManager = InAppUpdateManager(this)
 
         // Edge-to-edge: o conteúdo ocupa toda a janela. Os componentes
         // Material 3 aplicam os insets corretos para não cobrir barras do
@@ -58,7 +68,10 @@ class MainActivity : ComponentActivity() {
         // tema escolhida na pílula do Perfil (persistida em TemaPrefs) —
         // ver main/navigation/App.kt.
         setContent {
-            App(professorIdNotificacao = professorIdNotificacao)
+            App(
+                professorIdNotificacao = professorIdNotificacao,
+                inAppUpdateManager = inAppUpdateManager
+            )
         }
     }
 
