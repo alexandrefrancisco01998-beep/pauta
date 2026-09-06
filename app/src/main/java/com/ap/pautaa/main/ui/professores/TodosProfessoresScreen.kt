@@ -390,7 +390,7 @@ private fun CarrosselAtivosSkeleton(alpha: Float) {
                     Box(
                         modifier = Modifier
                             .size(56.dp)
-                            .clip(CircleShape)
+                            .clip(RoundedCornerShape(56.dp * 0.22f))
                             .background(corBase)
                     )
                     Spacer(Modifier.height(8.dp))
@@ -757,14 +757,16 @@ private fun FotoCircular(
     ehUsuarioAtual: Boolean = false,
     ehPro: Boolean = false
 ) {
+    // Sempre cantos arredondados, nunca círculo — inclusive no carrossel de ativados.
+    val formato = RoundedCornerShape(tamanho * 0.22f)
     var modifier = Modifier
         .size(tamanho)
-        .clip(CircleShape)
+        .clip(formato)
         .then(
             if (ehUsuarioAtual || ehPro) {
-                Modifier.border(LarguraBordaUsuario, GradienteBordaUsuario, CircleShape)
+                Modifier.border(LarguraBordaUsuario, GradienteBordaUsuario, formato)
             } else {
-                Modifier.border(LarguraBordaAvatar, CorBordaAvatar, CircleShape)
+                Modifier.border(LarguraBordaAvatar, CorBordaAvatar, formato)
             }
         )
 

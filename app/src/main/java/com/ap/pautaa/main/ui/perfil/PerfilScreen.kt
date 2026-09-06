@@ -928,9 +928,9 @@ private fun FotoPerfil(
     ehPro: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    // Normal: círculo com borda cinza. PRO: cantos arredondados (estilo
-    // ícone de app) com borda em gradiente — igual ao perfil de referência.
-    val shape = if (ehPro) RoundedCornerShape(tamanho * 0.22f) else CircleShape
+    // Sempre cantos arredondados (estilo ícone de app), nunca círculo.
+    // PRO ganha borda em gradiente; normal, borda cinza.
+    val shape = RoundedCornerShape(tamanho * 0.22f)
 
     Box(
         modifier = modifier

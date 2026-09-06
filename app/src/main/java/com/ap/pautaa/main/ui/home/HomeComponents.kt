@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Assignment
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.Groups
@@ -52,7 +53,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -323,16 +323,18 @@ fun HomeSpeedDial(
         )
     }
 
-    val rotacaoIcone by animateFloatAsState(
-        targetValue = if (expandido) 45f else 0f,
+    // Forma do FAB principal: quadrado com cantos arredondados quando fechado,
+    // círculo perfeito (estilo Google Drive/WhatsApp) quando expandido
+    val cantoArredondadoFab by animateFloatAsState(
+        targetValue = if (expandido) 50f else 18f,
         animationSpec = tween(durationMillis = 200),
-        label = "rotacaoFab"
+        label = "cantoFab"
     )
 
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         AnimatedVisibility(
             visible = expandido,
@@ -347,7 +349,7 @@ fun HomeSpeedDial(
         ) {
             Column(
                 horizontalAlignment = Alignment.End,
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 opcoes.forEach { opcao ->
                     Surface(
@@ -357,19 +359,19 @@ fun HomeSpeedDial(
                         shadowElevation = 3.dp
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                            modifier = Modifier.padding(horizontal = 22.dp, vertical = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Icon(
                                 imageVector = opcao.icon,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(22.dp)
                             )
                             Text(
                                 text = opcao.label,
-                                style = MaterialTheme.typography.labelLarge,
+                                style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onPrimary
                             )
@@ -381,17 +383,24 @@ fun HomeSpeedDial(
 
         FloatingActionButton(
             onClick = { onExpandidoChange(!expandido) },
-            shape = RoundedCornerShape(50),
+            modifier = Modifier.size(64.dp),
+            shape = RoundedCornerShape(cantoArredondadoFab.dp),
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary
         ) {
-            Icon(
-                imageVector = Icons.Outlined.Add,
-                contentDescription = if (expandido) "Fechar menu de ações" else "Abrir menu de ações",
-                modifier = Modifier
-                    .size(26.dp)
-                    .rotate(rotacaoIcone)
-            )
+            if (expandido) {
+                Icon(
+                    imageVector = Icons.Outlined.Close,
+                    contentDescription = "Fechar menu de ações",
+                    modifier = Modifier.size(28.dp)
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Outlined.Add,
+                    contentDescription = "Abrir menu de ações",
+                    modifier = Modifier.size(28.dp)
+                )
+            }
         }
     }
 }
