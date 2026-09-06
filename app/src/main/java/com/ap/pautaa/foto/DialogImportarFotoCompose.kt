@@ -284,7 +284,7 @@ class ImportarFotoViewModel : ViewModel() {
                 .await()
 
             @Suppress("UNCHECKED_CAST")
-            val dados = resultado.data as? Map<String, Any>
+            val dados = resultado.getData() as? Map<String, Any>
                 ?: throw Exception("Resposta vazia")
 
             return dados["texto"] as? String
