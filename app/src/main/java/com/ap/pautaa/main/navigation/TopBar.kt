@@ -491,8 +491,8 @@ fun AppTopBar(
                         Icon(Icons.Outlined.Tune, contentDescription = "Regras de avaliação")
                     }
                 } else if (isMapaManual) {
-                    IconButton(onClick = onAbrirConfiguracoes) {
-                        Icon(Icons.Outlined.Tune, contentDescription = "Configurações")
+                    IconButton(onClick = mapaManualActions.onCriarMapa) {
+                        Icon(Icons.Outlined.Tune, contentDescription = "Configurar mapa")
                     }
                 } else if (isPresenca) {
                     IconButton(onClick = presencaActions.onEscolherDia) {

@@ -12,6 +12,7 @@ import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ValueEventListener
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.ap.pautaa.pro.ProStatusChecker
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -362,15 +363,18 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
     // ── PRO ──────────────────────────────────────────────────────────────
 
     private fun verificarPro(userId: String) {
-        // ProStatusChecker.isPro não veio no material fornecido; verificação
-        // simplificada lendo o campo "isPro" diretamente do Firestore para
-        // manter a função sem depender de uma classe externa não fornecida.
-        firestore.collection("users").document(userId).get()
-            .addOnSuccessListener { document ->
-                if (observedUserId != userId) return@addOnSuccessListener
-                val isPro = document.getBoolean("isPro") ?: false
-                _uiState.update { it.copy(isPro = isPro) }
-            }
+        // Fonte de verdade: ProStatusChecker (sincronizado com
+        // "pagantes_professores" no Realtime Database, com validação de
+        // expiração). Se já estiver carregado, aplica na hora; caso
+        // contrário usa o fallback assíncrono (RTDB direto -> Cloud Function).
+        if (ProStatusChecker.isLoaded) {
+            _uiState.update { it.copy(isPro = ProStatusChecker.isPro(userId)) }
+            return
+        }
+        ProStatusChecker.isPro(userId) { isPro ->
+            if (observedUserId != userId) return@isPro
+            _uiState.update { it.copy(isPro = isPro) }
+        }
     }
 
     // ── OUTROS PROFESSORES ───────────────────────────────────────────────
