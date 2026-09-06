@@ -95,6 +95,8 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
             _uiState.update { it.copy(professores = cache) }
         }
 
+        observarPresenca()
+
         viewModelScope.launch {
             try {
                 val documentosDeferred = coroutineScope {
@@ -111,9 +113,13 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
                 }
                 val (documentos, meuFollowingIds) = documentosDeferred
 
+                val listaAnterior = _uiState.value.professores.associateBy { it.id }
+
                 val lista = documentos.mapNotNull { doc ->
                     val id = doc.id
                     if (id == uid) return@mapNotNull null
+
+                    val anterior = listaAnterior[id]
 
                     ProfessorItem(
                         id = id,
@@ -123,7 +129,9 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
                         followersCount = doc.getLong("followersCount")?.toInt() ?: 0,
                         followingCount = doc.getLong("followingCount")?.toInt() ?: 0,
                         isFollowing = meuFollowingIds.contains(id),
-                        isPro = ProStatusChecker.isPro(id)
+                        isPro = ProStatusChecker.isPro(id),
+                        isOnline = anterior?.isOnline ?: false,
+                        lastActive = anterior?.lastActive ?: 0L
                     )
                 }.shuffled()
 
@@ -133,8 +141,6 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
             } finally {
                 _uiState.update { it.copy(carregando = false) }
             }
-
-            observarPresenca()
         }
     }
 
@@ -276,6 +282,8 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
                 obj.put("followingCount", item.followingCount)
                 obj.put("isFollowing", item.isFollowing)
                 obj.put("isPro", item.isPro)
+                obj.put("isOnline", item.isOnline)
+                obj.put("lastActive", item.lastActive)
                 array.put(obj)
             }
             prefs.edit().putString(chaveCache(userId), array.toString()).apply()
@@ -296,7 +304,9 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
                     followersCount = obj.optInt("followersCount", 0),
                     followingCount = obj.optInt("followingCount", 0),
                     isFollowing = obj.optBoolean("isFollowing", false),
-                    isPro = obj.optBoolean("isPro", false)
+                    isPro = obj.optBoolean("isPro", false),
+                    isOnline = obj.optBoolean("isOnline", false),
+                    lastActive = obj.optLong("lastActive", 0L)
                 )
             }
         } catch (_: Exception) {

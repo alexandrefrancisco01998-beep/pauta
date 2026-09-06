@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.ap.pautaa.pro.ProStatusChecker
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
@@ -34,7 +35,8 @@ data class SeguidorItem(
     val photoUrl: String = "",
     val followersCount: Int = 0,
     val isFollowing: Boolean = false,
-    val isOnline: Boolean = false
+    val isOnline: Boolean = false,
+    val isPro: Boolean = false
 )
 
 data class SeguidoresUiState(
@@ -192,7 +194,8 @@ class SeguidoresViewModel(application: Application) : AndroidViewModel(applicati
                                 specialty = doc.getString("specialty") ?: "",
                                 photoUrl = doc.getString("photoUrl") ?: "",
                                 followersCount = doc.getLong("followersCount")?.toInt() ?: 0,
-                                isFollowing = meuFollowingIds.contains(id)
+                                isFollowing = meuFollowingIds.contains(id),
+                                isPro = ProStatusChecker.isPro(id)
                             )
                         }
 
@@ -320,6 +323,7 @@ class SeguidoresViewModel(application: Application) : AndroidViewModel(applicati
                 obj.put("photoUrl", item.photoUrl)
                 obj.put("followersCount", item.followersCount)
                 obj.put("isFollowing", item.isFollowing)
+                obj.put("isPro", item.isPro)
                 array.put(obj)
             }
             prefs.edit().putString(chaveCache(userId, tipo), array.toString()).apply()
@@ -340,7 +344,8 @@ class SeguidoresViewModel(application: Application) : AndroidViewModel(applicati
                     specialty = obj.optString("specialty", ""),
                     photoUrl = obj.optString("photoUrl", ""),
                     followersCount = obj.optInt("followersCount", 0),
-                    isFollowing = obj.optBoolean("isFollowing", false)
+                    isFollowing = obj.optBoolean("isFollowing", false),
+                    isPro = obj.optBoolean("isPro", false)
                 )
             }
         } catch (_: Exception) {

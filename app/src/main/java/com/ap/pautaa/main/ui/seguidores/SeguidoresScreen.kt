@@ -9,7 +9,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,17 +20,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -51,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -67,6 +69,32 @@ import com.google.firebase.auth.FirebaseAuth
  *  faz a tela parecer menos "Compose default" e mais com o resto das apps
  *  do ecossistema Google. */
 private val CorOnline = Color(0xFF34A853)
+
+private val CoresAvatarSemFoto = listOf(
+    Color(0xFFB9E4C9),
+    Color(0xFFF8C9CE),
+    Color(0xFFFFE0A3),
+    Color(0xFFC9DFF8),
+    Color(0xFFE3C9F8),
+    Color(0xFFF8DCC9)
+)
+
+private fun corAvatarPara(id: String): Color {
+    if (id.isEmpty()) return CoresAvatarSemFoto.first()
+    val indice = (id.hashCode() and Int.MAX_VALUE) % CoresAvatarSemFoto.size
+    return CoresAvatarSemFoto[indice]
+}
+
+private fun inicialPara(nome: String): String =
+    nome.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+
+private val LarguraBordaAvatar = 3.dp
+private val CorBordaAvatar = Color(0xFFE0E0E0)
+
+private val LarguraBordaPro = 3.dp
+private val GradienteBordaPro = Brush.linearGradient(
+    colors = listOf(Color(0xFF7C3AED), Color(0xFFDB2777), Color(0xFFF59E0B))
+)
 
 /** Mesmo padrão de key usado em TodosProfessoresScreen/PerfilProfessorScreen
  *  — é o que faz a foto e o nome "voarem" de um ecrã para o outro em vez de
@@ -375,18 +403,22 @@ private fun LinhaSeguidor(
             .padding(horizontal = 16.dp, vertical = 10.dp)
     ) {
         Box {
-            FotoCircular(
+            FotoRetangular(
                 fotoUrl = seguidor.photoUrl,
+                nome = seguidor.name,
+                id = seguidor.id,
                 tamanho = 48.dp,
                 sharedKey = fotoKey(seguidor.id),
                 sharedTransitionScope = sharedTransitionScope,
-                animatedContentScope = animatedContentScope
+                animatedContentScope = animatedContentScope,
+                ehPro = seguidor.isPro
             )
             if (seguidor.isOnline) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .size(13.dp)
+                        .offset(x = 2.dp, y = 2.dp)
+                        .size(12.dp)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                         .padding(2.dp)
@@ -416,74 +448,70 @@ private fun LinhaSeguidor(
 
         Spacer(Modifier.width(8.dp))
 
-        if (mostrarBotaoSeguir) {
-            BadgeSeguir(seguindo = seguidor.isFollowing, onClick = onFollowClick)
-        }
-    }
-}
-
-/** Chip de seguir/seguindo no padrão usado em apps como YouTube/Contacts:
- *  estado ativo é um pill sólido na cor primária, estado "já seguindo" é
- *  um contorno discreto com um check — em vez do texto cinza plano e do
- *  Surface genérico com primaryContainer que a tela tinha antes. */
-@Composable
-private fun BadgeSeguir(seguindo: Boolean, onClick: () -> Unit) {
-    if (seguindo) {
-        Surface(
-            shape = MaterialTheme.shapes.large,
-            color = Color.Transparent,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(14.dp)
-                )
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    text = "Seguindo",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    } else {
-        Surface(
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.clickable(onClick = onClick)
-        ) {
-            Text(
-                text = "Seguir",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp)
+        if (mostrarBotaoSeguir && !seguidor.isFollowing) {
+            BadgeSeguir(seguindo = false, onClick = onFollowClick)
+        } else if (mostrarBotaoSeguir) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
 }
 
-/** Mesma implementação de FotoCircular usada em TodosProfessoresScreen —
- *  quando os escopos de shared transition são fornecidos, marca a foto
- *  como sharedElement com a key indicada. */
+/** Mesma implementação de BotaoSeguir usada em TodosProfessoresScreen —
+ *  quadrado com radius e ícone PersonAdd, sem texto. Quando já se segue,
+ *  o botão dá lugar à seta de navegação (ver LinhaSeguidor), então este
+ *  composable só cobre o estado "não seguindo". */
+private val FormatoBotaoSeguir = RoundedCornerShape(10.dp)
+
+@Composable
+private fun BadgeSeguir(seguindo: Boolean, onClick: () -> Unit) {
+    Surface(
+        shape = FormatoBotaoSeguir,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.clickable(onClick = onClick)
+    ) {
+        Icon(
+            imageVector = Icons.Default.PersonAdd,
+            contentDescription = "Seguir",
+            tint = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier
+                .padding(10.dp)
+                .size(20.dp)
+        )
+    }
+}
+
+/** Mesma implementação de FotoRetangular usada em TodosProfessoresScreen —
+ *  quadrado com cantos arredondados (16.dp), borda dourada/gradiente para
+ *  professores Pro, inicial do nome quando não há foto. Quando os escopos
+ *  de shared transition são fornecidos, marca a foto como sharedElement
+ *  com a key indicada. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-private fun FotoCircular(
+private fun FotoRetangular(
     fotoUrl: String,
+    nome: String,
+    id: String,
     tamanho: androidx.compose.ui.unit.Dp,
     sharedKey: String? = null,
     sharedTransitionScope: SharedTransitionScope? = null,
-    animatedContentScope: AnimatedContentScope? = null
+    animatedContentScope: AnimatedContentScope? = null,
+    ehPro: Boolean = false
 ) {
+    val formato = RoundedCornerShape(16.dp)
     var modifier = Modifier
         .size(tamanho)
-        .clip(CircleShape)
+        .clip(formato)
+        .then(
+            if (ehPro) {
+                Modifier.border(LarguraBordaPro, GradienteBordaPro, formato)
+            } else {
+                Modifier.border(LarguraBordaAvatar, CorBordaAvatar, formato)
+            }
+        )
 
     if (sharedKey != null && sharedTransitionScope != null && animatedContentScope != null) {
         with(sharedTransitionScope) {
@@ -494,25 +522,28 @@ private fun FotoCircular(
         }
     }
 
-    Box(
-        modifier = modifier
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
-        contentAlignment = Alignment.Center
-    ) {
-        if (fotoUrl.isNotEmpty()) {
+    if (fotoUrl.isNotEmpty()) {
+        Box(
+            modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
             AsyncImage(
                 model = fotoUrl,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
-        } else {
-            Icon(
-                Icons.Default.Person,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(tamanho / 2)
+        }
+    } else {
+        Box(
+            modifier = modifier.background(corAvatarPara(id)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = inicialPara(nome),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.Black.copy(alpha = 0.6f)
             )
         }
     }

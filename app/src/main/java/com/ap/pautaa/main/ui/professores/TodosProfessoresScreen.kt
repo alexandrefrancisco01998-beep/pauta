@@ -39,6 +39,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Groups
@@ -493,7 +494,8 @@ private fun CarrosselAtivos(
 ) {
     LazyRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
+        modifier = Modifier.fillMaxWidth()
     ) {
         items(ativos, key = { it.id }) { professor ->
             CardAtivo(
@@ -643,9 +645,15 @@ private fun LinhaProfessor(
                 )
             }
 
-            if (mostrarBotaoSeguir) {
-                Spacer(Modifier.width(8.dp))
-                BotaoSeguir(seguindo = professor.isFollowing, onClick = onFollowClick)
+            Spacer(Modifier.width(8.dp))
+            if (mostrarBotaoSeguir && !professor.isFollowing) {
+                BotaoSeguir(seguindo = false, onClick = onFollowClick)
+            } else {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
         HorizontalDivider(
@@ -655,38 +663,23 @@ private fun LinhaProfessor(
     }
 }
 
+private val FormatoBotaoSeguir = RoundedCornerShape(10.dp)
+
 @Composable
 private fun BotaoSeguir(seguindo: Boolean, onClick: () -> Unit) {
-    if (seguindo) {
-        Box(
+    Surface(
+        shape = FormatoBotaoSeguir,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.clickable(onClick = onClick)
+    ) {
+        Icon(
+            imageVector = Icons.Default.PersonAdd,
+            contentDescription = "Seguir",
+            tint = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier
-                .clip(CircleShape)
-                .clickable(onClick = onClick)
-                .padding(10.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.Check,
-                contentDescription = "Seguindo",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-    } else {
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.clickable(onClick = onClick)
-        ) {
-            Icon(
-                imageVector = Icons.Default.PersonAdd,
-                contentDescription = "Seguir",
-                tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier
-                    .padding(10.dp)
-                    .size(20.dp)
-            )
-        }
+                .padding(10.dp)
+                .size(20.dp)
+        )
     }
 }
 
