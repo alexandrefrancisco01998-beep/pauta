@@ -52,17 +52,26 @@ object MapaManualRepository {
         put("numDisciplinas", numDisciplinas)
         put("numClasses", numClasses)
         put("trimestre", trimestre)
+        put("nomesClasses", JSONArray(nomesClasses))
     }.toString()
 
     private fun configFromJson(json: String?): ConfiguracaoMapa? {
         if (json.isNullOrBlank()) return null
         return try {
             val obj = JSONObject(json)
+            val numClasses = obj.optInt("numClasses", 6)
+            val nomesClassesJson = obj.optJSONArray("nomesClasses")
+            val nomesClasses = if (nomesClassesJson != null) {
+                (0 until nomesClassesJson.length()).map { i -> nomesClassesJson.optString(i, "") }
+            } else {
+                NOMES_CLASSES_PADRAO.take(numClasses)
+            }
             ConfiguracaoMapa(
                 nomeTurma = obj.optString("nomeTurma", ""),
                 numDisciplinas = obj.optInt("numDisciplinas", 5),
-                numClasses = obj.optInt("numClasses", 6),
-                trimestre = obj.optInt("trimestre", 1)
+                numClasses = numClasses,
+                trimestre = obj.optInt("trimestre", 1),
+                nomesClasses = nomesClasses
             )
         } catch (e: Exception) {
             null

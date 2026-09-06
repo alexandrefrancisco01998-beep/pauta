@@ -9,27 +9,24 @@ import android.net.Uri
 import android.util.Base64
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ap.pautaa.BuildConfig
 import com.ap.pautaa.pro.ProStatusChecker
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.functions.FirebaseFunctionsException
+import com.google.firebase.functions.ktx.functions
+import com.google.firebase.ktx.Firebase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.concurrent.TimeUnit
 
 //  Fases do fluxo
 sealed class FaseImportacao {
@@ -105,21 +102,9 @@ class ImportarFotoViewModel : ViewModel() {
 
     private var nomesDetectados: List<NomeDetectado> = emptyList()
 
-    private val httpClient by lazy {
-        OkHttpClient.Builder()
-            .connectTimeout(30, TimeUnit.SECONDS)
-            .readTimeout(60, TimeUnit.SECONDS)
-            .build()
-    }
-
     companion object {
-        // ⚠️ TESTE: chave exposta aqui só temporariamente — trocar por
-        // BuildConfig.GEMINI_API_KEY (ou remoto/Secrets) antes de ir para produção.
-        private const val GEMINI_API_KEY = "AQ.Ab8RN6LXX0iWmRNFKBVYVouVSlWTRRu2pYIEFnAAI0xVQMTxWw"
-
-        private const val GEMINI_API_URL =
-            "https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=$GEMINI_API_KEY"
-
+        // A chave do Gemini NÃO existe no app — vive apenas no servidor
+        // (Cloud Function "extrairNomesFoto", secret GEMINI_API_KEY).
         private const val PREFS_NAME      = "importar_foto_prefs"
         private const val KEY_DATA_ULTIMO = "data_ultimo_uso"
         private const val KEY_USOS_HOJE   = "usos_hoje"
@@ -240,7 +225,8 @@ class ImportarFotoViewModel : ViewModel() {
             val cicloJob = launch { ciclarEstados() }
             try {
                 val base64 = withContext(Dispatchers.IO) { uriParaBase64(context, uri) }
-                val nomes  = withContext(Dispatchers.IO) { chamarGeminiComGenero(base64) }
+                val texto  = chamarFunctionExtrairNomes(base64)
+                val nomes  = withContext(Dispatchers.Default) { interpretarRespostaGemini(texto) }
 
                 cicloJob.cancel()
 
@@ -288,74 +274,35 @@ class ImportarFotoViewModel : ViewModel() {
         }
     }
 
-    //  Gemini: extrai nomes E género numa única chamada
-    private fun chamarGeminiComGenero(base64Image: String): List<NomeDetectado> {
-        val prompt = """
-            Esta imagem contém uma lista de alunos moçambicanos numa tabela manuscrita.
-            Extrai os nomes completos dos alunos e determina o género de cada um.
+    //  Chama a Cloud Function "extrairNomesFoto" — a chave do Gemini
+    //  fica só no servidor, o app nunca a vê.
+    private suspend fun chamarFunctionExtrairNomes(base64Image: String): String {
+        try {
+            val resultado = Firebase.functions
+                .getHttpsCallable("extrairNomesFoto")
+                .call(hashMapOf("base64Image" to base64Image))
+                .await()
 
-            Regras de extracção:
-            - Não incluas números de ordem (01, 02, 03...)
-            - Não incluas notas nem valores numéricos
-            - Não incluas cabeçalhos como "Nome", "N°", "ACS"
-            - Junta o primeiro nome e o apelido mesmo que estejam separados por espaço largo
+            @Suppress("UNCHECKED_CAST")
+            val dados = resultado.data as? Map<String, Any>
+                ?: throw Exception("Resposta vazia")
 
-            Regras de género:
-            - Usa "H" para masculino e "M" para feminino
-            - Considera nomes moçambicanos comuns como Custódio, Cremildo, Salomão (H)
-              e Deolinda, Florência, Inocência (M)
-            - Se não tiveres a certeza do género, usa ""
-
-            Responde APENAS com um JSON válido, sem explicações, sem markdown, neste formato exacto:
-            {"nomes":[{"nome":"João Silva","genero":"H"},{"nome":"Fátima Mussa","genero":"M"}]}
-        """.trimIndent()
-
-        val requestJson = JSONObject().apply {
-            put("contents", JSONArray().apply {
-                put(JSONObject().apply {
-                    put("parts", JSONArray().apply {
-                        put(JSONObject().apply { put("text", prompt) })
-                        put(JSONObject().apply {
-                            put("inline_data", JSONObject().apply {
-                                put("mime_type", "image/jpeg")
-                                put("data", base64Image)
-                            })
-                        })
-                    })
-                })
-            })
-            put("generationConfig", JSONObject().apply {
-                put("temperature", 0.1)
-                put("maxOutputTokens", 8192)
-                put("response_mime_type", "application/json")
-            })
-        }.toString()
-
-        val request = Request.Builder()
-            .url(GEMINI_API_URL)
-            .addHeader("Content-Type", "application/json")
-            .post(requestJson.toRequestBody("application/json".toMediaType()))
-            .build()
-
-        val response = httpClient.newCall(request).execute()
-
-        if (!response.isSuccessful) {
-            val code = response.code
-            response.body?.close()
-            throw Exception("HTTP_$code")
+            return dados["texto"] as? String
+                ?: throw Exception("Resposta vazia")
+        } catch (e: FirebaseFunctionsException) {
+            // Mapeia os códigos da Function para o formato que traduzirErro() já reconhece
+            throw when (e.code) {
+                FirebaseFunctionsException.Code.UNAVAILABLE -> Exception("503")
+                FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED -> Exception("429")
+                FirebaseFunctionsException.Code.UNAUTHENTICATED -> Exception("401")
+                else -> Exception(e.message ?: "Erro na função")
+            }
         }
+    }
 
-        val responseBody = response.body?.string()
-            ?: throw Exception("Resposta vazia")
-
-        val json  = JSONObject(responseBody)
-        val texto = json
-            .getJSONArray("candidates")
-            .getJSONObject(0)
-            .getJSONObject("content")
-            .getJSONArray("parts")
-            .getJSONObject(0)
-            .getString("text")
+    //  Interpreta o texto devolvido pela Function (mesma lógica de antes)
+    private fun interpretarRespostaGemini(textoResposta: String): List<NomeDetectado> {
+        val texto = textoResposta
             .trim()
             .replace(Regex("```json|```"), "")
             .trim()

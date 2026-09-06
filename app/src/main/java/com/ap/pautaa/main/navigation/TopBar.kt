@@ -490,6 +490,10 @@ fun AppTopBar(
                     IconButton(onClick = onAbrirConfiguracoes) {
                         Icon(Icons.Outlined.Tune, contentDescription = "Regras de avaliação")
                     }
+                } else if (isMapaManual) {
+                    IconButton(onClick = onAbrirConfiguracoes) {
+                        Icon(Icons.Outlined.Tune, contentDescription = "Configurações")
+                    }
                 } else if (isPresenca) {
                     IconButton(onClick = presencaActions.onEscolherDia) {
                         Icon(Icons.Outlined.CalendarMonth, contentDescription = "Escolher mês")

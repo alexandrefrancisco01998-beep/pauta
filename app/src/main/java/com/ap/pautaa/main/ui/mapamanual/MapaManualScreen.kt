@@ -14,10 +14,12 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,9 +29,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import com.ap.pautaa.R
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
 import com.ap.pautaa.mapas.mapas.ApAd
 import com.ap.pautaa.mapas.mapas.LinhaNivelCumprimento
@@ -56,8 +62,13 @@ data class ConfiguracaoMapa(
     val nomeTurma: String = "",
     val numDisciplinas: Int = 5,
     val numClasses: Int = 6,
-    val trimestre: Int = 1
+    val trimestre: Int = 1,
+    val nomesClasses: List<String> = NOMES_CLASSES_PADRAO.take(numClasses)
 )
+
+/** Nomes por omissão das classes — usados ao criar um mapa novo; depois disso são editáveis pelo professor. */
+val NOMES_CLASSES_PADRAO =
+    listOf("1ª Classe", "2ª Classe", "3ª Classe", "4ª Classe", "5ª Classe", "6ª Classe")
 
 /** Uma disciplina com nome editável e os valores da Tabela 2 (Resultado de Avaliação). */
 data class DisciplinaManual(
@@ -282,6 +293,12 @@ fun MapaManualScreen(
                                 nomeDisciplina = novoNivel.linhas.getOrNull(discIndex)?.disciplina
                             )
                         }
+                    },
+                    onNomeClasseChange = { _, _ ->
+                        // estado.config já foi actualizado em ConteudoMapaManual; persiste a config inteira.
+                        scope.launch {
+                            MapaManualRepository.salvarConfig(context, estado.config)
+                        }
                     }
                 )
                 ExtendedFloatingActionButton(
@@ -350,118 +367,141 @@ fun MapaManualScreen(
 // Diálogo "Criar Mapa"
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** Número máximo de disciplinas que um mapa pode ter. */
+private const val MAX_DISCIPLINAS = 12
+
 @Composable
 private fun DialogCriarMapa(
     configAtual: ConfiguracaoMapa,
     onDismiss: () -> Unit,
     onConfirmar: (ConfiguracaoMapa) -> Unit
 ) {
-    var nomeTurma by remember { mutableStateOf(configAtual.nomeTurma) }
-    var numDisciplinas by remember { mutableStateOf(configAtual.numDisciplinas.toString()) }
-    var numClasses by remember { mutableStateOf(configAtual.numClasses.toString()) }
+    var nomeTurma by remember {
+        mutableStateOf(TextFieldValue(configAtual.nomeTurma, TextRange(configAtual.nomeTurma.length)))
+    }
+    var numDisciplinas by remember {
+        val text = configAtual.numDisciplinas.coerceIn(1, MAX_DISCIPLINAS).toString()
+        mutableStateOf(TextFieldValue(text, TextRange(text.length)))
+    }
+    var numClasses by remember { mutableStateOf(configAtual.numClasses) }
     var trimestre by remember { mutableStateOf(configAtual.trimestre) }
-    val corTexto = MaterialTheme.colorScheme.onSurface
 
-    AlertDialog(
+    val podeGuardar = nomeTurma.text.isNotBlank() && numDisciplinas.text.isNotBlank()
+
+    Dialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text(
-                "Criar Mapa",
-                color = corTexto,
-                fontWeight = FontWeight.SemiBold
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                // Nome da turma
-                OutlinedTextField(
-                    value = nomeTurma,
-                    onValueChange = { nomeTurma = it },
-                    label = { Text("Nome da turma") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                // Trimestre
-                Text(
-                    "Trimestre",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = corTexto
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(1, 2, 3).forEach { t ->
-                        FilterChip(
-                            selected = trimestre == t,
-                            onClick = { trimestre = t },
-                            label = { Text("${t}º") }
-                        )
-                    }
-                }
-
-                // Número de disciplinas
-                OutlinedTextField(
-                    value = numDisciplinas,
-                    onValueChange = { v ->
-                        if (v.all { it.isDigit() } && v.length <= 2) numDisciplinas = v
-                    },
-                    label = { Text("Número de disciplinas") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(0.6f)
-                )
-
-                // Número de classes (1 a 6)
-                Text(
-                    "Número de classes",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = corTexto
-                )
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background
+        ) {
+            Column(Modifier.fillMaxSize()) {
+                // Barra superior — seta de voltar + título + ação principal,
+                // no mesmo espírito do formulário de aluno.
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.horizontalScroll(rememberScrollState())
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    (1..6).forEach { c ->
-                        val sel = numClasses == c.toString()
-                        FilterChip(
-                            selected = sel,
-                            onClick = { numClasses = c.toString() },
-                            label = { Text("$c") }
-                        )
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
                     }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val nd = numDisciplinas.toIntOrNull()?.coerceIn(1, 30) ?: 5
-                    val nc = numClasses.toIntOrNull()?.coerceIn(1, 6) ?: 6
-                    onConfirmar(
-                        ConfiguracaoMapa(
-                            nomeTurma = nomeTurma.ifBlank { "Turma" },
-                            numDisciplinas = nd,
-                            numClasses = nc,
-                            trimestre = trimestre
-                        )
+                    Text(
+                        text = "Criar Mapa",
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 4.dp)
                     )
+                    Button(
+                        enabled = podeGuardar,
+                        shape = RoundedCornerShape(50),
+                        onClick = {
+                            val nd = numDisciplinas.text.toIntOrNull()?.coerceIn(1, MAX_DISCIPLINAS) ?: 5
+                            onConfirmar(
+                                ConfiguracaoMapa(
+                                    nomeTurma = nomeTurma.text.trim().ifBlank { "Turma" },
+                                    numDisciplinas = nd,
+                                    numClasses = numClasses,
+                                    trimestre = trimestre,
+                                    nomesClasses = NOMES_CLASSES_PADRAO.take(numClasses)
+                                )
+                            )
+                        }
+                    ) { Text("Criar") }
                 }
-            ) {
-                Text("Criar", color = corTexto, fontWeight = FontWeight.SemiBold)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancelar", color = corTexto.copy(alpha = 0.6f))
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(24.dp)
+                ) {
+                    OutlinedTextField(
+                        value = nomeTurma,
+                        onValueChange = { nomeTurma = it },
+                        label = { Text("Nome da turma") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    HorizontalDivider()
+
+                    // Trimestre
+                    Text("Trimestre", style = MaterialTheme.typography.bodyLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(1, 2, 3).forEach { t ->
+                            FilterChip(
+                                selected = trimestre == t,
+                                onClick = { trimestre = t },
+                                label = { Text("${t}º") }
+                            )
+                        }
+                    }
+
+                    HorizontalDivider()
+
+                    // Número de disciplinas — editável pelo professor, máximo 12
+                    OutlinedTextField(
+                        value = numDisciplinas,
+                        onValueChange = { v ->
+                            if (v.text.all { it.isDigit() } && v.text.length <= 2) {
+                                numDisciplinas = v
+                            }
+                        },
+                        label = { Text("Número de disciplinas") },
+                        supportingText = { Text("Máximo de $MAX_DISCIPLINAS disciplinas") },
+                        isError = (numDisciplinas.text.toIntOrNull() ?: 0) > MAX_DISCIPLINAS,
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth(0.6f)
+                    )
+
+                    HorizontalDivider()
+
+                    // Número de classes (1 a 6) — editável pelo professor
+                    Text("Número de classes", style = MaterialTheme.typography.bodyLarge)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.horizontalScroll(rememberScrollState())
+                    ) {
+                        (1..6).forEach { c ->
+                            FilterChip(
+                                selected = numClasses == c,
+                                onClick = { numClasses = c },
+                                label = { Text("$c") }
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(24.dp))
+                }
             }
         }
-    )
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -474,7 +514,8 @@ private fun ConteudoMapaManual(
     onAproveitamentoChange: (AproveitamentoManual) -> Unit = {},
     onDisciplinaNomeChange: (Int, String) -> Unit = { _, _ -> },
     onDisciplinaValorChange: (Int, DisciplinaManual) -> Unit = { _, _ -> },
-    onNivelChange: (NivelCumprimento, Int, Int, Int, Int) -> Unit = { _, _, _, _, _ -> }
+    onNivelChange: (NivelCumprimento, Int, Int, Int, Int) -> Unit = { _, _, _, _, _ -> },
+    onNomeClasseChange: (Int, String) -> Unit = { _, _ -> }
 ) {
     val nomeTrimestre = when (estado.config.trimestre) {
         1 -> "1º Trimestre"; 2 -> "2º Trimestre"; else -> "3º Trimestre"
@@ -531,9 +572,26 @@ private fun ConteudoMapaManual(
         TabelaNivelCumprimentoManual(
             dados = estado.nivelCumprimento,
             numClasses = estado.config.numClasses,
+            nomesClasses = estado.config.nomesClasses,
             onCelulaChange = { novoNivel, discIndex, classeIndex, ap, ad ->
                 estado.nivelCumprimento = novoNivel
                 onNivelChange(novoNivel, discIndex, classeIndex, ap, ad)
+            },
+            onNomeChange = { idx, nome ->
+                estado.disciplinas[idx] = estado.disciplinas[idx].copy(nome = nome)
+                val linhas = estado.nivelCumprimento.linhas
+                if (idx < linhas.size) {
+                    linhas[idx] = linhas[idx].copy(disciplina = nome)
+                    estado.nivelCumprimento = NivelCumprimento(linhas)
+                }
+                onDisciplinaNomeChange(idx, nome)
+            },
+            onNomeClasseChange = { classeIndex, novoNome ->
+                val novosNomes = estado.config.nomesClasses.toMutableList()
+                while (novosNomes.size <= classeIndex) novosNomes.add("")
+                novosNomes[classeIndex] = novoNome
+                estado.config = estado.config.copy(nomesClasses = novosNomes)
+                onNomeClasseChange(classeIndex, novoNome)
             }
         )
 
@@ -644,12 +702,16 @@ private fun CelulaEditavel(
     )
 }
 
-/** Campo de texto editável para nome de disciplina. */
+/** Campo de texto editável para nome de disciplina ou nome de classe. */
 @Composable
 private fun CelulaTextoEditavel(
     valor: String,
     largura: Int,
     altura: Int = ALTURA_DADOS,
+    negrito: Boolean = false,
+    fundo: Color = Color.Transparent,
+    tamanhoFonte: Int = 11,
+    placeholder: String = "Disciplina",
     onValorChange: (String) -> Unit
 ) {
     val corTexto = MaterialTheme.colorScheme.onSurface
@@ -660,7 +722,8 @@ private fun CelulaTextoEditavel(
         onValueChange = onValorChange,
         singleLine = true,
         textStyle = androidx.compose.ui.text.TextStyle(
-            fontSize = 11.sp,
+            fontSize = tamanhoFonte.sp,
+            fontWeight = if (negrito) FontWeight.SemiBold else FontWeight.Normal,
             color = corTexto,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
         ),
@@ -668,12 +731,12 @@ private fun CelulaTextoEditavel(
         modifier = Modifier
             .width(largura.dp)
             .height(altura.dp)
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.04f))
+            .background(if (fundo != Color.Transparent) fundo else MaterialTheme.colorScheme.primary.copy(alpha = 0.04f))
             .border(0.75.dp, corBorda),
         decorationBox = { innerTextField ->
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(horizontal = 3.dp)) {
                 if (valor.isEmpty()) {
-                    Text("Disciplina", fontSize = 10.sp, color = corTexto.copy(alpha = 0.3f))
+                    Text(placeholder, fontSize = (tamanhoFonte - 1).sp, color = corTexto.copy(alpha = 0.3f))
                 }
                 innerTextField()
             }
@@ -1025,21 +1088,22 @@ private fun GrupoCabecalhoResultadoFixo(titulo: String) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Tabela 3 — Nível de Cumprimento (manual, todas as classes editáveis)
+// Tabela 3 — Nível de Cumprimento (manual, todas as classes e disciplinas editáveis)
 // ─────────────────────────────────────────────────────────────────────────────
 
-private val NOMES_CLASSES_MANUAL =
-    listOf("1ª Classe", "2ª Classe", "3ª Classe", "4ª Classe", "5ª Classe", "6ª Classe")
 
 @Composable
 private fun TabelaNivelCumprimentoManual(
     dados: NivelCumprimento,
     numClasses: Int,
-    onCelulaChange: (NivelCumprimento, Int, Int, Int, Int) -> Unit
+    nomesClasses: List<String>,
+    onCelulaChange: (NivelCumprimento, Int, Int, Int, Int) -> Unit,
+    onNomeChange: (Int, String) -> Unit = { _, _ -> },
+    onNomeClasseChange: (Int, String) -> Unit = { _, _ -> }
 ) {
     if (dados.linhas.isEmpty()) return
 
-    val classesVisiveis = NOMES_CLASSES_MANUAL.take(numClasses)
+    val classesVisiveis = nomesClasses.take(numClasses)
     val scrollState = rememberScrollState()
     val alturaTotalHeaderNivel = ALTURA_HEADER_GRUPO + ALTURA_HEADER_SUB
 
@@ -1067,12 +1131,17 @@ private fun TabelaNivelCumprimentoManual(
                 .zIndex(2f)
         ) {
             CelulaGrade("Classes", largura = LARGURA_ROTULO_DISC, altura = alturaTotalHeaderNivel, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
-            classesVisiveis.forEach { nomeClasse ->
+            classesVisiveis.forEachIndexed { classeIndex, nomeClasse ->
                 Column {
-                    CelulaGrade(
-                        nomeClasse, largura = 3 * LARGURA_SUBCOL_NIVEL, altura = ALTURA_HEADER_GRUPO,
-                        negrito = true, fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                        tamanhoFonte = 10, maxLinhas = 1
+                    CelulaTextoEditavel(
+                        valor = nomeClasse,
+                        largura = 3 * LARGURA_SUBCOL_NIVEL,
+                        altura = ALTURA_HEADER_GRUPO,
+                        negrito = true,
+                        fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                        tamanhoFonte = 10,
+                        placeholder = "Classe",
+                        onValorChange = { novoNome -> onNomeClasseChange(classeIndex, novoNome) }
                     )
                     Row {
                         listOf("AP", "AD", "%").forEach { sub ->
@@ -1107,7 +1176,12 @@ private fun TabelaNivelCumprimentoManual(
         // ── Linhas de dados (todas editáveis) ──
         dados.linhas.forEachIndexed { linhaIndex, linha ->
             Row {
-                CelulaGrade(linha.disciplina, largura = LARGURA_ROTULO_DISC, altura = ALTURA_DADOS, tamanhoFonte = 11, maxLinhas = 2)
+                CelulaTextoEditavel(
+                    valor = linha.disciplina,
+                    largura = LARGURA_ROTULO_DISC,
+                    altura = ALTURA_DADOS,
+                    onValorChange = { novoNome -> onNomeChange(linhaIndex, novoNome) }
+                )
                 for (classeIndex in 0 until numClasses) {
                     val par = linha.porClasse.getOrElse(classeIndex) { ApAd() }
                     CelulaEditavel(par.ap) { novo -> editarCelula(linhaIndex, classeIndex, novoAp = novo) }
@@ -1318,7 +1392,7 @@ private fun gerarPdfManual(
                         setWidths(w)
                     }
                     tbl3.addCell(cell("CLASSES", fH, colspan = 1, rowspan = 2))
-                    NOMES_CLASSES_MANUAL.take(nc).forEach { n -> tbl3.addCell(cell(n.uppercase(), fH, colspan = 3)) }
+                    config.nomesClasses.take(nc).forEach { n -> tbl3.addCell(cell(n.uppercase(), fH, colspan = 3)) }
                     tbl3.addCell(cell("TOTAL", fH, colspan = 3))
                     repeat(nc + 1) { listOf("AP","AD","%").forEach { tbl3.addCell(cell(it, fS)) } }
 
