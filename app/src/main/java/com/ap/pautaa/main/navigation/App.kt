@@ -81,6 +81,7 @@ import com.ap.pautaa.main.ui.configuracoes.ContaScreen
 import com.ap.pautaa.main.ui.configuracoes.DadosPessoaisScreen
 import com.ap.pautaa.main.ui.configuracoes.EscolaTrabalhoScreen
 import com.ap.pautaa.main.ui.configuracoes.InfoContactoScreen
+import com.ap.pautaa.main.ui.configuracoes.carregarPerfilDoFirestore
 import com.ap.pautaa.main.ui.configuracoes.PerfilPublicoScreen
 import com.ap.pautaa.main.ui.disciplinas.DisciplinasScreen
 import com.ap.pautaa.main.ui.disciplinas.DisciplinasSalaOnlineScreen
@@ -177,6 +178,19 @@ fun App(
 
     var escolaNome by remember {
         mutableStateOf(com.ap.pautaa.EscolaHelper(context).getNomeEscola().orEmpty())
+    }
+
+    // Busca o nome da escola no Firestore assim que a app abre, sem depender
+    // do professor visitar a tela "Escola e Trabalho" primeiro. Mantém o
+    // EscolaHelper (cache local) sincronizado para as próximas aberturas.
+    LaunchedEffect(Unit) {
+        carregarPerfilDoFirestore { doc ->
+            val novaEscola = doc.getString("nomeEscola") ?: escolaNome
+            if (novaEscola.isNotBlank() && novaEscola != escolaNome) {
+                escolaNome = novaEscola
+                com.ap.pautaa.EscolaHelper(context).salvarNomeEscola(novaEscola)
+            }
+        }
     }
 
     var apoioTecnicoAberto by remember { mutableStateOf(false) }

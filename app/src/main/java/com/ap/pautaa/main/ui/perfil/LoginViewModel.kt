@@ -158,6 +158,7 @@ class LoginViewModel : ViewModel() {
                     val userId = auth.currentUser?.uid
                     if (userId != null) {
                         TokenSyncWorker.agendar(context.applicationContext, userId)
+                        garantirNomePreenchido(userId, emailTrim)
                     }
                     _uiState.update { it.copy(carregando = false, autenticadoComSucesso = true) }
                 } else {
@@ -204,6 +205,40 @@ class LoginViewModel : ViewModel() {
                     _uiState.update { it.copy(carregando = false, mensagemErroGeral = msg) }
                 }
             }
+    }
+
+    /**
+     * Depois do login, garante que o utilizador tem um "name" no Firestore.
+     * Se já existir e não estiver vazio, não mexe em nada. Se estiver vazio
+     * ou ausente, deriva um nome simples a partir da parte antes do "@" do
+     * e-mail (ex: "joao.silva" -> "Joao Silva") e salva.
+     */
+    private fun garantirNomePreenchido(userId: String, email: String) {
+        val docRef = firestore.collection("users").document(userId)
+        docRef.get()
+            .addOnSuccessListener { document ->
+                val nomeAtual = document.getString("name")
+                if (!nomeAtual.isNullOrBlank()) return@addOnSuccessListener
+
+                val nomeDoEmail = nomeAPartirDoEmail(email)
+                docRef.update("name", nomeDoEmail)
+            }
+        // Falha ao ler/gravar aqui não deve travar o login; o utilizador
+        // continua e pode preencher o nome depois na edição de perfil.
+    }
+
+    private fun nomeAPartirDoEmail(email: String): String {
+        val parteLocal = email.substringBefore("@")
+        return parteLocal
+            .replace(".", " ")
+            .replace("_", " ")
+            .replace("-", " ")
+            .split(" ")
+            .filter { it.isNotBlank() }
+            .joinToString(" ") { palavra ->
+                palavra.replaceFirstChar { it.uppercase() }
+            }
+            .ifBlank { "Utilizador" }
     }
 
     private fun criarPerfilBasico(context: Context, userId: String, nomeUsuario: String, emailUsuario: String) {
@@ -322,6 +357,7 @@ class LoginViewModel : ViewModel() {
                                     }
                             } else {
                                 TokenSyncWorker.agendar(context.applicationContext, userId)
+                                garantirNomePreenchido(userId, user.email ?: "")
                                 _uiState.update {
                                     it.copy(carregandoGoogle = false, autenticadoComSucesso = true)
                                 }

@@ -478,6 +478,10 @@ fun AppTopBar(
                             }
                         }
                     }
+                } else if (isEscola && escolaActions.ativo && escolaActions.temEscola && !escolaActions.isPedagogico) {
+                    IconButton(onClick = escolaActions.onAbrirStories) {
+                        Icon(Icons.Default.Check, contentDescription = "Ver stories dos professores")
+                    }
                 } else if (isMapaComTrimestre) {
                     IconButton(onClick = mapasActions.onAbrirRegras) {
                         Icon(Icons.Outlined.Tune, contentDescription = "Regras de avaliação")
@@ -485,10 +489,6 @@ fun AppTopBar(
                 } else if (isMapa) {
                     IconButton(onClick = onAbrirConfiguracoes) {
                         Icon(Icons.Outlined.Tune, contentDescription = "Regras de avaliação")
-                    }
-                } else if (isMapaManual) {
-                    IconButton(onClick = mapaManualActions.onCriarMapa) {
-                        Icon(Icons.Outlined.Add, contentDescription = "Criar Mapa")
                     }
                 } else if (isPresenca) {
                     IconButton(onClick = presencaActions.onEscolherDia) {
@@ -506,10 +506,6 @@ fun AppTopBar(
                         } else {
                             Icon(Icons.Outlined.Download, contentDescription = "Baixar PDF")
                         }
-                    }
-                } else if (!isPauta && !isConfigOuSub && !isNotificacoes) {
-                    IconButton(onClick = onAbrirNotificacoes) {
-                        Icon(Icons.Outlined.Notifications, contentDescription = "Notificações")
                     }
                 }
             },

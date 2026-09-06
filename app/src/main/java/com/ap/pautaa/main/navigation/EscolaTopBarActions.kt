@@ -13,6 +13,11 @@ package com.ap.pautaa.main.navigation
  * antigo cabeçalho interno da EscolaScreen. `mostrarIcones` é publicado
  * pela EscolaScreen a partir do scroll da grid de turmas: esconde a
  * fileira ao rolar para baixo e volta a mostrá-la ao rolar para cima.
+ *
+ * `onAbrirStories` alimenta o ícone que a TopBar mostra no lugar da
+ * fileira de ícones quando o utilizador é um simples professor (não
+ * pedagógico): permite abrir a visualização das stories dos professores
+ * sob demanda, em vez de as mostrar sempre.
  */
 data class EscolaTopBarActions(
     val ativo: Boolean = false,
@@ -23,5 +28,6 @@ data class EscolaTopBarActions(
     val onAdicionar: () -> Unit = {},
     val onAbrirProfessores: () -> Unit = {},
     val onAbrirMapaFimDeAno: () -> Unit = {},
-    val onAbrirEstatisticas: () -> Unit = {}
+    val onAbrirEstatisticas: () -> Unit = {},
+    val onAbrirStories: () -> Unit = {}
 )

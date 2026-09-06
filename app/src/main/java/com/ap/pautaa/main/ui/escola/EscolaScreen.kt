@@ -159,7 +159,8 @@ fun EscolaScreen(
                     verificarStatusProEExecutar {
                         state.escolaAtual?.let { onAbrirMapaEstatistico(it.id) }
                     }
-                }
+                },
+                onAbrirStories = { mostrarSheetProfessores = true }
             )
         )
     }
@@ -261,7 +262,7 @@ private fun EscolaConteudo(
             return@Column
         }
 
-        if (state.professores.isNotEmpty()) {
+        if (state.professores.isNotEmpty() && !state.isPedagogico) {
             LazyRow(
                 modifier = Modifier.fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = 16.dp),
