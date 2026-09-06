@@ -487,7 +487,7 @@ fun AppTopBar(
                         Icon(Icons.Outlined.Tune, contentDescription = "Regras de avaliação")
                     }
                 } else if (isMapa) {
-                    IconButton(onClick = onAbrirConfiguracoes) {
+                    IconButton(onClick = mapasActions.onAbrirRegras) {
                         Icon(Icons.Outlined.Tune, contentDescription = "Regras de avaliação")
                     }
                 } else if (isMapaManual) {

@@ -54,7 +54,6 @@ import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -81,6 +80,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -98,6 +98,10 @@ import coil.compose.AsyncImage
 import com.ap.pautaa.perfil.repositorio.PerfilProfessorData
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.flow.distinctUntilChanged
+
+private val GradienteBordaPro = Brush.linearGradient(
+    colors = listOf(Color(0xFF7C3AED), Color(0xFFDB2777), Color(0xFFF59E0B))
+)
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -330,23 +334,28 @@ private fun PerfilCabecalho(
                 FotoPerfil(
                     fotoUrl = uiState.fotoUrl,
                     tamanho = 84.dp,
-                    borda = uiState.isPro,
+                    ehPro = uiState.isPro,
                     modifier = fotoModifier.let {
                         if (uiState.fotoUrl.isNotEmpty()) it.clickable(onClick = onFotoClick) else it
                     }
                 )
                 if (uiState.isPro) {
-                    Icon(
-                        imageVector = Icons.Default.WorkspacePremium,
-                        contentDescription = "Pro",
-                        tint = MaterialTheme.colorScheme.tertiary,
+                    Surface(
+                        shape = RoundedCornerShape(4.dp),
+                        color = Color.Transparent,
                         modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .size(24.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surface)
-                            .padding(2.dp)
-                    )
+                            .align(Alignment.BottomStart)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(GradienteBordaPro)
+                    ) {
+                        Text(
+                            text = "PRO",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                        )
+                    }
                 }
             }
 
@@ -916,7 +925,7 @@ private fun MateriaisSkeleton() {
 private fun FotoPerfil(
     fotoUrl: String,
     tamanho: Dp,
-    borda: Boolean = false,
+    ehPro: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -924,7 +933,7 @@ private fun FotoPerfil(
             .size(tamanho)
             .clip(CircleShape)
             .then(
-                if (borda) Modifier.border(2.dp, MaterialTheme.colorScheme.tertiary, CircleShape)
+                if (ehPro) Modifier.border(2.dp, GradienteBordaPro, CircleShape)
                 else Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
             )
             .background(MaterialTheme.colorScheme.surfaceVariant),

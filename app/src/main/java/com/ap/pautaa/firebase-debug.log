@@ -1,0 +1,188 @@
+[debug] [2026-09-06T08:22:51.434Z] ----------------------------------------------------------------------
+[debug] [2026-09-06T08:22:51.463Z] Command:       /data/data/com.termux/files/usr/bin/node /data/data/com.termux/files/usr/bin/firebase deploy --only functions:extrairNomesFoto
+[debug] [2026-09-06T08:22:51.465Z] CLI Version:   15.11.0
+[debug] [2026-09-06T08:22:51.465Z] Platform:      android
+[debug] [2026-09-06T08:22:51.466Z] Node Version:  v26.4.0
+[debug] [2026-09-06T08:22:51.467Z] Time:          Sun Sep 06 2026 10:22:51 GMT+0200 (Central Africa Time)
+[debug] [2026-09-06T08:22:51.468Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-09-06T08:23:02.357Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-09-06T08:23:02.360Z] > authorizing via signed-in user (alexandrefrancisco01998@gmail.com)
+[debug] [2026-09-06T08:23:02.362Z] [iam] checking project mapasepauta for permissions ["cloudfunctions.functions.create","cloudfunctions.functions.delete","cloudfunctions.functions.get","cloudfunctions.functions.list","cloudfunctions.functions.update","cloudfunctions.operations.get","firebase.projects.get"]
+[debug] [2026-09-06T08:23:02.369Z] Checked if tokens are valid: true, expires at: 1788684839170
+[debug] [2026-09-06T08:23:02.370Z] Checked if tokens are valid: true, expires at: 1788684839170
+[debug] [2026-09-06T08:23:02.375Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/mapasepauta:testIamPermissions [none]
+[debug] [2026-09-06T08:23:02.376Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/mapasepauta:testIamPermissions  x-goog-user-project=mapasepauta
+[debug] [2026-09-06T08:23:02.377Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/mapasepauta:testIamPermissions {"permissions":["cloudfunctions.functions.create","cloudfunctions.functions.delete","cloudfunctions.functions.get","cloudfunctions.functions.list","cloudfunctions.functions.update","cloudfunctions.operations.get","firebase.projects.get"]}
+[debug] [2026-09-06T08:23:04.726Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/mapasepauta:testIamPermissions 200
+[debug] [2026-09-06T08:23:04.728Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/mapasepauta:testIamPermissions {"permissions":["cloudfunctions.functions.create","cloudfunctions.functions.delete","cloudfunctions.functions.get","cloudfunctions.functions.list","cloudfunctions.functions.update","cloudfunctions.operations.get","firebase.projects.get"]}
+[debug] [2026-09-06T08:23:04.730Z] Checked if tokens are valid: true, expires at: 1788684839170
+[debug] [2026-09-06T08:23:04.730Z] Checked if tokens are valid: true, expires at: 1788684839170
+[debug] [2026-09-06T08:23:04.731Z] >>> [apiv2][query] POST https://iam.googleapis.com/v1/projects/mapasepauta/serviceAccounts/mapasepauta@appspot.gserviceaccount.com:testIamPermissions [none]
+[debug] [2026-09-06T08:23:04.732Z] >>> [apiv2][body] POST https://iam.googleapis.com/v1/projects/mapasepauta/serviceAccounts/mapasepauta@appspot.gserviceaccount.com:testIamPermissions {"permissions":["iam.serviceAccounts.actAs"]}
+[debug] [2026-09-06T08:23:06.597Z] <<< [apiv2][status] POST https://iam.googleapis.com/v1/projects/mapasepauta/serviceAccounts/mapasepauta@appspot.gserviceaccount.com:testIamPermissions 200
+[debug] [2026-09-06T08:23:06.599Z] <<< [apiv2][body] POST https://iam.googleapis.com/v1/projects/mapasepauta/serviceAccounts/mapasepauta@appspot.gserviceaccount.com:testIamPermissions {"permissions":["iam.serviceAccounts.actAs"]}
+[info] 
+[info] === Deploying to 'mapasepauta'...
+[info] 
+[info] i  deploying functions 
+[info] ✔  functions: Finished running predeploy script. 
+[debug] [2026-09-06T08:23:06.626Z] Checked if tokens are valid: true, expires at: 1788684839170
+[debug] [2026-09-06T08:23:06.627Z] Checked if tokens are valid: true, expires at: 1788684839170
+[debug] [2026-09-06T08:23:06.627Z] >>> [apiv2][query] GET https://cloudresourcemanager.googleapis.com/v1/projects/mapasepauta [none]
+[debug] [2026-09-06T08:23:07.030Z] <<< [apiv2][status] GET https://cloudresourcemanager.googleapis.com/v1/projects/mapasepauta 200
+[debug] [2026-09-06T08:23:07.032Z] <<< [apiv2][body] GET https://cloudresourcemanager.googleapis.com/v1/projects/mapasepauta {"projectNumber":"1037826423700","projectId":"mapasepauta","lifecycleState":"ACTIVE","name":"Caderneta Do professor","labels":{"firebase":"enabled","firebase-core":"disabled"},"createTime":"2025-04-30T18:27:23.479590Z"}
+[info] i  functions: preparing codebase default for deployment 
+[info] i  functions: ensuring required API cloudfunctions.googleapis.com is enabled... 
+[info] i  functions: ensuring required API cloudbuild.googleapis.com is enabled... 
+[info] i  artifactregistry: ensuring required API artifactregistry.googleapis.com is enabled... 
+[debug] [2026-09-06T08:23:07.054Z] Checked if tokens are valid: true, expires at: 1788684839170
+[debug] [2026-09-06T08:23:07.055Z] Checked if tokens are valid: true, expires at: 1788684839170
+[debug] [2026-09-06T08:23:07.057Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects/mapasepauta/adminSdkConfig [none]
+[debug] [2026-09-06T08:23:08.567Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects/mapasepauta/adminSdkConfig 200
+[debug] [2026-09-06T08:23:08.570Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects/mapasepauta/adminSdkConfig {"projectId":"mapasepauta","databaseURL":"https://mapasepauta-default-rtdb.firebaseio.com","storageBucket":"mapasepauta.firebasestorage.app"}
+[debug] [2026-09-06T08:23:08.595Z] Validating nodejs source
+[warn] ⚠  functions: Runtime Node.js 20 was deprecated on 2026-04-30 and will be decommissioned on 2026-10-30, after which you will not be able to deploy without upgrading. Consider upgrading now to avoid disruption. See https://cloud.google.com/functions/docs/runtime-support for full details on the lifecycle policy 
+[warn] ⚠  functions: package.json indicates an outdated version of firebase-functions. Please upgrade using npm install --save firebase-functions@latest in your functions directory. 
+[warn] ⚠  functions: Please note that there will be breaking changes when you upgrade. 
+[debug] [2026-09-06T08:23:14.368Z] > [functions] package.json contents: {
+  "name": "functions",
+  "description": "Firebase Cloud Functions for Pauta",
+  "private": true,
+  "main": "lib/index.js",
+  "type": "commonjs",
+  "engines": {
+    "node": "20"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "serve": "firebase emulators:start --only functions",
+    "shell": "firebase functions:shell",
+    "start": "npm run shell",
+    "deploy": "firebase deploy --only functions",
+    "logs": "firebase functions:log",
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@google/genai": "^2.20.0",
+    "@sparticuz/chromium": "^149.0.0",
+    "@types/pdfkit": "^0.17.6",
+    "docx": "^9.6.1",
+    "exceljs": "^4.4.0",
+    "firebase-admin": "^12.1.1",
+    "firebase-functions": "^5.0.1",
+    "pdfkit": "^0.18.0",
+    "puppeteer-core": "^25.5.0",
+    "sharp": "^0.35.3",
+    "shiki": "^4.4.3"
+  },
+  "devDependencies": {
+    "eslint": "^8.57.0",
+    "eslint-config-google": "^0.14.0",
+    "typescript": "^6.0.3"
+  }
+}
+[debug] [2026-09-06T08:23:14.373Z] Building nodejs source
+[info] i  functions: Loading and analyzing source code for codebase default to determine what to deploy 
+[debug] [2026-09-06T08:23:14.389Z] Could not find functions.yaml. Must use http discovery
+[debug] [2026-09-06T08:23:14.428Z] Found firebase-functions binary at '/data/data/com.termux/files/home/pauta/functions/node_modules/.bin/firebase-functions'
+[debug] [2026-09-06T08:23:14.474Z] Error: spawn /data/data/com.termux/files/home/pauta/functions/node_modules/.bin/firebase-functions EACCES
+    at ChildProcess._handle.onexit (node:internal/child_process:286:19)
+    at onErrorNT (node:internal/child_process:524:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+[error] 
+[error] Error: An unexpected error has occurred.
+[debug] [2026-09-06T08:23:22.680Z] ----------------------------------------------------------------------
+[debug] [2026-09-06T08:23:22.692Z] Command:       /data/data/com.termux/files/usr/bin/node /data/data/com.termux/files/usr/bin/firebase deploy --only functions:extrairNomesFoto
+[debug] [2026-09-06T08:23:22.694Z] CLI Version:   15.11.0
+[debug] [2026-09-06T08:23:22.694Z] Platform:      android
+[debug] [2026-09-06T08:23:22.695Z] Node Version:  v26.4.0
+[debug] [2026-09-06T08:23:22.696Z] Time:          Sun Sep 06 2026 10:23:22 GMT+0200 (Central Africa Time)
+[debug] [2026-09-06T08:23:22.697Z] ----------------------------------------------------------------------
+[debug] 
+[debug] [2026-09-06T08:23:32.168Z] > command requires scopes: ["email","openid","https://www.googleapis.com/auth/cloudplatformprojects.readonly","https://www.googleapis.com/auth/firebase","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [2026-09-06T08:23:32.171Z] > authorizing via signed-in user (alexandrefrancisco01998@gmail.com)
+[debug] [2026-09-06T08:23:32.172Z] [iam] checking project mapasepauta for permissions ["cloudfunctions.functions.create","cloudfunctions.functions.delete","cloudfunctions.functions.get","cloudfunctions.functions.list","cloudfunctions.functions.update","cloudfunctions.operations.get","firebase.projects.get"]
+[debug] [2026-09-06T08:23:32.179Z] Checked if tokens are valid: true, expires at: 1788684839170
+[debug] [2026-09-06T08:23:32.180Z] Checked if tokens are valid: true, expires at: 1788684839170
+[debug] [2026-09-06T08:23:32.187Z] >>> [apiv2][query] POST https://cloudresourcemanager.googleapis.com/v1/projects/mapasepauta:testIamPermissions [none]
+[debug] [2026-09-06T08:23:32.188Z] >>> [apiv2][(partial)header] POST https://cloudresourcemanager.googleapis.com/v1/projects/mapasepauta:testIamPermissions  x-goog-user-project=mapasepauta
+[debug] [2026-09-06T08:23:32.188Z] >>> [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/mapasepauta:testIamPermissions {"permissions":["cloudfunctions.functions.create","cloudfunctions.functions.delete","cloudfunctions.functions.get","cloudfunctions.functions.list","cloudfunctions.functions.update","cloudfunctions.operations.get","firebase.projects.get"]}
+[debug] [2026-09-06T08:23:34.519Z] <<< [apiv2][status] POST https://cloudresourcemanager.googleapis.com/v1/projects/mapasepauta:testIamPermissions 200
+[debug] [2026-09-06T08:23:34.521Z] <<< [apiv2][body] POST https://cloudresourcemanager.googleapis.com/v1/projects/mapasepauta:testIamPermissions {"permissions":["cloudfunctions.functions.create","cloudfunctions.functions.delete","cloudfunctions.functions.get","cloudfunctions.functions.list","cloudfunctions.functions.update","cloudfunctions.operations.get","firebase.projects.get"]}
+[debug] [2026-09-06T08:23:34.524Z] Checked if tokens are valid: true, expires at: 1788684839170
+[debug] [2026-09-06T08:23:34.525Z] Checked if tokens are valid: true, expires at: 1788684839170
+[debug] [2026-09-06T08:23:34.526Z] >>> [apiv2][query] POST https://iam.googleapis.com/v1/projects/mapasepauta/serviceAccounts/mapasepauta@appspot.gserviceaccount.com:testIamPermissions [none]
+[debug] [2026-09-06T08:23:34.526Z] >>> [apiv2][body] POST https://iam.googleapis.com/v1/projects/mapasepauta/serviceAccounts/mapasepauta@appspot.gserviceaccount.com:testIamPermissions {"permissions":["iam.serviceAccounts.actAs"]}
+[debug] [2026-09-06T08:23:36.143Z] <<< [apiv2][status] POST https://iam.googleapis.com/v1/projects/mapasepauta/serviceAccounts/mapasepauta@appspot.gserviceaccount.com:testIamPermissions 200
+[debug] [2026-09-06T08:23:36.145Z] <<< [apiv2][body] POST https://iam.googleapis.com/v1/projects/mapasepauta/serviceAccounts/mapasepauta@appspot.gserviceaccount.com:testIamPermissions {"permissions":["iam.serviceAccounts.actAs"]}
+[info] 
+[info] === Deploying to 'mapasepauta'...
+[info] 
+[info] i  deploying functions 
+[info] ✔  functions: Finished running predeploy script. 
+[debug] [2026-09-06T08:23:36.208Z] Checked if tokens are valid: true, expires at: 1788684839170
+[debug] [2026-09-06T08:23:36.208Z] Checked if tokens are valid: true, expires at: 1788684839170
+[debug] [2026-09-06T08:23:36.209Z] >>> [apiv2][query] GET https://cloudresourcemanager.googleapis.com/v1/projects/mapasepauta [none]
+[debug] [2026-09-06T08:23:36.718Z] <<< [apiv2][status] GET https://cloudresourcemanager.googleapis.com/v1/projects/mapasepauta 200
+[debug] [2026-09-06T08:23:36.720Z] <<< [apiv2][body] GET https://cloudresourcemanager.googleapis.com/v1/projects/mapasepauta {"projectNumber":"1037826423700","projectId":"mapasepauta","lifecycleState":"ACTIVE","name":"Caderneta Do professor","labels":{"firebase":"enabled","firebase-core":"disabled"},"createTime":"2025-04-30T18:27:23.479590Z"}
+[info] i  functions: preparing codebase default for deployment 
+[info] i  functions: ensuring required API cloudfunctions.googleapis.com is enabled... 
+[info] i  functions: ensuring required API cloudbuild.googleapis.com is enabled... 
+[info] i  artifactregistry: ensuring required API artifactregistry.googleapis.com is enabled... 
+[debug] [2026-09-06T08:23:36.750Z] Checked if tokens are valid: true, expires at: 1788684839170
+[debug] [2026-09-06T08:23:36.751Z] Checked if tokens are valid: true, expires at: 1788684839170
+[debug] [2026-09-06T08:23:36.752Z] >>> [apiv2][query] GET https://firebase.googleapis.com/v1beta1/projects/mapasepauta/adminSdkConfig [none]
+[debug] [2026-09-06T08:23:37.763Z] <<< [apiv2][status] GET https://firebase.googleapis.com/v1beta1/projects/mapasepauta/adminSdkConfig 200
+[debug] [2026-09-06T08:23:37.766Z] <<< [apiv2][body] GET https://firebase.googleapis.com/v1beta1/projects/mapasepauta/adminSdkConfig {"projectId":"mapasepauta","databaseURL":"https://mapasepauta-default-rtdb.firebaseio.com","storageBucket":"mapasepauta.firebasestorage.app"}
+[debug] [2026-09-06T08:23:37.791Z] Validating nodejs source
+[warn] ⚠  functions: Runtime Node.js 20 was deprecated on 2026-04-30 and will be decommissioned on 2026-10-30, after which you will not be able to deploy without upgrading. Consider upgrading now to avoid disruption. See https://cloud.google.com/functions/docs/runtime-support for full details on the lifecycle policy 
+[warn] ⚠  functions: package.json indicates an outdated version of firebase-functions. Please upgrade using npm install --save firebase-functions@latest in your functions directory. 
+[warn] ⚠  functions: Please note that there will be breaking changes when you upgrade. 
+[debug] [2026-09-06T08:23:42.373Z] > [functions] package.json contents: {
+  "name": "functions",
+  "description": "Firebase Cloud Functions for Pauta",
+  "private": true,
+  "main": "lib/index.js",
+  "type": "commonjs",
+  "engines": {
+    "node": "20"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "serve": "firebase emulators:start --only functions",
+    "shell": "firebase functions:shell",
+    "start": "npm run shell",
+    "deploy": "firebase deploy --only functions",
+    "logs": "firebase functions:log",
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@google/genai": "^2.20.0",
+    "@sparticuz/chromium": "^149.0.0",
+    "@types/pdfkit": "^0.17.6",
+    "docx": "^9.6.1",
+    "exceljs": "^4.4.0",
+    "firebase-admin": "^12.1.1",
+    "firebase-functions": "^5.0.1",
+    "pdfkit": "^0.18.0",
+    "puppeteer-core": "^25.5.0",
+    "sharp": "^0.35.3",
+    "shiki": "^4.4.3"
+  },
+  "devDependencies": {
+    "eslint": "^8.57.0",
+    "eslint-config-google": "^0.14.0",
+    "typescript": "^6.0.3"
+  }
+}
+[debug] [2026-09-06T08:23:42.375Z] Building nodejs source
+[info] i  functions: Loading and analyzing source code for codebase default to determine what to deploy 
+[debug] [2026-09-06T08:23:42.390Z] Could not find functions.yaml. Must use http discovery
+[debug] [2026-09-06T08:23:42.461Z] Found firebase-functions binary at '/data/data/com.termux/files/home/pauta/functions/node_modules/.bin/firebase-functions'
+[debug] [2026-09-06T08:23:42.512Z] Error: spawn /data/data/com.termux/files/home/pauta/functions/node_modules/.bin/firebase-functions EACCES
+    at ChildProcess._handle.onexit (node:internal/child_process:286:19)
+    at onErrorNT (node:internal/child_process:524:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+[error] 
+[error] Error: An unexpected error has occurred.

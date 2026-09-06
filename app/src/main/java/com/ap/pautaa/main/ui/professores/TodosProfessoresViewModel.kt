@@ -125,7 +125,7 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
                         isFollowing = meuFollowingIds.contains(id),
                         isPro = ProStatusChecker.isPro(id)
                     )
-                }.sortedBy { it.name.lowercase() }
+                }.shuffled()
 
                 _uiState.update { it.copy(professores = lista) }
                 salvarCache(uid, lista)

@@ -43,8 +43,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -116,70 +116,8 @@ private val GradienteBordaUsuario = Brush.linearGradient(
     colors = listOf(Color(0xFF7C3AED), Color(0xFFDB2777), Color(0xFFF59E0B))
 )
 
-private val GradientePro = Brush.linearGradient(
-    colors = listOf(Color(0xFFF6C453), Color(0xFFE0A125))
-)
-private val CorTextoPro = Color(0xFF6B4A00)
-
 private fun inicialPara(nome: String): String =
     nome.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
-
-private fun Int.formatarContagem(): String = when {
-    this >= 1_000_000 -> "%.1fM".format(this / 1_000_000.0).replace(".0M", "M")
-    this >= 1_000 -> "%.1fK".format(this / 1_000.0).replace(".0K", "K")
-    else -> this.toString()
-}
-
-@Composable
-private fun BadgePro(modifier: Modifier = Modifier) {
-    Surface(
-        shape = RoundedCornerShape(6.dp),
-        color = Color.Transparent,
-        modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(GradientePro)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.Star,
-                contentDescription = null,
-                tint = CorTextoPro,
-                modifier = Modifier.size(10.dp)
-            )
-            Spacer(Modifier.width(2.dp))
-            Text(
-                text = "PRO",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = CorTextoPro
-            )
-        }
-    }
-}
-
-@Composable
-private fun BadgeProMini(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .size(16.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .padding(1.5.dp)
-            .clip(CircleShape)
-            .background(GradientePro),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = Icons.Default.Star,
-            contentDescription = "Pro",
-            tint = CorTextoPro,
-            modifier = Modifier.size(9.dp)
-        )
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
 @Composable
@@ -209,10 +147,12 @@ fun TodosProfessoresScreen(
         viewModel.onQueryChange("")
     }
 
-    val ativos = remember(professores) {
+    val idsProfessores = remember(professores) { professores.map { it.id } }
+    val ativos = remember(idsProfessores) {
         professores
             .filter { it.estaAtivo() }
-            .sortedWith(compareBy<ProfessorItem> { !it.isOnline }.thenBy { it.name.lowercase() })
+            .shuffled()
+            .sortedBy { !it.isOnline }
             .take(10)
     }
 
@@ -596,7 +536,8 @@ private fun CardAtivo(
                     sharedKey = fotoKey(professor.id),
                     sharedTransitionScope = sharedTransitionScope,
                     animatedContentScope = animatedContentScope,
-                    ehUsuarioAtual = ehUsuarioAtual
+                    ehUsuarioAtual = ehUsuarioAtual,
+                    ehPro = professor.isPro
                 )
                 if (professor.isOnline) {
                     Box(
@@ -609,9 +550,6 @@ private fun CardAtivo(
                             .clip(CircleShape)
                             .background(CorOnline)
                     )
-                }
-                if (professor.isPro) {
-                    BadgeProMini(modifier = Modifier.align(Alignment.TopEnd))
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -661,18 +599,19 @@ private fun LinhaProfessor(
                     fotoUrl = professor.photoUrl,
                     nome = professor.name,
                     id = professor.id,
-                    tamanho = 64.dp,
+                    tamanho = 48.dp,
                     sharedKey = fotoKey(professor.id),
                     sharedTransitionScope = sharedTransitionScope,
                     animatedContentScope = animatedContentScope,
-                    ehUsuarioAtual = ehUsuarioAtual
+                    ehUsuarioAtual = ehUsuarioAtual,
+                    ehPro = professor.isPro
                 )
                 if (professor.isOnline) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .offset(x = 2.dp, y = 2.dp)
-                            .size(14.dp)
+                            .size(12.dp)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                             .padding(2.dp)
@@ -685,22 +624,15 @@ private fun LinhaProfessor(
             Spacer(Modifier.width(14.dp))
 
             Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    NomeComTransicao(
-                        nome = professor.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Start,
-                        sharedKey = nomeKey(professor.id),
-                        sharedTransitionScope = sharedTransitionScope,
-                        animatedContentScope = animatedContentScope,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    if (professor.isPro) {
-                        Spacer(Modifier.width(6.dp))
-                        BadgePro()
-                    }
-                }
+                NomeComTransicao(
+                    nome = professor.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Start,
+                    sharedKey = nomeKey(professor.id),
+                    sharedTransitionScope = sharedTransitionScope,
+                    animatedContentScope = animatedContentScope
+                )
                 Text(
                     text = professor.specialty,
                     style = MaterialTheme.typography.bodyMedium,
@@ -708,15 +640,6 @@ private fun LinhaProfessor(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 1.dp)
-                )
-                Text(
-                    text = "${professor.followersCount.formatarContagem()} Seguidores  •  " +
-                            "${professor.followingCount.formatarContagem()} Seguindo",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 3.dp)
                 )
             }
 
@@ -727,7 +650,7 @@ private fun LinhaProfessor(
         }
         HorizontalDivider(
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-            modifier = Modifier.padding(start = 94.dp)
+            modifier = Modifier.padding(start = 78.dp)
         )
     }
 }
@@ -735,42 +658,33 @@ private fun LinhaProfessor(
 @Composable
 private fun BotaoSeguir(seguindo: Boolean, onClick: () -> Unit) {
     if (seguindo) {
-        Surface(
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            modifier = Modifier.clickable(onClick = onClick)
+        Box(
+            modifier = Modifier
+                .clip(CircleShape)
+                .clickable(onClick = onClick)
+                .padding(10.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(14.dp)
-                )
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    text = "Seguindo",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Icon(
+                imageVector = Icons.Default.Check,
+                contentDescription = "Seguindo",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
+            )
         }
     } else {
         Surface(
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.onSurface,
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.clickable(onClick = onClick)
         ) {
-            Text(
-                text = "Seguir",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp)
+            Icon(
+                imageVector = Icons.Default.PersonAdd,
+                contentDescription = "Seguir",
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier
+                    .padding(10.dp)
+                    .size(20.dp)
             )
         }
     }
@@ -786,14 +700,15 @@ private fun FotoRetangular(
     sharedKey: String? = null,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedContentScope: AnimatedContentScope? = null,
-    ehUsuarioAtual: Boolean = false
+    ehUsuarioAtual: Boolean = false,
+    ehPro: Boolean = false
 ) {
     val formato = RoundedCornerShape(16.dp)
     var modifier = Modifier
         .size(tamanho)
         .clip(formato)
         .then(
-            if (ehUsuarioAtual) {
+            if (ehUsuarioAtual || ehPro) {
                 Modifier.border(LarguraBordaUsuario, GradienteBordaUsuario, formato)
             } else {
                 Modifier.border(LarguraBordaAvatar, CorBordaAvatar, formato)
@@ -846,13 +761,14 @@ private fun FotoCircular(
     sharedKey: String? = null,
     sharedTransitionScope: SharedTransitionScope? = null,
     animatedContentScope: AnimatedContentScope? = null,
-    ehUsuarioAtual: Boolean = false
+    ehUsuarioAtual: Boolean = false,
+    ehPro: Boolean = false
 ) {
     var modifier = Modifier
         .size(tamanho)
         .clip(CircleShape)
         .then(
-            if (ehUsuarioAtual) {
+            if (ehUsuarioAtual || ehPro) {
                 Modifier.border(LarguraBordaUsuario, GradienteBordaUsuario, CircleShape)
             } else {
                 Modifier.border(LarguraBordaAvatar, CorBordaAvatar, CircleShape)

@@ -14,15 +14,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -33,15 +35,14 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -63,6 +64,8 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.ap.pautaa.R
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -316,15 +319,15 @@ private fun CardDisciplinaOnline(
                 Box(
                     modifier = Modifier
                         .size(64.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)),
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.primary),
                     contentAlignment = Alignment.Center
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.ic_pasta_disciplina),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(40.dp)
+                    Text(
+                        text = disciplina.nome.trim().take(1).uppercase(),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                 }
 
@@ -385,7 +388,6 @@ private fun CardDisciplinaOnline(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DisciplinaFormSheet(
     titulo: String,
@@ -394,7 +396,6 @@ private fun DisciplinaFormSheet(
     onDismiss: () -> Unit,
     onConfirmar: (NovaDisciplina) -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState()
     var nome by remember {
         mutableStateOf(TextFieldValue(dadosIniciais?.nome ?: "", TextRange(dadosIniciais?.nome?.length ?: 0)))
     }
@@ -408,85 +409,97 @@ private fun DisciplinaFormSheet(
         mutableStateOf(TextFieldValue(dadosIniciais?.detalhes ?: "", TextRange(dadosIniciais?.detalhes?.length ?: 0)))
     }
 
-    ModalBottomSheet(
+    val podeGuardar = nome.text.isNotBlank()
+
+    Dialog(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 4.dp)
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background
         ) {
-            Text(
-                text = titulo,
-                style = MaterialTheme.typography.titleLarge
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            OutlinedTextField(
-                value = nome,
-                onValueChange = { nome = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Nome da disciplina *") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            OutlinedTextField(
-                value = professor,
-                onValueChange = { professor = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Professor") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            OutlinedTextField(
-                value = cargaHoraria,
-                onValueChange = { cargaHoraria = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Carga horária") },
-                placeholder = { Text("Ex.: 4 horas/semana") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text)
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            OutlinedTextField(
-                value = detalhes,
-                onValueChange = { detalhes = it },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Detalhes") },
-                minLines = 3
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            Button(
-                onClick = {
-                    onConfirmar(
-                        NovaDisciplina(
-                            nome = nome.text.trim(),
-                            professor = professor.text.trim(),
-                            cargaHoraria = cargaHoraria.text.trim(),
-                            detalhes = detalhes.text.trim()
-                        )
+            Column(Modifier.fillMaxSize()) {
+                // Barra superior — seta de voltar + título + ação principal,
+                // no mesmo espírito do formulário de aluno.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                    }
+                    Text(
+                        text = titulo,
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 4.dp)
                     )
-                },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = nome.text.isNotBlank()
-            ) {
-                Text(textoBotao)
-            }
+                    Button(
+                        enabled = podeGuardar,
+                        shape = RoundedCornerShape(50),
+                        onClick = {
+                            onConfirmar(
+                                NovaDisciplina(
+                                    nome = nome.text.trim(),
+                                    professor = professor.text.trim(),
+                                    cargaHoraria = cargaHoraria.text.trim(),
+                                    detalhes = detalhes.text.trim()
+                                )
+                            )
+                        }
+                    ) { Text(textoBotao) }
+                }
 
-            Spacer(modifier = Modifier.height(12.dp))
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                ) {
+                    OutlinedTextField(
+                        value = nome,
+                        onValueChange = { nome = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Nome da disciplina *") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
+                    )
+
+                    OutlinedTextField(
+                        value = professor,
+                        onValueChange = { professor = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Professor") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
+                    )
+
+                    OutlinedTextField(
+                        value = cargaHoraria,
+                        onValueChange = { cargaHoraria = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Carga horária") },
+                        placeholder = { Text("Ex.: 4 horas/semana") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text)
+                    )
+
+                    OutlinedTextField(
+                        value = detalhes,
+                        onValueChange = { detalhes = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Detalhes") },
+                        minLines = 3
+                    )
+
+                    Spacer(modifier = Modifier.height(24.dp))
+                }
+            }
         }
     }
 }

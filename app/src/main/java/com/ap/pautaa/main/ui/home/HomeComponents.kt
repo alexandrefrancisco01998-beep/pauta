@@ -13,8 +13,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -73,8 +72,10 @@ data class ConteudoCard(
     val onIconeTopoClick: (() -> Unit)? = null
 )
 
+private val LarguraAtalho = 76.dp
+
 @Composable
-@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 fun CardTurmaOuSala(
     conteudo: ConteudoCard,
     atalhos: List<AtalhoTurma>,
@@ -139,17 +140,16 @@ fun CardTurmaOuSala(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Uso de FlowRow previne necessidade de scroll horizontal, melhorando a experiência do toque
-            FlowRow(
+            // LazyRow com scroll horizontal: cada atalho mantém largura fixa,
+            // sem encolher quando há muitos itens (ex: 6 atalhos da turma)
+            LazyRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                maxItemsInEachRow = 3
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                atalhos.forEach { atal ->
+                items(atalhos, key = { it.label }) { atal ->
                     AtalhoBotao(
                         atalho = atal,
-                        modifier = Modifier.weight(1f, fill = false)
+                        modifier = Modifier.width(LarguraAtalho)
                     )
                 }
             }
