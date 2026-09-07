@@ -23,13 +23,7 @@ data class MapaManualDados(
 )
 
 /**
- * Persistência do Mapa Manual em SharedPreferences (local ao dispositivo, sem
- * Firebase), seguindo o mesmo formato de acesso dos outros repositórios do app
- * (objeto com funções `suspend`, chamado a partir de `scope.launch { ... }` na UI).
- *
- * Cada trimestre (1, 2 ou 3) é guardado de forma independente sob a sua própria
- * chave, para que o utilizador possa alternar entre trimestres no ecrã sem perder
- * o que já preencheu nos outros.
+ * Persistência do Mapa Manual em SharedPreferences.
  */
 object MapaManualRepository {
 
@@ -80,7 +74,8 @@ object MapaManualRepository {
 
     // ── Serialização: AproveitamentoManual ─────────────────────────────────────
 
-    private fun AproveitamentoManual.toJson(): String = JSONObject().apply {
+    private fun LinhaAproveitamentoManual.toJson(): JSONObject = JSONObject().apply {
+        put("classe", classe)
         put("matM", matM); put("matHM", matHM)
         put("entM", entM); put("entHM", entHM)
         put("desM", desM); put("desHM", desHM)
@@ -88,21 +83,33 @@ object MapaManualRepository {
         put("outrosM", outrosM); put("outrosHM", outrosHM)
         put("avalM", avalM); put("avalHM", avalHM)
         put("posM", posM); put("posHM", posHM)
-    }.toString()
+    }
+
+    private fun linhaAproveitamentoFromJson(obj: JSONObject): LinhaAproveitamentoManual = LinhaAproveitamentoManual(
+        classe = obj.optString("classe", ""),
+        matM = obj.optInt("matM", 0), matHM = obj.optInt("matHM", 0),
+        entM = obj.optInt("entM", 0), entHM = obj.optInt("entHM", 0),
+        desM = obj.optInt("desM", 0), desHM = obj.optInt("desHM", 0),
+        transM = obj.optInt("transM", 0), transHM = obj.optInt("transHM", 0),
+        outrosM = obj.optInt("outrosM", 0), outrosHM = obj.optInt("outrosHM", 0),
+        avalM = obj.optInt("avalM", 0), avalHM = obj.optInt("avalHM", 0),
+        posM = obj.optInt("posM", 0), posHM = obj.optInt("posHM", 0)
+    )
+
+    private fun AproveitamentoManual.toJson(): String {
+        val arr = JSONArray()
+        linhas.forEach { arr.put(it.toJson()) }
+        return arr.toString()
+    }
 
     private fun aproveitamentoFromJson(json: String?): AproveitamentoManual {
         if (json.isNullOrBlank()) return AproveitamentoManual()
         return try {
-            val obj = JSONObject(json)
-            AproveitamentoManual(
-                matM = obj.optInt("matM", 0), matHM = obj.optInt("matHM", 0),
-                entM = obj.optInt("entM", 0), entHM = obj.optInt("entHM", 0),
-                desM = obj.optInt("desM", 0), desHM = obj.optInt("desHM", 0),
-                transM = obj.optInt("transM", 0), transHM = obj.optInt("transHM", 0),
-                outrosM = obj.optInt("outrosM", 0), outrosHM = obj.optInt("outrosHM", 0),
-                avalM = obj.optInt("avalM", 0), avalHM = obj.optInt("avalHM", 0),
-                posM = obj.optInt("posM", 0), posHM = obj.optInt("posHM", 0)
-            )
+            val arr = JSONArray(json)
+            val linhas = (0 until arr.length()).map { i ->
+                linhaAproveitamentoFromJson(arr.getJSONObject(i))
+            }
+            AproveitamentoManual(linhas)
         } catch (e: Exception) {
             AproveitamentoManual()
         }
@@ -181,11 +188,6 @@ object MapaManualRepository {
 
     // ── Leitura ──────────────────────────────────────────────────────────────
 
-    /**
-     * Carrega os dados guardados para um trimestre. Devolve `null` se nunca foi
-     * criado nenhum mapa manual para esse trimestre (ecrã deve mostrar o estado
-     * vazio, convidando a criar o mapa).
-     */
     suspend fun carregar(context: Context, trimestre: Int): MapaManualDados? =
         withContext(Dispatchers.IO) {
             val sp = prefs(context)
@@ -208,7 +210,6 @@ object MapaManualRepository {
 
     // ── Escrita ──────────────────────────────────────────────────────────────
 
-    /** Grava (ou substitui) a configuração do mapa para o trimestre indicado em `config.trimestre`. */
     suspend fun salvarConfig(context: Context, config: ConfiguracaoMapa) =
         withContext(Dispatchers.IO) {
             prefs(context).edit()
@@ -216,7 +217,6 @@ object MapaManualRepository {
                 .apply()
         }
 
-    /** Grava a Tabela 1 (Aproveitamento Pedagógico) inteira para o trimestre. */
     suspend fun salvarAproveitamento(context: Context, trimestre: Int, aproveitamento: AproveitamentoManual) =
         withContext(Dispatchers.IO) {
             prefs(context).edit()
@@ -224,7 +224,6 @@ object MapaManualRepository {
                 .apply()
         }
 
-    /** Grava a lista de disciplinas (Tabela 2) inteira para o trimestre. */
     suspend fun salvarDisciplinas(context: Context, trimestre: Int, disciplinas: List<DisciplinaManual>) =
         withContext(Dispatchers.IO) {
             prefs(context).edit()
@@ -232,11 +231,6 @@ object MapaManualRepository {
                 .apply()
         }
 
-    /**
-     * Actualiza apenas uma disciplina (por índice) e regrava a lista completa —
-     * simples porque o número de disciplinas de um mapa manual é pequeno e fixo
-     * após a criação do mapa.
-     */
     suspend fun salvarDisciplina(context: Context, trimestre: Int, indice: Int, disciplina: DisciplinaManual) =
         withContext(Dispatchers.IO) {
             val sp = prefs(context)
@@ -250,10 +244,6 @@ object MapaManualRepository {
                 .apply()
         }
 
-    /**
-     * Actualiza apenas a célula (disciplina, classe) da tabela de Nível de
-     * Cumprimento e regrava a tabela completa.
-     */
     suspend fun salvarCelulaNivel(
         context: Context,
         trimestre: Int,
@@ -268,8 +258,6 @@ object MapaManualRepository {
             sp.getString(chave(CHAVE_NIVEL, trimestre), null)
         )
         val linhas = atual.linhas
-        // Garante que a linha da disciplina existe, mesmo que a tabela ainda
-        // não tenha sido inicializada em disco (ex: mapa acabado de criar).
         while (linhas.size <= discIndex) {
             linhas.add(LinhaNivelCumprimento(disciplina = nomeDisciplina ?: ""))
         }
@@ -284,7 +272,6 @@ object MapaManualRepository {
             .apply()
     }
 
-    /** Grava a tabela de Nível de Cumprimento inteira — usado ao criar o mapa. */
     suspend fun salvarNivelCumprimento(context: Context, trimestre: Int, nivelCumprimento: NivelCumprimento) =
         withContext(Dispatchers.IO) {
             prefs(context).edit()
@@ -292,7 +279,6 @@ object MapaManualRepository {
                 .apply()
         }
 
-    /** Remove todos os dados guardados de um trimestre (não usado no fluxo actual, mas útil para reset). */
     suspend fun limpar(context: Context, trimestre: Int) =
         withContext(Dispatchers.IO) {
             prefs(context).edit()
