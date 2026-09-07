@@ -68,13 +68,22 @@ data class ConfiguracaoMapa(
 val NOMES_CLASSES_PADRAO =
     listOf("1ª Classe", "2ª Classe", "3ª Classe", "4ª Classe", "5ª Classe", "6ª Classe")
 
-data class DisciplinaManual(
-    val nome: String = "",
+data class ResultadoClasse(
     val avalM: Int = 0,
     val avalHM: Int = 0,
     val posM: Int = 0,
     val posHM: Int = 0
 )
+
+data class DisciplinaManual(
+    val nome: String = "",
+    val porClasse: List<ResultadoClasse> = emptyList()
+) {
+    fun avalMTotal(numClasses: Int) = porClasse.take(numClasses).sumOf { it.avalM }
+    fun avalHMTotal(numClasses: Int) = porClasse.take(numClasses).sumOf { it.avalHM }
+    fun posMTotal(numClasses: Int) = porClasse.take(numClasses).sumOf { it.posM }
+    fun posHMTotal(numClasses: Int) = porClasse.take(numClasses).sumOf { it.posHM }
+}
 
 data class LinhaAproveitamentoManual(
     val classe: String = "",
@@ -357,7 +366,12 @@ fun MapaManualScreen(
 
                 estado.disciplinas.clear()
                 repeat(novaConfig.numDisciplinas) {
-                    estado.disciplinas.add(DisciplinaManual(nome = "Disciplina ${it + 1}"))
+                    estado.disciplinas.add(
+                        DisciplinaManual(
+                            nome = "Disciplina ${it + 1}",
+                            porClasse = List(novaConfig.numClasses) { ResultadoClasse() }
+                        )
+                    )
                 }
                 val linhas = estado.disciplinas.map { d ->
                     LinhaNivelCumprimento(
@@ -851,7 +865,6 @@ private fun TabelaAproveitamentoManual(
             .horizontalScroll(scrollState)
             .padding(horizontal = 20.dp)
     ) {
-        // ── Cabeçalho ──
         Row(
             modifier = Modifier
                 .background(MaterialTheme.colorScheme.background)
@@ -935,7 +948,6 @@ private fun TabelaAproveitamentoManual(
             }
         }
 
-        // ── Linhas de dados: uma por classe configurada ──
         classesVisiveis.forEachIndexed { classeIndex, nomeClasse ->
             val linha = dados.linhas.getOrElse(classeIndex) { LinhaAproveitamentoManual(classe = nomeClasse) }
 
@@ -948,34 +960,24 @@ private fun TabelaAproveitamentoManual(
                     placeholder = "Classe",
                     onValorChange = { onNomeClasseChange(classeIndex, it) }
                 )
-                // Matriculados
                 CelulaEditavel(linha.matM, largura = LARGURA_COL) { atualizarLinha(classeIndex, linha.copy(matM = it)) }
                 CelulaEditavel(linha.matHM, largura = LARGURA_COL) { atualizarLinha(classeIndex, linha.copy(matHM = it)) }
-                // Entradas
                 CelulaEditavel(linha.entM, largura = LARGURA_COL) { atualizarLinha(classeIndex, linha.copy(entM = it)) }
                 CelulaEditavel(linha.entHM, largura = LARGURA_COL) { atualizarLinha(classeIndex, linha.copy(entHM = it)) }
-                // Total (calculado)
                 CelulaGrade(linha.totalM.toString(), largura = LARGURA_COL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
                 CelulaGrade(linha.totalHM.toString(), largura = LARGURA_COL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
-                // Desistentes
                 CelulaEditavel(linha.desM, largura = LARGURA_COL) { atualizarLinha(classeIndex, linha.copy(desM = it)) }
                 CelulaEditavel(linha.desHM, largura = LARGURA_COL) { atualizarLinha(classeIndex, linha.copy(desHM = it)) }
-                // Transferidos
                 CelulaEditavel(linha.transM, largura = LARGURA_COL) { atualizarLinha(classeIndex, linha.copy(transM = it)) }
                 CelulaEditavel(linha.transHM, largura = LARGURA_COL) { atualizarLinha(classeIndex, linha.copy(transHM = it)) }
-                // Outros
                 CelulaEditavel(linha.outrosM, largura = LARGURA_COL) { atualizarLinha(classeIndex, linha.copy(outrosM = it)) }
                 CelulaEditavel(linha.outrosHM, largura = LARGURA_COL) { atualizarLinha(classeIndex, linha.copy(outrosHM = it)) }
-                // Total saídas (calculado)
                 CelulaGrade(linha.totalSaidasM.toString(), largura = LARGURA_COL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
                 CelulaGrade(linha.totalSaidasHM.toString(), largura = LARGURA_COL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
-                // Avaliados
                 CelulaEditavel(linha.avalM, largura = LARGURA_COL) { atualizarLinha(classeIndex, linha.copy(avalM = it)) }
                 CelulaEditavel(linha.avalHM, largura = LARGURA_COL) { atualizarLinha(classeIndex, linha.copy(avalHM = it)) }
-                // Positivos
                 CelulaEditavel(linha.posM, largura = LARGURA_COL) { atualizarLinha(classeIndex, linha.copy(posM = it)) }
                 CelulaEditavel(linha.posHM, largura = LARGURA_COL) { atualizarLinha(classeIndex, linha.copy(posHM = it)) }
-                // Percentagens (calculadas)
                 CelulaGrade("${linha.percRelM()}%", largura = LARGURA_COL, altura = ALTURA_DADOS, tamanhoFonte = 11, maxLinhas = 1)
                 CelulaGrade("${linha.percRelHM()}%", largura = LARGURA_COL, altura = ALTURA_DADOS, tamanhoFonte = 11, maxLinhas = 1)
                 CelulaGrade("${linha.percFimM()}%", largura = LARGURA_COL, altura = ALTURA_DADOS, tamanhoFonte = 11, maxLinhas = 1)
@@ -983,7 +985,6 @@ private fun TabelaAproveitamentoManual(
             }
         }
 
-        // ── Linha Totais ──
         val fundoTotais = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
         Row {
             CelulaGrade("Totais", largura = LARGURA_ROTULO, altura = ALTURA_DADOS, negrito = true, fundo = fundoTotais, tamanhoFonte = 12, maxLinhas = 1)
@@ -1019,13 +1020,18 @@ private fun TabelaResultadoManual(
     if (disciplinas.isEmpty()) return
 
     val classesVisiveis = nomesClasses.take(numClasses)
-    val totalAvalM = disciplinas.sumOf { it.avalM }
-    val totalAvalHM = disciplinas.sumOf { it.avalHM }
-    val totalPosM = disciplinas.sumOf { it.posM }
-    val totalPosHM = disciplinas.sumOf { it.posHM }
-
     val scrollState = rememberScrollState()
     val alturaTotalHeader = ALTURA_HEADER_GRUPO + ALTURA_HEADER_SUB + ALTURA_HEADER_SUB
+
+    fun atualizarCelula(discIndex: Int, classeIndex: Int, novoResultado: ResultadoClasse) {
+        val d = disciplinas[discIndex]
+        val novasClasses = d.porClasse.toMutableList()
+        while (novasClasses.size <= classeIndex) {
+            novasClasses.add(ResultadoClasse())
+        }
+        novasClasses[classeIndex] = novoResultado
+        onValorChange(discIndex, d.copy(porClasse = novasClasses))
+    }
 
     Column(
         modifier = Modifier
@@ -1061,28 +1067,51 @@ private fun TabelaResultadoManual(
                     placeholder = "Classe",
                     onValorChange = { onNomeClasseChange(classeIndex, it) }
                 )
-                disciplinas.forEachIndexed { idx, d ->
-                    CelulaEditavel(d.avalM, largura = LARGURA_SUBCOL) { onValorChange(idx, d.copy(avalM = it)) }
-                    CelulaEditavel(d.avalHM, largura = LARGURA_SUBCOL) { onValorChange(idx, d.copy(avalHM = it)) }
-                    CelulaEditavel(d.posM, largura = LARGURA_SUBCOL) { onValorChange(idx, d.copy(posM = it)) }
-                    CelulaEditavel(d.posHM, largura = LARGURA_SUBCOL) { onValorChange(idx, d.copy(posHM = it)) }
+                disciplinas.forEachIndexed { discIdx, d ->
+                    val res = d.porClasse.getOrElse(classeIndex) { ResultadoClasse() }
+                    CelulaEditavel(res.avalM, largura = LARGURA_SUBCOL) { atualizarCelula(discIdx, classeIndex, res.copy(avalM = it)) }
+                    CelulaEditavel(res.avalHM, largura = LARGURA_SUBCOL) { atualizarCelula(discIdx, classeIndex, res.copy(avalHM = it)) }
+                    CelulaEditavel(res.posM, largura = LARGURA_SUBCOL) { atualizarCelula(discIdx, classeIndex, res.copy(posM = it)) }
+                    CelulaEditavel(res.posHM, largura = LARGURA_SUBCOL) { atualizarCelula(discIdx, classeIndex, res.copy(posHM = it)) }
                 }
-                CelulaGrade(totalAvalM.toString(), largura = LARGURA_SUBCOL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
-                CelulaGrade(totalAvalHM.toString(), largura = LARGURA_SUBCOL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
-                CelulaGrade(totalPosM.toString(), largura = LARGURA_SUBCOL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
-                CelulaGrade(totalPosHM.toString(), largura = LARGURA_SUBCOL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
+
+                val geralAvalM = disciplinas.sumOf { it.porClasse.getOrElse(classeIndex) { ResultadoClasse() }.avalM }
+                val geralAvalHM = disciplinas.sumOf { it.porClasse.getOrElse(classeIndex) { ResultadoClasse() }.avalHM }
+                val geralPosM = disciplinas.sumOf { it.porClasse.getOrElse(classeIndex) { ResultadoClasse() }.posM }
+                val geralPosHM = disciplinas.sumOf { it.porClasse.getOrElse(classeIndex) { ResultadoClasse() }.posHM }
+
+                CelulaGrade(geralAvalM.toString(), largura = LARGURA_SUBCOL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
+                CelulaGrade(geralAvalHM.toString(), largura = LARGURA_SUBCOL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
+                CelulaGrade(geralPosM.toString(), largura = LARGURA_SUBCOL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
+                CelulaGrade(geralPosHM.toString(), largura = LARGURA_SUBCOL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
             }
         }
 
         val fundoTotais = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
         Row {
             CelulaGrade("Totais", largura = LARGURA_ROTULO_TURMA, altura = ALTURA_DADOS, negrito = true, fundo = fundoTotais, tamanhoFonte = 12, maxLinhas = 1)
+
+            var sumGeralAvalM = 0
+            var sumGeralAvalHM = 0
+            var sumGeralPosM = 0
+            var sumGeralPosHM = 0
+
             disciplinas.forEach { d ->
-                listOf(d.avalM, d.avalHM, d.posM, d.posHM).forEach { v ->
+                val aM = d.avalMTotal(numClasses)
+                val aHM = d.avalHMTotal(numClasses)
+                val pM = d.posMTotal(numClasses)
+                val pHM = d.posHMTotal(numClasses)
+
+                sumGeralAvalM += aM
+                sumGeralAvalHM += aHM
+                sumGeralPosM += pM
+                sumGeralPosHM += pHM
+
+                listOf(aM, aHM, pM, pHM).forEach { v ->
                     CelulaGrade(v.toString(), largura = LARGURA_SUBCOL, altura = ALTURA_DADOS, negrito = true, fundo = fundoTotais, tamanhoFonte = 12, maxLinhas = 1)
                 }
             }
-            listOf(totalAvalM, totalAvalHM, totalPosM, totalPosHM).forEach { v ->
+            listOf(sumGeralAvalM, sumGeralAvalHM, sumGeralPosM, sumGeralPosHM).forEach { v ->
                 CelulaGrade(v.toString(), largura = LARGURA_SUBCOL, altura = ALTURA_DADOS, negrito = true, fundo = fundoTotais, tamanhoFonte = 12, maxLinhas = 1)
             }
         }
@@ -1419,7 +1448,6 @@ private fun gerarPdfManual(
                     addLinhaAprov(nomeClasse, fD, l)
                 }
 
-                // Linha Totais no PDF
                 tbl1.addCell(cell("TOTAIS", fDB, align = Element.ALIGN_LEFT))
                 listOf(
                     aproveitamento.totalMatM, aproveitamento.totalMatHM,
@@ -1468,20 +1496,49 @@ private fun gerarPdfManual(
                     listOf("M","HM","M","HM").forEach { tbl2.addCell(cell(it, fS)) }
                 }
 
-                fun addLinhaResult(nome: String, f: Font) {
-                    tbl2.addCell(cell(nome, f, align = Element.ALIGN_LEFT))
+                config.nomesClasses.take(nc).forEachIndexed { classeIndex, nomeClasse ->
+                    tbl2.addCell(cell(nomeClasse, fD, align = Element.ALIGN_LEFT))
                     disciplinas.forEach { d ->
-                        listOf(d.avalM, d.avalHM, d.posM, d.posHM).forEach { tbl2.addCell(cell(it.toString(), f)) }
+                        val res = d.porClasse.getOrElse(classeIndex) { ResultadoClasse() }
+                        listOf(res.avalM, res.avalHM, res.posM, res.posHM).forEach { tbl2.addCell(cell(it.toString(), fD)) }
                     }
-                    tbl2.addCell(cell(disciplinas.sumOf { it.avalM }.toString(), f))
-                    tbl2.addCell(cell(disciplinas.sumOf { it.avalHM }.toString(), f))
-                    tbl2.addCell(cell(disciplinas.sumOf { it.posM }.toString(), f))
-                    tbl2.addCell(cell(disciplinas.sumOf { it.posHM }.toString(), f))
+                    val gAvalM = disciplinas.sumOf { it.porClasse.getOrElse(classeIndex) { ResultadoClasse() }.avalM }
+                    val gAvalHM = disciplinas.sumOf { it.porClasse.getOrElse(classeIndex) { ResultadoClasse() }.avalHM }
+                    val gPosM = disciplinas.sumOf { it.porClasse.getOrElse(classeIndex) { ResultadoClasse() }.posM }
+                    val gPosHM = disciplinas.sumOf { it.porClasse.getOrElse(classeIndex) { ResultadoClasse() }.posHM }
+
+                    tbl2.addCell(cell(gAvalM.toString(), fD))
+                    tbl2.addCell(cell(gAvalHM.toString(), fD))
+                    tbl2.addCell(cell(gPosM.toString(), fD))
+                    tbl2.addCell(cell(gPosHM.toString(), fD))
                 }
-                config.nomesClasses.take(nc).forEach { nomeClasse ->
-                    addLinhaResult(nomeClasse, fD)
+
+                // Linha Totais do PDF
+                tbl2.addCell(cell("TOTAIS", fDB, align = Element.ALIGN_LEFT))
+                var totalGeralAvalM = 0
+                var totalGeralAvalHM = 0
+                var totalGeralPosM = 0
+                var totalGeralPosHM = 0
+
+                disciplinas.forEach { d ->
+                    val aM = d.avalMTotal(nc)
+                    val aHM = d.avalHMTotal(nc)
+                    val pM = d.posMTotal(nc)
+                    val pHM = d.posHMTotal(nc)
+
+                    totalGeralAvalM += aM
+                    totalGeralAvalHM += aHM
+                    totalGeralPosM += pM
+                    totalGeralPosHM += pHM
+
+                    listOf(aM, aHM, pM, pHM).forEach { tbl2.addCell(cell(it.toString(), fDB)) }
                 }
-                addLinhaResult("TOTAIS", fDB)
+
+                tbl2.addCell(cell(totalGeralAvalM.toString(), fDB))
+                tbl2.addCell(cell(totalGeralAvalHM.toString(), fDB))
+                tbl2.addCell(cell(totalGeralPosM.toString(), fDB))
+                tbl2.addCell(cell(totalGeralPosHM.toString(), fDB))
+
                 document.add(tbl2)
 
                 // ── Tabela 3: Nível de Cumprimento ────────────────────────────

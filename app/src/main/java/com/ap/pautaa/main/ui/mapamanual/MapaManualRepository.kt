@@ -117,19 +117,43 @@ object MapaManualRepository {
 
     // ── Serialização: List<DisciplinaManual> ───────────────────────────────────
 
-    private fun DisciplinaManual.toJson(): JSONObject = JSONObject().apply {
-        put("nome", nome)
+    private fun ResultadoClasse.toJson(): JSONObject = JSONObject().apply {
         put("avalM", avalM); put("avalHM", avalHM)
         put("posM", posM); put("posHM", posHM)
     }
 
-    private fun disciplinaFromJson(obj: JSONObject): DisciplinaManual = DisciplinaManual(
-        nome = obj.optString("nome", ""),
+    private fun resultadoClasseFromJson(obj: JSONObject): ResultadoClasse = ResultadoClasse(
         avalM = obj.optInt("avalM", 0),
         avalHM = obj.optInt("avalHM", 0),
         posM = obj.optInt("posM", 0),
         posHM = obj.optInt("posHM", 0)
     )
+
+    private fun DisciplinaManual.toJson(): JSONObject = JSONObject().apply {
+        put("nome", nome)
+        val arrClasses = JSONArray()
+        porClasse.forEach { arrClasses.put(it.toJson()) }
+        put("porClasse", arrClasses)
+    }
+
+    private fun disciplinaFromJson(obj: JSONObject): DisciplinaManual {
+        val nome = obj.optString("nome", "")
+        val classesJson = obj.optJSONArray("porClasse")
+        val porClasse = if (classesJson != null) {
+            (0 until classesJson.length()).map { i -> resultadoClasseFromJson(classesJson.getJSONObject(i)) }
+        } else {
+            // Compatibilidade regressiva caso leias dados antigos
+            listOf(
+                ResultadoClasse(
+                    avalM = obj.optInt("avalM", 0),
+                    avalHM = obj.optInt("avalHM", 0),
+                    posM = obj.optInt("posM", 0),
+                    posHM = obj.optInt("posHM", 0)
+                )
+            )
+        }
+        return DisciplinaManual(nome = nome, porClasse = porClasse)
+    }
 
     private fun List<DisciplinaManual>.toJsonArray(): String {
         val arr = JSONArray()
