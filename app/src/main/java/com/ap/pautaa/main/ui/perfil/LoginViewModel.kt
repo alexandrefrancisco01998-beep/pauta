@@ -1,20 +1,10 @@
 package com.ap.pautaa.main.ui.perfil
 
-import android.app.Activity
-import android.content.Context
+import android.app.Application
 import android.util.Patterns
-import androidx.credentials.CredentialManager
-import androidx.credentials.CustomCredential
-import androidx.credentials.GetCredentialRequest
-import androidx.credentials.exceptions.GetCredentialCancellationException
-import androidx.credentials.exceptions.GetCredentialException
-import androidx.lifecycle.ViewModel
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.ap.pautaa.R
 import com.ap.pautaa.TokenSyncWorker
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
-import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
-import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
@@ -27,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 
 data class LoginUiState(
     val modoCadastro: Boolean = false,
@@ -45,10 +36,11 @@ data class LoginUiState(
     val autenticadoComSucesso: Boolean = false
 )
 
-class LoginViewModel : ViewModel() {
+class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
     private val auth: FirebaseAuth by lazy { FirebaseAuth.getInstance() }
     private val firestore: FirebaseFirestore by lazy { FirebaseFirestore.getInstance() }
+    private val appContext = application.applicationContext
 
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
@@ -98,6 +90,10 @@ class LoginViewModel : ViewModel() {
         }
     }
 
+    fun definirErroGeral(mensagem: String?) {
+        _uiState.update { it.copy(carregandoGoogle = false, mensagemErroGeral = mensagem) }
+    }
+
     private fun validarCampos(): Boolean {
         limparErros()
         val state = _uiState.value
@@ -145,86 +141,92 @@ class LoginViewModel : ViewModel() {
         return valido
     }
 
-    fun entrarComEmail(context: Context) {
+    fun submeterFormularioEmail() {
+        if (_uiState.value.modoCadastro) {
+            cadastrarComEmail()
+        } else {
+            entrarComEmail()
+        }
+    }
+
+    private fun entrarComEmail() {
         if (!validarCampos()) return
         _uiState.update { it.copy(carregando = true) }
 
-        val emailTrim = _uiState.value.email.trim()
-        val senhaTrim = _uiState.value.senha.trim()
+        viewModelScope.launch {
+            val emailTrim = _uiState.value.email.trim()
+            val senhaTrim = _uiState.value.senha.trim()
 
-        auth.signInWithEmailAndPassword(emailTrim, senhaTrim)
-            .addOnCompleteListener { task ->
-                if (task.isSuccessful) {
-                    val userId = auth.currentUser?.uid
-                    if (userId != null) {
-                        TokenSyncWorker.agendar(context.applicationContext, userId)
-                        garantirNomePreenchido(userId, emailTrim)
-                    }
-                    _uiState.update { it.copy(carregando = false, autenticadoComSucesso = true) }
-                } else {
-                    val msg = when (val ex = task.exception) {
-                        is FirebaseAuthInvalidCredentialsException -> "Email ou senha incorretos"
-                        is FirebaseAuthInvalidUserException -> when (ex.errorCode) {
-                            "ERROR_USER_NOT_FOUND" -> "Utilizador não encontrado. Crie uma conta primeiro"
-                            "ERROR_USER_DISABLED" -> "Esta conta foi desativada"
-                            else -> "Erro ao encontrar utilizador"
-                        }
-                        else -> "Erro no login: ${ex?.message}"
-                    }
-                    _uiState.update { it.copy(carregando = false, mensagemErroGeral = msg) }
+            try {
+                auth.signInWithEmailAndPassword(emailTrim, senhaTrim).await()
+                val userId = auth.currentUser?.uid
+
+                if (userId != null) {
+                    TokenSyncWorker.agendar(appContext, userId)
+                    garantirNomePreenchido(userId, emailTrim)
                 }
+
+                _uiState.update { it.copy(carregando = false, autenticadoComSucesso = true) }
+            } catch (ex: Exception) {
+                val msg = when (ex) {
+                    is FirebaseAuthInvalidCredentialsException -> "Email ou senha incorretos"
+                    is FirebaseAuthInvalidUserException -> when (ex.errorCode) {
+                        "ERROR_USER_NOT_FOUND" -> "Utilizador não encontrado. Crie uma conta primeiro"
+                        "ERROR_USER_DISABLED" -> "Esta conta foi desativada"
+                        else -> "Erro ao encontrar utilizador"
+                    }
+                    else -> "Erro no login: ${ex.localizedMessage}"
+                }
+                _uiState.update { it.copy(carregando = false, mensagemErroGeral = msg) }
             }
+        }
     }
 
-    fun cadastrarComEmail(context: Context) {
+    private fun cadastrarComEmail() {
         if (!validarCampos()) return
         _uiState.update { it.copy(carregando = true) }
 
-        val nomeTrim = _uiState.value.nome.trim()
-        val emailTrim = _uiState.value.email.trim()
-        val senhaTrim = _uiState.value.senha.trim()
+        viewModelScope.launch {
+            val nomeTrim = _uiState.value.nome.trim()
+            val emailTrim = _uiState.value.email.trim()
+            val senhaTrim = _uiState.value.senha.trim()
 
-        auth.createUserWithEmailAndPassword(emailTrim, senhaTrim)
-            .addOnCompleteListener { task ->
-                if (task.isSuccessful) {
-                    val userId = auth.currentUser?.uid
-                    if (userId != null) {
-                        criarPerfilBasico(context, userId, nomeTrim, emailTrim)
-                    } else {
-                        _uiState.update {
-                            it.copy(carregando = false, mensagemErroGeral = "Erro ao obter ID do utilizador")
-                        }
-                    }
+            try {
+                auth.createUserWithEmailAndPassword(emailTrim, senhaTrim).await()
+                val userId = auth.currentUser?.uid
+
+                if (userId != null) {
+                    criarPerfilBasico(userId, nomeTrim, emailTrim)
                 } else {
-                    val msg = when (val ex = task.exception) {
-                        is FirebaseAuthUserCollisionException -> "Este email já está cadastrado. Faça login"
-                        is FirebaseAuthWeakPasswordException -> "Senha muito fraca. Use pelo menos 6 caracteres"
-                        is FirebaseAuthInvalidCredentialsException -> "Email inválido"
-                        else -> "Falha no cadastro: ${ex?.message}"
+                    _uiState.update {
+                        it.copy(carregando = false, mensagemErroGeral = "Erro ao obter ID do utilizador")
                     }
-                    _uiState.update { it.copy(carregando = false, mensagemErroGeral = msg) }
                 }
+            } catch (ex: Exception) {
+                val msg = when (ex) {
+                    is FirebaseAuthUserCollisionException -> "Este email já está cadastrado. Faça login"
+                    is FirebaseAuthWeakPasswordException -> "Senha muito fraca. Use pelo menos 6 caracteres"
+                    is FirebaseAuthInvalidCredentialsException -> "Email inválido"
+                    else -> "Falha no cadastro: ${ex.localizedMessage}"
+                }
+                _uiState.update { it.copy(carregando = false, mensagemErroGeral = msg) }
             }
+        }
     }
 
-    /**
-     * Depois do login, garante que o utilizador tem um "name" no Firestore.
-     * Se já existir e não estiver vazio, não mexe em nada. Se estiver vazio
-     * ou ausente, deriva um nome simples a partir da parte antes do "@" do
-     * e-mail (ex: "joao.silva" -> "Joao Silva") e salva.
-     */
-    private fun garantirNomePreenchido(userId: String, email: String) {
-        val docRef = firestore.collection("users").document(userId)
-        docRef.get()
-            .addOnSuccessListener { document ->
-                val nomeAtual = document.getString("name")
-                if (!nomeAtual.isNullOrBlank()) return@addOnSuccessListener
+    private suspend fun garantirNomePreenchido(userId: String, email: String) {
+        try {
+            val docRef = firestore.collection("users").document(userId)
+            val document = docRef.get().await()
 
+            val nomeAtual = document.getString("name")
+            if (nomeAtual.isNullOrBlank()) {
                 val nomeDoEmail = nomeAPartirDoEmail(email)
-                docRef.update("name", nomeDoEmail)
+                docRef.update("name", nomeDoEmail).await()
             }
-        // Falha ao ler/gravar aqui não deve travar o login; o utilizador
-        // continua e pode preencher o nome depois na edição de perfil.
+        } catch (_: Exception) {
+            // Falhas não impedem o login
+        }
     }
 
     private fun nomeAPartirDoEmail(email: String): String {
@@ -241,7 +243,7 @@ class LoginViewModel : ViewModel() {
             .ifBlank { "Utilizador" }
     }
 
-    private fun criarPerfilBasico(context: Context, userId: String, nomeUsuario: String, emailUsuario: String) {
+    private suspend fun criarPerfilBasico(userId: String, nomeUsuario: String, emailUsuario: String) {
         val dados = hashMapOf(
             "name" to nomeUsuario,
             "email" to emailUsuario,
@@ -249,130 +251,64 @@ class LoginViewModel : ViewModel() {
             "createdAt" to System.currentTimeMillis()
         )
 
-        firestore.collection("users").document(userId).set(dados)
-            .addOnSuccessListener {
-                TokenSyncWorker.agendar(context.applicationContext, userId)
-                _uiState.update { it.copy(carregando = false, autenticadoComSucesso = true) }
-            }
-            .addOnFailureListener { ex ->
-                _uiState.update {
-                    it.copy(
-                        carregando = false,
-                        mensagemErroGeral = "Erro ao criar perfil de utilizador: ${ex.localizedMessage}"
-                    )
-                }
-            }
-    }
-
-    fun iniciarLoginGoogle(context: Context) {
-        limparErros()
-        _uiState.update { it.copy(carregandoGoogle = true) }
-
-        val credentialManager = CredentialManager.create(context)
-        val googleIdOption = GetGoogleIdOption.Builder()
-            .setFilterByAuthorizedAccounts(false)
-            .setServerClientId(context.getString(R.string.default_web_client_id))
-            .setAutoSelectEnabled(false)
-            .build()
-
-        val request = GetCredentialRequest.Builder()
-            .addCredentialOption(googleIdOption)
-            .build()
-
-        viewModelScope.launch {
-            try {
-                val activity = context as? Activity
-                val result = if (activity != null) {
-                    credentialManager.getCredential(request = request, context = activity)
-                } else {
-                    credentialManager.getCredential(request = request, context = context)
-                }
-
-                val credential = result.credential
-                if (credential is CustomCredential &&
-                    credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
-                ) {
-                    try {
-                        val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
-                        autenticarComGoogleCredential(context, idToken)
-                    } catch (e: GoogleIdTokenParsingException) {
-                        _uiState.update {
-                            it.copy(carregandoGoogle = false, mensagemErroGeral = "Token de autenticação inválido")
-                        }
-                    }
-                } else {
-                    _uiState.update {
-                        it.copy(carregandoGoogle = false, mensagemErroGeral = "Credencial não suportada")
-                    }
-                }
-            } catch (e: GetCredentialCancellationException) {
-                // O utilizador fechou a janela do Google Sign-In. Apenas limpa o estado de carregamento.
-                _uiState.update { it.copy(carregandoGoogle = false) }
-            } catch (e: GetCredentialException) {
-                _uiState.update {
-                    it.copy(carregandoGoogle = false, mensagemErroGeral = "Falha na autenticação: ${e.message}")
-                }
+        try {
+            firestore.collection("users").document(userId).set(dados).await()
+            TokenSyncWorker.agendar(appContext, userId)
+            _uiState.update { it.copy(carregando = false, autenticadoComSucesso = true) }
+        } catch (ex: Exception) {
+            _uiState.update {
+                it.copy(
+                    carregando = false,
+                    mensagemErroGeral = "Erro ao criar perfil de utilizador: ${ex.localizedMessage}"
+                )
             }
         }
     }
 
-    private fun autenticarComGoogleCredential(context: Context, idToken: String) {
-        val credential = GoogleAuthProvider.getCredential(idToken, null)
-        auth.signInWithCredential(credential)
-            .addOnCompleteListener { task ->
-                if (task.isSuccessful) {
-                    val user = auth.currentUser
-                    val userId = user?.uid
-                    if (userId == null) {
-                        _uiState.update {
-                            it.copy(carregandoGoogle = false, mensagemErroGeral = "Erro ao obter ID do utilizador")
-                        }
-                        return@addOnCompleteListener
-                    }
+    fun autenticarComGoogleToken(idToken: String) {
+        limparErros()
+        _uiState.update { it.copy(carregandoGoogle = true) }
 
-                    firestore.collection("users").document(userId).get()
-                        .addOnSuccessListener { document ->
-                            if (!document.exists()) {
-                                val dados = hashMapOf(
-                                    "name" to (user.displayName ?: ""),
-                                    "email" to (user.email ?: ""),
-                                    "photoUrl" to (user.photoUrl?.toString() ?: ""),
-                                    "provider" to "google",
-                                    "createdAt" to System.currentTimeMillis()
-                                )
-                                firestore.collection("users").document(userId).set(dados)
-                                    .addOnSuccessListener {
-                                        TokenSyncWorker.agendar(context.applicationContext, userId)
-                                        _uiState.update {
-                                            it.copy(carregandoGoogle = false, autenticadoComSucesso = true)
-                                        }
-                                    }
-                                    .addOnFailureListener { ex ->
-                                        _uiState.update {
-                                            it.copy(
-                                                carregandoGoogle = false,
-                                                mensagemErroGeral = "Erro ao guardar utilizador: ${ex.localizedMessage}"
-                                            )
-                                        }
-                                    }
-                            } else {
-                                TokenSyncWorker.agendar(context.applicationContext, userId)
-                                garantirNomePreenchido(userId, user.email ?: "")
-                                _uiState.update {
-                                    it.copy(carregandoGoogle = false, autenticadoComSucesso = true)
-                                }
-                            }
-                        }
-                        .addOnFailureListener { e ->
-                            _uiState.update {
-                                it.copy(carregandoGoogle = false, mensagemErroGeral = "Erro ao verificar utilizador: ${e.message}")
-                            }
-                        }
-                } else {
+        viewModelScope.launch {
+            try {
+                val credential = GoogleAuthProvider.getCredential(idToken, null)
+                auth.signInWithCredential(credential).await()
+
+                val user = auth.currentUser
+                val userId = user?.uid
+
+                if (userId == null) {
                     _uiState.update {
-                        it.copy(carregandoGoogle = false, mensagemErroGeral = "Falha na autenticação: ${task.exception?.message}")
+                        it.copy(carregandoGoogle = false, mensagemErroGeral = "Erro ao obter ID do utilizador")
                     }
+                    return@launch
+                }
+
+                val docRef = firestore.collection("users").document(userId)
+                val document = docRef.get().await()
+
+                if (!document.exists()) {
+                    val dados = hashMapOf(
+                        "name" to (user.displayName ?: ""),
+                        "email" to (user.email ?: ""),
+                        "photoUrl" to (user.photoUrl?.toString() ?: ""),
+                        "provider" to "google",
+                        "createdAt" to System.currentTimeMillis()
+                    )
+                    docRef.set(dados).await()
+                } else {
+                    garantirNomePreenchido(userId, user.email ?: "")
+                }
+
+                TokenSyncWorker.agendar(appContext, userId)
+                _uiState.update {
+                    it.copy(carregandoGoogle = false, autenticadoComSucesso = true)
+                }
+            } catch (ex: Exception) {
+                _uiState.update {
+                    it.copy(carregandoGoogle = false, mensagemErroGeral = "Falha na autenticação: ${ex.localizedMessage}")
                 }
             }
+        }
     }
 }

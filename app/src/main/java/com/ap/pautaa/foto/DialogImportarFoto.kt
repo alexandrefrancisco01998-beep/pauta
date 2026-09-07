@@ -277,7 +277,7 @@ private fun PainelResultado(
         ) {
             items(
                 items = nomes,
-                key = { "${it.nome}_${it.genero}" } // Evita conflitos de key no Compose
+                key = { "${it.nome}_${it.genero}" }
             ) { item ->
                 Row(
                     modifier = Modifier
@@ -288,11 +288,10 @@ private fun PainelResultado(
                 ) {
                     Checkbox(
                         checked = item.selecionado,
-                        onCheckedChange = null // Gestão tratada pelo parent clickable
+                        onCheckedChange = null
                     )
                     Spacer(Modifier.width(8.dp))
 
-                    // Indicação de Género com Material Theme Dinâmico
                     val (icon, tint) = when (item.genero) {
                         "H" -> Icons.Outlined.Male to MaterialTheme.colorScheme.primary
                         "M" -> Icons.Outlined.Female to MaterialTheme.colorScheme.tertiary

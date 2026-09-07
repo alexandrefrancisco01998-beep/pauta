@@ -15,20 +15,21 @@ import com.google.firebase.functions.FirebaseFunctionsException
 import com.google.firebase.functions.ktx.functions
 import com.google.firebase.ktx.Firebase
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-//  Fases do fluxo
+// Fases do fluxo
 sealed class FaseImportacao {
     object Antecipacao : FaseImportacao()
     object Metodos : FaseImportacao()
@@ -52,7 +53,7 @@ data class ImportarFotoUiState(
     val mostrarDialogoPro: Boolean = false
 )
 
-//  Textos por fase (idênticos ao original)
+// Textos por fase
 object Fase {
     const val ANTECIPACAO_TITULO    = "Reconhecimento inteligente"
     const val ANTECIPACAO_SUBTITULO = "Extrai a identidade da tua turma a partir de uma foto"
@@ -103,8 +104,6 @@ class ImportarFotoViewModel : ViewModel() {
     private var nomesDetectados: List<NomeDetectado> = emptyList()
 
     companion object {
-        // A chave do Gemini NÃO existe no app — vive apenas no servidor
-        // (Cloud Function "extrairNomesFoto", secret GEMINI_API_KEY).
         private const val PREFS_NAME      = "importar_foto_prefs"
         private const val KEY_DATA_ULTIMO = "data_ultimo_uso"
         private const val KEY_USOS_HOJE   = "usos_hoje"
@@ -134,8 +133,6 @@ class ImportarFotoViewModel : ViewModel() {
         }
     }
 
-    //  Ações públicas chamadas pelo Composable
-
     fun resetarParaInicio() {
         nomesDetectados = emptyList()
         _uiState.update {
@@ -158,16 +155,17 @@ class ImportarFotoViewModel : ViewModel() {
     }
 
     fun processarFoto(context: Context, uri: Uri) {
-        if (!temInternet(context)) {
+        val appContext = context.applicationContext
+        if (!temInternet(appContext)) {
             mostrarErro(Fase.ERRO_INTERNET)
             return
         }
-        if (!podeUsar(context)) {
+        if (!podeUsar(appContext)) {
             mostrarErro(Fase.ERRO_LIMITE)
             return
         }
-        registarUso(context)
-        executarProcessamento(context, uri)
+        registarUso(appContext)
+        executarProcessamento(appContext, uri)
     }
 
     fun alternarSelecao(nome: String) {
@@ -209,7 +207,6 @@ class ImportarFotoViewModel : ViewModel() {
         _uiState.update { it.copy(mostrarDialogoPro = false) }
     }
 
-    //  Processamento principal (Gemini faz nomes + género numa só chamada)
     private fun executarProcessamento(context: Context, uri: Uri) {
         _uiState.update {
             it.copy(
@@ -224,7 +221,8 @@ class ImportarFotoViewModel : ViewModel() {
         viewModelScope.launch {
             val cicloJob = launch { ciclarEstados() }
             try {
-                val base64 = withContext(Dispatchers.IO) { uriParaBase64(context, uri) }
+                // Execução totalmente isolada na Thread de IO para evitar congelamentos na UI
+                val base64 = uriParaBase64(context, uri)
                 val texto  = chamarFunctionExtrairNomes(base64)
                 val nomes  = withContext(Dispatchers.Default) { interpretarRespostaGemini(texto) }
 
@@ -257,7 +255,7 @@ class ImportarFotoViewModel : ViewModel() {
         while (true) {
             _uiState.update { it.copy(statusTexto = Fase.IA_ESTADOS[index % Fase.IA_ESTADOS.size]) }
             index++
-            kotlinx.coroutines.delay(1800)
+            delay(1800)
         }
     }
 
@@ -274,8 +272,6 @@ class ImportarFotoViewModel : ViewModel() {
         }
     }
 
-    //  Chama a Cloud Function "extrairNomesFoto" — a chave do Gemini
-    //  fica só no servidor, o app nunca a vê.
     private suspend fun chamarFunctionExtrairNomes(base64Image: String): String {
         try {
             val resultado = Firebase.functions
@@ -290,7 +286,6 @@ class ImportarFotoViewModel : ViewModel() {
             return dados["texto"] as? String
                 ?: throw Exception("Resposta vazia")
         } catch (e: FirebaseFunctionsException) {
-            // Mapeia os códigos da Function para o formato que traduzirErro() já reconhece
             throw when (e.code) {
                 FirebaseFunctionsException.Code.UNAVAILABLE -> Exception("503")
                 FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED -> Exception("429")
@@ -300,7 +295,6 @@ class ImportarFotoViewModel : ViewModel() {
         }
     }
 
-    //  Interpreta o texto devolvido pela Function (mesma lógica de antes)
     private fun interpretarRespostaGemini(textoResposta: String): List<NomeDetectado> {
         val texto = textoResposta
             .trim()
@@ -329,12 +323,14 @@ class ImportarFotoViewModel : ViewModel() {
     }
 
     private fun isProvavelmenteNome(linha: String): Boolean {
-        if (linha.length < 3 || linha.length > 80) return false
-        if (linha.matches(Regex("^[\\d\\s.,]+$")))  return false
-        if (linha.matches(Regex(".*[@#%&*=].*")))   return false
-        if (linha.matches(Regex(".*\\d{4,}.*")))    return false
-        val palavras     = linha.split(" ").filter { it.length > 1 }
-        val comMaiuscula = palavras.count { it.first().isUpperCase() }
+        if (linha.length !in 3..80) return false
+
+        // Substituídas verificações Regex lentas por checagem direta
+        if (linha.any { it in "@#%&*=;" }) return false
+        if (linha.all { it.isDigit() || it.isWhitespace() || it == '.' || it == ',' }) return false
+
+        val palavras = linha.split(" ").filter { it.length > 1 }
+        val comMaiuscula = palavras.count { it.firstOrNull()?.isUpperCase() == true }
         return palavras.isNotEmpty() && comMaiuscula >= 1
     }
 
@@ -366,19 +362,53 @@ class ImportarFotoViewModel : ViewModel() {
         return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
-    private fun uriParaBase64(context: Context, uri: Uri): String {
-        val stream   = context.contentResolver.openInputStream(uri)!!
-        val bitmap   = BitmapFactory.decodeStream(stream)
-        val reduzido = redimensionarBitmap(bitmap, maxWidth = 2048)
-        val out      = ByteArrayOutputStream()
-        reduzido.compress(Bitmap.CompressFormat.JPEG, 90, out)
-        return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
-    }
+    // Carregamento otimizado de Bitmap para evitar travamentos e Memory Leaks
+    private suspend fun uriParaBase64(context: Context, uri: Uri): String = withContext(Dispatchers.IO) {
+        val appContext = context.applicationContext
 
-    private fun redimensionarBitmap(bitmap: Bitmap, maxWidth: Int): Bitmap {
-        if (bitmap.width <= maxWidth) return bitmap
-        val ratio  = maxWidth.toFloat() / bitmap.width
-        val height = (bitmap.height * ratio).toInt()
-        return Bitmap.createScaledBitmap(bitmap, maxWidth, height, true)
+        // 1. Ler apenas as dimensões sem alocar na RAM
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        appContext.contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, options)
+        }
+
+        // 2. Calcular o fator de subamostragem (inSampleSize)
+        val maxWidth = 2048
+        var inSampleSize = 1
+        if (options.outWidth > maxWidth || options.outHeight > maxWidth) {
+            val halfWidth = options.outWidth / 2
+            val halfHeight = options.outHeight / 2
+            while ((halfWidth / inSampleSize) >= maxWidth && (halfHeight / inSampleSize) >= maxWidth) {
+                inSampleSize *= 2
+            }
+        }
+
+        // 3. Descodificar apenas a versão reduzida
+        val decodeOptions = BitmapFactory.Options().apply {
+            this.inSampleSize = inSampleSize
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+
+        val bitmap = appContext.contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, decodeOptions)
+        } ?: throw Exception("Não foi possível processar a imagem.")
+
+        // 4. Redimensionar para tamanho exato se ainda ultrapassar
+        val reduzido = if (bitmap.width > maxWidth) {
+            val ratio  = maxWidth.toFloat() / bitmap.width
+            val height = (bitmap.height * ratio).toInt()
+            Bitmap.createScaledBitmap(bitmap, maxWidth, height, true).also {
+                if (it != bitmap) bitmap.recycle()
+            }
+        } else {
+            bitmap
+        }
+
+        // 5. Comprimir em JPEG Base64
+        val out = ByteArrayOutputStream()
+        reduzido.compress(Bitmap.CompressFormat.JPEG, 85, out)
+        reduzido.recycle() // Liberta a memória do Bitmap nativo imediatamente
+
+        return@withContext Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
     }
 }
