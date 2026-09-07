@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,16 +14,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -33,11 +32,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import java.util.Locale
 
 private const val TOTAL_LINHAS_MIN = 8
 private val DIAS_SEMANA = listOf("Hora", "2ª Feira", "3ª Feira", "4ª Feira", "5ª Feira", "6ª Feira", "Sábado")
@@ -60,8 +59,6 @@ fun HorarioScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp)
         ) {
             GradeHorario(
                 celulas = celulas,
@@ -71,7 +68,7 @@ fun HorarioScreen(
         }
     }
 
-    // Dialog para seleção do intervalo de horas
+    // Dialog para introdução manual de horário (para facilitada acessibilidade)
     linhaEditandoHora?.let { linha ->
         val celulaAtual = celulas.find { it.linha == linha && it.dia == 0 }
         SeletorHoraEntradaSaida(
@@ -124,15 +121,17 @@ private fun GradeHorario(
                     modifier = Modifier
                         .width(110.dp)
                         .height(48.dp)
-                        .background(MaterialTheme.colorScheme.secondary)
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                        .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
+
                         .padding(8.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = dia,
-                        color = MaterialTheme.colorScheme.onSecondary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.titleSmall
+                        style = MaterialTheme.typography.bodySmall,
                     )
                 }
             }
@@ -192,7 +191,6 @@ private fun CelulaDisciplinaGrade(
     destacada: Boolean,
     onClick: () -> Unit
 ) {
-    // Quando destacada (aula em curso), usa PrimaryContainer / OnPrimaryContainer do tema
     val corFundo = if (destacada) {
         MaterialTheme.colorScheme.primaryContainer
     } else {
@@ -227,7 +225,6 @@ private fun CelulaDisciplinaGrade(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SeletorHoraEntradaSaida(
     horaEntradaInicial: String,
@@ -235,38 +232,82 @@ private fun SeletorHoraEntradaSaida(
     onConfirmar: (horaEntrada: String, horaSaida: String) -> Unit,
     onCancelar: () -> Unit
 ) {
-    var etapa by remember { mutableStateOf(0) }
     var horaEntrada by remember { mutableStateOf(horaEntradaInicial) }
+    var horaSaida by remember { mutableStateOf(horaSaidaInicial) }
+    var erroValidacao by remember { mutableStateOf(false) }
 
-    val (hE, mE) = horaEntradaInicial.split(":").let {
-        (it.getOrNull(0)?.toIntOrNull() ?: 0) to (it.getOrNull(1)?.toIntOrNull() ?: 0)
+    // Validação simples de formato HH:mm
+    fun isHoraValida(hora: String): Boolean {
+        val regex = Regex("^([0-1]?[0-9]|2[0-3]):[0-5][0-9]\$")
+        return regex.matches(hora)
     }
-    val (hS, mS) = horaSaidaInicial.split(":").let {
-        (it.getOrNull(0)?.toIntOrNull() ?: 0) to (it.getOrNull(1)?.toIntOrNull() ?: 0)
-    }
-
-    val stateEntrada = rememberTimePickerState(initialHour = hE, initialMinute = mE, is24Hour = true)
-    val stateSaida = rememberTimePickerState(initialHour = hS, initialMinute = mS, is24Hour = true)
 
     AlertDialog(
         onDismissRequest = onCancelar,
-        title = { Text(if (etapa == 0) "Hora de entrada" else "Hora de saída") },
+        title = { Text("Definir Horário da Aula") },
         text = {
-            if (etapa == 0) TimePicker(state = stateEntrada) else TimePicker(state = stateSaida)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = "Escreva as horas no formato 08:00",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                OutlinedTextField(
+                    value = horaEntrada,
+                    onValueChange = {
+                        horaEntrada = it
+                        erroValidacao = false
+                    },
+                    label = { Text("Hora de Entrada (ex: 07:30)") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    isError = erroValidacao,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = horaSaida,
+                    onValueChange = {
+                        horaSaida = it
+                        erroValidacao = false
+                    },
+                    label = { Text("Hora de Saída (ex: 08:15)") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    isError = erroValidacao,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                if (erroValidacao) {
+                    Text(
+                        text = "Por favor, introduza horas válidas (ex: 08:00 e 09:30).",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
         },
         confirmButton = {
-            TextButton(onClick = {
-                if (etapa == 0) {
-                    horaEntrada = String.format(Locale.getDefault(), "%02d:%02d", stateEntrada.hour, stateEntrada.minute)
-                    etapa = 1
-                } else {
-                    val horaSaida = String.format(Locale.getDefault(), "%02d:%02d", stateSaida.hour, stateSaida.minute)
-                    onConfirmar(horaEntrada, horaSaida)
+            TextButton(
+                onClick = {
+                    val entradaFormatada = horaEntrada.trim()
+                    val saidaFormatada = horaSaida.trim()
+
+                    if (isHoraValida(entradaFormatada) && isHoraValida(saidaFormatada)) {
+                        onConfirmar(entradaFormatada, saidaFormatada)
+                    } else {
+                        erroValidacao = true
+                    }
                 }
-            }) { Text(if (etapa == 0) "Seguinte" else "OK") }
+            ) {
+                Text("Guardar", fontWeight = FontWeight.Bold)
+            }
         },
         dismissButton = {
-            TextButton(onClick = onCancelar) { Text("Cancelar") }
+            TextButton(onClick = onCancelar) {
+                Text("Cancelar")
+            }
         }
     )
 }
@@ -292,7 +333,7 @@ private fun EdicaoDisciplinaDialog(
         },
         confirmButton = {
             TextButton(onClick = { onConfirmar(texto) }) {
-                Text("Guardar")
+                Text("Guardar", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
