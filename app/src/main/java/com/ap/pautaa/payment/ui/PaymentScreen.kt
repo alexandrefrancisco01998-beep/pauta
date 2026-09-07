@@ -150,8 +150,8 @@ private fun PlanosScreen(
     var nomeSelecionado by rememberSaveable { mutableStateOf(planos[1].nome) }
     val selecionado = planos.find { it.nome == nomeSelecionado } ?: planos[1]
 
-    // Super Escola só é clicável quando Individual está selecionado
-    val escolaAtivada = selecionado.nome == "Individual"
+    // Super Escola nunca é desativado — sempre clicável, independente do plano selecionado
+    val escolaAtivada = true
 
     Scaffold { padding ->
         Column(
@@ -177,14 +177,12 @@ private fun PlanosScreen(
 
             planos.forEach { plano ->
                 val isSelecionado = plano.nome == selecionado.nome
-                val isEscola = plano.nome == "Super Escola"
-                val habilitado = !isEscola || escolaAtivada
 
                 // Badge dinâmica por plano e estado
                 val badge: String? = when {
                     plano.badgePadrao != null && selecionado.nome == "Super Turma" -> plano.badgePadrao
                     plano.nome == "Individual" && selecionado.nome == "Individual" -> "ECONÓMICO"
-                    plano.nome == "Super Escola" && escolaAtivada -> "COLABORATIVO"
+                    plano.nome == "Super Escola" -> "COLABORATIVO"
                     else -> null
                 }
 
@@ -192,9 +190,8 @@ private fun PlanosScreen(
                     plano = plano,
                     selecionado = isSelecionado,
                     badge = badge,
-                    habilitado = habilitado,
-                    onSelecionar = { if (habilitado) nomeSelecionado = plano.nome },
-                    onObter = { if (habilitado) onIrParaPagamento(plano) }
+                    onSelecionar = { nomeSelecionado = plano.nome },
+                    onObter = { onIrParaPagamento(plano) }
                 )
             }
         }
@@ -206,7 +203,6 @@ private fun CartaoPlano(
     plano: PlanoSubscricao,
     selecionado: Boolean,
     badge: String?,
-    habilitado: Boolean,
     onSelecionar: () -> Unit,
     onObter: () -> Unit
 ) {
@@ -220,7 +216,7 @@ private fun CartaoPlano(
         modifier = Modifier
             .fillMaxWidth()
             .border(borderWidth, borderColor, RoundedCornerShape(16.dp))
-            .clickable(enabled = habilitado, onClick = onSelecionar),
+            .clickable(onClick = onSelecionar),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         ),
@@ -267,14 +263,12 @@ private fun CartaoPlano(
                 text = plano.nome,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = if (habilitado) MaterialTheme.colorScheme.onSurface
-                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
+                color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = "%.2f MT / mês".format(plano.preco),
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (habilitado) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+                color = MaterialTheme.colorScheme.primary
             )
 
             // Features
@@ -286,22 +280,20 @@ private fun CartaoPlano(
                     Icon(
                         Icons.Default.CheckCircle,
                         contentDescription = null,
-                        tint = if (habilitado) MaterialTheme.colorScheme.primary
-                               else MaterialTheme.colorScheme.primary.copy(alpha = 0.3f),
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
                         text = feature,
                         style = MaterialTheme.typography.bodySmall,
-                        color = if (habilitado) MaterialTheme.colorScheme.onSurfaceVariant
-                                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
             // Botão
             val labelBotao = "OBTER ${plano.nome.uppercase()}"
-            if (habilitado) {
+            if (selecionado) {
                 Button(
                     onClick = onObter,
                     modifier = Modifier.fillMaxWidth(),
@@ -310,24 +302,12 @@ private fun CartaoPlano(
                     Text(labelBotao, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
                 }
             } else {
-                // Botão desativado (Super Escola quando Individual não selecionado)
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f),
-                            shape = RoundedCornerShape(10.dp)
-                        )
-                        .padding(vertical = 12.dp),
-                    contentAlignment = Alignment.Center
+                OutlinedButton(
+                    onClick = onObter,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp)
                 ) {
-                    Text(
-                        text = labelBotao,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
-                        letterSpacing = 0.5.sp
-                    )
+                    Text(labelBotao, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
                 }
             }
         }
