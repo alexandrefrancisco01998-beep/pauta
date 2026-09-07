@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.ap.pautaa.escola.mapas.MapaEscolaRepository
 import com.ap.pautaa.mapas.mapas.*
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.Dispatchers
@@ -58,6 +59,10 @@ fun MapasOnlineScreen(
     var turmaNome by remember(salaId) { mutableStateOf(salaNome) }
     var salaNaoEncontrada by remember(salaId) { mutableStateOf(false) }
     var pronto by remember(salaId) { mutableStateOf(false) }
+    // Necessário só para gravar o mapa da turma no SQLite já vinculado à escola certa —
+    // o mapa consolidado da escola (MapaAproveitamentoScreen) depois lê só do SQLite,
+    // sem tocar o Firestore.
+    var escolaId by remember(salaId) { mutableStateOf("") }
 
     val estados = remember(salaId) {
         mapOf(1 to TrimestreState(), 2 to TrimestreState(), 3 to TrimestreState())
@@ -85,7 +90,8 @@ fun MapasOnlineScreen(
         trimestreAlvo: Int,
         alunos: List<AlunoOnlineMapa>,
         disciplinas: List<DisciplinaOnlineMapa>,
-        regrasAtuais: RegrasAvaliacaoTurma
+        regrasAtuais: RegrasAvaliacaoTurma,
+        escolaIdAtual: String
     ) {
         val estado = estados[trimestreAlvo] ?: return
         withContext(Dispatchers.IO) {
@@ -99,6 +105,12 @@ fun MapasOnlineScreen(
             val nivelCumprimento = NivelCumprimentoOnlineRepository.buscar(
                 firestore, salaId, trimestreAlvo, nomesDisciplinas
             )
+
+            // Grava automaticamente o mapa desta turma/trimestre no SQLite local —
+            // é o que alimenta o mapa consolidado da escola, sem Firebase.
+            if (escolaIdAtual.isNotBlank()) {
+                MapaEscolaRepository.salvar(context, salaId, escolaIdAtual, trimestreAlvo, classe)
+            }
 
             withContext(Dispatchers.Main) {
                 estado.classe.value = classe
@@ -135,17 +147,20 @@ fun MapasOnlineScreen(
             return@LaunchedEffect
         }
 
-        // Nome da sala, caso não tenha vindo por parâmetro de navegação.
+        // Busca o doc da sala sempre (mesmo com nome já vindo por navegação), pois
+        // também é dele que lemos o escolaId — necessário para gravar o mapa no SQLite
+        // já vinculado à escola certa.
+        val salaDoc = withContext(Dispatchers.IO) {
+            runCatching { firestore.collection("salas").document(salaId).get().await() }.getOrNull()
+        }
+        if (salaDoc == null || !salaDoc.exists()) {
+            salaNaoEncontrada = true
+            return@LaunchedEffect
+        }
         if (turmaNome.isBlank()) {
-            val salaDoc = withContext(Dispatchers.IO) {
-                runCatching { firestore.collection("salas").document(salaId).get().await() }.getOrNull()
-            }
-            if (salaDoc == null || !salaDoc.exists()) {
-                salaNaoEncontrada = true
-                return@LaunchedEffect
-            }
             turmaNome = salaDoc.getString("nome").orEmpty()
         }
+        escolaId = salaDoc.getString("escolaId").orEmpty()
 
         regras = RegrasAvaliacaoOnlineRepository.buscar(firestore, salaId)
 
@@ -153,14 +168,14 @@ fun MapasOnlineScreen(
         val disciplinas = MapasOnlineDataSource.buscarDisciplinas(firestore, salaId)
 
         // 1. Carrega imediatamente o trimestre visível na UI.
-        carregarTrimestreInternal(trimestre, alunos, disciplinas, regras)
+        carregarTrimestreInternal(trimestre, alunos, disciplinas, regras, escolaId)
         pronto = true
 
         // 2. Carrega os outros trimestres em segundo plano.
         scope.launch(Dispatchers.IO) {
             for (t in 1..3) {
                 if (t != trimestre) {
-                    carregarTrimestreInternal(t, alunos, disciplinas, regras)
+                    carregarTrimestreInternal(t, alunos, disciplinas, regras, escolaId)
                 }
             }
         }
@@ -216,7 +231,7 @@ fun MapasOnlineScreen(
                         }
                         val alunos = MapasOnlineDataSource.buscarAlunos(firestore, salaId)
                         val disciplinas = MapasOnlineDataSource.buscarDisciplinas(firestore, salaId)
-                        for (t in 1..3) carregarTrimestreInternal(t, alunos, disciplinas, novasRegras)
+                        for (t in 1..3) carregarTrimestreInternal(t, alunos, disciplinas, novasRegras, escolaId)
                     }
                 },
                 onSalvarNivelCumprimento = { novoNivel, disciplina, classeIndex, ap, ad ->

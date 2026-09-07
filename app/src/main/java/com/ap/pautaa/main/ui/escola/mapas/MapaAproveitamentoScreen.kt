@@ -1,313 +1,230 @@
 package com.ap.pautaa.escola.mapas
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Assessment
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.PictureAsPdf
-import androidx.compose.material.icons.outlined.Replay
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.TableChart
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import java.text.DecimalFormat
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.ap.pautaa.mapas.mapas.ClasseData
 
+/**
+ * Mapa de Aproveitamento Pedagógico consolidado da ESCOLA: uma linha por turma
+ * (soma de todos os alunos/disciplinas daquela sala) + uma linha de Total geral.
+ *
+ * 100% LOCAL — nunca consulta o Firestore. Os dados vêm inteiramente do SQLite
+ * ([MapaEscolaRepository]), alimentado automaticamente por [com.ap.pautaa.main.ui.mapas.MapasOnlineScreen]
+ * sempre que o professor abre o mapa de uma turma. Se uma turma da escola ainda não
+ * teve seu mapa aberto neste aparelho, ela simplesmente não aparece aqui até que
+ * alguém a abra — não há busca automática para preencher a lacuna.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MapaAproveitamentoScreen(
     escolaId: String,
-    onVoltar: () -> Unit,
-    viewModel: MapaViewModel = viewModel()
+    onVoltar: () -> Unit
 ) {
     val context = LocalContext.current
-    val estado by viewModel.aproveitamento.collectAsState()
+    var trimestre by remember(escolaId) { mutableIntStateOf(1) }
+    var turmas by remember(escolaId, trimestre) { mutableStateOf<List<ClasseData>>(emptyList()) }
 
-    LaunchedEffect(escolaId) {
-        viewModel.carregarMapaAproveitamento(escolaId)
+    LaunchedEffect(escolaId, trimestre) {
+        // Leitura 100% local — SQLite, sem Firebase.
+        turmas = MapaEscolaRepository.buscarPorEscola(context, escolaId, trimestre)
     }
+
+    val total = remember(turmas) { turmas.somarTotalEscola() }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        floatingActionButton = {
-            val sucesso = estado as? MapaUiState.Sucesso
-            if (sucesso?.dados?.pdfBase64 != null) {
-                ExtendedFloatingActionButton(
-                    text = { Text("Exportar PDF", fontWeight = FontWeight.SemiBold) },
-                    icon = { Icon(Icons.Outlined.PictureAsPdf, contentDescription = null) },
-                    onClick = {
-                        PdfSaver.abrirPdf(
-                            context = context,
-                            pdfBase64 = sucesso.dados.pdfBase64,
-                            nomeArquivo = "mapa_aproveitamento_${System.currentTimeMillis()}.pdf"
-                        )
-                    },
-                    shape = RoundedCornerShape(12.dp)
-                )
-            }
-        }
-    ) { padding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            when (val s = estado) {
-                is MapaUiState.Carregando -> CarregandoAproveitamento()
-                is MapaUiState.Erro -> ErroAproveitamento(
-                    mensagem = s.mensagem,
-                    onTentarNovamente = { viewModel.carregarMapaAproveitamento(escolaId) }
-                )
-                is MapaUiState.Sucesso -> ConteudoMapaAproveitamento(s.dados)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ConteudoMapaAproveitamento(dados: MapaAproveitamentoResponse) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        item {
-            Column {
-                Text(
-                    text = dados.escolaNome,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                if (dados.geradoEm > 0) {
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = "Gerado em ${
-                            SimpleDateFormat("dd/MM/yyyy 'às' HH:mm", Locale("pt")).format(Date(dados.geradoEm))
-                        }",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-
-        item {
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                color = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Assessment,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = "Total de alunos avaliados: ",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Text(
-                        text = "${dados.totalAlunos}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-        }
-
-        item {
-            Text(
-                text = "Aproveitamento por Turma",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(top = 4.dp)
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text("Mapa de Aproveitamento", fontWeight = FontWeight.SemiBold) },
+                navigationIcon = {
+                    IconButton(onClick = onVoltar) {
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Voltar")
+                    }
+                },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors()
             )
         }
-
-        item {
-            TabelaAproveitamentoPorTurma(dados.linhasPorTurma)
-        }
-
-        if (dados.linhasPorTurma.isEmpty()) {
-            item {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    color = MaterialTheme.colorScheme.surface,
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
-                ) {
-                    Box(modifier = Modifier.padding(24.dp), contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "Nenhuma turma com notas lançadas foi encontrada nesta escola.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+    ) { padding ->
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            SingleChoiceSegmentedButtonRow(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                listOf(1, 2, 3).forEachIndexed { index, t ->
+                    SegmentedButton(
+                        selected = trimestre == t,
+                        onClick = { trimestre = t },
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = 3)
+                    ) {
+                        Text("${t}º Trimestre")
                     }
                 }
             }
-        }
-    }
-}
 
-@Composable
-private fun TabelaAproveitamentoPorTurma(linhas: List<LinhaAproveitamentoTurma>) {
-    val scrollState = rememberScrollState()
-    val formatoMedia = remember { DecimalFormat("#0.0") }
-
-    Card(
-        shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(modifier = Modifier.horizontalScroll(scrollState)) {
-            LinhaCabecalhoAproveitamento(
-                listOf("Turma", "Classe", "Aprov.", "Não Aprov.", "Média", "Taxa")
-            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            linhas.forEach { linha ->
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    CelulaAproveitamento(linha.turmaNome, largura = 130.dp)
-                    CelulaAproveitamento(linha.classe, largura = 65.dp)
-                    CelulaAproveitamento(linha.aprovados.toString(), largura = 55.dp)
-                    CelulaAproveitamento(linha.naoAprovados.toString(), largura = 80.dp)
-                    CelulaAproveitamento(
-                        linha.mediaGeral?.let { formatoMedia.format(it) } ?: "—",
-                        largura = 55.dp
-                    )
-                    CelulaAproveitamento(
-                        "${formatoMedia.format(linha.taxaAproveitamento)}%",
-                        largura = 60.dp,
-                        negrito = true
-                    )
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            if (turmas.isEmpty()) {
+                MapaAproveitamentoVazio()
+            } else {
+                TabelaAproveitamentoEscola(turmas = turmas, total = total)
             }
         }
     }
 }
 
 @Composable
-private fun LinhaCabecalhoAproveitamento(colunas: List<String>) {
-    Row(
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        val larguras = listOf(130.dp, 65.dp, 55.dp, 80.dp, 55.dp, 60.dp)
-        colunas.forEachIndexed { i, texto ->
+private fun MapaAproveitamentoVazio() {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(
+                imageVector = Icons.Outlined.TableChart,
+                contentDescription = null,
+                modifier = Modifier.height(48.dp),
+                tint = MaterialTheme.colorScheme.outline
+            )
+            Spacer(Modifier.height(8.dp))
             Text(
-                text = texto,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.width(larguras.getOrElse(i) { 60.dp })
+                text = "Nenhum mapa de turma sincronizado ainda",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "Abra o mapa de cada turma pelo menos uma vez para que ela apareça aqui.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 32.dp)
             )
         }
     }
 }
 
+/**
+ * Tabela com scroll horizontal: colunas do [ClasseData], uma linha por turma
+ * e a última linha (destacada) com o total geral da escola.
+ */
 @Composable
-private fun CelulaAproveitamento(texto: String, largura: Dp, negrito: Boolean = false) {
-    Text(
-        text = texto,
-        style = MaterialTheme.typography.bodyMedium,
-        fontWeight = if (negrito) FontWeight.Bold else FontWeight.Normal,
-        modifier = Modifier.width(largura)
-    )
-}
+private fun TabelaAproveitamentoEscola(turmas: List<ClasseData>, total: ClasseData) {
+    val hScroll = rememberScrollState()
+    val larguraNome = 140.dp
+    val larguraCol = 64.dp
 
-@Composable
-private fun CarregandoAproveitamento() {
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        CircularProgressIndicator(strokeWidth = 3.dp, modifier = Modifier.size(36.dp))
-        Spacer(modifier = Modifier.height(12.dp))
-        Text("Calculando aproveitamento da escola...", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(modifier = Modifier.horizontalScroll(hScroll)) {
+            Column {
+                // Cabeçalho
+                Row(
+                    modifier = Modifier.height(56.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CelulaTexto("Turma", larguraNome, FontWeight.Bold, TextAlign.Start)
+                    CelulaTexto("Mat.", larguraCol, FontWeight.Bold)
+                    CelulaTexto("Entr.", larguraCol, FontWeight.Bold)
+                    CelulaTexto("Total", larguraCol, FontWeight.Bold)
+                    CelulaTexto("Desist.", larguraCol, FontWeight.Bold)
+                    CelulaTexto("Transf.", larguraCol, FontWeight.Bold)
+                    CelulaTexto("Outros", larguraCol, FontWeight.Bold)
+                    CelulaTexto("T. Saídas", larguraCol, FontWeight.Bold)
+                    CelulaTexto("Avaliados", larguraCol, FontWeight.Bold)
+                    CelulaTexto("Positivos", larguraCol, FontWeight.Bold)
+                    CelulaTexto("% Rel.", larguraCol, FontWeight.Bold)
+                    CelulaTexto("% Fim", larguraCol, FontWeight.Bold)
+                }
+                HorizontalDivider()
+
+                turmas.forEach { classe ->
+                    LinhaClasseData(classe, larguraNome, larguraCol)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                }
+
+                HorizontalDivider(thickness = 2.dp)
+                LinhaClasseData(
+                    classe = total,
+                    larguraNome = larguraNome,
+                    larguraCol = larguraCol,
+                    destaque = true
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun ErroAproveitamento(mensagem: String, onTentarNovamente: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+private fun LinhaClasseData(
+    classe: ClasseData,
+    larguraNome: androidx.compose.ui.unit.Dp,
+    larguraCol: androidx.compose.ui.unit.Dp,
+    destaque: Boolean = false
+) {
+    val peso = if (destaque) FontWeight.Bold else FontWeight.Normal
+    Row(
+        modifier = Modifier.height(48.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = Icons.Outlined.ErrorOutline,
-            contentDescription = null,
-            modifier = Modifier.size(48.dp),
-            tint = MaterialTheme.colorScheme.error
-        )
-        Spacer(modifier = Modifier.height(12.dp))
+        CelulaTexto(classe.nome, larguraNome, peso, TextAlign.Start)
+        CelulaTexto("${classe.matM}/${classe.matHM}", larguraCol, peso)
+        CelulaTexto("${classe.entM}/${classe.entHM}", larguraCol, peso)
+        CelulaTexto("${classe.totalM}/${classe.totalHM}", larguraCol, peso)
+        CelulaTexto("${classe.desM}/${classe.desHM}", larguraCol, peso)
+        CelulaTexto("${classe.transM}/${classe.transHM}", larguraCol, peso)
+        CelulaTexto("${classe.outrosM}/${classe.outrosHM}", larguraCol, peso)
+        CelulaTexto("${classe.totalSaidasM}/${classe.totalSaidasHM}", larguraCol, peso)
+        CelulaTexto("${classe.avalM}/${classe.avalHM}", larguraCol, peso)
+        CelulaTexto("${classe.posM}/${classe.posHM}", larguraCol, peso)
+        CelulaTexto("${classe.percRelHM}%", larguraCol, peso)
+        CelulaTexto("${classe.percFimHM}%", larguraCol, peso)
+    }
+}
+
+@Composable
+private fun CelulaTexto(
+    texto: String,
+    largura: androidx.compose.ui.unit.Dp,
+    peso: FontWeight = FontWeight.Normal,
+    alinhamento: TextAlign = TextAlign.Center
+) {
+    Box(modifier = Modifier.width(largura), contentAlignment = Alignment.Center) {
         Text(
-            text = "Não foi possível gerar o mapa",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
+            text = texto,
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = peso,
+            textAlign = alinhamento,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
         )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = mensagem,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        Button(
-            onClick = onTentarNovamente,
-            shape = RoundedCornerShape(8.dp)
-        ) {
-            Icon(Icons.Outlined.Replay, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text("Tentar novamente")
-        }
     }
 }
