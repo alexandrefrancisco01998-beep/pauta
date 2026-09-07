@@ -1,8 +1,13 @@
 package com.ap.pautaa.main.ui.perfil
 
 import android.app.Activity
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +51,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -65,6 +71,40 @@ import com.ap.pautaa.R
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import kotlinx.coroutines.launch
+
+/**
+ * Modifier utilitário para micro-interação de toque (Bounce / Scale effect ao pressionar).
+ */
+@Composable
+fun Modifier.bounceClick(
+    enabled: Boolean = true,
+    scaleDownFactor: Float = 0.95f,
+    onClick: () -> Unit
+): Modifier {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed && enabled) scaleDownFactor else 1f,
+        animationSpec = spring(
+            dampingRatio = 0.4f,
+            stiffness = 400f
+        ),
+        label = "bounceScaleAnimation"
+    )
+
+    return this
+        .graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        }
+        .clickable(
+            interactionSource = interactionSource,
+            indication = null,
+            enabled = enabled,
+            onClick = onClick
+        )
+}
 
 @Composable
 fun LoginScreen(
@@ -188,6 +228,7 @@ fun LoginScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                // Botão com efeito de escala suave ao clicar
                 Button(
                     onClick = {
                         viewModel.limparErros()
@@ -197,6 +238,10 @@ fun LoginScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp)
+                        .bounceClick {
+                            viewModel.limparErros()
+                            dialogoEmailAberto = true
+                        }
                 ) {
                     Text(
                         "Entrar com Email",
@@ -220,6 +265,9 @@ fun LoginScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp)
+                        .bounceClick(enabled = !uiState.carregandoGoogle) {
+                            dispararLoginGoogle()
+                        }
                 ) {
                     if (uiState.carregandoGoogle) {
                         CircularProgressIndicator(
@@ -280,8 +328,12 @@ private fun LoginEmailDialog(
     onFechar: () -> Unit
 ) {
     Dialog(
-        onDismissRequest = onFechar,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        onDismissRequest = { if (!bloqueado) onFechar() },
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            dismissOnBackPress = !bloqueado,
+            dismissOnClickOutside = !bloqueado
+        )
     ) {
         Box(
             modifier = Modifier
@@ -293,17 +345,24 @@ private fun LoginEmailDialog(
                 )
                 .padding(20.dp)
         ) {
+            // Botão de fechar (X) com animação spring ao ser pressionado
             IconButton(
                 onClick = onFechar,
-                modifier = Modifier.align(Alignment.TopEnd)
+                enabled = !bloqueado,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .bounceClick(enabled = !bloqueado) { onFechar() }
             ) {
-                Icon(Icons.Default.Close, contentDescription = "Fechar")
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Fechar diálogo"
+                )
             }
 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 16.dp)
+                    .padding(top = 36.dp) // Espaço reservado para o ícone "X" não ficar sobreposto
                     .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -367,7 +426,10 @@ private fun LoginEmailDialog(
                     label = { Text("Palavra-passe") },
                     leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
                     trailingIcon = {
-                        IconButton(onClick = onToggleSenhaVisivel) {
+                        IconButton(
+                            onClick = onToggleSenhaVisivel,
+                            enabled = !bloqueado
+                        ) {
                             Icon(
                                 if (uiState.senhaVisivel) Icons.Default.VisibilityOff else Icons.Default.Visibility,
                                 contentDescription = if (uiState.senhaVisivel) "Ocultar palavra-passe" else "Mostrar palavra-passe"
@@ -423,6 +485,7 @@ private fun LoginEmailDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp)
+                        .bounceClick(enabled = !bloqueado) { onEntrar() }
                 ) {
                     if (uiState.carregando) {
                         CircularProgressIndicator(

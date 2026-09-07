@@ -36,7 +36,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -568,7 +567,12 @@ fun App(
                             composable<ConfigConta> {
                                 ContaScreen(
                                     onBack = { navController.popBackStack() },
-                                    onSessaoTerminada = { navController.popBackStack(Perfil, inclusive = false) }
+                                    onSessaoTerminada = {
+                                        sessaoIniciada.value = false
+                                        navController.navigate(Welcome) {
+                                            popUpTo(0) { inclusive = true }
+                                        }
+                                    }
                                 )
                             }
 
