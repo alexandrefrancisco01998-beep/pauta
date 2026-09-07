@@ -3,7 +3,7 @@ package com.ap.pautaa.main.ui.disciplinas
 import android.widget.Toast
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
-import com.ap.pautaa.database.AppDatabase
+import com.ap.pautaa.AppDatabase
 import com.ap.pautaa.data.repository.LocalDisciplinaRepository
 import com.ap.pautaa.main.ui.disciplinas.components.*
 
