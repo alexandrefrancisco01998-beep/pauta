@@ -54,10 +54,9 @@ import java.util.Date
 import java.util.Locale
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Modelo de estado manual (tudo digitado pelo utilizador)
+// Modelos de estado
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Configuração inicial do mapa: quantas disciplinas e quantas classes (1–6). */
 data class ConfiguracaoMapa(
     val nomeTurma: String = "",
     val numDisciplinas: Int = 5,
@@ -66,11 +65,9 @@ data class ConfiguracaoMapa(
     val nomesClasses: List<String> = NOMES_CLASSES_PADRAO.take(numClasses)
 )
 
-/** Nomes por omissão das classes — usados ao criar um mapa novo; depois disso são editáveis pelo professor. */
 val NOMES_CLASSES_PADRAO =
     listOf("1ª Classe", "2ª Classe", "3ª Classe", "4ª Classe", "5ª Classe", "6ª Classe")
 
-/** Uma disciplina com nome editável e os valores da Tabela 2 (Resultado de Avaliação). */
 data class DisciplinaManual(
     val nome: String = "",
     val avalM: Int = 0,
@@ -79,7 +76,6 @@ data class DisciplinaManual(
     val posHM: Int = 0
 )
 
-/** Linha da Tabela 1 (Aproveitamento Pedagógico) — todos os campos editáveis. */
 data class AproveitamentoManual(
     val matM: Int = 0, val matHM: Int = 0,
     val entM: Int = 0, val entHM: Int = 0,
@@ -105,7 +101,6 @@ data class AproveitamentoManual(
     }
 }
 
-/** Estado observável da tela de mapa manual. */
 private class MapaManualState {
     var configurado by mutableStateOf(false)
     var config by mutableStateOf(ConfiguracaoMapa())
@@ -115,7 +110,7 @@ private class MapaManualState {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// TopBar actions (publicadas para a AppTopBar via callback)
+// TopBar actions
 // ─────────────────────────────────────────────────────────────────────────────
 
 data class MapaManualTopBarActions(
@@ -135,11 +130,9 @@ fun MapaManualScreen(
     val scope = rememberCoroutineScope()
     val estado = remember { MapaManualState() }
     var mostrarDialogConfig by remember { mutableStateOf(false) }
-    // trimestre activo na UI — o utilizador pode ter T1, T2 e T3 guardados
     var trimestreActivo by remember { mutableStateOf(1) }
     var carregando by remember { mutableStateOf(true) }
 
-    // ── Carrega os dados guardados ao abrir o ecrã ────────────────────────────
     LaunchedEffect(trimestreActivo) {
         carregando = true
         val salvo = MapaManualRepository.carregar(context, trimestreActivo)
@@ -151,7 +144,6 @@ fun MapaManualScreen(
             estado.nivelCumprimento = salvo.nivelCumprimento
             estado.configurado = true
         } else {
-            // Nenhum dado guardado para este trimestre → ecrã vazio
             estado.configurado = false
             estado.config = ConfiguracaoMapa(trimestre = trimestreActivo)
             estado.aproveitamento = AproveitamentoManual()
@@ -176,7 +168,6 @@ fun MapaManualScreen(
         }
     }
 
-    // Publica a ação "Criar Mapa" para a AppTopBar mostrar o ícone "+"
     LaunchedEffect(Unit) {
         onTopBarActionsChange(
             MapaManualTopBarActions(
@@ -189,8 +180,8 @@ fun MapaManualScreen(
         onDispose { onTopBarActionsChange(MapaManualTopBarActions(ativo = false)) }
     }
 
-    // ── Selector de trimestre (topo do ecrã) ──────────────────────────────────
     Column(Modifier.fillMaxSize()) {
+        // Selector de trimestre
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -211,11 +202,8 @@ fun MapaManualScreen(
                 CircularProgressIndicator(strokeWidth = 2.dp)
             }
         } else if (!estado.configurado) {
-            // Estado vazio: convida a criar o mapa
             Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(14.dp),
+                modifier = Modifier.fillMaxSize().padding(14.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Column(
@@ -226,8 +214,7 @@ fun MapaManualScreen(
                         painter = painterResource(id = R.drawable.mapas),
                         contentDescription = null,
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .size(240.dp)
+                        modifier = Modifier.size(240.dp)
                     )
                     Text(
                         "Mapa de ${trimestreActivo}º Trimestre",
@@ -248,7 +235,6 @@ fun MapaManualScreen(
                 }
             }
         } else {
-            // Mapa criado: mostra as 3 tabelas editáveis
             Box(Modifier.fillMaxSize()) {
                 ConteudoMapaManual(
                     estado = estado,
@@ -261,13 +247,12 @@ fun MapaManualScreen(
                         }
                     },
                     onDisciplinaNomeChange = { idx, nome ->
-                        estado.disciplinas[idx] = estado.disciplinas[idx].copy(nome = nome)
-                        // Sincroniza o nome na tabela de nível de cumprimento
-                        val linhas = estado.nivelCumprimento.linhas
-                        if (idx < linhas.size) {
-                            linhas[idx] = linhas[idx].copy(disciplina = nome)
-                            estado.nivelCumprimento = NivelCumprimento(linhas)
-                        }
+                        // ✅ Copia nova lista para o Compose detetar mudança
+                        estado.nivelCumprimento = NivelCumprimento(
+                            estado.nivelCumprimento.linhas.mapIndexed { i, l ->
+                                if (i == idx) l.copy(disciplina = nome) else l
+                            }.toMutableList()
+                        )
                         scope.launch {
                             MapaManualRepository.salvarDisciplina(
                                 context, trimestreActivo, idx, estado.disciplinas[idx]
@@ -295,7 +280,6 @@ fun MapaManualScreen(
                         }
                     },
                     onNomeClasseChange = { _, _ ->
-                        // estado.config já foi actualizado em ConteudoMapaManual; persiste a config inteira.
                         scope.launch {
                             MapaManualRepository.salvarConfig(context, estado.config)
                         }
@@ -323,14 +307,12 @@ fun MapaManualScreen(
         }
     }
 
-    // Diálogo de configuração: nome, trimestre, disciplinas, classes
     if (mostrarDialogConfig) {
         DialogCriarMapa(
             configAtual = estado.config.copy(trimestre = trimestreActivo),
             onDismiss = { mostrarDialogConfig = false },
             onConfirmar = { novaConfig ->
                 mostrarDialogConfig = false
-                // Actualiza a UI imediatamente
                 estado.config = novaConfig
                 estado.aproveitamento = AproveitamentoManual()
                 estado.disciplinas.clear()
@@ -345,7 +327,6 @@ fun MapaManualScreen(
                 }.toMutableList()
                 estado.nivelCumprimento = NivelCumprimento(linhas)
                 estado.configurado = true
-                // Persiste no SQLite (apaga dados anteriores e grava os novos)
                 scope.launch {
                     MapaManualRepository.salvarConfig(context, novaConfig)
                     MapaManualRepository.salvarAproveitamento(
@@ -367,7 +348,6 @@ fun MapaManualScreen(
 // Diálogo "Criar Mapa"
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Número máximo de disciplinas que um mapa pode ter. */
 private const val MAX_DISCIPLINAS = 12
 
 @Composable
@@ -397,8 +377,6 @@ private fun DialogCriarMapa(
             color = MaterialTheme.colorScheme.background
         ) {
             Column(Modifier.fillMaxSize()) {
-                // Barra superior — seta de voltar + título + ação principal,
-                // no mesmo espírito do formulário de aluno.
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -411,9 +389,7 @@ private fun DialogCriarMapa(
                     Text(
                         text = "Criar Mapa",
                         style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(start = 4.dp)
+                        modifier = Modifier.weight(1f).padding(start = 4.dp)
                     )
                     Button(
                         enabled = podeGuardar,
@@ -426,7 +402,12 @@ private fun DialogCriarMapa(
                                     numDisciplinas = nd,
                                     numClasses = numClasses,
                                     trimestre = trimestre,
-                                    nomesClasses = NOMES_CLASSES_PADRAO.take(numClasses)
+                                    // ✅ Preserva os nomes existentes; preenche os novos com o padrão
+                                    nomesClasses = List(numClasses) { i ->
+                                        configAtual.nomesClasses.getOrElse(i) {
+                                            NOMES_CLASSES_PADRAO.getOrElse(i) { "${i + 1}ª Classe" }
+                                        }
+                                    }
                                 )
                             )
                         }
@@ -450,7 +431,6 @@ private fun DialogCriarMapa(
 
                     HorizontalDivider()
 
-                    // Trimestre
                     Text("Trimestre", style = MaterialTheme.typography.bodyLarge)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(1, 2, 3).forEach { t ->
@@ -464,7 +444,6 @@ private fun DialogCriarMapa(
 
                     HorizontalDivider()
 
-                    // Número de disciplinas — editável pelo professor, máximo 12
                     OutlinedTextField(
                         value = numDisciplinas,
                         onValueChange = { v ->
@@ -482,7 +461,6 @@ private fun DialogCriarMapa(
 
                     HorizontalDivider()
 
-                    // Número de classes (1 a 6) — editável pelo professor
                     Text("Número de classes", style = MaterialTheme.typography.bodyLarge)
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -520,13 +498,14 @@ private fun ConteudoMapaManual(
     val nomeTrimestre = when (estado.config.trimestre) {
         1 -> "1º Trimestre"; 2 -> "2º Trimestre"; else -> "3º Trimestre"
     }
+    val nc = estado.config.numClasses
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(top = 4.dp)
     ) {
-        // Subtítulo com nome da turma e trimestre
         Text(
             text = "${estado.config.nomeTurma}  ·  $nomeTrimestre",
             fontSize = 13.sp,
@@ -534,44 +513,65 @@ private fun ConteudoMapaManual(
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
         )
 
+        // ── Tabela 1: Aproveitamento Pedagógico ──────────────────────────────
         SecaoTitulo("Aproveitamento pedagógico")
         TabelaAproveitamentoManual(
             dados = estado.aproveitamento,
+            numClasses = nc,
+            nomesClasses = estado.config.nomesClasses,
             nomeTurma = estado.config.nomeTurma,
             onDadosChange = { novo ->
                 estado.aproveitamento = novo
                 onAproveitamentoChange(novo)
+            },
+            onNomeClasseChange = { idx, nome ->
+                val novosNomes = estado.config.nomesClasses.toMutableList()
+                while (novosNomes.size <= idx) novosNomes.add("")
+                novosNomes[idx] = nome
+                estado.config = estado.config.copy(nomesClasses = novosNomes)
+                onNomeClasseChange(idx, nome)
             }
         )
 
         Spacer(Modifier.height(28.dp))
 
+        // ── Tabela 2: Resultado de Avaliação ─────────────────────────────────
         SecaoTitulo("Resultado de avaliação")
         TabelaResultadoManual(
             disciplinas = estado.disciplinas,
+            numClasses = nc,
+            nomesClasses = estado.config.nomesClasses,
             nomeTurma = estado.config.nomeTurma,
             onNomeChange = { idx, nome ->
                 estado.disciplinas[idx] = estado.disciplinas[idx].copy(nome = nome)
-                // Sincroniza o nome na tabela de nível de cumprimento
-                val linhas = estado.nivelCumprimento.linhas
-                if (idx < linhas.size) {
-                    linhas[idx] = linhas[idx].copy(disciplina = nome)
-                    estado.nivelCumprimento = NivelCumprimento(linhas)
-                }
+                // ✅ FIX: copia nova lista, não muta in-place
+                estado.nivelCumprimento = NivelCumprimento(
+                    estado.nivelCumprimento.linhas.mapIndexed { i, l ->
+                        if (i == idx) l.copy(disciplina = nome) else l
+                    }.toMutableList()
+                )
                 onDisciplinaNomeChange(idx, nome)
             },
             onValorChange = { idx, d ->
                 estado.disciplinas[idx] = d
                 onDisciplinaValorChange(idx, d)
+            },
+            onNomeClasseChange = { classeIndex, novoNome ->
+                val novosNomes = estado.config.nomesClasses.toMutableList()
+                while (novosNomes.size <= classeIndex) novosNomes.add("")
+                novosNomes[classeIndex] = novoNome
+                estado.config = estado.config.copy(nomesClasses = novosNomes)
+                onNomeClasseChange(classeIndex, novoNome)
             }
         )
 
         Spacer(Modifier.height(28.dp))
 
+        // ── Tabela 3: Nível de Cumprimento ────────────────────────────────────
         SecaoTitulo("Nível de cumprimento de programas")
         TabelaNivelCumprimentoManual(
             dados = estado.nivelCumprimento,
-            numClasses = estado.config.numClasses,
+            numClasses = nc,
             nomesClasses = estado.config.nomesClasses,
             onCelulaChange = { novoNivel, discIndex, classeIndex, ap, ad ->
                 estado.nivelCumprimento = novoNivel
@@ -579,11 +579,12 @@ private fun ConteudoMapaManual(
             },
             onNomeChange = { idx, nome ->
                 estado.disciplinas[idx] = estado.disciplinas[idx].copy(nome = nome)
-                val linhas = estado.nivelCumprimento.linhas
-                if (idx < linhas.size) {
-                    linhas[idx] = linhas[idx].copy(disciplina = nome)
-                    estado.nivelCumprimento = NivelCumprimento(linhas)
-                }
+                // ✅ FIX: copia nova lista, não muta in-place
+                estado.nivelCumprimento = NivelCumprimento(
+                    estado.nivelCumprimento.linhas.mapIndexed { i, l ->
+                        if (i == idx) l.copy(disciplina = nome) else l
+                    }.toMutableList()
+                )
                 onDisciplinaNomeChange(idx, nome)
             },
             onNomeClasseChange = { classeIndex, novoNome ->
@@ -599,7 +600,9 @@ private fun ConteudoMapaManual(
     }
 }
 
-// ─── Título de secção ────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+// Componentes base
+// ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
 private fun SecaoTitulo(texto: String) {
@@ -612,19 +615,15 @@ private fun SecaoTitulo(texto: String) {
     )
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Célula base com borda fina — igual ao MapasScreen
-// ─────────────────────────────────────────────────────────────────────────────
-
-private const val LARGURA_ROTULO = 92
-private const val LARGURA_COL = 46
+private const val LARGURA_ROTULO      = 92
+private const val LARGURA_COL         = 46
 private const val ALTURA_HEADER_GRUPO = 32
-private const val ALTURA_HEADER_SUB = 30
-private const val ALTURA_DADOS = 42
-private const val LARGURA_ROTULO_TURMA = 100
-private const val LARGURA_SUBCOL = 46
-private const val LARGURA_ROTULO_DISC = 110
-private const val LARGURA_SUBCOL_NIVEL = 40
+private const val ALTURA_HEADER_SUB   = 30
+private const val ALTURA_DADOS        = 42
+private const val LARGURA_ROTULO_TURMA   = 100
+private const val LARGURA_SUBCOL         = 46
+private const val LARGURA_ROTULO_DISC    = 110
+private const val LARGURA_SUBCOL_NIVEL   = 40
 
 @Composable
 private fun CelulaGrade(
@@ -659,7 +658,6 @@ private fun CelulaGrade(
     }
 }
 
-/** Campo numérico editável (idêntico ao CelulaNumeroEditavel do MapasScreen). */
 @Composable
 private fun CelulaEditavel(
     valor: Int,
@@ -702,7 +700,6 @@ private fun CelulaEditavel(
     )
 }
 
-/** Campo de texto editável para nome de disciplina ou nome de classe. */
 @Composable
 private fun CelulaTextoEditavel(
     valor: String,
@@ -731,10 +728,16 @@ private fun CelulaTextoEditavel(
         modifier = Modifier
             .width(largura.dp)
             .height(altura.dp)
-            .background(if (fundo != Color.Transparent) fundo else MaterialTheme.colorScheme.primary.copy(alpha = 0.04f))
+            .background(
+                if (fundo != Color.Transparent) fundo
+                else MaterialTheme.colorScheme.primary.copy(alpha = 0.04f)
+            )
             .border(0.75.dp, corBorda),
         decorationBox = { innerTextField ->
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(horizontal = 3.dp)) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.fillMaxSize().padding(horizontal = 3.dp)
+            ) {
                 if (valor.isEmpty()) {
                     Text(placeholder, fontSize = (tamanhoFonte - 1).sp, color = corTexto.copy(alpha = 0.3f))
                 }
@@ -745,48 +748,57 @@ private fun CelulaTextoEditavel(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Tabela 1 — Aproveitamento Pedagógico (manual)
+// Tabela 1 — Aproveitamento Pedagógico
+// Colunas de classes são dinâmicas: uma coluna por classe configurada.
 // ─────────────────────────────────────────────────────────────────────────────
-
-private data class SubGrupo(val titulo: String?, val colunas: List<String>)
-private data class GrupoColunas(val titulo: String, val subGrupos: List<SubGrupo>) {
-    val totalColunas: Int get() = subGrupos.sumOf { it.colunas.size }
-}
-private fun grupoSimples(titulo: String, colunas: List<String>) =
-    GrupoColunas(titulo, listOf(SubGrupo(null, colunas)))
-
-private val GRUPOS_APROVEITAMENTO_MANUAL = listOf(
-    grupoSimples("Alunos Matriculados Até 03/03", listOf("M", "HM")),
-    grupoSimples("Entradas depois de 3/3", listOf("M", "HM")),
-    grupoSimples("Total", listOf("M", "HM")),
-    GrupoColunas(
-        "Saídas depois de 03/03",
-        listOf(
-            SubGrupo("Desistentes", listOf("M", "HM")),
-            SubGrupo("Transferidos", listOf("M", "HM")),
-            SubGrupo("Outros casos", listOf("M", "HM")),
-            SubGrupo("Total", listOf("M", "HM")),
-            SubGrupo("Avaliados no fim", listOf("M", "HM"))
-        )
-    ),
-    grupoSimples("Positivos", listOf("M", "HM")),
-    GrupoColunas(
-        "Percentagem",
-        listOf(
-            SubGrupo("Em Rel. 3/3", listOf("M", "HM")),
-            SubGrupo("Em Relec ao fim", listOf("M", "HM"))
-        )
-    )
-)
 
 @Composable
 private fun TabelaAproveitamentoManual(
     dados: AproveitamentoManual,
+    numClasses: Int,
+    nomesClasses: List<String>,
     nomeTurma: String,
-    onDadosChange: (AproveitamentoManual) -> Unit
+    onDadosChange: (AproveitamentoManual) -> Unit,
+    onNomeClasseChange: (Int, String) -> Unit = { _, _ -> }
 ) {
+    val classesVisiveis = nomesClasses.take(numClasses)
     val scrollState = rememberScrollState()
     val alturaTotalHeader = ALTURA_HEADER_GRUPO + ALTURA_HEADER_SUB + ALTURA_HEADER_SUB
+    val fundoCabecalho = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+    val fundoSub = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+    val fundoSubLeve = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
+
+    // Grupos de colunas fixos (igual ao original, sem relação com classes)
+    data class SubGrupo(val titulo: String?, val colunas: List<String>)
+    data class GrupoColunas(val titulo: String, val subGrupos: List<SubGrupo>) {
+        val totalColunas: Int get() = subGrupos.sumOf { it.colunas.size }
+    }
+    fun grupoSimples(titulo: String, colunas: List<String>) =
+        GrupoColunas(titulo, listOf(SubGrupo(null, colunas)))
+
+    val grupos = listOf(
+        grupoSimples("Alunos Matriculados Até 03/03", listOf("M", "HM")),
+        grupoSimples("Entradas depois de 3/3", listOf("M", "HM")),
+        grupoSimples("Total", listOf("M", "HM")),
+        GrupoColunas(
+            "Saídas depois de 03/03",
+            listOf(
+                SubGrupo("Desistentes", listOf("M", "HM")),
+                SubGrupo("Transferidos", listOf("M", "HM")),
+                SubGrupo("Outros casos", listOf("M", "HM")),
+                SubGrupo("Total", listOf("M", "HM")),
+                SubGrupo("Avaliados no fim", listOf("M", "HM"))
+            )
+        ),
+        grupoSimples("Positivos", listOf("M", "HM")),
+        GrupoColunas(
+            "Percentagem",
+            listOf(
+                SubGrupo("Em Rel. 3/3", listOf("M", "HM")),
+                SubGrupo("Em Relec ao fim", listOf("M", "HM"))
+            )
+        )
+    )
 
     Column(
         modifier = Modifier
@@ -794,12 +806,13 @@ private fun TabelaAproveitamentoManual(
             .horizontalScroll(scrollState)
             .padding(horizontal = 20.dp)
     ) {
-        // ── Cabeçalho (idêntico ao MapasScreen) ──
+        // ── Cabeçalho ──
         Row(
             modifier = Modifier
                 .background(MaterialTheme.colorScheme.background)
                 .zIndex(2f)
         ) {
+            // Coluna "Classe" — altura total dos 3 níveis de cabeçalho
             CelulaGrade(
                 "Classe",
                 largura = LARGURA_ROTULO,
@@ -808,7 +821,7 @@ private fun TabelaAproveitamentoManual(
                 tamanhoFonte = 11,
                 maxLinhas = 1
             )
-            GRUPOS_APROVEITAMENTO_MANUAL.forEach { grupo ->
+            grupos.forEach { grupo ->
                 if (grupo.subGrupos.size == 1 && grupo.subGrupos[0].titulo == null) {
                     Column {
                         CelulaGrade(
@@ -816,7 +829,7 @@ private fun TabelaAproveitamentoManual(
                             largura = grupo.totalColunas * LARGURA_COL,
                             altura = ALTURA_HEADER_GRUPO,
                             negrito = true,
-                            fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                            fundo = fundoCabecalho,
                             tamanhoFonte = 10,
                             maxLinhas = 2
                         )
@@ -827,7 +840,7 @@ private fun TabelaAproveitamentoManual(
                                     largura = LARGURA_COL,
                                     altura = ALTURA_HEADER_SUB * 2,
                                     negrito = true,
-                                    fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                                    fundo = fundoSubLeve,
                                     tamanhoFonte = 10,
                                     maxLinhas = 1
                                 )
@@ -841,7 +854,7 @@ private fun TabelaAproveitamentoManual(
                             largura = grupo.totalColunas * LARGURA_COL,
                             altura = ALTURA_HEADER_GRUPO,
                             negrito = true,
-                            fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                            fundo = fundoCabecalho,
                             tamanhoFonte = 10,
                             maxLinhas = 2
                         )
@@ -852,7 +865,7 @@ private fun TabelaAproveitamentoManual(
                                     largura = sub.colunas.size * LARGURA_COL,
                                     altura = ALTURA_HEADER_SUB,
                                     negrito = true,
-                                    fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                                    fundo = fundoSub,
                                     tamanhoFonte = 10,
                                     maxLinhas = 1
                                 )
@@ -866,7 +879,7 @@ private fun TabelaAproveitamentoManual(
                                         largura = LARGURA_COL,
                                         altura = ALTURA_HEADER_SUB,
                                         negrito = true,
-                                        fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                                        fundo = fundoSubLeve,
                                         tamanhoFonte = 10,
                                         maxLinhas = 1
                                     )
@@ -878,50 +891,57 @@ private fun TabelaAproveitamentoManual(
             }
         }
 
-        // ── Linha de dados (tudo editável, exceto campos calculados) ──
-        Row {
-            CelulaGrade(
-                nomeTurma,
-                largura = LARGURA_ROTULO,
-                altura = ALTURA_DADOS,
-                tamanhoFonte = 11,
-                maxLinhas = 1
-            )
-            // Matriculados
-            CelulaEditavel(dados.matM, largura = LARGURA_COL) { onDadosChange(dados.copy(matM = it)) }
-            CelulaEditavel(dados.matHM, largura = LARGURA_COL) { onDadosChange(dados.copy(matHM = it)) }
-            // Entradas
-            CelulaEditavel(dados.entM, largura = LARGURA_COL) { onDadosChange(dados.copy(entM = it)) }
-            CelulaEditavel(dados.entHM, largura = LARGURA_COL) { onDadosChange(dados.copy(entHM = it)) }
-            // Total (calculado)
-            CelulaGrade(dados.totalM.toString(), largura = LARGURA_COL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
-            CelulaGrade(dados.totalHM.toString(), largura = LARGURA_COL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
-            // Desistentes
-            CelulaEditavel(dados.desM, largura = LARGURA_COL) { onDadosChange(dados.copy(desM = it)) }
-            CelulaEditavel(dados.desHM, largura = LARGURA_COL) { onDadosChange(dados.copy(desHM = it)) }
-            // Transferidos
-            CelulaEditavel(dados.transM, largura = LARGURA_COL) { onDadosChange(dados.copy(transM = it)) }
-            CelulaEditavel(dados.transHM, largura = LARGURA_COL) { onDadosChange(dados.copy(transHM = it)) }
-            // Outros
-            CelulaEditavel(dados.outrosM, largura = LARGURA_COL) { onDadosChange(dados.copy(outrosM = it)) }
-            CelulaEditavel(dados.outrosHM, largura = LARGURA_COL) { onDadosChange(dados.copy(outrosHM = it)) }
-            // Total saídas (calculado)
-            CelulaGrade(dados.totalSaidasM.toString(), largura = LARGURA_COL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
-            CelulaGrade(dados.totalSaidasHM.toString(), largura = LARGURA_COL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
-            // Avaliados
-            CelulaEditavel(dados.avalM, largura = LARGURA_COL) { onDadosChange(dados.copy(avalM = it)) }
-            CelulaEditavel(dados.avalHM, largura = LARGURA_COL) { onDadosChange(dados.copy(avalHM = it)) }
-            // Positivos
-            CelulaEditavel(dados.posM, largura = LARGURA_COL) { onDadosChange(dados.copy(posM = it)) }
-            CelulaEditavel(dados.posHM, largura = LARGURA_COL) { onDadosChange(dados.copy(posHM = it)) }
-            // Percentagens (calculadas)
-            CelulaGrade("${dados.percRelM()}%", largura = LARGURA_COL, altura = ALTURA_DADOS, tamanhoFonte = 11, maxLinhas = 1)
-            CelulaGrade("${dados.percRelHM()}%", largura = LARGURA_COL, altura = ALTURA_DADOS, tamanhoFonte = 11, maxLinhas = 1)
-            CelulaGrade("${dados.percFimM()}%", largura = LARGURA_COL, altura = ALTURA_DADOS, tamanhoFonte = 11, maxLinhas = 1)
-            CelulaGrade("${dados.percFimHM()}%", largura = LARGURA_COL, altura = ALTURA_DADOS, tamanhoFonte = 11, maxLinhas = 1)
+        // ── Linhas de dados: uma por classe configurada ──
+        classesVisiveis.forEachIndexed { classeIndex, nomeClasse ->
+            // Cada classe tem a sua própria linha editável.
+            // Como AproveitamentoManual é um único objeto (mapa de escola com 1 turma),
+            // mostramos os mesmos campos para cada linha e permitimos editar o nome da classe.
+            // Se no futuro quiser um AproveitamentoManual por classe, basta expandir o modelo.
+            Row {
+                CelulaTextoEditavel(
+                    valor = nomeClasse,
+                    largura = LARGURA_ROTULO,
+                    altura = ALTURA_DADOS,
+                    tamanhoFonte = 11,
+                    placeholder = "Classe",
+                    onValorChange = { onNomeClasseChange(classeIndex, it) }
+                )
+                // Matriculados
+                CelulaEditavel(dados.matM, largura = LARGURA_COL) { onDadosChange(dados.copy(matM = it)) }
+                CelulaEditavel(dados.matHM, largura = LARGURA_COL) { onDadosChange(dados.copy(matHM = it)) }
+                // Entradas
+                CelulaEditavel(dados.entM, largura = LARGURA_COL) { onDadosChange(dados.copy(entM = it)) }
+                CelulaEditavel(dados.entHM, largura = LARGURA_COL) { onDadosChange(dados.copy(entHM = it)) }
+                // Total (calculado)
+                CelulaGrade(dados.totalM.toString(), largura = LARGURA_COL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
+                CelulaGrade(dados.totalHM.toString(), largura = LARGURA_COL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
+                // Desistentes
+                CelulaEditavel(dados.desM, largura = LARGURA_COL) { onDadosChange(dados.copy(desM = it)) }
+                CelulaEditavel(dados.desHM, largura = LARGURA_COL) { onDadosChange(dados.copy(desHM = it)) }
+                // Transferidos
+                CelulaEditavel(dados.transM, largura = LARGURA_COL) { onDadosChange(dados.copy(transM = it)) }
+                CelulaEditavel(dados.transHM, largura = LARGURA_COL) { onDadosChange(dados.copy(transHM = it)) }
+                // Outros
+                CelulaEditavel(dados.outrosM, largura = LARGURA_COL) { onDadosChange(dados.copy(outrosM = it)) }
+                CelulaEditavel(dados.outrosHM, largura = LARGURA_COL) { onDadosChange(dados.copy(outrosHM = it)) }
+                // Total saídas (calculado)
+                CelulaGrade(dados.totalSaidasM.toString(), largura = LARGURA_COL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
+                CelulaGrade(dados.totalSaidasHM.toString(), largura = LARGURA_COL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
+                // Avaliados
+                CelulaEditavel(dados.avalM, largura = LARGURA_COL) { onDadosChange(dados.copy(avalM = it)) }
+                CelulaEditavel(dados.avalHM, largura = LARGURA_COL) { onDadosChange(dados.copy(avalHM = it)) }
+                // Positivos
+                CelulaEditavel(dados.posM, largura = LARGURA_COL) { onDadosChange(dados.copy(posM = it)) }
+                CelulaEditavel(dados.posHM, largura = LARGURA_COL) { onDadosChange(dados.copy(posHM = it)) }
+                // Percentagens (calculadas)
+                CelulaGrade("${dados.percRelM()}%", largura = LARGURA_COL, altura = ALTURA_DADOS, tamanhoFonte = 11, maxLinhas = 1)
+                CelulaGrade("${dados.percRelHM()}%", largura = LARGURA_COL, altura = ALTURA_DADOS, tamanhoFonte = 11, maxLinhas = 1)
+                CelulaGrade("${dados.percFimM()}%", largura = LARGURA_COL, altura = ALTURA_DADOS, tamanhoFonte = 11, maxLinhas = 1)
+                CelulaGrade("${dados.percFimHM()}%", largura = LARGURA_COL, altura = ALTURA_DADOS, tamanhoFonte = 11, maxLinhas = 1)
+            }
         }
 
-        // ── Linha Totais (igual à linha de dados — para mapa de escola com várias turmas) ──
+        // ── Linha Totais ──
         val fundoTotais = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
         Row {
             CelulaGrade("Totais", largura = LARGURA_ROTULO, altura = ALTURA_DADOS, negrito = true, fundo = fundoTotais, tamanhoFonte = 12, maxLinhas = 1)
@@ -942,18 +962,23 @@ private fun TabelaAproveitamentoManual(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Tabela 2 — Resultado de Avaliação (manual)
+// Tabela 2 — Resultado de Avaliação
+// Cabeçalho de classes é dinâmico: mostra numClasses colunas.
 // ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
 private fun TabelaResultadoManual(
     disciplinas: List<DisciplinaManual>,
+    numClasses: Int,
+    nomesClasses: List<String>,
     nomeTurma: String,
     onNomeChange: (Int, String) -> Unit,
-    onValorChange: (Int, DisciplinaManual) -> Unit
+    onValorChange: (Int, DisciplinaManual) -> Unit,
+    onNomeClasseChange: (Int, String) -> Unit = { _, _ -> }
 ) {
     if (disciplinas.isEmpty()) return
 
+    val classesVisiveis = nomesClasses.take(numClasses)
     val totalAvalM = disciplinas.sumOf { it.avalM }
     val totalAvalHM = disciplinas.sumOf { it.avalHM }
     val totalPosM = disciplinas.sumOf { it.posM }
@@ -961,6 +986,9 @@ private fun TabelaResultadoManual(
 
     val scrollState = rememberScrollState()
     val alturaTotalHeader = ALTURA_HEADER_GRUPO + ALTURA_HEADER_SUB + ALTURA_HEADER_SUB
+    val fundoCab = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+    val fundoSub = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+    val fundoSubLeve = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)
 
     Column(
         modifier = Modifier
@@ -974,7 +1002,10 @@ private fun TabelaResultadoManual(
                 .background(MaterialTheme.colorScheme.background)
                 .zIndex(2f)
         ) {
+            // Coluna "Turma" fixa
             CelulaGrade("Turma", largura = LARGURA_ROTULO_TURMA, altura = alturaTotalHeader, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
+
+            // Uma coluna por disciplina — nome editável
             disciplinas.forEachIndexed { idx, d ->
                 GrupoCabecalhoResultadoManual(
                     nome = d.nome,
@@ -982,22 +1013,33 @@ private fun TabelaResultadoManual(
                     onNomeChange = { onNomeChange(idx, it) }
                 )
             }
+
+            // Coluna "Geral" fixa
             GrupoCabecalhoResultadoFixo("Geral")
         }
 
-        // ── Linha de dados ──
-        Row {
-            CelulaGrade(nomeTurma, largura = LARGURA_ROTULO_TURMA, altura = ALTURA_DADOS, tamanhoFonte = 11, maxLinhas = 1)
-            disciplinas.forEachIndexed { idx, d ->
-                CelulaEditavel(d.avalM, largura = LARGURA_SUBCOL) { onValorChange(idx, d.copy(avalM = it)) }
-                CelulaEditavel(d.avalHM, largura = LARGURA_SUBCOL) { onValorChange(idx, d.copy(avalHM = it)) }
-                CelulaEditavel(d.posM, largura = LARGURA_SUBCOL) { onValorChange(idx, d.copy(posM = it)) }
-                CelulaEditavel(d.posHM, largura = LARGURA_SUBCOL) { onValorChange(idx, d.copy(posHM = it)) }
+        // ── Linha de dados por classe (dinâmica) ──
+        classesVisiveis.forEachIndexed { classeIndex, nomeClasse ->
+            Row {
+                CelulaTextoEditavel(
+                    valor = nomeClasse,
+                    largura = LARGURA_ROTULO_TURMA,
+                    altura = ALTURA_DADOS,
+                    tamanhoFonte = 11,
+                    placeholder = "Classe",
+                    onValorChange = { onNomeClasseChange(classeIndex, it) }
+                )
+                disciplinas.forEachIndexed { idx, d ->
+                    CelulaEditavel(d.avalM, largura = LARGURA_SUBCOL) { onValorChange(idx, d.copy(avalM = it)) }
+                    CelulaEditavel(d.avalHM, largura = LARGURA_SUBCOL) { onValorChange(idx, d.copy(avalHM = it)) }
+                    CelulaEditavel(d.posM, largura = LARGURA_SUBCOL) { onValorChange(idx, d.copy(posM = it)) }
+                    CelulaEditavel(d.posHM, largura = LARGURA_SUBCOL) { onValorChange(idx, d.copy(posHM = it)) }
+                }
+                CelulaGrade(totalAvalM.toString(), largura = LARGURA_SUBCOL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
+                CelulaGrade(totalAvalHM.toString(), largura = LARGURA_SUBCOL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
+                CelulaGrade(totalPosM.toString(), largura = LARGURA_SUBCOL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
+                CelulaGrade(totalPosHM.toString(), largura = LARGURA_SUBCOL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
             }
-            CelulaGrade(totalAvalM.toString(), largura = LARGURA_SUBCOL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
-            CelulaGrade(totalAvalHM.toString(), largura = LARGURA_SUBCOL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
-            CelulaGrade(totalPosM.toString(), largura = LARGURA_SUBCOL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
-            CelulaGrade(totalPosHM.toString(), largura = LARGURA_SUBCOL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
         }
 
         // ── Linha Totais ──
@@ -1016,7 +1058,6 @@ private fun TabelaResultadoManual(
     }
 }
 
-/** Cabeçalho de disciplina com nome editável (Tabela 2 manual). */
 @Composable
 private fun GrupoCabecalhoResultadoManual(
     nome: String,
@@ -1088,9 +1129,10 @@ private fun GrupoCabecalhoResultadoFixo(titulo: String) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Tabela 3 — Nível de Cumprimento (manual, todas as classes e disciplinas editáveis)
+// Tabela 3 — Nível de Cumprimento
+// Inspirada no MapasScreen: disciplinas nas linhas, classes nas colunas.
+// numClasses é dinâmico — mostra exactamente as classes configuradas.
 // ─────────────────────────────────────────────────────────────────────────────
-
 
 @Composable
 private fun TabelaNivelCumprimentoManual(
@@ -1107,14 +1149,21 @@ private fun TabelaNivelCumprimentoManual(
     val scrollState = rememberScrollState()
     val alturaTotalHeaderNivel = ALTURA_HEADER_GRUPO + ALTURA_HEADER_SUB
 
+    // ✅ Edita uma célula sempre criando uma cópia nova da lista
     fun editarCelula(linhaIndex: Int, classeIndex: Int, novoAp: Int? = null, novoAd: Int? = null) {
-        val novasLinhas = dados.linhas.map { l ->
-            l.copy(porClasse = l.porClasse.toMutableList())
+        val novasLinhas = dados.linhas.mapIndexed { li, l ->
+            if (li == linhaIndex) {
+                val novosPorClasse = l.porClasse.toMutableList()
+                val atual = novosPorClasse.getOrElse(classeIndex) { ApAd() }
+                val nova = ApAd(ap = novoAp ?: atual.ap, ad = novoAd ?: atual.ad)
+                while (novosPorClasse.size <= classeIndex) novosPorClasse.add(ApAd())
+                novosPorClasse[classeIndex] = nova
+                l.copy(porClasse = novosPorClasse)
+            } else {
+                l.copy(porClasse = l.porClasse.toMutableList())
+            }
         }.toMutableList()
-        val linha = novasLinhas[linhaIndex]
-        val atual = linha.porClasse.getOrElse(classeIndex) { ApAd() }
-        val novaCelula = ApAd(ap = novoAp ?: atual.ap, ad = novoAd ?: atual.ad)
-        linha.porClasse[classeIndex] = novaCelula
+        val novaCelula = novasLinhas[linhaIndex].porClasse.getOrElse(classeIndex) { ApAd() }
         onCelulaChange(NivelCumprimento(novasLinhas), linhaIndex, classeIndex, novaCelula.ap, novaCelula.ad)
     }
 
@@ -1130,7 +1179,15 @@ private fun TabelaNivelCumprimentoManual(
                 .background(MaterialTheme.colorScheme.background)
                 .zIndex(2f)
         ) {
-            CelulaGrade("Classes", largura = LARGURA_ROTULO_DISC, altura = alturaTotalHeaderNivel, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
+            CelulaGrade(
+                "Disciplina",
+                largura = LARGURA_ROTULO_DISC,
+                altura = alturaTotalHeaderNivel,
+                negrito = true,
+                tamanhoFonte = 11,
+                maxLinhas = 1
+            )
+            // ✅ Uma coluna por classe configurada — nome editável
             classesVisiveis.forEachIndexed { classeIndex, nomeClasse ->
                 Column {
                     CelulaTextoEditavel(
@@ -1147,7 +1204,8 @@ private fun TabelaNivelCumprimentoManual(
                         listOf("AP", "AD", "%").forEach { sub ->
                             CelulaGrade(
                                 sub, largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_HEADER_SUB,
-                                negrito = true, fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                                negrito = true,
+                                fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
                                 tamanhoFonte = 10, maxLinhas = 1
                             )
                         }
@@ -1158,14 +1216,16 @@ private fun TabelaNivelCumprimentoManual(
             Column {
                 CelulaGrade(
                     "Total", largura = 3 * LARGURA_SUBCOL_NIVEL, altura = ALTURA_HEADER_GRUPO,
-                    negrito = true, fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                    negrito = true,
+                    fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                     tamanhoFonte = 10, maxLinhas = 1
                 )
                 Row {
                     listOf("AP", "AD", "%").forEach { sub ->
                         CelulaGrade(
                             sub, largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_HEADER_SUB,
-                            negrito = true, fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                            negrito = true,
+                            fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
                             tamanhoFonte = 10, maxLinhas = 1
                         )
                     }
@@ -1173,9 +1233,10 @@ private fun TabelaNivelCumprimentoManual(
             }
         }
 
-        // ── Linhas de dados (todas editáveis) ──
+        // ── Linhas de dados ──
         dados.linhas.forEachIndexed { linhaIndex, linha ->
             Row {
+                // ✅ Nome de disciplina editável — usa CelulaTextoEditavel (não remember(valor))
                 CelulaTextoEditavel(
                     valor = linha.disciplina,
                     largura = LARGURA_ROTULO_DISC,
@@ -1186,7 +1247,12 @@ private fun TabelaNivelCumprimentoManual(
                     val par = linha.porClasse.getOrElse(classeIndex) { ApAd() }
                     CelulaEditavel(par.ap) { novo -> editarCelula(linhaIndex, classeIndex, novoAp = novo) }
                     CelulaEditavel(par.ad) { novo -> editarCelula(linhaIndex, classeIndex, novoAd = novo) }
-                    CelulaGrade("${par.percentual()}%", largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, tamanhoFonte = 11, maxLinhas = 1)
+                    CelulaGrade(
+                        "${par.percentual()}%",
+                        largura = LARGURA_SUBCOL_NIVEL,
+                        altura = ALTURA_DADOS,
+                        tamanhoFonte = 11, maxLinhas = 1
+                    )
                 }
                 // Total da linha
                 val apTotal = (0 until numClasses).sumOf { linha.porClasse.getOrElse(it) { ApAd() }.ap }
@@ -1204,7 +1270,10 @@ private fun TabelaNivelCumprimentoManual(
         // ── Linha Total (soma de todas as disciplinas) ──
         val fundoTotal = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
         Row {
-            CelulaGrade("Total", largura = LARGURA_ROTULO_DISC, altura = ALTURA_DADOS, negrito = true, fundo = fundoTotal, tamanhoFonte = 12, maxLinhas = 1)
+            CelulaGrade(
+                "Total", largura = LARGURA_ROTULO_DISC, altura = ALTURA_DADOS,
+                negrito = true, fundo = fundoTotal, tamanhoFonte = 12, maxLinhas = 1
+            )
             for (classeIndex in 0 until numClasses) {
                 val apCol = dados.linhas.sumOf { it.porClasse.getOrElse(classeIndex) { ApAd() }.ap }
                 val adCol = dados.linhas.sumOf { it.porClasse.getOrElse(classeIndex) { ApAd() }.ad }
@@ -1237,7 +1306,7 @@ private fun TabelaNivelCumprimentoManual(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Geração de PDF — mesma estrutura do MapasScreen, dados vêm do estado manual
+// Geração de PDF
 // ─────────────────────────────────────────────────────────────────────────────
 
 private fun gerarPdfManual(
@@ -1260,13 +1329,15 @@ private fun gerarPdfManual(
                 val nomeTrimestre = when (config.trimestre) {
                     1 -> "1º Trimestre"; 2 -> "2º Trimestre"; else -> "3º Trimestre"
                 }
+                val nc = config.numClasses
+
                 val fTitulo = Font(Font.FontFamily.HELVETICA, 14f, Font.BOLD, BaseColor.BLACK)
-                val fSub = Font(Font.FontFamily.HELVETICA, 10f, Font.NORMAL, BaseColor.BLACK)
-                val fH = Font(Font.FontFamily.HELVETICA, 7f, Font.BOLD, BaseColor.BLACK)
-                val fM = Font(Font.FontFamily.HELVETICA, 6.5f, Font.BOLD, BaseColor.BLACK)
-                val fS = Font(Font.FontFamily.HELVETICA, 6f, Font.BOLD, BaseColor.BLACK)
-                val fD = Font(Font.FontFamily.HELVETICA, 7f, Font.NORMAL, BaseColor.BLACK)
-                val fDB = Font(Font.FontFamily.HELVETICA, 7f, Font.BOLD, BaseColor.BLACK)
+                val fSub    = Font(Font.FontFamily.HELVETICA, 10f, Font.NORMAL, BaseColor.BLACK)
+                val fH      = Font(Font.FontFamily.HELVETICA,  7f, Font.BOLD, BaseColor.BLACK)
+                val fM      = Font(Font.FontFamily.HELVETICA,  6.5f, Font.BOLD, BaseColor.BLACK)
+                val fS      = Font(Font.FontFamily.HELVETICA,  6f, Font.BOLD, BaseColor.BLACK)
+                val fD      = Font(Font.FontFamily.HELVETICA,  7f, Font.NORMAL, BaseColor.BLACK)
+                val fDB     = Font(Font.FontFamily.HELVETICA,  7f, Font.BOLD, BaseColor.BLACK)
 
                 fun cell(
                     texto: String, font: Font,
@@ -1274,13 +1345,13 @@ private fun gerarPdfManual(
                     align: Int = Element.ALIGN_CENTER
                 ) = PdfPCell(Phrase(texto, font)).apply {
                     horizontalAlignment = align
-                    verticalAlignment = Element.ALIGN_MIDDLE
+                    verticalAlignment   = Element.ALIGN_MIDDLE
                     this.colspan = colspan; this.rowspan = rowspan
                     setPadding(3f); backgroundColor = BaseColor.WHITE
                     borderWidth = 0.5f; borderColor = BaseColor.BLACK
                 }
 
-                // ── Tabela 1: Aproveitamento Pedagógico ──
+                // ── Tabela 1: Aproveitamento Pedagógico ──────────────────────
                 Paragraph("MAPA DE APROVEITAMENTO PEDAGÓGICO", fTitulo).apply {
                     alignment = Element.ALIGN_CENTER; spacingAfter = 4f; document.add(this)
                 }
@@ -1292,7 +1363,6 @@ private fun gerarPdfManual(
                     widthPercentage = 100f
                     setWidths(floatArrayOf(8f, 3f, 3f, 3f, 3f, 3f, 3f, 3f, 3f, 3f, 3f, 3f, 3f, 3f, 3f, 3f, 3f, 3f, 3f, 4f, 4f, 4f, 4f))
                 }
-                // Cabeçalho
                 tbl1.addCell(cell("Classe", fH, rowspan = 3))
                 tbl1.addCell(cell("Alunos Matriculados Até 03/03", fM, colspan = 2))
                 tbl1.addCell(cell("Entradas depois de 3/3", fM, colspan = 2))
@@ -1300,7 +1370,6 @@ private fun gerarPdfManual(
                 tbl1.addCell(cell("Saídas depois de 03/03", fM, colspan = 10))
                 tbl1.addCell(cell("Positivos", fM, colspan = 2))
                 tbl1.addCell(cell("Percentagem", fM, colspan = 4))
-
                 tbl1.addCell(cell("", fS, colspan = 6))
                 tbl1.addCell(cell("Desistentes", fM, colspan = 2))
                 tbl1.addCell(cell("Transferidos", fM, colspan = 2))
@@ -1310,11 +1379,11 @@ private fun gerarPdfManual(
                 tbl1.addCell(cell("", fS, colspan = 2))
                 tbl1.addCell(cell("Em Rel. 3/3", fM, colspan = 2))
                 tbl1.addCell(cell("Em Relec ao fim", fM, colspan = 2))
-
                 listOf("M","HM","M","HM","M","HM","M","HM","M","HM","M","HM","M","HM","M","HM","M","HM","M","HM","M","HM").forEach {
                     tbl1.addCell(cell(it, fS))
                 }
-                // Dados
+
+                // ✅ Uma linha por classe configurada no PDF
                 fun addLinhaAprov(nome: String, f: Font, a: AproveitamentoManual) {
                     tbl1.addCell(cell(nome, f, align = Element.ALIGN_LEFT))
                     listOf(a.matM, a.matHM, a.entM, a.entHM, a.totalM, a.totalHM,
@@ -1325,13 +1394,15 @@ private fun gerarPdfManual(
                         tbl1.addCell(cell(it, f))
                     }
                 }
-                addLinhaAprov(config.nomeTurma, fD, aproveitamento)
+                config.nomesClasses.take(nc).forEach { nomeClasse ->
+                    addLinhaAprov(nomeClasse, fD, aproveitamento)
+                }
                 addLinhaAprov("TOTAIS", fDB, aproveitamento)
                 document.add(tbl1)
 
                 document.add(Paragraph("\n"))
 
-                // ── Tabela 2: Resultado de Avaliação ──
+                // ── Tabela 2: Resultado de Avaliação ─────────────────────────
                 Paragraph("RESULTADO DE AVALIAÇÃO", fTitulo).apply {
                     alignment = Element.ALIGN_CENTER; spacingAfter = 4f; document.add(this)
                 }
@@ -1350,7 +1421,6 @@ private fun gerarPdfManual(
                 tbl2.addCell(cell("TURMA", fH, rowspan = 3))
                 disciplinas.forEach { d -> tbl2.addCell(cell(d.nome.uppercase(), fH, colspan = 4)) }
                 tbl2.addCell(cell("GERAL", fH, colspan = 4))
-
                 repeat(disciplinas.size + 1) {
                     tbl2.addCell(cell("Avaliados", fH, colspan = 2))
                     tbl2.addCell(cell("N° de Positivas", fH, colspan = 2))
@@ -1359,6 +1429,7 @@ private fun gerarPdfManual(
                     listOf("M","HM","M","HM").forEach { tbl2.addCell(cell(it, fS)) }
                 }
 
+                // ✅ Uma linha por classe no PDF
                 fun addLinhaResult(nome: String, f: Font) {
                     tbl2.addCell(cell(nome, f, align = Element.ALIGN_LEFT))
                     disciplinas.forEach { d ->
@@ -1369,11 +1440,13 @@ private fun gerarPdfManual(
                     tbl2.addCell(cell(disciplinas.sumOf { it.posM }.toString(), f))
                     tbl2.addCell(cell(disciplinas.sumOf { it.posHM }.toString(), f))
                 }
-                addLinhaResult(config.nomeTurma, fD)
+                config.nomesClasses.take(nc).forEach { nomeClasse ->
+                    addLinhaResult(nomeClasse, fD)
+                }
                 addLinhaResult("TOTAIS", fDB)
                 document.add(tbl2)
 
-                // ── Tabela 3: Nível de Cumprimento ──
+                // ── Tabela 3: Nível de Cumprimento ────────────────────────────
                 if (nivelCumprimento.linhas.isNotEmpty()) {
                     document.add(Paragraph("\n"))
                     Paragraph("NÍVEL DE CUMPRIMENTO DE PROGRAMAS DE ENSINO", fTitulo).apply {
@@ -1383,7 +1456,6 @@ private fun gerarPdfManual(
                         alignment = Element.ALIGN_CENTER; spacingAfter = 10f; document.add(this)
                     }
 
-                    val nc = config.numClasses
                     val numCols3 = 1 + (nc + 1) * 3
                     val tbl3 = PdfPTable(numCols3).apply {
                         widthPercentage = 100f
@@ -1391,8 +1463,11 @@ private fun gerarPdfManual(
                         for (i in 1 until numCols3) w[i] = 4f
                         setWidths(w)
                     }
-                    tbl3.addCell(cell("CLASSES", fH, colspan = 1, rowspan = 2))
-                    config.nomesClasses.take(nc).forEach { n -> tbl3.addCell(cell(n.uppercase(), fH, colspan = 3)) }
+                    tbl3.addCell(cell("DISCIPLINAS", fH, colspan = 1, rowspan = 2))
+                    // ✅ Usa os nomes das classes configuradas (dinâmico)
+                    config.nomesClasses.take(nc).forEach { n ->
+                        tbl3.addCell(cell(n.uppercase(), fH, colspan = 3))
+                    }
                     tbl3.addCell(cell("TOTAL", fH, colspan = 3))
                     repeat(nc + 1) { listOf("AP","AD","%").forEach { tbl3.addCell(cell(it, fS)) } }
 
@@ -1406,7 +1481,10 @@ private fun gerarPdfManual(
                         }
                         val apT = (0 until nc).sumOf { linha.porClasse.getOrElse(it) { ApAd() }.ap }
                         val adT = (0 until nc).sumOf { linha.porClasse.getOrElse(it) { ApAd() }.ad }
-                        val pT = if (apT <= 0) "0.0" else { val v = adT*100.0/apT; if (v>=99.95) "100" else String.format("%.1f",v) }
+                        val pT = if (apT <= 0) "0.0" else {
+                            val v = adT * 100.0 / apT
+                            if (v >= 99.95) "100" else String.format("%.1f", v)
+                        }
                         tbl3.addCell(cell(apT.toString(), fD))
                         tbl3.addCell(cell(adT.toString(), fD))
                         tbl3.addCell(cell("$pT%", fD))
@@ -1417,14 +1495,20 @@ private fun gerarPdfManual(
                     for (ci in 0 until nc) {
                         val apC = nivelCumprimento.linhas.sumOf { it.porClasse.getOrElse(ci) { ApAd() }.ap }
                         val adC = nivelCumprimento.linhas.sumOf { it.porClasse.getOrElse(ci) { ApAd() }.ad }
-                        val pC = if (apC <= 0) "0.0" else { val v = adC*100.0/apC; if (v>=99.95) "100" else String.format("%.1f",v) }
+                        val pC = if (apC <= 0) "0.0" else {
+                            val v = adC * 100.0 / apC
+                            if (v >= 99.95) "100" else String.format("%.1f", v)
+                        }
                         tbl3.addCell(cell(apC.toString(), fDB))
                         tbl3.addCell(cell(adC.toString(), fDB))
                         tbl3.addCell(cell("$pC%", fDB))
                     }
                     val apG = nivelCumprimento.linhas.sumOf { l -> (0 until nc).sumOf { l.porClasse.getOrElse(it) { ApAd() }.ap } }
                     val adG = nivelCumprimento.linhas.sumOf { l -> (0 until nc).sumOf { l.porClasse.getOrElse(it) { ApAd() }.ad } }
-                    val pG = if (apG <= 0) "0.0" else { val v = adG*100.0/apG; if (v>=99.95) "100" else String.format("%.1f",v) }
+                    val pG  = if (apG <= 0) "0.0" else {
+                        val v = adG * 100.0 / apG
+                        if (v >= 99.95) "100" else String.format("%.1f", v)
+                    }
                     tbl3.addCell(cell(apG.toString(), fDB))
                     tbl3.addCell(cell(adG.toString(), fDB))
                     tbl3.addCell(cell("$pG%", fDB))

@@ -1,6 +1,11 @@
 package com.ap.pautaa.escola
 
 import android.content.Context
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -113,6 +118,7 @@ fun EscolaScreen(
     var mostrarDialogAdicionarProfessor by remember { mutableStateOf(false) }
     var mostrarSheetCriarEscola by remember { mutableStateOf(false) }
     var mostrarSheetProfessores by remember { mutableStateOf(false) }
+    var mostrarStories by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { viewModel.onEntrarNaTela() }
 
@@ -136,7 +142,7 @@ fun EscolaScreen(
 
     LaunchedEffect(
         state.carregandoEscola, state.temEscola, state.escolaAtual?.nome,
-        state.isPedagogico, mostrarIconesTopBar
+        state.isPedagogico, mostrarIconesTopBar, mostrarStories
     ) {
         onTopBarActionsChange(
             EscolaTopBarActions(
@@ -145,6 +151,7 @@ fun EscolaScreen(
                 temEscola = state.temEscola,
                 isPedagogico = state.isPedagogico,
                 mostrarIcones = mostrarIconesTopBar,
+                mostrarStories = mostrarStories,
                 onAdicionar = {
                     if (state.escolaAtual == null) mostrarSheetCriarEscola = true
                     else mostrarDialogAdicionarProfessor = true
@@ -160,7 +167,7 @@ fun EscolaScreen(
                         state.escolaAtual?.let { onAbrirMapaEstatistico(it.id) }
                     }
                 },
-                onAbrirStories = { mostrarSheetProfessores = true }
+                onAbrirStories = { mostrarStories = !mostrarStories }
             )
         )
     }
@@ -183,6 +190,7 @@ fun EscolaScreen(
             else -> EscolaConteudo(
                 state = state,
                 gridState = gridState,
+                mostrarStories = mostrarStories,
                 onSelecionarTab = viewModel::filtrarTurmasPorClasse,
                 onDisciplina = { turma -> onDisciplina(turma.id, turma.id) },
                 onAlunos = { turma -> onAlunos(turma.id, turma.id) },
@@ -247,6 +255,7 @@ fun EscolaScreen(
 private fun EscolaConteudo(
     state: EscolaUiState,
     gridState: LazyGridState,
+    mostrarStories: Boolean,
     onSelecionarTab: (Int?) -> Unit,
     onDisciplina: (Sala) -> Unit,
     onAlunos: (Sala) -> Unit,
@@ -263,16 +272,24 @@ private fun EscolaConteudo(
         }
 
         if (state.professores.isNotEmpty() && !state.isPedagogico) {
-            LazyRow(
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            AnimatedVisibility(
+                visible = mostrarStories,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
             ) {
-                items(state.professores, key = { it.id }) { professor ->
-                    ProfessorStoryItem(professor = professor, onClick = { onAbrirPerfilProfessor(professor) })
+                Column {
+                    LazyRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(state.professores, key = { it.id }) { professor ->
+                            ProfessorStoryItem(professor = professor, onClick = { onAbrirPerfilProfessor(professor) })
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
                 }
             }
-            Spacer(Modifier.height(12.dp))
         }
 
         if (state.classesDisponiveis.isNotEmpty()) {
@@ -353,7 +370,7 @@ private fun ProfessorStoryItem(professor: ProfessorStory, onClick: () -> Unit) {
                 .size(60.dp)
                 .border(
                     border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
-                    shape = CircleShape
+                    shape = RoundedCornerShape(12.dp)
                 )
                 .padding(3.dp)
         ) {
@@ -363,7 +380,7 @@ private fun ProfessorStoryItem(professor: ProfessorStory, onClick: () -> Unit) {
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(9.dp))
             )
         }
         Spacer(Modifier.height(4.dp))
@@ -488,8 +505,8 @@ private fun ProfessorListItem(professor: ProfessorStory, souEu: Boolean, onClick
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(42.dp)
-                    .clip(CircleShape)
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                    .clip(RoundedCornerShape(10.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
             )
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -599,7 +616,7 @@ private fun ConteudoSkeleton() {
             repeat(4) {
                 ShimmerBlock(
                     modifier = Modifier.size(64.dp),
-                    shape = CircleShape,
+                    shape = RoundedCornerShape(12.dp),
                     alpha = alpha
                 )
             }

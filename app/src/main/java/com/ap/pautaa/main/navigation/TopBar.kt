@@ -480,7 +480,19 @@ fun AppTopBar(
                     }
                 } else if (isEscola && escolaActions.ativo && escolaActions.temEscola && !escolaActions.isPedagogico) {
                     IconButton(onClick = escolaActions.onAbrirStories) {
-                        Icon(Icons.Default.Check, contentDescription = "Ver stories dos professores")
+                        Icon(
+                            Icons.Outlined.Groups,
+                            contentDescription = if (escolaActions.mostrarStories) {
+                                "Esconder stories dos professores"
+                            } else {
+                                "Ver stories dos professores"
+                            },
+                            tint = if (escolaActions.mostrarStories) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        )
                     }
                 } else if (isMapaComTrimestre) {
                     IconButton(onClick = mapasActions.onAbrirRegras) {

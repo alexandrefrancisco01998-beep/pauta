@@ -2,6 +2,7 @@ package com.ap.pautaa.main.ui.disciplinas
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,12 +14,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.matchParentSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -50,6 +54,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -408,6 +417,112 @@ private fun DisciplinaFormSheet(
 //  CARD DISCIPLINA
 // ─────────────────────────────────────────────────────────
 
+private val CorInicial = Color(0xFFF7B955)
+private val LarguraCorte = 18.dp
+private val AlturaIcone = 78.dp
+private val LarguraIcone = 64.dp
+
+/** Mesmo contorno desenhado no Canvas abaixo — usado só para recortar a
+ *  sombra externa (.shadow) no formato exato do cartão dobrado. */
+private val FormatoCartaoDobrado = GenericShape { size, _ ->
+    val corte = with(androidx.compose.ui.unit.Density(1f)) { LarguraCorte.toPx() }
+    val raio = size.height * 0.16f
+
+    moveTo(raio, 0f)
+    lineTo(size.width - corte, 0f)
+    lineTo(size.width, corte)
+    lineTo(size.width, size.height - raio)
+    quadraticTo(size.width, size.height, size.width - raio, size.height)
+    lineTo(raio, size.height)
+    quadraticTo(0f, size.height, 0f, size.height - raio)
+    lineTo(0f, raio)
+    quadraticTo(0f, 0f, raio, 0f)
+    close()
+}
+
+private val AmberClaro = Color(0xFF8B4A16)
+private val AmberMedio = Color(0xFF6B3A0F)
+private val AmberEscuro = Color(0xFF4E2A0A)
+private val DobraEscuro = Color(0xFF3A1F07)
+
+/** Ícone "cartão dobrado" da disciplina, desenhado à mão com Canvas —
+ *  corpo em gradiente âmbar diagonal (claro no canto superior esquerdo,
+ *  escuro no canto inferior direito), dobra em gradiente marrom escuro
+ *  no canto superior direito, e um brilho (sheen) sutil por cima para dar
+ *  a sensação de logotipo Material com profundidade 2D. Sem sombra
+ *  interna sob a dobra. */
+@Composable
+private fun IconeDisciplina(inicial: String, modifier: Modifier = Modifier) {
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Canvas(modifier = Modifier.matchParentSize()) {
+            val w = size.width
+            val h = size.height
+            val corte = LarguraCorte.toPx()
+            val raio = h * 0.16f
+
+            val corpo = Path().apply {
+                moveTo(raio, 0f)
+                lineTo(w - corte, 0f)
+                lineTo(w, corte)
+                lineTo(w, h - raio)
+                quadraticBezierTo(w, h, w - raio, h)
+                lineTo(raio, h)
+                quadraticBezierTo(0f, h, 0f, h - raio)
+                lineTo(0f, raio)
+                quadraticBezierTo(0f, 0f, raio, 0f)
+                close()
+            }
+
+            val dobra = Path().apply {
+                moveTo(w - corte, 0f)
+                lineTo(w, corte)
+                lineTo(w - corte, corte)
+                close()
+            }
+
+            drawPath(
+                path = corpo,
+                brush = Brush.linearGradient(
+                    colors = listOf(AmberClaro, AmberMedio, AmberEscuro),
+                    start = Offset(0f, 0f),
+                    end = Offset(w, h)
+                )
+            )
+
+            drawPath(
+                path = dobra,
+                brush = Brush.linearGradient(
+                    colors = listOf(AmberEscuro, DobraEscuro),
+                    start = Offset(w - corte, 0f),
+                    end = Offset(w, corte)
+                )
+            )
+
+            drawPath(
+                path = corpo,
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.White.copy(alpha = 0.14f), Color.Transparent),
+                    startY = 0f,
+                    endY = h * 0.35f
+                )
+            )
+        }
+
+        Text(
+            text = inicial,
+            style = MaterialTheme.typography.headlineSmall.copy(
+                shadow = androidx.compose.ui.graphics.Shadow(
+                    color = Color.Black.copy(alpha = 0.3f),
+                    offset = Offset(0f, 2f),
+                    blurRadius = 2f
+                )
+            ),
+            fontWeight = FontWeight.Bold,
+            color = CorInicial
+        )
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DisciplinaCard(
@@ -437,23 +552,20 @@ private fun DisciplinaCard(
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(12.dp),
+                    .padding(top = 10.dp, start = 10.dp, end = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
+                IconeDisciplina(
+                    inicial = disciplina.nome.trim().take(1).uppercase(),
                     modifier = Modifier
-                        .size(64.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.primary),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = disciplina.nome.trim().take(1).uppercase(),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                }
+                        .size(width = LarguraIcone, height = AlturaIcone)
+                        .offset(y = 5.dp)
+                        .shadow(
+                            elevation = 3.dp,
+                            shape = FormatoCartaoDobrado,
+                            clip = false
+                        )
+                )
 
                 Spacer(modifier = Modifier.width(16.dp))
 

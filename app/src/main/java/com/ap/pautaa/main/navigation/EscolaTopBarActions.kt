@@ -16,8 +16,10 @@ package com.ap.pautaa.main.navigation
  *
  * `onAbrirStories` alimenta o ícone que a TopBar mostra no lugar da
  * fileira de ícones quando o utilizador é um simples professor (não
- * pedagógico): permite abrir a visualização das stories dos professores
- * sob demanda, em vez de as mostrar sempre.
+ * pedagógico): alterna (toggle) a visualização das stories dos colegas
+ * na EscolaScreen, em vez de as mostrar sempre. `mostrarStories` reflete
+ * o estado atual desse toggle, para a TopBar poder destacar o ícone
+ * quando as stories estão visíveis.
  */
 data class EscolaTopBarActions(
     val ativo: Boolean = false,
@@ -25,6 +27,7 @@ data class EscolaTopBarActions(
     val temEscola: Boolean = false,
     val isPedagogico: Boolean = false,
     val mostrarIcones: Boolean = true,
+    val mostrarStories: Boolean = false,
     val onAdicionar: () -> Unit = {},
     val onAbrirProfessores: () -> Unit = {},
     val onAbrirMapaFimDeAno: () -> Unit = {},
