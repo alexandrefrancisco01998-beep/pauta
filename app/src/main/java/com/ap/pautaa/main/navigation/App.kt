@@ -66,7 +66,6 @@ import coil.request.ImageRequest
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
 import com.ap.pautaa.escola.EscolaScreen
-import com.ap.pautaa.main.ui.auth.LoginChoiceScreen
 import com.ap.pautaa.main.ui.auth.WelcomeScreen
 import com.ap.pautaa.main.ui.perfil.LoginScreen
 import com.ap.pautaa.escola.mapas.MapaAproveitamentoScreen
@@ -142,8 +141,7 @@ fun App(
             currentDestination?.hasRoute<ConfigConta>() == true
     val isTodosProfessores = currentDestination?.hasRoute<TodosProfessores>() == true
     val isAuthFlow = currentDestination?.hasRoute<Welcome>() == true ||
-            currentDestination?.hasRoute<LoginChoice>() == true ||
-            currentDestination?.hasRoute<LoginEmail>() == true
+            currentDestination?.hasRoute<Login>() == true
 
     val context = LocalContext.current
     AppSettings.inicializar(context)
@@ -285,34 +283,16 @@ fun App(
                         ) {
                             composable<Welcome> {
                                 WelcomeScreen(
-                                    onContinuar = { navController.navigate(LoginChoice) }
+                                    onContinuar = { navController.navigate(Login) }
                                 )
                             }
 
-                            composable<LoginChoice> {
+                            composable<Login> {
                                 val loginViewModel: com.ap.pautaa.main.ui.perfil.LoginViewModel = viewModel()
-                                val loginUiState by loginViewModel.uiState.collectAsState()
-                                val loginContext = LocalContext.current
 
-                                LaunchedEffect(loginUiState.autenticadoComSucesso) {
-                                    if (loginUiState.autenticadoComSucesso) {
-                                        sessaoIniciada.value = true
-                                        navController.navigate(Home) {
-                                            popUpTo(0) { inclusive = true }
-                                        }
-                                    }
-                                }
-
-                                LoginChoiceScreen(
-                                    carregandoGoogle = loginUiState.carregandoGoogle,
-                                    onVoltar = { navController.popBackStack() },
-                                    onEscolherEmail = { navController.navigate(LoginEmail) },
-                                    onEscolherGoogle = { loginViewModel.iniciarLoginGoogle(loginContext) }
-                                )
-                            }
-
-                            composable<LoginEmail> {
                                 LoginScreen(
+                                    viewModel = loginViewModel,
+                                    onVoltar = { navController.popBackStack() },
                                     onAutenticado = {
                                         sessaoIniciada.value = true
                                         navController.navigate(Home) {
