@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,7 +32,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,8 +41,6 @@ import java.util.Locale
 
 private const val TOTAL_LINHAS_MIN = 8
 private val DIAS_SEMANA = listOf("Hora", "2ª Feira", "3ª Feira", "4ª Feira", "5ª Feira", "6ª Feira", "Sábado")
-private val VERDE_CABECALHO = Color(0xFF16A085)
-private val LARANJA_ATUAL = Color(0xFFFFA500)
 
 @Composable
 fun HorarioScreen(
@@ -52,7 +48,6 @@ fun HorarioScreen(
     viewModel: HorarioViewModel = viewModel()
 ) {
     val celulas by viewModel.celulas.collectAsState()
-    val isDarkMode = isSystemInDarkTheme()
 
     LaunchedEffect(turmaId) {
         viewModel.carregarHorario(turmaId)
@@ -68,21 +63,8 @@ fun HorarioScreen(
                 .padding(padding)
                 .padding(16.dp)
         ) {
-            Text(
-                text = "Horário",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "Toca numa célula para editar.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 12.dp)
-            )
-
             GradeHorario(
                 celulas = celulas,
-                isDarkMode = isDarkMode,
                 onEditarHora = { linha -> linhaEditandoHora = linha },
                 onEditarDisciplina = { linha, dia -> celulaEditandoDisciplina = Pair(linha, dia) }
             )
@@ -120,7 +102,6 @@ fun HorarioScreen(
 @Composable
 private fun GradeHorario(
     celulas: List<CelulaHorario>,
-    isDarkMode: Boolean,
     onEditarHora: (linha: Int) -> Unit,
     onEditarDisciplina: (linha: Int, dia: Int) -> Unit
 ) {
@@ -136,19 +117,20 @@ private fun GradeHorario(
             .horizontalScroll(horizontalScrollState)
             .verticalScroll(verticalScrollState)
     ) {
+        // Cabeçalho dos dias usando Secondary / OnSecondary do tema
         Row {
             DIAS_SEMANA.forEach { dia ->
                 Box(
                     modifier = Modifier
                         .width(110.dp)
                         .height(48.dp)
-                        .background(VERDE_CABECALHO)
+                        .background(MaterialTheme.colorScheme.secondary)
                         .padding(8.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = dia,
-                        color = Color.White,
+                        color = MaterialTheme.colorScheme.onSecondary,
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.titleSmall
                     )
@@ -164,7 +146,6 @@ private fun GradeHorario(
             Row {
                 CelulaHoraGrade(
                     texto = "$horaEntrada\n$horaSaida",
-                    isDarkMode = isDarkMode,
                     onClick = { onEditarHora(linha) }
                 )
 
@@ -174,7 +155,6 @@ private fun GradeHorario(
 
                     CelulaDisciplinaGrade(
                         texto = disciplina,
-                        isDarkMode = isDarkMode,
                         destacada = emCurso,
                         onClick = { onEditarDisciplina(linha, dia) }
                     )
@@ -185,22 +165,20 @@ private fun GradeHorario(
 }
 
 @Composable
-private fun CelulaHoraGrade(texto: String, isDarkMode: Boolean, onClick: () -> Unit) {
-    val borderColor = if (isDarkMode) Color.DarkGray else Color.LightGray
-    val textColor = if (isDarkMode) Color.White else Color.Black
-
+private fun CelulaHoraGrade(texto: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .width(110.dp)
             .height(56.dp)
-            .border(0.5.dp, borderColor)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
             .clickable { onClick() }
             .padding(4.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = texto,
-            color = textColor,
+            color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Bold,
             style = MaterialTheme.typography.bodySmall,
             textAlign = TextAlign.Center
@@ -211,20 +189,28 @@ private fun CelulaHoraGrade(texto: String, isDarkMode: Boolean, onClick: () -> U
 @Composable
 private fun CelulaDisciplinaGrade(
     texto: String,
-    isDarkMode: Boolean,
     destacada: Boolean,
     onClick: () -> Unit
 ) {
-    val corFundo = if (destacada) LARANJA_ATUAL else Color.Transparent
-    val borderColor = if (isDarkMode) Color.DarkGray else Color.LightGray
-    val textColor = if (destacada) Color.Black else if (isDarkMode) Color.White else Color.Black
+    // Quando destacada (aula em curso), usa PrimaryContainer / OnPrimaryContainer do tema
+    val corFundo = if (destacada) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
+
+    val textColor = if (destacada) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
 
     Box(
         modifier = Modifier
             .width(110.dp)
             .height(56.dp)
             .background(corFundo)
-            .border(0.5.dp, borderColor)
+            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
             .clickable { onClick() }
             .padding(6.dp),
         contentAlignment = Alignment.Center
@@ -234,7 +220,7 @@ private fun CelulaDisciplinaGrade(
             color = textColor,
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
-            fontWeight = FontWeight.Medium,
+            fontWeight = if (destacada) FontWeight.Bold else FontWeight.Medium,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
