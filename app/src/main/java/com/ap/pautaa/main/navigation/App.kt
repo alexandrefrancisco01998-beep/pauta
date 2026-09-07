@@ -36,6 +36,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +66,9 @@ import coil.request.ImageRequest
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
 import com.ap.pautaa.escola.EscolaScreen
+import com.ap.pautaa.main.ui.auth.LoginChoiceScreen
+import com.ap.pautaa.main.ui.auth.WelcomeScreen
+import com.ap.pautaa.main.ui.perfil.LoginScreen
 import com.ap.pautaa.escola.mapas.MapaAproveitamentoScreen
 import com.ap.pautaa.escola.mapas.MapaEstatisticoScreen
 import com.ap.pautaa.main.backup.RestaurarBackupHost
@@ -137,9 +141,17 @@ fun App(
             currentDestination?.hasRoute<ConfigEscolaTrabalho>() == true ||
             currentDestination?.hasRoute<ConfigConta>() == true
     val isTodosProfessores = currentDestination?.hasRoute<TodosProfessores>() == true
+    val isAuthFlow = currentDestination?.hasRoute<Welcome>() == true ||
+            currentDestination?.hasRoute<LoginChoice>() == true ||
+            currentDestination?.hasRoute<LoginEmail>() == true
 
     val context = LocalContext.current
     AppSettings.inicializar(context)
+
+    // Sessão global: decide se o app abre em Início (utilizador já
+    // autenticado) ou no fluxo obrigatório de login (Welcome). Sem sessão
+    // não é possível usar o resto do app.
+    val sessaoIniciada = remember { mutableStateOf(FirebaseAuth.getInstance().currentUser != null) }
 
     var perfilPrecisaLogin by remember {
         mutableStateOf(FirebaseAuth.getInstance().currentUser == null)
@@ -210,7 +222,7 @@ fun App(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 topBar = {
-                    if (!isTodosProfessores) {
+                    if (!isTodosProfessores && !isAuthFlow) {
                         Box {
                             AppTopBar(
                                 navController = navController,
@@ -245,14 +257,14 @@ fun App(
                     }
                 },
                 bottomBar = {
-                    if (!(isPerfil && perfilPrecisaLogin) && !isNotificacoes && !isConfigOuSub && !isTodosProfessores) {
+                    if (!(isPerfil && perfilPrecisaLogin) && !isNotificacoes && !isConfigOuSub && !isTodosProfessores && !isAuthFlow) {
                         AppBottomBar(navController, currentDestination, perfilFotoUrl)
                     }
                 }
             ) { paddingValues ->
 
                 Box(
-                    modifier = if (isPerfil && perfilPrecisaLogin) {
+                    modifier = if ((isPerfil && perfilPrecisaLogin) || isAuthFlow) {
                         Modifier
                             .padding(paddingValues)
                             .fillMaxSize()
@@ -268,9 +280,48 @@ fun App(
                     SharedTransitionLayout {
                         NavHost(
                             navController = navController,
-                            startDestination = Home,
+                            startDestination = if (sessaoIniciada.value) Home else Welcome,
                             modifier = Modifier.fillMaxSize()
                         ) {
+                            composable<Welcome> {
+                                WelcomeScreen(
+                                    onContinuar = { navController.navigate(LoginChoice) }
+                                )
+                            }
+
+                            composable<LoginChoice> {
+                                val loginViewModel: com.ap.pautaa.main.ui.perfil.LoginViewModel = viewModel()
+                                val loginUiState by loginViewModel.uiState.collectAsState()
+                                val loginContext = LocalContext.current
+
+                                LaunchedEffect(loginUiState.autenticadoComSucesso) {
+                                    if (loginUiState.autenticadoComSucesso) {
+                                        sessaoIniciada.value = true
+                                        navController.navigate(Home) {
+                                            popUpTo(0) { inclusive = true }
+                                        }
+                                    }
+                                }
+
+                                LoginChoiceScreen(
+                                    carregandoGoogle = loginUiState.carregandoGoogle,
+                                    onVoltar = { navController.popBackStack() },
+                                    onEscolherEmail = { navController.navigate(LoginEmail) },
+                                    onEscolherGoogle = { loginViewModel.iniciarLoginGoogle(loginContext) }
+                                )
+                            }
+
+                            composable<LoginEmail> {
+                                LoginScreen(
+                                    onAutenticado = {
+                                        sessaoIniciada.value = true
+                                        navController.navigate(Home) {
+                                            popUpTo(0) { inclusive = true }
+                                        }
+                                    }
+                                )
+                            }
+
                             composable<Home> {
                                 HomeScreen(
                                     escolaNome = escolaNome,
