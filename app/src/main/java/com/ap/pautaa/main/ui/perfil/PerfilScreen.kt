@@ -148,12 +148,9 @@ fun PerfilScreen(
     }
 
     if (uiState.precisaLogin) {
-        LoginScreen(
-            onAutenticado = { viewModel.aoLogar() },
-            onModoCadastroChange = { modoCadastro ->
-                onLoginStateChange(true, modoCadastro)
-            }
-        )
+        // Se o usuário precisa de login e está acessando o perfil sem sessão,
+        // o callback avisa o AppNavigation. Evita instanciar LoginScreen diretamente
+        // sem os parâmetros necessários.
         return
     }
 
@@ -410,7 +407,6 @@ private fun PerfilCabecalho(
 
         Spacer(Modifier.height(PerfilSpacing.padrao))
 
-        // BOTÃO EXPANDIDO RETANGULAR COM RAIO LEVE (5.dp)
         val shapeBotao = RoundedCornerShape(5.dp)
         val paddingBotao = PaddingValues(vertical = 10.dp)
 
@@ -928,8 +924,6 @@ private fun FotoPerfil(
     ehPro: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    // Sempre cantos arredondados (estilo ícone de app), nunca círculo.
-    // PRO ganha borda em gradiente; normal, borda cinza.
     val shape = RoundedCornerShape(tamanho * 0.22f)
 
     Box(
