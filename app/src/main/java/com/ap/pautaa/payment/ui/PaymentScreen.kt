@@ -19,22 +19,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.HourglassTop
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -54,10 +51,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.payment.model.PaymentMethod
 import com.ap.pautaa.payment.model.PaymentUiState
@@ -65,15 +64,13 @@ import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 
 /* ════════════════════════════════════════════════════════════════════════
- *  PLANOS — substitui os botões estáticos do activity_subscription.xml
+ *  PLANOS
  * ════════════════════════════════════════════════════════════════════════ */
 
 data class PlanoSubscricao(
     val nome: String,
     val preco: Double,
     val features: List<String>,
-    /* Badge estático (ex: "RECOMENDADO"). Quando null, a badge é calculada
-       dinamicamente com base no plano selecionado — ver CartaoPlano. */
     val badgePadrao: String? = null
 )
 
@@ -110,27 +107,24 @@ private val PlanosDisponiveis = listOf(
 )
 
 /* ════════════════════════════════════════════════════════════════════════
- *  ROOT — equivalente ao antigo PaymentActivity: alterna entre a lista de
- *  planos e o formulário de pagamento (equivalente à FragmentTransaction)
+ *  ROOT
  * ════════════════════════════════════════════════════════════════════════ */
 
 @Composable
 fun PaymentScreen(onBack: () -> Unit) {
-    // null = ainda na tela de planos; non-null = foi para o pagamento
     var planoParaPagar by rememberSaveable { mutableStateOf<String?>(null) }
     val plano = PlanosDisponiveis.find { it.nome == planoParaPagar }
 
     if (plano == null) {
         PlanosScreen(
             planos = PlanosDisponiveis,
-            onIrParaPagamento = { planoParaPagar = it.nome },
-            onBack = onBack
+            onIrParaPagamento = { planoParaPagar = it.nome }
         )
     } else {
         PagamentoScreen(
             planoNome = plano.nome,
             planoValor = plano.preco,
-            onBack = { planoParaPagar = null }
+            onVoltarPlanos = { planoParaPagar = null }
         )
     }
 }
@@ -143,15 +137,10 @@ fun PaymentScreen(onBack: () -> Unit) {
 @Composable
 private fun PlanosScreen(
     planos: List<PlanoSubscricao>,
-    onIrParaPagamento: (PlanoSubscricao) -> Unit,
-    onBack: () -> Unit
+    onIrParaPagamento: (PlanoSubscricao) -> Unit
 ) {
-    // Super Turma selecionado por padrão (índice 1)
     var nomeSelecionado by rememberSaveable { mutableStateOf(planos[1].nome) }
     val selecionado = planos.find { it.nome == nomeSelecionado } ?: planos[1]
-
-    // Super Escola nunca é desativado — sempre clicável, independente do plano selecionado
-    val escolaAtivada = true
 
     Scaffold { padding ->
         Column(
@@ -178,11 +167,10 @@ private fun PlanosScreen(
             planos.forEach { plano ->
                 val isSelecionado = plano.nome == selecionado.nome
 
-                // Badge dinâmica por plano e estado
                 val badge: String? = when {
                     plano.badgePadrao != null && selecionado.nome == "Super Turma" -> plano.badgePadrao
                     plano.nome == "Individual" && selecionado.nome == "Individual" -> "ECONÓMICO"
-                    plano.nome == "Super Escola" -> "COLABORATIVO"
+                    plano.nome == "Super Escola" && selecionado.nome == "Super Escola" -> "COLABORATIVO"
                     else -> null
                 }
 
@@ -206,9 +194,10 @@ private fun CartaoPlano(
     onSelecionar: () -> Unit,
     onObter: () -> Unit
 ) {
-    val borderColor = when {
-        selecionado -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.outlineVariant
+    val borderColor = if (selecionado) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.outlineVariant
     }
     val borderWidth = if (selecionado) 2.dp else 0.5.dp
 
@@ -222,13 +211,12 @@ private fun CartaoPlano(
         ),
         shape = RoundedCornerShape(16.dp)
     ) {
-        // Badge no topo do card
         if (badge != null) {
             val badgeColor = when (badge) {
                 "RECOMENDADO" -> Brush.horizontalGradient(
                     listOf(Color(0xFF9C27B0), Color(0xFFE040FB))
                 )
-                "ECONÓMICO"   -> Brush.horizontalGradient(
+                "ECONÓMICO" -> Brush.horizontalGradient(
                     listOf(Color(0xFF1565C0), Color(0xFF1976D2))
                 )
                 "COLABORATIVO" -> Brush.horizontalGradient(
@@ -258,7 +246,6 @@ private fun CartaoPlano(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Nome e preço
             Text(
                 text = plano.nome,
                 style = MaterialTheme.typography.titleMedium,
@@ -271,7 +258,6 @@ private fun CartaoPlano(
                 color = MaterialTheme.colorScheme.primary
             )
 
-            // Features
             plano.features.forEach { feature ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -291,7 +277,6 @@ private fun CartaoPlano(
                 }
             }
 
-            // Botão
             val labelBotao = "OBTER ${plano.nome.uppercase()}"
             if (selecionado) {
                 Button(
@@ -315,7 +300,7 @@ private fun CartaoPlano(
 }
 
 /* ════════════════════════════════════════════════════════════════════════
- *  ECRÃ 2 — Formulário de pagamento (equivalente ao PaymentFragment)
+ *  ECRÃ 2 — Formulário de pagamento
  * ════════════════════════════════════════════════════════════════════════ */
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -323,7 +308,7 @@ private fun CartaoPlano(
 private fun PagamentoScreen(
     planoNome: String,
     planoValor: Double,
-    onBack: () -> Unit,
+    onVoltarPlanos: () -> Unit,
     viewModel: PaymentViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -336,7 +321,6 @@ private fun PagamentoScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    // Mostra erros/timeout como Snackbar, igual ao Snackbar.make() do Fragment original.
     LaunchedEffect(uiState) {
         when (val state = uiState) {
             is PaymentUiState.Error -> scope.launch { snackbarHostState.showSnackbar(state.message) }
@@ -394,17 +378,15 @@ private fun PagamentoScreen(
                         placeholder = {
                             Text(
                                 when (metodoSelecionado) {
-                                    PaymentMethod.MPESA -> "Formato: +258 84/85 XXX XXXX"
-                                    PaymentMethod.EMOLA -> "Formato: +258 86/87 XXX XXXX"
+                                    PaymentMethod.MPESA -> "84/85 XXX XXXX"
+                                    PaymentMethod.EMOLA -> "86/87 XXX XXXX"
                                 }
                             )
                         },
                         singleLine = true,
                         isError = erroTelefone != null,
                         supportingText = erroTelefone?.let { { Text(it) } },
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                            keyboardType = KeyboardType.Phone
-                        )
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
                     )
                 }
                 item {
@@ -432,7 +414,6 @@ private fun PagamentoScreen(
                 item {
                     when (val state = uiState) {
                         is PaymentUiState.Success -> ResultadoPagamento(
-                            sucesso = true,
                             titulo = "Pagamento confirmado!",
                             referencia = "Ref: ${state.response.reference ?: state.response.transactionId ?: "-"}",
                             estado = "Estado: Pago"
@@ -448,12 +429,21 @@ private fun PagamentoScreen(
                             Button(
                                 onClick = {
                                     erroTelefone = null
-                                    if (telefone.isBlank()) {
-                                        erroTelefone = "Introduza o número"
+                                    val telefoneLimpo = telefone.replace("\\s".toRegex(), "")
+                                    val regexMpesa = Regex("^(\\+?258)?8[45]\\d{7}$")
+                                    val regexEmola = Regex("^(\\+?258)?8[67]\\d{7}$")
+
+                                    val eValido = when (metodoSelecionado) {
+                                        PaymentMethod.MPESA -> regexMpesa.matches(telefoneLimpo)
+                                        PaymentMethod.EMOLA -> regexEmola.matches(telefoneLimpo)
+                                    }
+
+                                    if (!eValido) {
+                                        erroTelefone = "Número de ${metodoSelecionado.label} inválido"
                                     } else {
                                         viewModel.processPayment(
                                             amount = planoValor,
-                                            phone = telefone,
+                                            phone = telefoneLimpo,
                                             customerName = nomeUsuario
                                         )
                                     }
@@ -465,7 +455,8 @@ private fun PagamentoScreen(
                                 Text(if (uiState is PaymentUiState.Loading) "A processar…" else "Pagar")
                             }
                         }
-                        if (uiState is PaymentUiState.Success || uiState is PaymentUiState.Error) {
+
+                        if (uiState is PaymentUiState.Success || uiState is PaymentUiState.Error || uiState is PaymentUiState.Timeout) {
                             OutlinedButton(
                                 onClick = {
                                     viewModel.resetState()
@@ -477,24 +468,25 @@ private fun PagamentoScreen(
                                 Text("Nova tentativa")
                             }
                         }
+
+                        OutlinedButton(
+                            onClick = onVoltarPlanos,
+                            modifier = Modifier.fillMaxWidth().height(50.dp),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Text("Alterar plano")
+                        }
                     }
                 }
             }
 
-            // Overlay de progresso — equivalente ao lottieOverlay do Fragment.
             AnimatedVisibility(
-                visible = uiState is PaymentUiState.Loading || uiState is PaymentUiState.Pending,
+                visible = uiState is PaymentUiState.Loading,
                 enter = fadeIn(),
                 exit = fadeOut(),
                 modifier = Modifier.fillMaxSize()
             ) {
-                OverlayProgresso(
-                    mensagem = if (uiState is PaymentUiState.Pending) {
-                        "A aguardar confirmação…"
-                    } else {
-                        "A processar pagamento…"
-                    }
-                )
+                OverlayProgresso(mensagem = "A processar pagamento…")
             }
         }
     }
@@ -559,7 +551,6 @@ private fun CartaoMetodo(
 
 @Composable
 private fun ResultadoPagamento(
-    sucesso: Boolean,
     titulo: String,
     referencia: String,
     estado: String
