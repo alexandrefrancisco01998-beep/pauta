@@ -106,10 +106,13 @@ fun MapasOnlineScreen(
                 firestore, salaId, trimestreAlvo, nomesDisciplinas
             )
 
-            // Grava automaticamente o mapa desta turma/trimestre no SQLite local —
-            // é o que alimenta o mapa consolidado da escola, sem Firebase.
+            // Grava automaticamente os 3 blocos deste trimestre/turma no SQLite local —
+            // é o que alimenta as 3 tabelas do mapa consolidado da escola, sem Firebase.
             if (escolaIdAtual.isNotBlank()) {
-                MapaEscolaRepository.salvar(context, salaId, escolaIdAtual, trimestreAlvo, classe)
+                MapaEscolaRepository.salvar(
+                    context, salaId, escolaIdAtual, trimestreAlvo,
+                    turmaNome, classe, resultado, nivelCumprimento
+                )
             }
 
             withContext(Dispatchers.Main) {
