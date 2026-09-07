@@ -40,7 +40,6 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
     private val auth: FirebaseAuth by lazy { FirebaseAuth.getInstance() }
     private val firestore: FirebaseFirestore by lazy { FirebaseFirestore.getInstance() }
-    private val appContext = application.applicationContext
 
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
@@ -162,7 +161,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                 val userId = auth.currentUser?.uid
 
                 if (userId != null) {
-                    TokenSyncWorker.agendar(appContext, userId)
+                    TokenSyncWorker.agendar(getApplication(), userId)
                     garantirNomePreenchido(userId, emailTrim)
                 }
 
@@ -253,7 +252,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
         try {
             firestore.collection("users").document(userId).set(dados).await()
-            TokenSyncWorker.agendar(appContext, userId)
+            TokenSyncWorker.agendar(getApplication(), userId)
             _uiState.update { it.copy(carregando = false, autenticadoComSucesso = true) }
         } catch (ex: Exception) {
             _uiState.update {
@@ -300,7 +299,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                     garantirNomePreenchido(userId, user.email ?: "")
                 }
 
-                TokenSyncWorker.agendar(appContext, userId)
+                TokenSyncWorker.agendar(getApplication(), userId)
                 _uiState.update {
                     it.copy(carregandoGoogle = false, autenticadoComSucesso = true)
                 }

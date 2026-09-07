@@ -9,9 +9,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.DarkMode
@@ -35,18 +39,6 @@ import com.ap.pautaa.R
 import com.ap.pautaa.main.theme.AppSettings
 import com.ap.pautaa.main.theme.ThemeMode
 
-/**
- * Tela de boas-vindas mostrada quando o utilizador ainda não tem sessão
- * iniciada. É o primeiro ecrã do fluxo de autenticação: apresenta o app
- * (logo {fata}, ilustração e slogan) e leva ao ecrã de escolha de método
- * de login (email ou Google).
- *
- * O botão no canto superior direito alterna claro/escuro usando o mesmo
- * mecanismo de tema da app (AppSettings/ThemeMode, ver ConfiguracoesScreen.kt),
- * para a escolha ficar persistida e coerente com o resto do app.
- *
- * Não permite avançar para o resto do app sem passar pelo login.
- */
 @Composable
 fun WelcomeScreen(
     onAlternarIdioma: () -> Unit = {},
@@ -55,16 +47,18 @@ fun WelcomeScreen(
     val context = LocalContext.current
     val sistemaEscuro = isSystemInDarkTheme()
 
-    // Resolve se a tela está a mostrar-se escura agora, seja porque o
-    // utilizador escolheu ESCURO explicitamente, seja porque está em
-    // SISTEMA e o sistema está em modo escuro.
     val estaEscuro = when (AppSettings.temaModo) {
         ThemeMode.ESCURO -> true
         ThemeMode.CLARO -> false
         ThemeMode.SISTEMA -> sistemaEscuro
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+    ) {
         IconButton(
             onClick = {
                 val novoModo = if (estaEscuro) ThemeMode.CLARO else ThemeMode.ESCURO
@@ -72,7 +66,6 @@ fun WelcomeScreen(
             },
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .statusBarsPadding()
                 .padding(top = 4.dp, end = 16.dp)
         ) {
             Icon(
@@ -84,21 +77,24 @@ fun WelcomeScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
-                .padding(horizontal = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(horizontal = 24.dp)
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
+            Spacer(Modifier.height(48.dp))
+
             Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.ic_welcome),
                     contentDescription = null,
-                    modifier = Modifier.size(220.dp)
+                    modifier = Modifier
+                        .heightIn(max = 200.dp)
+                        .fillMaxWidth(0.6f)
                 )
 
                 Spacer(Modifier.height(24.dp))
@@ -128,46 +124,53 @@ fun WelcomeScreen(
                 )
             }
 
-            OutlinedButton(
-                onClick = onAlternarIdioma,
-                shape = MaterialTheme.shapes.medium,
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-            ) {
-                Text(
-                    "Switch to English",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-
-            Spacer(Modifier.height(14.dp))
-
-            Button(
-                onClick = onContinuar,
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-            ) {
-                Text(
-                    "Continuer",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(Modifier.size(8.dp))
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-
             Spacer(Modifier.height(32.dp))
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                OutlinedButton(
+                    onClick = onAlternarIdioma,
+                    shape = MaterialTheme.shapes.medium,
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                ) {
+                    Text(
+                        "Switch to English",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                Spacer(Modifier.height(14.dp))
+
+                Button(
+                    onClick = onContinuar,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                ) {
+                    Text(
+                        "Continuer",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(Modifier.size(8.dp))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+
+                Spacer(Modifier.height(24.dp))
+            }
         }
     }
 }
