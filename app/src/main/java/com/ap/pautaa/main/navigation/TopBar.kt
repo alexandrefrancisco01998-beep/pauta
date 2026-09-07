@@ -626,6 +626,7 @@ private fun childTitle(destination: NavDestination?): String = when {
     destination?.hasRoute<ConfigConta>() == true -> "Conta"
     destination?.hasRoute<Notificacoes>() == true -> "Notificações"
     destination?.hasRoute<PerfilProfessor>() == true -> "Perfil"
+    destination?.hasRoute<Payment>() == true -> "Torne Super Professor"
     else -> "Escola"
 }
 

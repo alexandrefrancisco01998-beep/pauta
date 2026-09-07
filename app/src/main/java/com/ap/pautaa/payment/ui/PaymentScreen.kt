@@ -20,10 +20,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.HourglassTop
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -39,7 +43,6 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -68,13 +71,42 @@ import kotlinx.coroutines.launch
 data class PlanoSubscricao(
     val nome: String,
     val preco: Double,
-    val descricao: String
+    val features: List<String>,
+    /* Badge estático (ex: "RECOMENDADO"). Quando null, a badge é calculada
+       dinamicamente com base no plano selecionado — ver CartaoPlano. */
+    val badgePadrao: String? = null
 )
 
 private val PlanosDisponiveis = listOf(
-    PlanoSubscricao("Individual", 46.76, "Para um professor, uma turma"),
-    PlanoSubscricao("Super Turma", 147.30, "Várias turmas, um só professor"),
-    PlanoSubscricao("Super Escola", 546.76, "Toda a escola, sem limites")
+    PlanoSubscricao(
+        nome = "Individual",
+        preco = 46.76,
+        features = listOf(
+            "PDFs de turmas individuais",
+            "Mapas Trimestrais",
+            "Backup automático na nuvem"
+        )
+    ),
+    PlanoSubscricao(
+        nome = "Super Turma",
+        preco = 197.00,
+        features = listOf(
+            "Tudo do plano Individual",
+            "Salas colaborativas ilimitadas",
+            "Até 5 professores",
+            "Economize até 40% face ao Individual"
+        ),
+        badgePadrao = "RECOMENDADO"
+    ),
+    PlanoSubscricao(
+        nome = "Super Escola",
+        preco = 546.76,
+        features = listOf(
+            "Tudo do plano Super Turma",
+            "Professores ilimitados",
+            "Painel administrativo da escola"
+        )
+    )
 )
 
 /* ════════════════════════════════════════════════════════════════════════
@@ -84,20 +116,21 @@ private val PlanosDisponiveis = listOf(
 
 @Composable
 fun PaymentScreen(onBack: () -> Unit) {
-    var planoSelecionado by rememberSaveable { mutableStateOf<String?>(null) }
-    val plano = PlanosDisponiveis.find { it.nome == planoSelecionado }
+    // null = ainda na tela de planos; non-null = foi para o pagamento
+    var planoParaPagar by rememberSaveable { mutableStateOf<String?>(null) }
+    val plano = PlanosDisponiveis.find { it.nome == planoParaPagar }
 
     if (plano == null) {
         PlanosScreen(
             planos = PlanosDisponiveis,
-            onEscolherPlano = { planoSelecionado = it.nome },
+            onIrParaPagamento = { planoParaPagar = it.nome },
             onBack = onBack
         )
     } else {
         PagamentoScreen(
             planoNome = plano.nome,
             planoValor = plano.preco,
-            onBack = { planoSelecionado = null }
+            onBack = { planoParaPagar = null }
         )
     }
 }
@@ -110,82 +143,193 @@ fun PaymentScreen(onBack: () -> Unit) {
 @Composable
 private fun PlanosScreen(
     planos: List<PlanoSubscricao>,
-    onEscolherPlano: (PlanoSubscricao) -> Unit,
+    onIrParaPagamento: (PlanoSubscricao) -> Unit,
     onBack: () -> Unit
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Assinatura PRO") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
-                    }
-                }
-            )
-        }
-    ) { padding ->
+    // Super Turma selecionado por padrão (índice 1)
+    var nomeSelecionado by rememberSaveable { mutableStateOf(planos[1].nome) }
+    val selecionado = planos.find { it.nome == nomeSelecionado } ?: planos[1]
+
+    // Super Escola só é clicável quando Individual está selecionado
+    val escolaAtivada = selecionado.nome == "Individual"
+
+    Scaffold { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(20.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(
-                text = "Escolhe o teu plano",
-                style = MaterialTheme.typography.headlineSmall,
+                text = "Assinatura",
+                style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "Desbloqueia o reconhecimento inteligente de turmas por foto e outras funcionalidades PRO.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                text = "COMPARE OS PLANOS",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                letterSpacing = 1.sp
             )
             Spacer(Modifier.height(4.dp))
+
             planos.forEach { plano ->
-                CartaoPlano(plano = plano, onClick = { onEscolherPlano(plano) })
+                val isSelecionado = plano.nome == selecionado.nome
+                val isEscola = plano.nome == "Super Escola"
+                val habilitado = !isEscola || escolaAtivada
+
+                // Badge dinâmica por plano e estado
+                val badge: String? = when {
+                    plano.badgePadrao != null && selecionado.nome == "Super Turma" -> plano.badgePadrao
+                    plano.nome == "Individual" && selecionado.nome == "Individual" -> "ECONÓMICO"
+                    plano.nome == "Super Escola" && escolaAtivada -> "COLABORATIVO"
+                    else -> null
+                }
+
+                CartaoPlano(
+                    plano = plano,
+                    selecionado = isSelecionado,
+                    badge = badge,
+                    habilitado = habilitado,
+                    onSelecionar = { if (habilitado) nomeSelecionado = plano.nome },
+                    onObter = { if (habilitado) onIrParaPagamento(plano) }
+                )
             }
         }
     }
 }
 
 @Composable
-private fun CartaoPlano(plano: PlanoSubscricao, onClick: () -> Unit) {
+private fun CartaoPlano(
+    plano: PlanoSubscricao,
+    selecionado: Boolean,
+    badge: String?,
+    habilitado: Boolean,
+    onSelecionar: () -> Unit,
+    onObter: () -> Unit
+) {
+    val borderColor = when {
+        selecionado -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.outlineVariant
+    }
+    val borderWidth = if (selecionado) 2.dp else 0.5.dp
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .border(borderWidth, borderColor, RoundedCornerShape(16.dp))
+            .clickable(enabled = habilitado, onClick = onSelecionar),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         ),
         shape = RoundedCornerShape(16.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = plano.nome,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+        // Badge no topo do card
+        if (badge != null) {
+            val badgeColor = when (badge) {
+                "RECOMENDADO" -> Brush.horizontalGradient(
+                    listOf(Color(0xFF9C27B0), Color(0xFFE040FB))
                 )
+                "ECONÓMICO"   -> Brush.horizontalGradient(
+                    listOf(Color(0xFF1565C0), Color(0xFF1976D2))
+                )
+                "COLABORATIVO" -> Brush.horizontalGradient(
+                    listOf(Color(0xFF2E7D32), Color(0xFF388E3C))
+                )
+                else -> Brush.horizontalGradient(listOf(Color.Gray, Color.DarkGray))
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(badgeColor)
+                    .padding(horizontal = 16.dp, vertical = 7.dp)
+            ) {
                 Text(
-                    text = plano.descricao,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = badge,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    letterSpacing = 1.sp
                 )
             }
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            // Nome e preço
             Text(
-                text = "%.2f MZN".format(plano.preco),
+                text = plano.nome,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
+                color = if (habilitado) MaterialTheme.colorScheme.onSurface
+                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
             )
+            Text(
+                text = "%.2f MT / mês".format(plano.preco),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (habilitado) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+            )
+
+            // Features
+            plano.features.forEach { feature ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        Icons.Default.CheckCircle,
+                        contentDescription = null,
+                        tint = if (habilitado) MaterialTheme.colorScheme.primary
+                               else MaterialTheme.colorScheme.primary.copy(alpha = 0.3f),
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Text(
+                        text = feature,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (habilitado) MaterialTheme.colorScheme.onSurfaceVariant
+                                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                    )
+                }
+            }
+
+            // Botão
+            val labelBotao = "OBTER ${plano.nome.uppercase()}"
+            if (habilitado) {
+                Button(
+                    onClick = onObter,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text(labelBotao, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp)
+                }
+            } else {
+                // Botão desativado (Super Escola quando Individual não selecionado)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f),
+                            shape = RoundedCornerShape(10.dp)
+                        )
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = labelBotao,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
+                        letterSpacing = 0.5.sp
+                    )
+                }
+            }
         }
     }
 }
@@ -226,16 +370,6 @@ private fun PagamentoScreen(
     val formEditavel = uiState is PaymentUiState.Idle || uiState is PaymentUiState.Error
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Pagamento — $planoNome") },
-                navigationIcon = {
-                    IconButton(onClick = onBack, enabled = uiState !is PaymentUiState.Loading) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
-                    }
-                }
-            )
-        },
         snackbarHost = { SnackbarHost(snackbarHostState) { Snackbar(it) } }
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
