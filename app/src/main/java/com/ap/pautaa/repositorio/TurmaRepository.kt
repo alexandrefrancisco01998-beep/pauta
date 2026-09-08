@@ -105,7 +105,7 @@ class TurmaRepository(private val context: Context) {
                 //    em aluno.disciplina_id (NÃO o turmaId).
                 disciplinas.forEach { disciplina ->
                     notaRepository.deleteNotasDisciplina(disciplina.id)
-                    alunoHelper.deleteAlunosByTurma(disciplina.id)  // <- disciplina.id, não turmaId
+                    alunoHelper.deleteAlunosByTurma(disciplina.id)
                 }
 
                 // 2. Só agora apaga as disciplinas
@@ -137,7 +137,7 @@ class TurmaRepository(private val context: Context) {
         return withContext(Dispatchers.IO) {
             try {
                 val turmas = turmaDao.searchTurmas(query.trim())
-                Log.d(TAG, "Busca por '${query}' retornou ${turmas.size} turmas")
+                Log.d(TAG, "Busca por '$query' retornou ${turmas.size} turmas")
                 turmas
             } catch (e: Exception) {
                 Log.e(TAG, "Erro ao buscar turmas", e)
@@ -160,15 +160,14 @@ class TurmaRepository(private val context: Context) {
     suspend fun deleteTurmaEntity(turma: Turma) {
         withContext(Dispatchers.IO) {
             try {
-                // Mesma limpeza em cascata de deleteTurma(id) — este método
-                // apaga pela entidade em vez do ID, mas o efeito tem de ser
-                // o mesmo, senão volta a deixar alunos/disciplinas órfãos.
-                disciplinaDao.buscarPorTurmaIdSync(turma.id).forEach { disciplina ->
+                // Busca todas as disciplinas da turma para apagar alunos e notas vinculados
+                val disciplinas = disciplinaDao.buscarPorTurmaIdSync(turma.id)
+                disciplinas.forEach { disciplina ->
+                    alunoHelper.deleteAlunosByTurma(disciplina.id)
                     notaRepository.deleteNotasDisciplina(disciplina.id)
                 }
-                disciplinaDao.deletarPorTurmaId(turma.id)
-                alunoHelper.deleteAlunosByTurma(turma.id)
 
+                disciplinaDao.deletarPorTurmaId(turma.id)
                 turmaDao.deleteTurmaEntity(turma)
                 Log.d(TAG, "Turma ${turma.nome} excluída (com alunos, disciplinas e notas)")
             } catch (e: Exception) {
@@ -178,4 +177,3 @@ class TurmaRepository(private val context: Context) {
         }
     }
 }
-
