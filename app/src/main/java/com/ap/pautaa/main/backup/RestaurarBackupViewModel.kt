@@ -312,7 +312,15 @@ class RestaurarBackupViewModel(
                         nome = textoOuVazio(alunoMap["nome"]),
                         genero = textoOuVazio(alunoMap["genero"]),
                         idade = numeroParaInt(alunoMap["idade"]),
-                        disciplinaId = novaDisciplinaId, // vínculo remontado
+                        // AlunoHelper (SQLite legado) usa disciplina_id como
+                        // sinônimo de turmaId em todo o app — ver
+                        // getAlunosByTurma() e deleteAlunosByTurma(), que
+                        // filtram aluno.disciplina_id diretamente pelo id da
+                        // turma, sem passar pela tabela `disciplinas` (Room).
+                        // Por isso aqui também precisa ser novaTurmaId, e
+                        // não novaDisciplinaId, ou o aluno restaurado fica
+                        // invisível em AlunosScreen.
+                        disciplinaId = novaTurmaId, // vínculo remontado
                         numero = numeroParaInt(alunoMap["numero"]),
                         temDeficiencia = alunoMap["temDeficiencia"] as? Boolean ?: false,
                         tipoDeficiencia = textoOuVazio(alunoMap["tipoDeficiencia"]),

@@ -248,6 +248,58 @@ class AlunoHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
         return db.delete(TABLE_ALUNO, "$COLUMN_DISCIPLINA_ID = ?", arrayOf(turmaId.toString()))
     }
 
+    /**
+     * Corrige o vínculo de alunos gravados com um disciplina_id errado
+     * (ex.: o id da tabela `disciplinas` do Room, em vez do turmaId).
+     *
+     * Usado por uma rotina de reparo pontual — não é parte do fluxo normal.
+     * Move cada aluno de [disciplinaIdErrado] para [turmaIdCorreto],
+     * pulando quem teria nome duplicado no destino (para não juntar dois
+     * alunos "Maria" achando que são a mesma pessoa).
+     *
+     * Retorna quantos alunos foram efetivamente movidos.
+     */
+    fun corrigirVinculoAlunos(disciplinaIdErrado: Long, turmaIdCorreto: Long): Int {
+        if (disciplinaIdErrado == turmaIdCorreto) return 0 // já está certo, nada a fazer
+
+        val db = writableDatabase
+        var movidos = 0
+
+        db.beginTransaction()
+        try {
+            val alunosParaMover = getAlunosByDisciplina(disciplinaIdErrado)
+            for (aluno in alunosParaMover) {
+                val jaExisteNoDestino = alunoComNomeExiste(aluno.nome, turmaIdCorreto)
+                if (jaExisteNoDestino) {
+                    // Provável duplicata (ex.: o aluno já foi recriado
+                    // manualmente depois do restore). Não mexe, para não
+                    // apagar/mesclar dados às cegas — fica para revisão manual.
+                    continue
+                }
+
+                val nextNumero = db.rawQuery(
+                    "SELECT MAX($COLUMN_NUMERO) FROM $TABLE_ALUNO WHERE $COLUMN_DISCIPLINA_ID = ?",
+                    arrayOf(turmaIdCorreto.toString())
+                ).use { c -> if (c.moveToFirst()) c.getInt(0) + 1 else 1 }
+
+                val values = ContentValues().apply {
+                    put(COLUMN_DISCIPLINA_ID, turmaIdCorreto)
+                    put(COLUMN_NUMERO, nextNumero)
+                }
+                val linhasAfetadas = db.update(
+                    TABLE_ALUNO, values,
+                    "$COLUMN_ID = ?", arrayOf(aluno.id.toString())
+                )
+                if (linhasAfetadas > 0) movidos++
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+
+        return movidos
+    }
+
     // ─── Utilitários ───────────────────────────────────────────────────────────
 
     fun alunoComNomeExiste(nome: String, disciplinaId: Long): Boolean {

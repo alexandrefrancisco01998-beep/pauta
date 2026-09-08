@@ -160,6 +160,64 @@ class TurmaRepository(private val context: Context) {
         }
     }
 
+    /**
+     * Reparo pontual para dados gravados pelo bug antigo do
+     * RestaurarBackupViewModel: alunos restaurados ficaram com
+     * disciplina_id = id da tabela `disciplinas` (Room) em vez de
+     * disciplina_id = turmaId, que é a convenção que o resto do app usa
+     * (ver AlunoHelper.getAlunosByTurma / AlunosScreen).
+     *
+     * Isso podia fazer uma turma NOVA "herdar" alunos de uma turma
+     * restaurada antiga, por colisão acidental entre o próximo turmaId
+     * livre e um disciplina_id órfão deixado pelo restore.
+     *
+     * Não altera nenhum schema Room — só corrige linhas na tabela SQLite
+     * legada `aluno`, via AlunoHelper. Seguro para chamar mais de uma vez
+     * (idempotente): turmas já corretas não têm nada a corrigir.
+     *
+     * Chame isto uma única vez (ex.: botão "Corrigir dados" nas
+     * definições, ou automaticamente logo após abrir o app, uma vez).
+     *
+     * Retorna quantos alunos foram corrigidos, para poder mostrar
+     * feedback ao professor (ex.: "12 alunos recolocados na turma certa").
+     */
+    suspend fun repararVinculoAlunosAposRestauro(): Int {
+        return withContext(Dispatchers.IO) {
+            var totalCorrigidos = 0
+            try {
+                val todasTurmas = turmaDao.getAllTurmas()
+
+                for (turma in todasTurmas) {
+                    val disciplinasDaTurma = disciplinaDao.buscarPorTurmaIdSync(turma.id)
+
+                    for (disciplina in disciplinasDaTurma) {
+                        // Se disciplina.id != turma.id, esse é exatamente o
+                        // padrão do bug: os alunos dessa disciplina podem
+                        // estar gravados com disciplina_id = disciplina.id
+                        // em vez de disciplina_id = turma.id.
+                        val corrigidos = alunoHelper.corrigirVinculoAlunos(
+                            disciplinaIdErrado = disciplina.id,
+                            turmaIdCorreto = turma.id
+                        )
+                        if (corrigidos > 0) {
+                            Log.d(
+                                TAG,
+                                "Turma '${turma.nome}' (id=${turma.id}): " +
+                                    "$corrigidos aluno(s) recolocado(s) (vinham de disciplina.id=${disciplina.id})"
+                            )
+                        }
+                        totalCorrigidos += corrigidos
+                    }
+                }
+
+                Log.d(TAG, "Reparo concluído: $totalCorrigidos aluno(s) corrigido(s) no total")
+            } catch (e: Exception) {
+                Log.e(TAG, "Erro ao reparar vínculo de alunos", e)
+            }
+            totalCorrigidos
+        }
+    }
+
     suspend fun deleteTurmaEntity(turma: Turma) {
         withContext(Dispatchers.IO) {
             try {
