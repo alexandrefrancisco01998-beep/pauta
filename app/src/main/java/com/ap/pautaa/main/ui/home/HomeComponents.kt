@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -38,7 +37,7 @@ import androidx.compose.material.icons.outlined.Quiz
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Smartphone
-import androidx.compose.material.icons.outlined.SyncAlt
+import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -53,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -90,9 +90,9 @@ fun CardTurmaOuSala(
                 onClick = {}, // Considere mapear para o clique primário da turma/sala se aplicável
                 onLongClick = onLongClick
             ),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        shape = RectangleShape,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             // Cabeçalho do Card
@@ -161,8 +161,7 @@ fun CardTurmaOuSala(
                 Surface(
                     onClick = onClick,
                     shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    color = MaterialTheme.colorScheme.surface
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh
                 ) {
                     Row(
                         modifier = Modifier
@@ -226,7 +225,7 @@ fun CardTurma(
             titulo = turma.nome,
             subtitulo = turma.classe,
             descricaoExtra = turma.descricao,
-            iconeTopo = Icons.Outlined.SyncAlt,
+            iconeTopo = Icons.Outlined.CloudUpload,
             descricaoIconeTopo = "Fazer backup da turma",
             onIconeTopoClick = onBackup
         ),
@@ -278,7 +277,6 @@ fun AtalhoBotao(
         onClick = atalho.onClick,
         modifier = modifier,
         shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
     ) {
         Column(
@@ -405,20 +403,11 @@ fun HomeSpeedDial(
     }
 }
 
-fun <T> LazyListScope.secaoComTitulo(
-    titulo: String,
+fun <T> LazyListScope.secaoDeItens(
     itens: List<T>,
     key: (T) -> Any,
     content: @Composable (T) -> Unit
 ) {
     if (itens.isEmpty()) return
-    item {
-        Text(
-            text = titulo,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-        )
-    }
     items(itens, key = key) { item -> content(item) }
 }

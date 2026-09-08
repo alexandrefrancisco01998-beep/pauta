@@ -183,8 +183,7 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(top = 12.dp, bottom = 96.dp)
             ) {
-                secaoComTitulo(
-                    titulo = "Localmente",
+                secaoDeItens(
                     itens = turmasLocais,
                     key = { "local_${it.id}" }
                 ) { turma ->
@@ -201,12 +200,11 @@ fun HomeScreen(
                         onBackup = {
                             backupTurmaViewModel.pedirConfirmacao(turma)
                         },
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                        modifier = Modifier.padding(bottom = 8.dp)
                     )
                 }
 
-                secaoComTitulo(
-                    titulo = "Que criei",
+                secaoDeItens(
                     itens = salasCriador,
                     key = { "criador_${it.salaId}" }
                 ) { salaRef ->
@@ -216,12 +214,11 @@ fun HomeScreen(
                         onAlunos = { onAlunosSala(salaRef.salaId) },
                         onMapas = { onMapasSala(salaRef.salaId) },
                         onLongClick = { dialogo = DialogoHome.OpcoesSala(salaRef, souCriador = true) },
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                        modifier = Modifier.padding(bottom = 8.dp)
                     )
                 }
 
-                secaoComTitulo(
-                    titulo = "Que entrei",
+                secaoDeItens(
                     itens = salasMembro,
                     key = { "membro_${it.salaId}" }
                 ) { salaRef ->
@@ -231,7 +228,7 @@ fun HomeScreen(
                         onAlunos = { onAlunosSala(salaRef.salaId) },
                         onMapas = { onMapasSala(salaRef.salaId) },
                         onLongClick = { dialogo = DialogoHome.OpcoesSala(salaRef, souCriador = false) },
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                        modifier = Modifier.padding(bottom = 8.dp)
                     )
                 }
             }
