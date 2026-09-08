@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,28 +31,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 
-/**
- * RestaurarBackupScreen — APP DO PROFESSOR.
- *
- * Ponto de entrada Compose para "trazer as turmas de volta". Observa
- * o [RestaurarBackupViewModel] e desenha o diálogo certo para cada
- * estado (confirmar, progresso, concluído, erro). Usa o AppTheme do
- * app — nenhuma cor ou formato é definido na mão aqui.
- *
- * Uso típico, a partir de onde hoje se chama o antigo
- * BackupManager.mostrarDialogoRestaurar(...):
- *
- *     RestaurarBackupHost(
- *         appDatabase = appDatabase,
- *         alunoHelper = alunoHelper,
- *         onConcluido = { /* atualizar lista de turmas na tela */ }
- *     )
- *
- * O composable fica "invisível" enquanto o estado for Ocioso — quem
- * dispara o fluxo é a chamada a viewModel.pedirConfirmacao(), feita
- * a partir do botão/menu que hoje abre a restauração (ex.: menu do
- * avatar no HomeFragment/HomeScreen).
- */
 @Composable
 fun RestaurarBackupHost(
     appDatabase: com.ap.pautaa.AppDatabase? = null,
@@ -69,31 +48,21 @@ fun RestaurarBackupHost(
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
 
+    // Dispara a recarga da UI instantaneamente assim que a restauração é finalizada no SQLite
+    LaunchedEffect(estado) {
+        if (estado is EstadoRestaurar.Concluido) {
+            onConcluido?.invoke()
+        }
+    }
+
     RestaurarBackupDialogs(
         estado = estado,
         onConfirmar = viewModel::confirmarRestauracao,
         onCancelar = viewModel::cancelar,
-        onFechar = {
-            val estadoAnterior = estado
-            viewModel.fechar()
-            if (estadoAnterior is EstadoRestaurar.Concluido) {
-                onConcluido?.invoke()
-            }
-        }
+        onFechar = viewModel::fechar
     )
 }
 
-/**
- * Chame a partir de um clique de menu/botão para abrir o fluxo:
- *
- *     var pedirRestauracao by remember { mutableStateOf(false) }
- *     if (pedirRestauracao) {
- *         RestaurarBackupHost(appDatabase, alunoHelper) { pedirRestauracao = false }
- *     }
- *
- * Ou, mais simples, mantenha o host sempre montado na tela e chame
- * viewModel.pedirConfirmacao() a partir de onde precisar.
- */
 @Composable
 private fun RestaurarBackupDialogs(
     estado: EstadoRestaurar,
@@ -102,25 +71,19 @@ private fun RestaurarBackupDialogs(
     onFechar: () -> Unit,
 ) {
     when (estado) {
-        is EstadoRestaurar.Ocioso -> {
-            // Nada na tela.
-        }
-
+        is EstadoRestaurar.Ocioso -> Unit
         is EstadoRestaurar.ConfirmarRestauracao -> {
             DialogoConfirmarRestauracao(
                 onConfirmar = onConfirmar,
                 onCancelar = onCancelar
             )
         }
-
         is EstadoRestaurar.EmProgresso -> {
             DialogoProgresso(mensagem = estado.mensagem)
         }
-
         is EstadoRestaurar.Concluido -> {
             DialogoConcluido(estado = estado, onFechar = onFechar)
         }
-
         is EstadoRestaurar.Erro -> {
             DialogoErro(
                 titulo = estado.titulo,
@@ -149,9 +112,7 @@ private fun DialogoConfirmarRestauracao(
         text = {
             Text(
                 "Vamos recriar neste aparelho todas as turmas que você já " +
-                    "guardou na nuvem, com seus alunos e notas.\n\n" +
-                    "Se alguma dessas turmas já existir aqui, ela pode " +
-                    "aparecer duas vezes."
+                        "guardou na nuvem, com seus alunos e notas."
             )
         },
         confirmButton = {
@@ -166,22 +127,17 @@ private fun DialogoConfirmarRestauracao(
 @Composable
 private fun DialogoProgresso(mensagem: String) {
     AlertDialog(
-        onDismissRequest = { /* não pode ser fechado durante o progresso */ },
+        onDismissRequest = { },
         confirmButton = { },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Indeterminado de propósito: não sabemos a % concluída,
-                // só a etapa atual (texto abaixo) — por isso a versão
-                // do M3 sem "progress", que gira sem valor fixo.
                 CircularProgressIndicator(
                     modifier = Modifier
                         .size(40.dp)
-                        .semantics {
-                            contentDescription = "Carregando: $mensagem"
-                        },
+                        .semantics { contentDescription = "Carregando: $mensagem" },
                     color = MaterialTheme.colorScheme.primary,
                     strokeWidth = 4.dp,
                     trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)

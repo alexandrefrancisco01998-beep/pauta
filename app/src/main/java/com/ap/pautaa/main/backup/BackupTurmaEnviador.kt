@@ -21,6 +21,10 @@ import kotlinx.coroutines.tasks.await
  * Extraído do BackupTurmaViewModel para poder ser reutilizado por
  * quem não tem tela — hoje, o BackupWorker (backup automático em
  * segundo plano via WorkManager).
+ *
+ * [BackupTurmaViewModel.confirmarBackup] chama isto e vai publicando
+ * o [EstadoBackupTurma] a cada passo; o [BackupWorker] chama isto
+ * direto e só usa o [Resultado] final, sem estado intermediário.
  */
 object BackupTurmaEnviador {
 
@@ -74,6 +78,19 @@ object BackupTurmaEnviador {
         return try {
             onProgresso?.invoke("Preparando os dados da turma...")
 
+            val alunosDaTurma = try {
+                alunoHelper.getAlunosByTurma(turma.id)
+            } catch (e: Exception) {
+                emptyList()
+            }
+
+            if (alunosDaTurma.isEmpty()) {
+                return Resultado.Falha(
+                    motivo = "sem_alunos",
+                    mensagemAmigavel = "Adicione pelo menos um aluno antes de guardar a turma na nuvem."
+                )
+            }
+
             val disciplinas = try {
                 appDatabase.disciplinaDao().buscarPorTurmaIdSync(turma.id)
             } catch (e: Exception) {
@@ -87,20 +104,14 @@ object BackupTurmaEnviador {
                 )
             }
 
+            onProgresso?.invoke(
+                "Reunindo ${disciplinas.size} disciplina(s) e ${alunosDaTurma.size} aluno(s)..."
+            )
+
             val notaRepository = NotaRepository(context)
-            var totalAlunosContados = 0
 
-            // CORREÇÃO: Mapeia cada disciplina e busca APENAS os alunos pertencentes a ela.
             val disciplinasPayload = disciplinas.map { disciplina ->
-                val alunosDaDisciplina = try {
-                    alunoHelper.getAlunosByDisciplina(disciplina.id)
-                } catch (e: Exception) {
-                    emptyList()
-                }
-
-                totalAlunosContados += alunosDaDisciplina.size
-
-                val alunosPayload = alunosDaDisciplina.map { aluno ->
+                val alunosPayload = alunosDaTurma.map { aluno ->
                     val notasMap = try {
                         notaRepository.getNotasByAlunoAndDisciplina(
                             alunoId = aluno.id,
@@ -134,17 +145,6 @@ object BackupTurmaEnviador {
                     "alunos" to alunosPayload
                 )
             }
-
-            if (totalAlunosContados == 0) {
-                return Resultado.Falha(
-                    motivo = "sem_alunos",
-                    mensagemAmigavel = "Adicione pelo menos um aluno antes de guardar a turma na nuvem."
-                )
-            }
-
-            onProgresso?.invoke(
-                "Reunindo ${disciplinas.size} disciplina(s) e $totalAlunosContados aluno(s)..."
-            )
 
             val turmaPayload = hashMapOf(
                 "id" to turma.id,
