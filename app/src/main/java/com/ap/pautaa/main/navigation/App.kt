@@ -375,9 +375,17 @@ fun App(
 
                             composable<Exames> { backStackEntry ->
                                 val exames: Exames = backStackEntry.toRoute()
-                                ExamesScreen(turmaId = exames.turmaId)
-                            }
+                                val turmaIdLong = exames.turmaId.toLongOrNull() ?: 0L
 
+                                val examesViewModel: com.ap.pautaa.main.ui.exames.ExamesViewModel = viewModel(
+                                    factory = com.ap.pautaa.main.ui.exames.ExamesViewModel.Factory(
+                                        application = context.applicationContext as android.app.Application,
+                                        turmaId = turmaIdLong
+                                    )
+                                )
+
+                                ExamesScreen(viewModel = examesViewModel)
+                            }
                             composable<Mapas> {
                                 MapasScreen(
                                     trimestre = mapaTrimestre,
