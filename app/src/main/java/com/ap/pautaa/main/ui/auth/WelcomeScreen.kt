@@ -47,11 +47,15 @@ fun WelcomeScreen(
     val context = LocalContext.current
     val sistemaEscuro = isSystemInDarkTheme()
 
-    val estaEscuro = when (AppSettings.temaModo) {
+    // Observa o estado reativo temaModo vindo diretamente do AppSettings
+    val modoAtual = AppSettings.temaModo
+    val estaEscuro = when (modoAtual) {
         ThemeMode.ESCURO -> true
         ThemeMode.CLARO -> false
         ThemeMode.SISTEMA -> sistemaEscuro
     }
+
+    val idiomaAtual = AppSettings.idiomaAtual()
 
     Box(
         modifier = Modifier
@@ -59,21 +63,6 @@ fun WelcomeScreen(
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
-        IconButton(
-            onClick = {
-                val novoModo = if (estaEscuro) ThemeMode.CLARO else ThemeMode.ESCURO
-                AppSettings.definirTema(context, novoModo)
-            },
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 4.dp, end = 16.dp)
-        ) {
-            Icon(
-                imageVector = if (estaEscuro) Icons.Filled.LightMode else Icons.Filled.DarkMode,
-                contentDescription = if (estaEscuro) "Ativar modo claro" else "Ativar modo escuro"
-            )
-        }
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -84,6 +73,7 @@ fun WelcomeScreen(
         ) {
             Spacer(Modifier.height(48.dp))
 
+            // Seção de Cabeçalho / Ilustração
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -126,12 +116,21 @@ fun WelcomeScreen(
 
             Spacer(Modifier.height(32.dp))
 
+            // Seção de Ações (Botões)
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 OutlinedButton(
-                    onClick = onAlternarIdioma,
+                    onClick = {
+                        val proximoIdioma = when (idiomaAtual) {
+                            "pt" -> "en"
+                            "en" -> "fr"
+                            else -> "pt"
+                        }
+                        AppSettings.definirIdioma(context, proximoIdioma)
+                        onAlternarIdioma()
+                    },
                     shape = MaterialTheme.shapes.medium,
                     colors = ButtonDefaults.outlinedButtonColors(
                         contentColor = MaterialTheme.colorScheme.onSurface
@@ -140,8 +139,13 @@ fun WelcomeScreen(
                         .fillMaxWidth()
                         .height(52.dp)
                 ) {
+                    val textoBotaoIdioma = when (idiomaAtual) {
+                        "pt" -> "Mudar para Inglês"
+                        "en" -> "Passer au Français"
+                        else -> "Mudar para Português"
+                    }
                     Text(
-                        "Switch to English",
+                        text = textoBotaoIdioma,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -157,7 +161,7 @@ fun WelcomeScreen(
                         .height(52.dp)
                 ) {
                     Text(
-                        "Continuer",
+                        text = "Continuer",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -171,6 +175,22 @@ fun WelcomeScreen(
 
                 Spacer(Modifier.height(24.dp))
             }
+        }
+
+        // Botão de alternância de Tema (posicionado no canto superior direito)
+        IconButton(
+            onClick = {
+                val novoModo = if (estaEscuro) ThemeMode.CLARO else ThemeMode.ESCURO
+                AppSettings.definirTema(context, novoModo)
+            },
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 4.dp, end = 16.dp)
+        ) {
+            Icon(
+                imageVector = if (estaEscuro) Icons.Filled.LightMode else Icons.Filled.DarkMode,
+                contentDescription = if (estaEscuro) "Ativar modo claro" else "Ativar modo escuro"
+            )
         }
     }
 }

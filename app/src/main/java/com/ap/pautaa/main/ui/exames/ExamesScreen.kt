@@ -1,5 +1,8 @@
 package com.ap.pautaa.main.ui.exames
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -9,10 +12,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -27,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,58 +44,68 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 
-/**
- * Tela de Lançamento de Exames — puramente de apresentação.
- *
- * Toda a lógica de negócio e transações (carregar disciplinas/alunos,
- * validar nota, salvar com debounce) vive no ExamesViewModel. Este
- * Composable só observa o StateFlow e repassa eventos do usuário.
- *
- * Layout: Spinner de Disciplinas no topo + tabela única com colunas
- * Nº | Nome | 1ª Chamada | 2ª Chamada (sem card de configurações,
- * sem contadores).
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExamesScreen(viewModel: ExamesViewModel) {
     val uiState by viewModel.uiState.collectAsState()
     var expanded by remember { mutableStateOf(false) }
 
+    // Estado da rolagem para controlar o encolhimento do Spinner
+    val lazyListState = rememberLazyListState()
+
+    // O Spinner encolhe/recolhe quando a lista é rolada além do primeiro item
+    val showSpinner by remember {
+        derivedStateOf {
+            lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset < 50
+        }
+    }
+
     Column(modifier = Modifier.fillMaxSize()) {
 
-        // ---- Spinner de Disciplinas ----
-        Box(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                onClick = { if (uiState.disciplinas.isNotEmpty()) expanded = true },
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+        // ---- Spinner de Disciplinas (Com animação de encolhimento/recolhimento) ----
+        AnimatedVisibility(
+            visible = showSpinner,
+            enter = expandVertically(),
+            exit = shrinkVertically()
+        ) {
+            Box(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { if (uiState.disciplinas.isNotEmpty()) expanded = true },
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                 ) {
-                    Text(
-                        text = uiState.disciplinaSelecionada?.nome ?: "Selecione a disciplina",
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = uiState.disciplinaSelecionada?.nome ?: "Selecione a disciplina",
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Icon(
+                            imageVector = Icons.Default.ArrowDropDown,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
-            }
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                modifier = Modifier.fillMaxWidth(0.9f)
-            ) {
-                uiState.disciplinas.forEach { disciplina ->
-                    DropdownMenuItem(
-                        text = { Text(disciplina.nome) },
-                        onClick = {
-                            viewModel.selecionarDisciplina(disciplina)
-                            expanded = false
-                        }
-                    )
+                DropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false },
+                    modifier = Modifier.fillMaxWidth(0.9f)
+                ) {
+                    uiState.disciplinas.forEach { disciplina ->
+                        DropdownMenuItem(
+                            text = { Text(disciplina.nome) },
+                            onClick = {
+                                viewModel.selecionarDisciplina(disciplina)
+                                expanded = false
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -114,6 +128,7 @@ fun ExamesScreen(viewModel: ExamesViewModel) {
             else -> {
                 TabelaExames(
                     alunos = uiState.alunos,
+                    lazyListState = lazyListState,
                     isEducacaoFisica = viewModel.isEducacaoFisica(),
                     onNotaDigitada = { aluno, chamada, texto -> viewModel.onNotaDigitada(aluno, chamada, texto) },
                     onFocoPerdido = { aluno, chamada, texto -> viewModel.onFocoPerdido(aluno, chamada, texto) }
@@ -126,23 +141,29 @@ fun ExamesScreen(viewModel: ExamesViewModel) {
 @Composable
 private fun TabelaExames(
     alunos: List<AlunoExame>,
+    lazyListState: androidx.compose.foundation.lazy.LazyListState,
     isEducacaoFisica: Boolean,
     onNotaDigitada: (AlunoExame, Int, String) -> Unit,
     onFocoPerdido: (AlunoExame, Int, String) -> Unit
 ) {
-    val headerColor = MaterialTheme.colorScheme.primary
+    // Fundo do cabeçalho alterado para corresponder exatamente ao background do Spinner (surfaceVariant)
+    val headerColor = MaterialTheme.colorScheme.surfaceVariant
+    val headerTextColor = MaterialTheme.colorScheme.onSurfaceVariant
     val borderColor = MaterialTheme.colorScheme.outlineVariant
 
     Column(modifier = Modifier.fillMaxSize()) {
 
         Row(
-            modifier = Modifier.fillMaxWidth().background(headerColor).padding(vertical = 10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(headerColor)
+                .padding(vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            CelulaCabecalho("Nº", Modifier.weight(0.5f))
-            CelulaCabecalho("Nome", Modifier.weight(2f))
-            CelulaCabecalho("1ª Chamada", Modifier.weight(1.2f))
-            CelulaCabecalho("2ª Chamada", Modifier.weight(1.2f))
+            CelulaCabecalho("Nº", Modifier.weight(0.5f), headerTextColor)
+            CelulaCabecalho("Nome", Modifier.weight(2f), headerTextColor)
+            CelulaCabecalho("1ª Chamada", Modifier.weight(1.2f), headerTextColor)
+            CelulaCabecalho("2ª Chamada", Modifier.weight(1.2f), headerTextColor)
         }
 
         if (alunos.isEmpty()) {
@@ -153,6 +174,7 @@ private fun TabelaExames(
         }
 
         LazyColumn(
+            state = lazyListState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
@@ -171,11 +193,11 @@ private fun TabelaExames(
 }
 
 @Composable
-private fun CelulaCabecalho(texto: String, modifier: Modifier) {
+private fun CelulaCabecalho(texto: String, modifier: Modifier, textColor: Color) {
     Text(
         text = texto,
         modifier = modifier.padding(horizontal = 4.dp),
-        color = Color.White,
+        color = textColor,
         fontWeight = FontWeight.Bold,
         style = MaterialTheme.typography.labelLarge
     )
@@ -190,29 +212,11 @@ private fun LinhaAluno(
     onNotaDigitada: (AlunoExame, Int, String) -> Unit,
     onFocoPerdido: (AlunoExame, Int, String) -> Unit
 ) {
-    var texto1 by remember(aluno.alunoId) {
-        mutableStateOf(
-            when (val nota = aluno.notaExame) {
-                is Float -> nota.toString()
-                is String -> nota
-                else -> ""
-            }
-        )
-    }
-    var texto2 by remember(aluno.alunoId) { mutableStateOf("") }
-    var erro1 by remember(aluno.alunoId) { mutableStateOf<String?>(null) }
-    var erro2 by remember(aluno.alunoId) { mutableStateOf<String?>(null) }
-
-    fun validar(texto: String): String? {
-        val t = texto.trim()
-        if (t.isEmpty() || isEducacaoFisica) return null
-        val nota = t.toFloatOrNull() ?: return "Digite um número válido"
-        if (nota < 0 || nota > 20) return "Nota deve estar entre 0 e 20"
-        return null
-    }
-
     Row(
-        modifier = Modifier.fillMaxWidth().border(0.5.dp, borderColor).padding(vertical = 4.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(0.5.dp, borderColor)
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -226,29 +230,25 @@ private fun LinhaAluno(
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 2
         )
+        // 1ª Chamada
         CampoNota(
-            valor = texto1,
-            erro = erro1,
+            valor = aluno.notaExame1,
+            erro = aluno.erroExame1,
+            enabled = true,
             isEducacaoFisica = isEducacaoFisica,
             modifier = Modifier.weight(1.2f).padding(horizontal = 4.dp),
-            onValorChanged = {
-                texto1 = it
-                erro1 = validar(it)
-                onNotaDigitada(aluno, 1, it)
-            },
-            onFocoPerdido = { onFocoPerdido(aluno, 1, texto1) }
+            onValorChanged = { onNotaDigitada(aluno, 1, it) },
+            onFocoPerdido = { onFocoPerdido(aluno, 1, aluno.notaExame1) }
         )
+        // 2ª Chamada (Bloqueada se o aluno já realizou a 1ª chamada)
         CampoNota(
-            valor = texto2,
-            erro = erro2,
+            valor = aluno.notaExame2,
+            erro = aluno.erroExame2,
+            enabled = aluno.podeRealizarExame2,
             isEducacaoFisica = isEducacaoFisica,
             modifier = Modifier.weight(1.2f).padding(horizontal = 4.dp),
-            onValorChanged = {
-                texto2 = it
-                erro2 = validar(it)
-                onNotaDigitada(aluno, 2, it)
-            },
-            onFocoPerdido = { onFocoPerdido(aluno, 2, texto2) }
+            onValorChanged = { onNotaDigitada(aluno, 2, it) },
+            onFocoPerdido = { onFocoPerdido(aluno, 2, aluno.notaExame2) }
         )
     }
 }
@@ -257,6 +257,7 @@ private fun LinhaAluno(
 private fun CampoNota(
     valor: String,
     erro: String?,
+    enabled: Boolean,
     isEducacaoFisica: Boolean,
     modifier: Modifier = Modifier,
     onValorChanged: (String) -> Unit,
@@ -264,25 +265,34 @@ private fun CampoNota(
 ) {
     var tinhaFoco by remember { mutableStateOf(false) }
 
-    OutlinedTextField(
-        value = valor,
-        onValueChange = onValorChanged,
-        enabled = true,
-        singleLine = true,
-        isError = erro != null,
-        supportingText = erro?.let { { Text(it, color = MaterialTheme.colorScheme.error) } },
-        placeholder = { Text(if (isEducacaoFisica) "Bom/Suf./Insuf." else "0-20") },
-        keyboardOptions = KeyboardOptions(
-            keyboardType = if (isEducacaoFisica) KeyboardType.Text else KeyboardType.Decimal
-        ),
-        modifier = modifier
-            .height(64.dp)
-            .onFocusChanged { focusState ->
-                if (tinhaFoco && !focusState.isFocused) {
-                    onFocoPerdido()
-                }
-                tinhaFoco = focusState.isFocused
-            },
-        textStyle = MaterialTheme.typography.bodyMedium
-    )
+    Column(modifier = modifier) {
+        OutlinedTextField(
+            value = valor,
+            onValueChange = onValorChanged,
+            enabled = enabled,
+            singleLine = true,
+            isError = erro != null,
+            placeholder = { Text(if (isEducacaoFisica) "Nota" else "0-20") },
+            keyboardOptions = KeyboardOptions(
+                keyboardType = if (isEducacaoFisica) KeyboardType.Text else KeyboardType.Decimal
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .onFocusChanged { focusState ->
+                    if (tinhaFoco && !focusState.isFocused) {
+                        onFocoPerdido()
+                    }
+                    tinhaFoco = focusState.isFocused
+                },
+            textStyle = MaterialTheme.typography.bodyMedium
+        )
+        if (erro != null) {
+            Text(
+                text = erro,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.padding(start = 2.dp, top = 2.dp)
+            )
+        }
+    }
 }

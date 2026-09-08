@@ -30,8 +30,11 @@ data class AlunoExame(
     val alunoId: Long,
     val alunoNome: String,
     val mediaFinal: Float?,
-    var notaExame: Any?,
-    val podeRealizarExame: Boolean
+    val notaExame1: String = "",
+    val notaExame2: String = "",
+    val erroExame1: String? = null,
+    val erroExame2: String? = null,
+    val podeRealizarExame2: Boolean = true
 )
 
 enum class StatusSalvamento { OCIOSO, SALVANDO, SALVO, ERRO }
@@ -45,20 +48,6 @@ data class ExamesUiState(
     val statusSalvamento: StatusSalvamento = StatusSalvamento.OCIOSO
 )
 
-/**
- * ViewModel responsável por toda a parte de negócio/transações de exames,
- * para a UI (Compose) ficar só observando estado e disparando eventos.
- *
- * Mantém exatamente a mesma lógica da LancamentoExamesActivity original:
- * - carregarDisciplinas / carregarAlunosDisciplina (disciplinaDao, alunoHelper, mtHelper, exameHelper)
- * - isEducacaoFisica (mesma normalização de nome)
- * - validação de nota (vazio remove, Ed. Física texto livre, senão 0-20)
- * - 2ª chamada é ignorada se o aluno já fez a 1ª chamada (exameHelper.alunoFezExame)
- *
- * O que muda: as escritas (lancarExame/removerExame) rodam serializadas por
- * aluno+chamada com debounce de 800ms, para digitação rápida não engasgar
- * o banco com uma escrita por tecla nem sobrepor duas escritas da mesma célula.
- */
 class ExamesViewModel(
     application: Application,
     private val turmaId: Long
@@ -72,12 +61,7 @@ class ExamesViewModel(
     private val _uiState = MutableStateFlow(ExamesUiState())
     val uiState: StateFlow<ExamesUiState> = _uiState.asStateFlow()
 
-    // Um job de debounce por "alunoId:chamada", para não sobrepor
-    // salvamentos da mesma célula e não travar a digitação.
     private val jobsDebounce = mutableMapOf<String, Job>()
-
-    // Serializa as escritas reais no banco (evita duas transações
-    // concorrentes na mesma tabela/registro).
     private val mutexEscrita = Mutex()
 
     init {
@@ -134,13 +118,17 @@ class ExamesViewModel(
                 todosAlunos.map { aluno ->
                     val mtRegistro = mtHelper.obterMTAluno(aluno.id, turmaId, disciplinaId)
                     val exame1 = exameHelper.obterExameAluno(aluno.id, disciplinaId, 1)
+                    val exame2 = exameHelper.obterExameAluno(aluno.id, disciplinaId, 2)
+
+                    val fezPrimeiraChamada = exame1?.nota != null
 
                     AlunoExame(
                         alunoId = aluno.id,
                         alunoNome = aluno.nome,
                         mediaFinal = mtRegistro?.mediaFinal,
-                        notaExame = exame1?.nota,
-                        podeRealizarExame = true
+                        notaExame1 = exame1?.nota?.toString() ?: "",
+                        notaExame2 = exame2?.nota?.toString() ?: "",
+                        podeRealizarExame2 = !fezPrimeiraChamada
                     )
                 }.sortedBy { it.alunoNome }
             }
@@ -149,63 +137,81 @@ class ExamesViewModel(
         }
     }
 
-    /**
-     * Chamado a cada edição de texto no campo de nota. Faz apenas a
-     * validação (síncrona, sem tocar no banco) e agenda o salvamento
-     * com debounce de 800ms. Chamar de novo antes do prazo cancela o
-     * agendamento anterior — é isso que evita o engasgo ao digitar rápido.
-     */
     fun onNotaDigitada(aluno: AlunoExame, chamada: Int, textoDigitado: String) {
+        atualizarTextoEValidacaoLocal(aluno.alunoId, chamada, textoDigitado)
+
         val chave = "${aluno.alunoId}:$chamada"
         jobsDebounce[chave]?.cancel()
 
         jobsDebounce[chave] = viewModelScope.launch {
             delay(800)
-            processarEValidarNota(aluno, chamada, textoDigitado)
+            validarESalvarNota(aluno.alunoId, chamada, textoDigitado)
         }
     }
 
-    /**
-     * Chamado no onFocusLost do campo: salva imediatamente, sem esperar
-     * o debounce, igual ao comportamento original.
-     */
     fun onFocoPerdido(aluno: AlunoExame, chamada: Int, textoAtual: String) {
         val chave = "${aluno.alunoId}:$chamada"
         jobsDebounce[chave]?.cancel()
 
         viewModelScope.launch {
-            processarEValidarNota(aluno, chamada, textoAtual)
+            validarESalvarNota(aluno.alunoId, chamada, textoAtual)
         }
     }
 
-    private suspend fun processarEValidarNota(aluno: AlunoExame, chamada: Int, textoDigitado: String) {
+    private fun validarTexto(texto: String): String? {
+        val t = texto.trim()
+        if (t.isEmpty() || isEducacaoFisica()) return null
+        val nota = t.toFloatOrNull() ?: return "Número inválido"
+        if (nota < 0 || nota > 20) return "Nota entre 0 e 20"
+        return null
+    }
+
+    private fun atualizarTextoEValidacaoLocal(alunoId: Long, chamada: Int, texto: String) {
+        val erro = validarTexto(texto)
+
+        _uiState.update { estado ->
+            val alunosNovos = estado.alunos.map { a ->
+                if (a.alunoId == alunoId) {
+                    if (chamada == 1) {
+                        a.copy(notaExame1 = texto, erroExame1 = erro)
+                    } else {
+                        a.copy(notaExame2 = texto, erroExame2 = erro)
+                    }
+                } else a
+            }
+            estado.copy(alunos = alunosNovos)
+        }
+    }
+
+    private suspend fun validarESalvarNota(alunoId: Long, chamada: Int, textoDigitado: String) {
         val texto = textoDigitado.trim()
         val edFisica = isEducacaoFisica()
+        val erro = validarTexto(texto)
+
+        if (erro != null) return
+
+        val alunoAtual = _uiState.value.alunos.find { it.alunoId == alunoId } ?: return
+
+        if (chamada == 2 && !alunoAtual.podeRealizarExame2) {
+            _uiState.update { estado ->
+                val alunosNovos = estado.alunos.map { a ->
+                    if (a.alunoId == alunoId) a.copy(erroExame2 = "1ª chamada realizada") else a
+                }
+                estado.copy(alunos = alunosNovos)
+            }
+            return
+        }
 
         val notaValida: Any? = when {
             texto.isEmpty() -> null
             edFisica -> texto
-            else -> {
-                val nota = texto.toFloatOrNull() ?: return
-                if (nota < 0 || nota > 20) return
-                nota
-            }
+            else -> texto.toFloatOrNull()
         }
 
-        // Mesma regra original: 2ª chamada é ignorada se o aluno já tiver
-        // a 1ª chamada lançada.
-        if (chamada == 2) {
-            val disciplinaId = _uiState.value.disciplinaSelecionada?.id ?: return
-            val fezPrimeiraChamada = withContext(Dispatchers.IO) {
-                exameHelper.alunoFezExame(aluno.alunoId, disciplinaId, 1)
-            }
-            if (fezPrimeiraChamada) return
-        }
-
-        salvarNota(aluno, chamada, notaValida)
+        salvarNota(alunoId, chamada, notaValida)
     }
 
-    private suspend fun salvarNota(aluno: AlunoExame, chamada: Int, nota: Any?) {
+    private suspend fun salvarNota(alunoId: Long, chamada: Int, nota: Any?) {
         val disciplinaId = _uiState.value.disciplinaSelecionada?.id ?: return
 
         _uiState.update { it.copy(statusSalvamento = StatusSalvamento.SALVANDO) }
@@ -213,7 +219,7 @@ class ExamesViewModel(
         val sucesso = mutexEscrita.withLock {
             withContext(Dispatchers.IO) {
                 if (nota == null) {
-                    exameHelper.removerExame(alunoId = aluno.alunoId, disciplinaId = disciplinaId, chamada = chamada)
+                    exameHelper.removerExame(alunoId = alunoId, disciplinaId = disciplinaId, chamada = chamada)
                 } else {
                     val notaFloat = when (nota) {
                         is Float -> nota
@@ -221,7 +227,7 @@ class ExamesViewModel(
                         else -> 0f
                     }
                     exameHelper.lancarExame(
-                        alunoId = aluno.alunoId,
+                        alunoId = alunoId,
                         disciplinaId = disciplinaId,
                         nota = notaFloat,
                         chamada = chamada
@@ -231,10 +237,13 @@ class ExamesViewModel(
         }
 
         _uiState.update { estado ->
-            val alunosAtualizados = if (sucesso && chamada == 1) {
-                estado.alunos.map { if (it.alunoId == aluno.alunoId) it.copy(notaExame = nota) else it }
-            } else {
-                estado.alunos
+            val alunosAtualizados = estado.alunos.map { a ->
+                if (a.alunoId == alunoId && sucesso) {
+                    if (chamada == 1) {
+                        val temNota = nota != null
+                        a.copy(podeRealizarExame2 = !temNota)
+                    } else a
+                } else a
             }
             estado.copy(
                 alunos = alunosAtualizados,
@@ -258,4 +267,3 @@ class ExamesViewModel(
         }
     }
 }
- 
