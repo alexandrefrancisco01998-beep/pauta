@@ -46,7 +46,6 @@ import com.ap.pautaa.dao.TurmaViewModel
 import com.ap.pautaa.entity.Turma as TurmaEntity
 import com.ap.pautaa.main.backup.BackupTurmaHost
 import com.ap.pautaa.main.backup.BackupTurmaViewModel
-import com.ap.pautaa.main.backup.RestaurarBackupHost
 import com.ap.pautaa.sala.Sala
 
 @Composable
@@ -63,6 +62,7 @@ fun HomeScreen(
     onExames: (TurmaEntity) -> Unit,
     onMapas: (TurmaEntity) -> Unit,
     onHorario: (TurmaEntity) -> Unit,
+    // Callbacks para navegação em Salas Online
     onDisciplinaSala: (salaId: String) -> Unit = {},
     onAlunosSala: (salaId: String) -> Unit = {},
     onPautaSala: (salaId: String) -> Unit = {},
@@ -71,8 +71,6 @@ fun HomeScreen(
     onMapasSala: (salaId: String) -> Unit = {}
 ) {
     val context = LocalContext.current
-    val appDatabase = remember { AppDatabase.getDatabase(context) }
-    val alunoHelper = remember { AlunoHelper(context) }
 
     val permissaoNotificacaoLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -131,8 +129,8 @@ fun HomeScreen(
     val backupTurmaViewModel: BackupTurmaViewModel = viewModel(
         factory = BackupTurmaViewModel.Factory(
             context = context,
-            appDatabase = appDatabase,
-            alunoHelper = alunoHelper
+            appDatabase = AppDatabase.getDatabase(context),
+            alunoHelper = AlunoHelper(context)
         )
     )
 
@@ -281,16 +279,9 @@ fun HomeScreen(
         context = context
     )
 
+    // Guardar turma na nuvem agora roda em Compose (BackupTurmaViewModel +
+    // BackupTurmaHost), no lugar do antigo backupManager.fazerBackupTurma(...).
     BackupTurmaHost(viewModel = backupTurmaViewModel)
-
-    // O RestaurarBackupHost ao concluir a restauração recarrega as turmas na Home instantaneamente
-    RestaurarBackupHost(
-        appDatabase = appDatabase,
-        alunoHelper = alunoHelper,
-        onConcluido = {
-            turmaViewModel.loadTurmas()
-        }
-    )
 }
 
 @Composable
