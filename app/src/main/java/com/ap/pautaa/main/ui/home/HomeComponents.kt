@@ -38,7 +38,7 @@ import androidx.compose.material.icons.outlined.Quiz
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Smartphone
-import androidx.compose.material.icons.outlined.SyncAlt
+import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -226,8 +226,8 @@ fun CardTurma(
             titulo = turma.nome,
             subtitulo = turma.classe,
             descricaoExtra = turma.descricao,
-            iconeTopo = Icons.Outlined.SyncAlt,
-            descricaoIconeTopo = "Fazer backup da turma",
+            iconeTopo = Icons.Outlined.Cloud,
+            descricaoIconeTopo = "Guardar na nuvem",
             onIconeTopoClick = onBackup
         ),
         atalhos = atalhos,
@@ -403,6 +403,15 @@ fun HomeSpeedDial(
             }
         }
     }
+}
+
+fun <T> LazyListScope.secaoSemTitulo(
+    itens: List<T>,
+    key: (T) -> Any,
+    content: @Composable (T) -> Unit
+) {
+    if (itens.isEmpty()) return
+    items(itens, key = key) { item -> content(item) }
 }
 
 fun <T> LazyListScope.secaoComTitulo(

@@ -183,8 +183,7 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(top = 12.dp, bottom = 96.dp)
             ) {
-                secaoComTitulo(
-                    titulo = "Localmente",
+                secaoSemTitulo(
                     itens = turmasLocais,
                     key = { "local_${it.id}" }
                 ) { turma ->
@@ -205,8 +204,7 @@ fun HomeScreen(
                     )
                 }
 
-                secaoComTitulo(
-                    titulo = "Que criei",
+                secaoSemTitulo(
                     itens = salasCriador,
                     key = { "criador_${it.salaId}" }
                 ) { salaRef ->
@@ -220,8 +218,7 @@ fun HomeScreen(
                     )
                 }
 
-                secaoComTitulo(
-                    titulo = "Que entrei",
+                secaoSemTitulo(
                     itens = salasMembro,
                     key = { "membro_${it.salaId}" }
                 ) { salaRef ->
