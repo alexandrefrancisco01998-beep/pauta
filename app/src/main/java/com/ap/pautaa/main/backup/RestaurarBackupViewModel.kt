@@ -312,7 +312,15 @@ class RestaurarBackupViewModel(
                         nome = textoOuVazio(alunoMap["nome"]),
                         genero = textoOuVazio(alunoMap["genero"]),
                         idade = numeroParaInt(alunoMap["idade"]),
-                        disciplinaId = novaDisciplinaId, // vínculo remontado
+                        // IMPORTANTE: o resto do app (AlunosScreen, handleMassAdd, etc.)
+                        // trata "disciplinaId" do aluno como sendo o ID da TURMA, não o
+                        // ID da linha na tabela `disciplinas` (que não é lida em lado
+                        // nenhum além deste restauro). Usar novaDisciplinaId aqui criava
+                        // colisões: como `turmas.id` e `disciplinas.id` são sequências
+                        // AUTOINCREMENT independentes, uma turma criada depois podia
+                        // reaproveitar um número já usado como disciplinaId de uma turma
+                        // restaurada — fazendo a turma nova "herdar" os alunos da restaurada.
+                        disciplinaId = novaTurmaId, // vínculo remontado (alinhado com AlunosScreen)
                         numero = numeroParaInt(alunoMap["numero"]),
                         temDeficiencia = alunoMap["temDeficiencia"] as? Boolean ?: false,
                         tipoDeficiencia = textoOuVazio(alunoMap["tipoDeficiencia"]),
@@ -334,7 +342,7 @@ class RestaurarBackupViewModel(
                         val valor = valorBruto?.toString() ?: continue
                         notaRepository.saveNota(
                             alunoId = novoAlunoId,
-                            disciplinaId = novaDisciplinaId,
+                            disciplinaId = novaTurmaId, // mesmo alinhamento: turmaId, não o id da tabela disciplinas
                             campoIndice = campoIndice,
                             valor = valor
                         )
