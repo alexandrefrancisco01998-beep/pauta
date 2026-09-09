@@ -58,6 +58,7 @@ fun AlunosScreen(
     onAbrirPagamento: () -> Unit = {},
     onTopBarActionsChange: (AlunosTopBarActions) -> Unit = {},
     onImprimirAluno: (Aluno) -> Unit = {},
+    onPresenca: (() -> Unit)? = null,
     onFinish: () -> Unit
 ) {
     val context = LocalContext.current
@@ -306,6 +307,7 @@ fun AlunosScreen(
                     onDeleteAluno = { deletingAluno = it },
                     onVerCodigoAluno = { aluno -> coroutineScope.launch { buscarCodigoAluno(aluno) } },
                     onImprimirAluno = onImprimirAluno,
+                    onMarcarPresenca = onPresenca,
                     listState = listState
                 )
                 AnimatedVisibility(

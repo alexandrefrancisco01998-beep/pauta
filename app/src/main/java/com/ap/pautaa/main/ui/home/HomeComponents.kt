@@ -9,9 +9,11 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.outlined.Add
@@ -80,6 +83,8 @@ fun CardTurmaOuSala(
     conteudo: ConteudoCard,
     atalhos: List<AtalhoTurma>,
     onHorarioClick: (() -> Unit)? = null,
+    onPresencaClick: (() -> Unit)? = null,
+    onMapasClick: (() -> Unit)? = null,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -192,6 +197,18 @@ fun CardTurmaOuSala(
                     }
                 }
             }
+
+            // Card de Presença
+            onPresencaClick?.let { onClick ->
+                Spacer(modifier = Modifier.height(12.dp))
+                CardPresencaInline(onComecaMarcar = onClick)
+            }
+
+            // Card de Mapas
+            onMapasClick?.let { onClick ->
+                Spacer(modifier = Modifier.height(12.dp))
+                CardMapasInline(onCriarAgora = onClick)
+            }
         }
     }
 }
@@ -210,14 +227,12 @@ fun CardTurma(
     onBackup: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val atalhos = remember(turma.id, onDisciplina, onAlunos, onPauta, onPresenca, onExames, onMapas) {
+    val atalhos = remember(turma.id, onDisciplina, onAlunos, onPauta, onExames) {
         listOf(
             AtalhoTurma("Disciplinas", Icons.Outlined.MenuBook, onDisciplina),
             AtalhoTurma("Alunos", Icons.Outlined.Groups, onAlunos),
             AtalhoTurma("Pauta", Icons.Outlined.Assignment, onPauta),
-            AtalhoTurma("Presença", Icons.Outlined.EventAvailable, onPresenca),
-            AtalhoTurma("Exames", Icons.Outlined.Quiz, onExames),
-            AtalhoTurma("Mapas", Icons.Outlined.Map, onMapas)
+            AtalhoTurma("Exames", Icons.Outlined.Quiz, onExames)
         )
     }
 
@@ -232,6 +247,8 @@ fun CardTurma(
         ),
         atalhos = atalhos,
         onHorarioClick = onHorario,
+        onPresencaClick = onPresenca,
+        onMapasClick = onMapas,
         onLongClick = onLongPress,
         modifier = modifier
     )
@@ -300,6 +317,156 @@ fun AtalhoBotao(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+        }
+    }
+}
+
+@Composable
+private fun CardPresencaInline(onComecaMarcar: () -> Unit) {
+    androidx.compose.foundation.layout.Box(
+        modifier = androidx.compose.ui.Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.18f))
+    ) {
+        Column(modifier = androidx.compose.ui.Modifier.padding(14.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Bolha com ícone
+                androidx.compose.foundation.layout.Box(
+                    modifier = androidx.compose.ui.Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.EventAvailable,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                        modifier = androidx.compose.ui.Modifier.size(22.dp)
+                    )
+                }
+                Column(modifier = androidx.compose.ui.Modifier.weight(1f)) {
+                    Text(
+                        text = "Marcar presença",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Se precisar marcar presença",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Spacer(modifier = androidx.compose.ui.Modifier.height(12.dp))
+
+            Surface(
+                onClick = onComecaMarcar,
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
+                modifier = androidx.compose.ui.Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = androidx.compose.ui.Modifier.padding(vertical = 12.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Add,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = androidx.compose.ui.Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = androidx.compose.ui.Modifier.width(6.dp))
+                    Text(
+                        text = "Começar marcar presença",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CardMapasInline(onCriarAgora: () -> Unit) {
+    androidx.compose.foundation.layout.Box(
+        modifier = androidx.compose.ui.Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.25f))
+    ) {
+        Column(modifier = androidx.compose.ui.Modifier.padding(14.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Bolha com ícone de mapa
+                androidx.compose.foundation.layout.Box(
+                    modifier = androidx.compose.ui.Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Map,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.secondary,
+                        modifier = androidx.compose.ui.Modifier.size(22.dp)
+                    )
+                }
+                Column(modifier = androidx.compose.ui.Modifier.weight(1f)) {
+                    Text(
+                        text = "Mapa trimestral",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Crie o mapa trimestral da turma automaticamente",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Spacer(modifier = androidx.compose.ui.Modifier.height(12.dp))
+
+            Surface(
+                onClick = onCriarAgora,
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
+                modifier = androidx.compose.ui.Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = androidx.compose.ui.Modifier.padding(vertical = 12.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Add,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = androidx.compose.ui.Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = androidx.compose.ui.Modifier.width(6.dp))
+                    Text(
+                        text = "Criar agora",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
         }
     }
 }

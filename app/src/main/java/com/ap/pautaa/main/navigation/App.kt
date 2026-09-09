@@ -450,6 +450,9 @@ fun App(
                                         onAbrirLogin = { navController.navigate(Perfil) },
                                         onAbrirPagamento = { navController.navigate(Payment) },
                                         onTopBarActionsChange = { alunosActions = it },
+                                        onPresenca = {
+                                            navController.navigate(Presenca(alunosRoute.turmaId))
+                                        },
                                         onFinish = { navController.popBackStack() }
                                     )
                                 }
@@ -492,6 +495,9 @@ fun App(
                                                     disciplinaNome = disciplinaNome
                                                 )
                                             )
+                                        },
+                                        onMapas = {
+                                            navController.navigate(MapaTurma(disciplinasRoute.turmaId))
                                         }
                                     )
                                 }

@@ -11,7 +11,8 @@ import com.ap.pautaa.main.ui.disciplinas.components.*
 fun DisciplinasScreen(
     turmaId: String,
     onAdicionarDisciplina: (FormularioDisciplinaData) -> Unit = {},
-    onAbrirDisciplina: (String, String) -> Unit
+    onAbrirDisciplina: (String, String) -> Unit,
+    onMapas: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val viewModel = remember(turmaId) {
@@ -38,6 +39,7 @@ fun DisciplinasScreen(
             onAdicionarDisciplina(data)
         },
         onEditar = { id, data -> viewModel.atualizarDisciplina(id, data.nome, data.professor, data.cargaHoraria, data.detalhes) },
-        onApagar = { item -> viewModel.deletarDisciplina(item) }
+        onApagar = { item -> viewModel.deletarDisciplina(item) },
+        onMapas = onMapas
     )
 }
