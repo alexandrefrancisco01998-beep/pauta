@@ -2,6 +2,7 @@ package com.ap.pautaa.main.ui.disciplinas.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.item
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -21,7 +22,8 @@ fun DisciplinasContent(
     onAbrirDisciplina: (DisciplinaModel) -> Unit,
     onAdicionar: (FormularioDisciplinaData) -> Unit,
     onEditar: (id: String, FormularioDisciplinaData) -> Unit,
-    onApagar: (DisciplinaModel) -> Unit
+    onApagar: (DisciplinaModel) -> Unit,
+    onMapas: (() -> Unit)? = null
 ) {
     var sheetAberto by remember { mutableStateOf(false) }
     var disciplinaParaEditar by remember { mutableStateOf<DisciplinaModel?>(null) }
@@ -54,6 +56,11 @@ fun DisciplinasContent(
                         contentPadding = PaddingValues(top = 16.dp, bottom = 96.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        if (onMapas != null) {
+                            item(key = "card_mapas_topo") {
+                                CardMapasTopo(onCriarAgora = onMapas)
+                            }
+                        }
                         items(
                             items = uiState.disciplinas,
                             key = { it.id }
