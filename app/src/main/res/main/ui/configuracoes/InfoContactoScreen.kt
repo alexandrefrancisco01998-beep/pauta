@@ -39,6 +39,8 @@ fun InfoContactoScreen(onBack: () -> Unit) {
 
     val obrigatorio = stringResource(R.string.campo_obrigatorio)
     val sucesso = stringResource(R.string.guardado_com_sucesso)
+    val usuarioNaoAutenticado = stringResource(R.string.usuario_nao_autenticado)
+    val erroAoGuardar = stringResource(R.string.erro_ao_guardar)
 
     LaunchedEffect(Unit) {
         carregarPerfilDoFirestore { doc ->
@@ -55,7 +57,7 @@ fun InfoContactoScreen(onBack: () -> Unit) {
             .verticalScroll(rememberScrollState())
     ) {
         EditableFieldCard(
-            label = "Email",
+            label = stringResource(R.string.email),
             value = email,
             onValueChange = { email = it; erroEmail = null },
             isSaving = salvandoEmail,
@@ -67,7 +69,7 @@ fun InfoContactoScreen(onBack: () -> Unit) {
                     erroEmail = obrigatorio
                 } else {
                     salvandoEmail = true
-                    guardarCampoPerfil(context, "email", v) { erro ->
+                    guardarCampoPerfil(context, "email", v, usuarioNaoAutenticado, erroAoGuardar) { erro ->
                         salvandoEmail = false
                         Toast.makeText(context, erro ?: sucesso, Toast.LENGTH_SHORT).show()
                     }
@@ -76,7 +78,7 @@ fun InfoContactoScreen(onBack: () -> Unit) {
         )
 
         EditableFieldCard(
-            label = "Telefone",
+            label = stringResource(R.string.telefone),
             value = telefone,
             onValueChange = { telefone = it; erroTelefone = null },
             isSaving = salvandoTelefone,
@@ -88,7 +90,7 @@ fun InfoContactoScreen(onBack: () -> Unit) {
                     erroTelefone = obrigatorio
                 } else {
                     salvandoTelefone = true
-                    guardarCampoPerfil(context, "telefone", v) { erro ->
+                    guardarCampoPerfil(context, "telefone", v, usuarioNaoAutenticado, erroAoGuardar) { erro ->
                         salvandoTelefone = false
                         Toast.makeText(context, erro ?: sucesso, Toast.LENGTH_SHORT).show()
                     }
@@ -97,7 +99,7 @@ fun InfoContactoScreen(onBack: () -> Unit) {
         )
 
         EditableFieldCard(
-            label = "WhatsApp",
+            label = stringResource(R.string.whatsapp),
             value = whatsapp,
             onValueChange = { whatsapp = it; erroWhatsapp = null },
             isSaving = salvandoWhatsapp,
@@ -109,7 +111,7 @@ fun InfoContactoScreen(onBack: () -> Unit) {
                     erroWhatsapp = obrigatorio
                 } else {
                     salvandoWhatsapp = true
-                    guardarCampoPerfil(context, "whatsapp", v) { erro ->
+                    guardarCampoPerfil(context, "whatsapp", v, usuarioNaoAutenticado, erroAoGuardar) { erro ->
                         salvandoWhatsapp = false
                         Toast.makeText(context, erro ?: sucesso, Toast.LENGTH_SHORT).show()
                     }

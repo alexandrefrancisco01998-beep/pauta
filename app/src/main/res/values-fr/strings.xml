@@ -203,4 +203,70 @@
     <string name="privacidade_compartilhado_titulo">Partagé</string>
     <string name="privacidade_compartilhado_descricao">Toute personne ayant le lien peut voir</string>
 
+
+
+
+
+
+
+
+
+
+    <!-- Écran : Paramètres -->
+    <string name="language">Langue</string>
+    <string name="dark_mode">Thème</string>
+    <string name="theme_system">Système</string>
+    <string name="light">Clair</string>
+    <string name="dark">Sombre</string>
+
+    <string name="public_profile">Profil public</string>
+    <string name="public_profile_subtitle">Photo, nom et nom d\'utilisateur</string>
+    <string name="contact_information">Coordonnées</string>
+    <string name="contact_information_subtitle">Email, téléphone et WhatsApp</string>
+    <string name="personal_data">Données personnelles</string>
+    <string name="personal_data_subtitle">Spécialité et biographie</string>
+    <string name="school_work">École et travail</string>
+    <string name="school_work_subtitle">École, province et district</string>
+    <string name="account">Compte</string>
+    <string name="account_subtitle">Mot de passe, confidentialité et session</string>
+
+    <!-- Écran : Compte -->
+    <string name="alterar_palavra_passe">Modifier le mot de passe</string>
+    <string name="politicas_privacidade">Politique de confidentialité</string>
+    <string name="terminar_sessao">Se déconnecter</string>
+    <string name="eliminar_conta">Supprimer le compte</string>
+    <string name="sair_da_conta">Se déconnecter</string>
+    <string name="deseja_realmente_sair_da_sua_conta">Voulez-vous vraiment vous déconnecter ?</string>
+    <string name="sair">Se déconnecter</string>
+    <string name="cancelar">Annuler</string>
+    <string name="email_redefinicao_enviado">Email de réinitialisation envoyé</string>
+
+    <!-- Écran : Données personnelles -->
+    <string name="especialidade">Spécialité</string>
+    <string name="bio_sobre_mim">Bio / À propos de moi</string>
+
+    <!-- Écran : École et travail -->
+    <string name="escola">École</string>
+    <string name="provincia">Province</string>
+    <string name="distrito">District</string>
+
+    <!-- Écran : Coordonnées -->
+    <string name="email">Email</string>
+    <string name="telefone">Téléphone</string>
+    <string name="whatsapp">WhatsApp</string>
+
+    <!-- Écran : Profil public -->
+    <string name="nome_completo">Nom complet</string>
+    <string name="nome_utilizador">Nom d\'utilisateur</string>
+    <string name="foto_atualizada">Photo mise à jour</string>
+
+    <!-- Composants partagés -->
+    <string name="guardar">Enregistrer</string>
+    <string name="campo_obrigatorio">Champ obligatoire</string>
+    <string name="guardado_com_sucesso">Enregistré avec succès</string>
+    <string name="usuario_nao_autenticado">Utilisateur non authentifié</string>
+    <string name="erro_prefixo">Erreur : %1$s</string>
+    <string name="erro_ao_guardar">Erreur lors de l\'enregistrement</string>
+
+
 </resources>

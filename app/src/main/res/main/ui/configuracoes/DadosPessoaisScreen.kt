@@ -34,6 +34,8 @@ fun DadosPessoaisScreen(onBack: () -> Unit) {
 
     val obrigatorio = stringResource(R.string.campo_obrigatorio)
     val sucesso = stringResource(R.string.guardado_com_sucesso)
+    val usuarioNaoAutenticado = stringResource(R.string.usuario_nao_autenticado)
+    val erroAoGuardar = stringResource(R.string.erro_ao_guardar)
 
     LaunchedEffect(Unit) {
         carregarPerfilDoFirestore { doc ->
@@ -49,7 +51,7 @@ fun DadosPessoaisScreen(onBack: () -> Unit) {
             .verticalScroll(rememberScrollState())
     ) {
         EditableFieldCard(
-            label = "Especialidade",
+            label = stringResource(R.string.especialidade),
             value = especialidade,
             onValueChange = { especialidade = it; erroEspecialidade = null },
             isSaving = salvandoEspecialidade,
@@ -60,7 +62,7 @@ fun DadosPessoaisScreen(onBack: () -> Unit) {
                     erroEspecialidade = obrigatorio
                 } else {
                     salvandoEspecialidade = true
-                    guardarCampoPerfil(context, "specialty", v) { erro ->
+                    guardarCampoPerfil(context, "specialty", v, usuarioNaoAutenticado, erroAoGuardar) { erro ->
                         salvandoEspecialidade = false
                         Toast.makeText(context, erro ?: sucesso, Toast.LENGTH_SHORT).show()
                     }
@@ -69,14 +71,14 @@ fun DadosPessoaisScreen(onBack: () -> Unit) {
         )
 
         EditableFieldCard(
-            label = "Bio / Sobre mim",
+            label = stringResource(R.string.bio_sobre_mim),
             value = bio,
             onValueChange = { bio = it },
             isSaving = salvandoBio,
             singleLine = false,
             onSave = {
                 salvandoBio = true
-                guardarCampoPerfil(context, "about", bio.trim()) { erro ->
+                guardarCampoPerfil(context, "about", bio.trim(), usuarioNaoAutenticado, erroAoGuardar) { erro ->
                     salvandoBio = false
                     Toast.makeText(context, erro ?: sucesso, Toast.LENGTH_SHORT).show()
                 }

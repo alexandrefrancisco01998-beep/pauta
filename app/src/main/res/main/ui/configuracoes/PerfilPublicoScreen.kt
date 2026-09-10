@@ -92,6 +92,8 @@ fun PerfilPublicoScreen(onBack: () -> Unit) {
     val obrigatorio = stringResource(R.string.campo_obrigatorio)
     val sucesso = stringResource(R.string.guardado_com_sucesso)
     val fotoAtualizada = stringResource(R.string.foto_atualizada)
+    val usuarioNaoAutenticado = stringResource(R.string.usuario_nao_autenticado)
+    val erroPrefixoFmt = stringResource(R.string.erro_prefixo)
 
     LaunchedEffect(Unit) {
         carregarPerfilDoFirestore { doc ->
@@ -109,7 +111,7 @@ fun PerfilPublicoScreen(onBack: () -> Unit) {
             scope.launch {
                 try {
                     val uid = FirebaseAuth.getInstance().currentUser?.uid
-                        ?: throw IllegalStateException("Utilizador não autenticado")
+                        ?: throw IllegalStateException(usuarioNaoAutenticado)
                     val novaUrl = withContext(Dispatchers.IO) { supabaseUpload(context, uri, uid) }
                     FirebaseFirestore.getInstance().collection("users").document(uid)
                         .update("photoUrl", novaUrl)
@@ -126,7 +128,7 @@ fun PerfilPublicoScreen(onBack: () -> Unit) {
                         }
                 } catch (e: Exception) {
                     enviandoFoto = false
-                    Toast.makeText(context, "Erro: ${e.message}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, erroPrefixoFmt.format(e.message), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -177,7 +179,7 @@ fun PerfilPublicoScreen(onBack: () -> Unit) {
         }
 
         EditableFieldCard(
-            label = "Nome completo",
+            label = stringResource(R.string.nome_completo),
             value = nomeCompleto,
             onValueChange = { nomeCompleto = it; erroNome = null },
             isSaving = salvandoNome,
@@ -188,7 +190,7 @@ fun PerfilPublicoScreen(onBack: () -> Unit) {
                     erroNome = obrigatorio
                 } else {
                     salvandoNome = true
-                    guardarCampoPerfil(context, "name", v) { erro ->
+                    guardarCampoPerfil(context, "name", v, usuarioNaoAutenticado, stringResource(R.string.erro_ao_guardar)) { erro ->
                         salvandoNome = false
                         Toast.makeText(context, erro ?: sucesso, Toast.LENGTH_SHORT).show()
                     }
@@ -197,7 +199,7 @@ fun PerfilPublicoScreen(onBack: () -> Unit) {
         )
 
         EditableFieldCard(
-            label = "Nome de utilizador",
+            label = stringResource(R.string.nome_utilizador),
             value = nomeUtilizador,
             onValueChange = { nomeUtilizador = it; erroUsername = null },
             isSaving = salvandoUsername,
@@ -208,7 +210,7 @@ fun PerfilPublicoScreen(onBack: () -> Unit) {
                     erroUsername = obrigatorio
                 } else {
                     salvandoUsername = true
-                    guardarCampoPerfil(context, "username", v) { erro ->
+                    guardarCampoPerfil(context, "username", v, usuarioNaoAutenticado, stringResource(R.string.erro_ao_guardar)) { erro ->
                         salvandoUsername = false
                         Toast.makeText(context, erro ?: sucesso, Toast.LENGTH_SHORT).show()
                     }

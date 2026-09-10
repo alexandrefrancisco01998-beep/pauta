@@ -22,10 +22,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ap.pautaa.R
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
@@ -60,9 +62,8 @@ internal fun cardShape(): Modifier = Modifier
  * sub-fragments antigos: cada campo grava de forma independente, com o
  * botão a dar lugar a um spinner enquanto guarda.
  *
- * Nota: o texto "Guardar" está fixo aqui (tal como estava fixo no layout
- * XML original, não vinha de stringResource) — troca por stringResource
- * se já tiveres esse recurso nas 3 línguas.
+ * O texto do botão vem de stringResource(R.string.guardar), traduzido nas
+ * 3 línguas suportadas (pt/en/fr).
  */
 @Composable
 internal fun EditableFieldCard(
@@ -101,7 +102,7 @@ internal fun EditableFieldCard(
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
             } else {
                 TextButton(onClick = onSave) {
-                    Text("Guardar", fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.guardar), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -120,16 +121,22 @@ internal fun carregarPerfilDoFirestore(onResult: (DocumentSnapshot) -> Unit) {
         .addOnSuccessListener { doc -> if (doc.exists()) onResult(doc) }
 }
 
-/** Grava um campo em users/{uid} e atualiza o cache local; onResult recebe null em sucesso ou a mensagem de erro. */
+/**
+ * Grava um campo em users/{uid} e atualiza o cache local; onResult recebe null em
+ * sucesso ou a mensagem de erro. As mensagens de erro traduzidas (stringResource)
+ * vêm do @Composable chamador, já que esta função não pode resolver recursos sozinha.
+ */
 internal fun guardarCampoPerfil(
     context: Context,
     campo: String,
     valor: String,
+    usuarioNaoAutenticado: String = "Utilizador não autenticado",
+    erroAoGuardar: String = "Erro ao guardar",
     onResult: (erro: String?) -> Unit
 ) {
     val uid = FirebaseAuth.getInstance().currentUser?.uid
     if (uid == null) {
-        onResult("Utilizador não autenticado")
+        onResult(usuarioNaoAutenticado)
         return
     }
     FirebaseFirestore.getInstance().collection("users").document(uid)
@@ -139,5 +146,5 @@ internal fun guardarCampoPerfil(
                 .edit().putString(campo, valor).apply()
             onResult(null)
         }
-        .addOnFailureListener { e -> onResult(e.message ?: "Erro ao guardar") }
+        .addOnFailureListener { e -> onResult(e.message ?: erroAoGuardar) }
 }

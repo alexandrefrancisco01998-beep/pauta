@@ -146,4 +146,69 @@
     <string name="especialidade_educacao_fisica">Educação Física</string>
     <string name="especialidade_outra">Outra</string>
 
+
+
+
+
+
+
+
+
+    <!-- Ecrã: Configurações -->
+    <string name="language">Idioma</string>
+    <string name="dark_mode">Tema</string>
+    <string name="theme_system">Sistema</string>
+    <string name="light">Claro</string>
+    <string name="dark">Escuro</string>
+
+    <string name="public_profile">Perfil público</string>
+    <string name="public_profile_subtitle">Foto, nome e nome de utilizador</string>
+    <string name="contact_information">Informações de contacto</string>
+    <string name="contact_information_subtitle">Email, telefone e WhatsApp</string>
+    <string name="personal_data">Dados pessoais</string>
+    <string name="personal_data_subtitle">Especialidade e biografia</string>
+    <string name="school_work">Escola e trabalho</string>
+    <string name="school_work_subtitle">Escola, província e distrito</string>
+    <string name="account">Conta</string>
+    <string name="account_subtitle">Palavra-passe, privacidade e sessão</string>
+
+    <!-- Ecrã: Conta -->
+    <string name="alterar_palavra_passe">Alterar palavra-passe</string>
+    <string name="politicas_privacidade">Políticas de privacidade</string>
+    <string name="terminar_sessao">Terminar sessão</string>
+    <string name="eliminar_conta">Eliminar conta</string>
+    <string name="sair_da_conta">Sair da conta</string>
+    <string name="deseja_realmente_sair_da_sua_conta">Deseja realmente sair da sua conta?</string>
+    <string name="sair">Sair</string>
+    <string name="cancelar">Cancelar</string>
+    <string name="email_redefinicao_enviado">Email de redefinição enviado</string>
+
+    <!-- Ecrã: Dados pessoais -->
+    <string name="especialidade">Especialidade</string>
+    <string name="bio_sobre_mim">Bio / Sobre mim</string>
+
+    <!-- Ecrã: Escola e trabalho -->
+    <string name="escola">Escola</string>
+    <string name="provincia">Província</string>
+    <string name="distrito">Distrito</string>
+
+    <!-- Ecrã: Informações de contacto -->
+    <string name="email">Email</string>
+    <string name="telefone">Telefone</string>
+    <string name="whatsapp">WhatsApp</string>
+
+    <!-- Ecrã: Perfil público -->
+    <string name="nome_completo">Nome completo</string>
+    <string name="nome_utilizador">Nome de utilizador</string>
+    <string name="foto_atualizada">Foto atualizada</string>
+
+    <!-- Componentes partilhados -->
+    <string name="guardar">Guardar</string>
+    <string name="campo_obrigatorio">Campo obrigatório</string>
+    <string name="guardado_com_sucesso">Guardado com sucesso</string>
+    <string name="usuario_nao_autenticado">Utilizador não autenticado</string>
+    <string name="erro_prefixo">Erro: %1$s</string>
+    <string name="erro_ao_guardar">Erro ao guardar</string>
+
+
 </resources>

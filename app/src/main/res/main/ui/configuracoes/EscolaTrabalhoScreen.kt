@@ -47,6 +47,8 @@ fun EscolaTrabalhoScreen(
 
     val obrigatorio = stringResource(R.string.campo_obrigatorio)
     val sucesso = stringResource(R.string.guardado_com_sucesso)
+    val usuarioNaoAutenticado = stringResource(R.string.usuario_nao_autenticado)
+    val erroAoGuardar = stringResource(R.string.erro_ao_guardar)
 
     // Se já existir um nome de escola no cache local, reflete imediatamente
     // na TopBar/HomeScreen sem esperar o professor entrar nesta tela e
@@ -77,7 +79,7 @@ fun EscolaTrabalhoScreen(
             .verticalScroll(rememberScrollState())
     ) {
         EditableFieldCard(
-            label = "Escola",
+            label = stringResource(R.string.escola),
             value = escola,
             onValueChange = { escola = it; erroEscola = null },
             isSaving = salvandoEscola,
@@ -89,7 +91,7 @@ fun EscolaTrabalhoScreen(
                 } else {
                     salvandoEscola = true
                     escolaHelper.salvarNomeEscola(v)
-                    guardarCampoPerfil(context, "nomeEscola", v) { erro ->
+                    guardarCampoPerfil(context, "nomeEscola", v, usuarioNaoAutenticado, erroAoGuardar) { erro ->
                         salvandoEscola = false
                         Toast.makeText(context, erro ?: sucesso, Toast.LENGTH_SHORT).show()
                         if (erro == null) {
@@ -102,7 +104,7 @@ fun EscolaTrabalhoScreen(
         )
 
         EditableFieldCard(
-            label = "Província",
+            label = stringResource(R.string.provincia),
             value = provincia,
             onValueChange = { provincia = it; erroProvincia = null },
             isSaving = salvandoProvincia,
@@ -113,7 +115,7 @@ fun EscolaTrabalhoScreen(
                     erroProvincia = obrigatorio
                 } else {
                     salvandoProvincia = true
-                    guardarCampoPerfil(context, "provincia", v) { erro ->
+                    guardarCampoPerfil(context, "provincia", v, usuarioNaoAutenticado, erroAoGuardar) { erro ->
                         salvandoProvincia = false
                         Toast.makeText(context, erro ?: sucesso, Toast.LENGTH_SHORT).show()
                     }
@@ -122,7 +124,7 @@ fun EscolaTrabalhoScreen(
         )
 
         EditableFieldCard(
-            label = "Distrito",
+            label = stringResource(R.string.distrito),
             value = distrito,
             onValueChange = { distrito = it; erroDistrito = null },
             isSaving = salvandoDistrito,
@@ -133,7 +135,7 @@ fun EscolaTrabalhoScreen(
                     erroDistrito = obrigatorio
                 } else {
                     salvandoDistrito = true
-                    guardarCampoPerfil(context, "distrito", v) { erro ->
+                    guardarCampoPerfil(context, "distrito", v, usuarioNaoAutenticado, erroAoGuardar) { erro ->
                         salvandoDistrito = false
                         Toast.makeText(context, erro ?: sucesso, Toast.LENGTH_SHORT).show()
                     }

@@ -47,7 +47,7 @@ fun ContaScreen(onBack: () -> Unit, onSessaoTerminada: () -> Unit = onBack) {
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
     ) {
-        ContaAcaoItem("Alterar palavra-passe") {
+        ContaAcaoItem(stringResource(R.string.alterar_palavra_passe)) {
             val email = FirebaseAuth.getInstance().currentUser?.email
             if (!email.isNullOrEmpty()) {
                 FirebaseAuth.getInstance().sendPasswordResetEmail(email)
@@ -58,13 +58,13 @@ fun ContaScreen(onBack: () -> Unit, onSessaoTerminada: () -> Unit = onBack) {
             }
         }
 
-        ContaAcaoItem("Políticas de privacidade") {
+        ContaAcaoItem(stringResource(R.string.politicas_privacidade)) {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://beeifpexamesmat.web.app/termos.html")))
         }
 
-        ContaAcaoItem("Terminar sessão") { mostrarDialogoSair = true }
+        ContaAcaoItem(stringResource(R.string.terminar_sessao)) { mostrarDialogoSair = true }
 
-        ContaAcaoItem("Eliminar conta", corDestrutiva = true) {
+        ContaAcaoItem(stringResource(R.string.eliminar_conta), corDestrutiva = true) {
             val activity = context.findActivity() ?: return@ContaAcaoItem
             PerfilDialogHelper(activity, onContaApagada = onSessaoTerminada)
                 .deletarTodosOsDadosEDeslogar(FirebaseAuth.getInstance())
@@ -80,10 +80,10 @@ fun ContaScreen(onBack: () -> Unit, onSessaoTerminada: () -> Unit = onBack) {
                 TextButton(onClick = {
                     mostrarDialogoSair = false
                     terminarSessao(context, onSessaoTerminada)
-                }) { Text("Sair") }
+                }) { Text(stringResource(R.string.sair)) }
             },
             dismissButton = {
-                TextButton(onClick = { mostrarDialogoSair = false }) { Text("Cancelar") }
+                TextButton(onClick = { mostrarDialogoSair = false }) { Text(stringResource(R.string.cancelar)) }
             }
         )
     }
