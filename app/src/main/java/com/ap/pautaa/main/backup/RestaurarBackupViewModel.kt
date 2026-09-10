@@ -145,13 +145,21 @@ class RestaurarBackupViewModel(
                 atualizarProgresso("Recriando ${turmasRaw.size} turma(s)...")
 
                 val resumo = restaurarTurmasLocalmente(turmasRaw)
+                val totalRestauradas = turmasRaw.size - resumo.turmasPuladas
 
-                _estado.value = EstadoRestaurar.Concluido(
-                    totalTurmas = turmasRaw.size,
-                    totalDisciplinas = resumo.totalDisciplinas,
-                    totalAlunos = resumo.totalAlunos,
-                    totalNotas = resumo.totalNotas
-                )
+                _estado.value = if (totalRestauradas == 0) {
+                    EstadoRestaurar.Erro(
+                        "Nada novo para trazer",
+                        "As turmas salvas na nuvem já estão todas neste aparelho."
+                    )
+                } else {
+                    EstadoRestaurar.Concluido(
+                        totalTurmas = totalRestauradas,
+                        totalDisciplinas = resumo.totalDisciplinas,
+                        totalAlunos = resumo.totalAlunos,
+                        totalNotas = resumo.totalNotas
+                    )
+                }
 
             } catch (e: Exception) {
                 Log.e(TAG, "Erro ao trazer as turmas de volta", e)
@@ -234,7 +242,7 @@ class RestaurarBackupViewModel(
         apagarDadosAntigos(referenciaAntiga)
 
         _estado.value = EstadoRestaurar.Concluido(
-            totalTurmas = turmasRaw.size,
+            totalTurmas = turmasRaw.size - resumo.turmasPuladas,
             totalDisciplinas = resumo.totalDisciplinas,
             totalAlunos = resumo.totalAlunos,
             totalNotas = resumo.totalNotas
@@ -267,6 +275,13 @@ class RestaurarBackupViewModel(
      *    para uma disciplina ou turma que não existe (porque o
      *    vínculo é sempre remontado a partir do ID novo, na mesma
      *    hierarquia turma -> disciplina -> aluno -> notas).
+     *
+     * ANTI-DUPLICAÇÃO: antes de recriar uma turma, verificamos se já
+     * existe localmente uma turma com o mesmo `codigoUnico` vindo da
+     * nuvem (getTurmaByCodigo). Se existir, pulamos essa turma inteira
+     * — ela já está no dispositivo, não faz sentido criar outra cópia.
+     * Sem essa checagem, restaurar duas vezes (ou restaurar uma turma
+     * que nunca saiu do aparelho) duplicava tudo.
      */
     private suspend fun restaurarTurmasLocalmente(
         turmasRaw: List<Map<String, Any>>
@@ -274,10 +289,23 @@ class RestaurarBackupViewModel(
         var totalDisciplinas = 0
         var totalAlunos = 0
         var totalNotas = 0
+        var turmasPuladas = 0
 
         val notaRepository = NotaRepository(context)
 
         for (turmaMap in turmasRaw) {
+            val codigoUnicoNuvem = turmaMap["codigoUnico"]?.toString()?.takeIf { it.isNotBlank() }
+
+            if (codigoUnicoNuvem != null) {
+                val jaExisteLocalmente =
+                    appDatabase.turmaDao().getTurmaByCodigo(codigoUnicoNuvem) != null
+                if (jaExisteLocalmente) {
+                    turmasPuladas++
+                    Log.d(TAG, "Turma com código $codigoUnicoNuvem já existe localmente — pulando.")
+                    continue
+                }
+            }
+
             val novaTurma = Turma(
                 nome = textoOuVazio(turmaMap["nome"]),
                 descricao = textoOuVazio(turmaMap["descricao"]),
@@ -352,7 +380,7 @@ class RestaurarBackupViewModel(
             }
         }
 
-        return ResumoRestauracao(totalDisciplinas, totalAlunos, totalNotas)
+        return ResumoRestauracao(totalDisciplinas, totalAlunos, totalNotas, turmasPuladas)
     }
 
     private fun textoOuVazio(valor: Any?): String = valor?.toString() ?: ""
@@ -382,7 +410,8 @@ class RestaurarBackupViewModel(
 private data class ResumoRestauracao(
     val totalDisciplinas: Int,
     val totalAlunos: Int,
-    val totalNotas: Int
+    val totalNotas: Int,
+    val turmasPuladas: Int = 0
 )
 
 /** Estado da tela de trazer turmas de volta, em linguagem simples. */
