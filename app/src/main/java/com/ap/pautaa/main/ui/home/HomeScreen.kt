@@ -58,15 +58,12 @@ fun HomeScreen(
     onDisciplina: (TurmaEntity) -> Unit,
     onAlunos: (TurmaEntity) -> Unit,
     onPauta: (TurmaEntity) -> Unit,
-    onPresenca: (TurmaEntity) -> Unit,
     onExames: (TurmaEntity) -> Unit,
-    onMapas: (TurmaEntity) -> Unit,
     onHorario: (TurmaEntity) -> Unit,
     // Callbacks para navegação em Salas Online
     onDisciplinaSala: (salaId: String) -> Unit = {},
     onAlunosSala: (salaId: String) -> Unit = {},
     onPautaSala: (salaId: String) -> Unit = {},
-    onPresencaSala: (salaId: String) -> Unit = {},
     onExamesSala: (salaId: String) -> Unit = {},
     onMapasSala: (salaId: String) -> Unit = {}
 ) {
@@ -192,9 +189,7 @@ fun HomeScreen(
                         onDisciplina = { onDisciplina(turma) },
                         onAlunos = { onAlunos(turma) },
                         onPauta = { onPauta(turma) },
-                        onPresenca = { onPresenca(turma) },
                         onExames = { onExames(turma) },
-                        onMapas = { onMapas(turma) },
                         onHorario = { onHorario(turma) },
                         onLongPress = { dialogo = DialogoHome.OpcoesTurma(turma) },
                         onBackup = {
