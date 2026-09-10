@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -72,8 +71,6 @@ data class ConteudoCard(
     val descricaoIconeTopo: String? = null,
     val onIconeTopoClick: (() -> Unit)? = null
 )
-
-private val LarguraAtalho = 76.dp
 
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
@@ -141,16 +138,18 @@ fun CardTurmaOuSala(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // LazyRow com scroll horizontal: cada atalho mantém largura fixa,
-            // sem encolher quando há muitos itens (ex: 6 atalhos da turma)
-            LazyRow(
+            // Row com peso igual: os atalhos dividem toda a largura do card
+            // (Lei de Fitts — alvos maiores são mais fáceis de acertar;
+            // Refactoring UI — elementos relacionados devem preencher o
+            // espaço disponível em vez de deixar sobra à direita)
+            Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(atalhos, key = { it.label }) { atal ->
+                atalhos.forEach { atal ->
                     AtalhoBotao(
                         atalho = atal,
-                        modifier = Modifier.width(LarguraAtalho)
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
@@ -273,26 +272,25 @@ fun AtalhoBotao(
     Surface(
         onClick = atalho.onClick,
         modifier = modifier,
-        shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.primaryContainer
     ) {
         Column(
-            modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
+            modifier = Modifier.padding(vertical = 14.dp, horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Icon(
                 imageVector = atalho.icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(22.dp)
             )
             Text(
                 text = atalho.label,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
