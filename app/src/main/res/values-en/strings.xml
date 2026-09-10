@@ -157,33 +157,33 @@
 
 
     <!-- Screen: Settings -->
-    <string name="language">Language</string>
-    <string name="dark_mode">Theme</string>
-    <string name="theme_system">System</string>
-    <string name="light">Light</string>
-    <string name="dark">Dark</string>
+    
+    
+    
+    
+    
 
-    <string name="public_profile">Public profile</string>
-    <string name="public_profile_subtitle">Photo, name and username</string>
-    <string name="contact_information">Contact information</string>
-    <string name="contact_information_subtitle">Email, phone and WhatsApp</string>
-    <string name="personal_data">Personal data</string>
-    <string name="personal_data_subtitle">Specialty and bio</string>
-    <string name="school_work">School and work</string>
-    <string name="school_work_subtitle">School, province and district</string>
-    <string name="account">Account</string>
-    <string name="account_subtitle">Password, privacy and session</string>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 
     <!-- Screen: Account -->
     <string name="alterar_palavra_passe">Change password</string>
     <string name="politicas_privacidade">Privacy policy</string>
     <string name="terminar_sessao">Log out</string>
     <string name="eliminar_conta">Delete account</string>
-    <string name="sair_da_conta">Log out</string>
-    <string name="deseja_realmente_sair_da_sua_conta">Are you sure you want to log out?</string>
+    
+    
     <string name="sair">Log out</string>
     <string name="cancelar">Cancel</string>
-    <string name="email_redefinicao_enviado">Password reset email sent</string>
+    
 
     <!-- Screen: Personal data -->
     <string name="especialidade">Specialty</string>
@@ -202,12 +202,12 @@
     <!-- Screen: Public profile -->
     <string name="nome_completo">Full name</string>
     <string name="nome_utilizador">Username</string>
-    <string name="foto_atualizada">Photo updated</string>
+    
 
     <!-- Shared components -->
     <string name="guardar">Save</string>
-    <string name="campo_obrigatorio">Required field</string>
-    <string name="guardado_com_sucesso">Saved successfully</string>
+    
+    
     <string name="usuario_nao_autenticado">User not authenticated</string>
     <string name="erro_prefixo">Error: %1$s</string>
     <string name="erro_ao_guardar">Error saving</string>
