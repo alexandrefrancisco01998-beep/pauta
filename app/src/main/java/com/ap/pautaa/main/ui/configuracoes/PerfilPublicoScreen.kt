@@ -91,6 +91,7 @@ fun PerfilPublicoScreen(onBack: () -> Unit) {
 
     val obrigatorio = stringResource(R.string.campo_obrigatorio)
     val sucesso = stringResource(R.string.guardado_com_sucesso)
+    val erroAoGuardar = stringResource(R.string.erro_ao_guardar)
     val fotoAtualizada = stringResource(R.string.foto_atualizada)
     val usuarioNaoAutenticado = stringResource(R.string.usuario_nao_autenticado)
     val erroPrefixoFmt = stringResource(R.string.erro_prefixo)
@@ -190,7 +191,7 @@ fun PerfilPublicoScreen(onBack: () -> Unit) {
                     erroNome = obrigatorio
                 } else {
                     salvandoNome = true
-                    guardarCampoPerfil(context, "name", v, usuarioNaoAutenticado, stringResource(R.string.erro_ao_guardar)) { erro ->
+                    guardarCampoPerfil(context, "name", v, usuarioNaoAutenticado, erroAoGuardar) { erro ->
                         salvandoNome = false
                         Toast.makeText(context, erro ?: sucesso, Toast.LENGTH_SHORT).show()
                     }
@@ -210,7 +211,7 @@ fun PerfilPublicoScreen(onBack: () -> Unit) {
                     erroUsername = obrigatorio
                 } else {
                     salvandoUsername = true
-                    guardarCampoPerfil(context, "username", v, usuarioNaoAutenticado, stringResource(R.string.erro_ao_guardar)) { erro ->
+                    guardarCampoPerfil(context, "username", v, usuarioNaoAutenticado, erroAoGuardar) { erro ->
                         salvandoUsername = false
                         Toast.makeText(context, erro ?: sucesso, Toast.LENGTH_SHORT).show()
                     }
