@@ -204,6 +204,14 @@ fun App(
 
     var apoioTecnicoAberto by remember { mutableStateOf(false) }
 
+    // Incrementado toda vez que uma restauração de turmas termina com
+    // sucesso. HomeScreen observa esse valor (via parâmetro) e chama
+    // turmaViewModel.loadTurmas() quando ele muda — sem isso, as turmas
+    // restauradas só aparecem depois de sair e voltar da tela, porque o
+    // TurmaViewModel de dentro do HomeScreen não tem como saber que o
+    // Room mudou.
+    var turmasRestauradasVersion by remember { mutableStateOf(0) }
+
     val restaurarBackupViewModel: RestaurarBackupViewModel = viewModel(
         factory = RestaurarBackupViewModelFactory(
             context = context,
@@ -304,6 +312,7 @@ fun App(
                             composable<Home> {
                                 HomeScreen(
                                     escolaNome = escolaNome,
+                                    turmasRestauradasVersion = turmasRestauradasVersion,
                                     onEntrarNaTurma = { navController.navigate(Escola) },
                                     onCriarNaEscola = { navController.navigate(Escola) },
                                     onCriarLocalmente = { navController.navigate(Escola) },
@@ -634,7 +643,10 @@ fun App(
                 }
             }
 
-            RestaurarBackupHost(viewModel = restaurarBackupViewModel)
+            RestaurarBackupHost(
+                viewModel = restaurarBackupViewModel,
+                onConcluido = { turmasRestauradasVersion++ }
+            )
 
             if (apoioTecnicoAberto) {
                 ModalBottomSheet(onDismissRequest = { apoioTecnicoAberto = false }) {

@@ -52,6 +52,7 @@ import com.ap.pautaa.sala.Sala
 fun HomeScreen(
     escolaNome: String = "",
     escolaId: String = "",
+    turmasRestauradasVersion: Int = 0,
     onEntrarNaTurma: () -> Unit,
     onCriarNaEscola: () -> Unit,
     onCriarLocalmente: () -> Unit,
@@ -117,6 +118,19 @@ fun HomeScreen(
 
     val turmaViewModel: TurmaViewModel = viewModel(factory = TurmaViewModel.Factory(context))
     val turmaUiState by turmaViewModel.uiState.collectAsState()
+
+    // O diálogo de "trazer turmas de volta" (RestaurarBackupHost) é
+    // montado no App.kt, fora desta tela, com seu próprio ViewModel — por
+    // isso a restauração não recarrega turmaUiState sozinha. App.kt
+    // incrementa turmasRestauradasVersion quando a restauração conclui;
+    // reagimos aqui recarregando a lista local. skip(1) porque a
+    // primeira composição já não precisa recarregar (o ViewModel acabou
+    // de carregar no init{}).
+    LaunchedEffect(turmasRestauradasVersion) {
+        if (turmasRestauradasVersion > 0) {
+            turmaViewModel.loadTurmas()
+        }
+    }
 
     val salasViewModel: SalasOnlineViewModel = viewModel(factory = SalasOnlineViewModel.Factory(context))
     val salasUiState by salasViewModel.salasUiState.collectAsState()
