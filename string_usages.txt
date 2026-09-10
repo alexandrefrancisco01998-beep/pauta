@@ -1,0 +1,146 @@
+app/src/main/java/com/ap/pautaa/PerfilDialogHelper.kt:34:            .setMessage(context.getString(R.string.deseja_realmente_apagar_a_sua_conta_esta_acao_nao))
+app/src/main/java/com/ap/pautaa/PerfilDialogHelper.kt:40:                    Toast.makeText(context, context.getString(R.string.erro_ao_apagar_conta), Toast.LENGTH_SHORT).show()
+app/src/main/java/com/ap/pautaa/PerfilDialogHelper.kt:52:            Toast.makeText(context, context.getString(R.string.usuario_nao_esta_logado), Toast.LENGTH_SHORT).show()
+app/src/main/java/com/ap/pautaa/PerfilDialogHelper.kt:56:        progressDialog.setMessage(context.getString(R.string.apagando_dados_e_conta))
+app/src/main/java/com/ap/pautaa/PerfilDialogHelper.kt:70:                            Toast.makeText(context, context.getString(R.string.conta_e_dados_apagados_com_sucesso), Toast.LENGTH_LONG).show()
+app/src/main/java/com/ap/pautaa/main/ui/configuracoes/ConfiguracoesComponents.kt:64:            text = stringResource(R.string.language),
+app/src/main/java/com/ap/pautaa/main/ui/configuracoes/ConfiguracoesComponents.kt:90:            text = stringResource(R.string.dark_mode),
+app/src/main/java/com/ap/pautaa/main/ui/configuracoes/ConfiguracoesComponents.kt:99:                ThemeMode.SISTEMA to stringResource(R.string.theme_system),
+app/src/main/java/com/ap/pautaa/main/ui/configuracoes/ConfiguracoesComponents.kt:100:                ThemeMode.CLARO to stringResource(R.string.light),
+app/src/main/java/com/ap/pautaa/main/ui/configuracoes/ConfiguracoesComponents.kt:101:                ThemeMode.ESCURO to stringResource(R.string.dark)
+app/src/main/java/com/ap/pautaa/main/ui/configuracoes/ConfiguracoesScreen.kt:64:            title = stringResource(R.string.public_profile),
+app/src/main/java/com/ap/pautaa/main/ui/configuracoes/ConfiguracoesScreen.kt:65:            subtitle = stringResource(R.string.public_profile_subtitle),
+app/src/main/java/com/ap/pautaa/main/ui/configuracoes/ConfiguracoesScreen.kt:69:            title = stringResource(R.string.contact_information),
+app/src/main/java/com/ap/pautaa/main/ui/configuracoes/ConfiguracoesScreen.kt:70:            subtitle = stringResource(R.string.contact_information_subtitle),
+app/src/main/java/com/ap/pautaa/main/ui/configuracoes/ConfiguracoesScreen.kt:74:            title = stringResource(R.string.personal_data),
+app/src/main/java/com/ap/pautaa/main/ui/configuracoes/ConfiguracoesScreen.kt:75:            subtitle = stringResource(R.string.personal_data_subtitle),
+app/src/main/java/com/ap/pautaa/main/ui/configuracoes/ConfiguracoesScreen.kt:79:            title = stringResource(R.string.school_work),
+app/src/main/java/com/ap/pautaa/main/ui/configuracoes/ConfiguracoesScreen.kt:80:            subtitle = stringResource(R.string.school_work_subtitle),
+app/src/main/java/com/ap/pautaa/main/ui/configuracoes/ConfiguracoesScreen.kt:84:            title = stringResource(R.string.account),
+app/src/main/java/com/ap/pautaa/main/ui/configuracoes/ConfiguracoesScreen.kt:85:            subtitle = stringResource(R.string.account_subtitle),
+app/src/main/java/com/ap/pautaa/main/ui/configuracoes/ContaScreen.kt:55:                        Toast.makeText(context, context.getString(R.string.email_redefinicao_enviado), Toast.LENGTH_LONG).show()
+app/src/main/java/com/ap/pautaa/main/ui/configuracoes/ContaScreen.kt:77:            title = { Text(stringResource(R.string.sair_da_conta)) },
+app/src/main/java/com/ap/pautaa/main/ui/configuracoes/ContaScreen.kt:78:            text = { Text(stringResource(R.string.deseja_realmente_sair_da_sua_conta)) },
+app/src/main/java/com/ap/pautaa/main/ui/configuracoes/DadosPessoaisScreen.kt:35:    val obrigatorio = stringResource(R.string.campo_obrigatorio)
+app/src/main/java/com/ap/pautaa/main/ui/configuracoes/DadosPessoaisScreen.kt:36:    val sucesso = stringResource(R.string.guardado_com_sucesso)
+app/src/main/java/com/ap/pautaa/main/ui/configuracoes/EscolaTrabalhoScreen.kt:48:    val obrigatorio = stringResource(R.string.campo_obrigatorio)
+app/src/main/java/com/ap/pautaa/main/ui/configuracoes/EscolaTrabalhoScreen.kt:49:    val sucesso = stringResource(R.string.guardado_com_sucesso)
+app/src/main/java/com/ap/pautaa/main/ui/configuracoes/InfoContactoScreen.kt:40:    val obrigatorio = stringResource(R.string.campo_obrigatorio)
+app/src/main/java/com/ap/pautaa/main/ui/configuracoes/InfoContactoScreen.kt:41:    val sucesso = stringResource(R.string.guardado_com_sucesso)
+app/src/main/java/com/ap/pautaa/main/ui/configuracoes/PerfilPublicoScreen.kt:92:    val obrigatorio = stringResource(R.string.campo_obrigatorio)
+app/src/main/java/com/ap/pautaa/main/ui/configuracoes/PerfilPublicoScreen.kt:93:    val sucesso = stringResource(R.string.guardado_com_sucesso)
+app/src/main/java/com/ap/pautaa/main/ui/configuracoes/PerfilPublicoScreen.kt:94:    val fotoAtualizada = stringResource(R.string.foto_atualizada)
+app/src/main/java/com/ap/pautaa/main/ui/pauta/A4PdfGenerator.kt:62:                    Toast.makeText(activity, activity.getString(R.string.nenhum_aluno_encontrado_para_esta_turma), Toast.LENGTH_SHORT).show()
+app/src/main/java/com/ap/pautaa/main/ui/pauta/A4PdfGenerator.kt:68:                    Toast.makeText(activity, activity.getString(R.string.nenhuma_disciplina_encontrada_para_esta_turma), Toast.LENGTH_SHORT).show()
+app/src/main/java/com/ap/pautaa/main/ui/pauta/A4PdfGenerator.kt:78:                    Toast.makeText(activity, activity.getString(R.string.aviso_apenas_as_primeiras_12_disciplinas_serao_inc), Toast.LENGTH_LONG).show()
+app/src/main/java/com/ap/pautaa/main/ui/pauta/BilhetinhoPdfGenerator.kt:101:            .setTitle(activity.getString(R.string.selecionar_periodo))
+app/src/main/java/com/ap/pautaa/main/ui/pauta/BilhetinhoPdfGenerator.kt:141:                    toast(activity.getString(R.string.nenhum_aluno_encontrado_para_esta_turma))
+app/src/main/java/com/ap/pautaa/main/ui/pauta/BilhetinhoPdfGenerator.kt:146:                    toast(activity.getString(R.string.nenhuma_disciplina_encontrada_para_esta_turma))
+app/src/main/java/com/ap/pautaa/main/ui/pauta/BoletimPdfGenerator.kt:89:                    Toast.makeText(activity, activity.getString(R.string.nenhum_aluno_encontrado_nesta_turma), Toast.LENGTH_SHORT).show()
+app/src/main/java/com/ap/pautaa/main/ui/pauta/BoletimPdfGenerator.kt:96:                    .setTitle(activity.getString(R.string.selecione_o_aluno_para_criar_boletim))
+app/src/main/java/com/ap/pautaa/main/ui/pauta/BoletimPdfGenerator.kt:126:                    Toast.makeText(activity, activity.getString(R.string.nenhuma_disciplina_encontrada_para_esta_turma), Toast.LENGTH_SHORT).show()
+app/src/main/java/com/ap/pautaa/main/ui/pauta/BoletimPdfGenerator.kt:173:                    Toast.makeText(activity, activity.getString(R.string.esta_classe_nao_possui_exames_configurados), Toast.LENGTH_LONG).show()
+app/src/main/java/com/ap/pautaa/main/ui/pauta/PautaBrancoPdfGenerator.kt:70:            .setTitle(activity.getString(R.string.configuracao_de_exames))
+app/src/main/java/com/ap/pautaa/main/ui/pauta/PautaBrancoPdfGenerator.kt:71:            .setMessage(activity.getString(R.string.esta_turma_possui_disciplinas_com_exames))
+app/src/main/java/com/ap/pautaa/main/ui/pauta/PautaBrancoPdfGenerator.kt:72:            .setPositiveButton(activity.getString(R.string.sim_tem_exames)) { _, _ ->
+app/src/main/java/com/ap/pautaa/main/ui/pauta/PautaBrancoPdfGenerator.kt:75:            .setNegativeButton(activity.getString(R.string.nao_sem_exames)) { _, _ ->
+app/src/main/java/com/ap/pautaa/main/ui/pauta/PautaBrancoPdfGenerator.kt:113:                    Toast.makeText(activity, activity.getString(R.string.pdf_gerado_com_sucesso_2), Toast.LENGTH_LONG).show()
+app/src/main/java/com/ap/pautaa/main/ui/pauta/PautaExamesPdfGenerator.kt:124:                    Toast.makeText(activity, activity.getString(R.string.nenhum_aluno_encontrado_para_esta_turma), Toast.LENGTH_SHORT).show()
+app/src/main/java/com/ap/pautaa/main/ui/pauta/PautaExamesPdfGenerator.kt:131:                    Toast.makeText(activity, activity.getString(R.string.nenhuma_disciplina_encontrada_para_esta_turma), Toast.LENGTH_SHORT).show()
+app/src/main/java/com/ap/pautaa/main/ui/pauta/PautaExamesPdfGenerator.kt:178:                    Toast.makeText(activity, activity.getString(R.string.esta_classe_nao_possui_exames_configurados), Toast.LENGTH_LONG).show()
+app/src/main/java/com/ap/pautaa/main/ui/pauta/PautaExamesPdfGenerator.kt:233:                    Toast.makeText(activity, activity.getString(R.string.aviso_apenas_as_primeiras_15_disciplinas_serao_inc), Toast.LENGTH_LONG).show()
+app/src/main/java/com/ap/pautaa/main/ui/pauta/PautaFrequenciaPdfGenerator.kt:65:                    Toast.makeText(activity, activity.getString(R.string.nenhum_aluno_encontrado_para_esta_turma), Toast.LENGTH_SHORT).show()
+app/src/main/java/com/ap/pautaa/main/ui/pauta/PautaFrequenciaPdfGenerator.kt:77:                    Toast.makeText(activity, activity.getString(R.string.nenhuma_disciplina_encontrada_para_esta_turma), Toast.LENGTH_SHORT).show()
+app/src/main/java/com/ap/pautaa/main/ui/pauta/PautaFrequenciaPdfGenerator.kt:90:                    Toast.makeText(activity, activity.getString(R.string.aviso_apenas_as_primeiras_12_disciplinas_serao_inc), Toast.LENGTH_LONG).show()
+app/src/main/java/com/ap/pautaa/main/ui/perfil/CertificadosBottomSheet.kt:65:                        text = stringResource(R.string.perfil_card_certificados),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/CertificadosBottomSheet.kt:74:                            contentDescription = stringResource(R.string.acao_fechar)
+app/src/main/java/com/ap/pautaa/main/ui/perfil/CertificadosBottomSheet.kt:83:                                contentDescription = stringResource(R.string.certificado_novo_titulo),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/CertificadosBottomSheet.kt:121:                                text = stringResource(R.string.lista_vazia_certificados),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/CertificadosBottomSheet.kt:195:                text = "${stringResource(R.string.campo_nota)}: ${certificado.nota} · ${certificado.ano}",
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EscalaoBottomSheet.kt:53:                        text = stringResource(R.string.perfil_card_categoria),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EscalaoBottomSheet.kt:62:                            contentDescription = stringResource(R.string.acao_fechar)
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EscalaoBottomSheet.kt:71:                                contentDescription = stringResource(R.string.escalao_registar_mudanca),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EscalaoBottomSheet.kt:101:                    text = stringResource(R.string.escalao_trajetoria_titulo),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EscalaoBottomSheet.kt:109:                        text = stringResource(R.string.escalao_sem_registos),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EscalaoBottomSheet.kt:201:                        text = stringResource(R.string.escalao_registar_mudanca),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EscalaoBottomSheet.kt:210:                            contentDescription = stringResource(R.string.acao_fechar)
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EscalaoBottomSheet.kt:228:                                text = stringResource(R.string.acao_salvar),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EscalaoBottomSheet.kt:249:                    label = { Text(stringResource(R.string.campo_nova_categoria)) },
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EscalaoBottomSheet.kt:255:                    label = { Text(stringResource(R.string.campo_data_exemplo)) },
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EscalaoBottomSheet.kt:263:                    label = { Text(stringResource(R.string.campo_observacao_opcional)) },
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EspecialidadeBottomSheet.kt:37:        stringResource(R.string.especialidade_matematica),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EspecialidadeBottomSheet.kt:38:        stringResource(R.string.especialidade_portugues),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EspecialidadeBottomSheet.kt:39:        stringResource(R.string.especialidade_ciencias_naturais),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EspecialidadeBottomSheet.kt:40:        stringResource(R.string.especialidade_fisica),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EspecialidadeBottomSheet.kt:41:        stringResource(R.string.especialidade_quimica),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EspecialidadeBottomSheet.kt:42:        stringResource(R.string.especialidade_biologia),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EspecialidadeBottomSheet.kt:43:        stringResource(R.string.especialidade_historia),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EspecialidadeBottomSheet.kt:44:        stringResource(R.string.especialidade_geografia),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EspecialidadeBottomSheet.kt:45:        stringResource(R.string.especialidade_ingles),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EspecialidadeBottomSheet.kt:46:        stringResource(R.string.especialidade_frances),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EspecialidadeBottomSheet.kt:47:        stringResource(R.string.especialidade_educacao_fisica),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EspecialidadeBottomSheet.kt:48:        stringResource(R.string.especialidade_outra)
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EspecialidadeBottomSheet.kt:50:    val msgErroSalvar = stringResource(R.string.erro_salvar_especialidade)
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EspecialidadeBottomSheet.kt:75:                        text = stringResource(R.string.perfil_card_especialidade),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EspecialidadeBottomSheet.kt:84:                            contentDescription = stringResource(R.string.acao_fechar)
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EspecialidadeBottomSheet.kt:103:                                    text = stringResource(R.string.acao_salvar_especialidade),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EspecialidadeBottomSheet.kt:135:                        text = stringResource(R.string.especialidade_mudar_titulo),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/EspecialidadeBottomSheet.kt:148:                            label = { Text(stringResource(R.string.perfil_card_especialidade)) },
+app/src/main/java/com/ap/pautaa/main/ui/perfil/FullScreenBottomSheet.kt:66:                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.acao_fechar))
+app/src/main/java/com/ap/pautaa/main/ui/perfil/FullScreenBottomSheet.kt:104:            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.acao_mais_opcoes))
+app/src/main/java/com/ap/pautaa/main/ui/perfil/FullScreenBottomSheet.kt:109:                    text = { Text(stringResource(R.string.acao_editar)) },
+app/src/main/java/com/ap/pautaa/main/ui/perfil/FullScreenBottomSheet.kt:115:                text = { Text(stringResource(R.string.acao_apagar)) },
+app/src/main/java/com/ap/pautaa/main/ui/perfil/FullScreenBottomSheet.kt:133:        title = { Text(stringResource(R.string.dialogo_apagar_titulo)) },
+app/src/main/java/com/ap/pautaa/main/ui/perfil/FullScreenBottomSheet.kt:134:        text = { Text(stringResource(R.string.dialogo_apagar_mensagem)) },
+app/src/main/java/com/ap/pautaa/main/ui/perfil/FullScreenBottomSheet.kt:136:            TextButton(onClick = onConfirmar) { Text(stringResource(R.string.acao_apagar)) }
+app/src/main/java/com/ap/pautaa/main/ui/perfil/FullScreenBottomSheet.kt:139:            TextButton(onClick = onCancelar) { Text(stringResource(R.string.acao_cancelar)) }
+app/src/main/java/com/ap/pautaa/main/ui/perfil/FullScreenBottomSheet.kt:176:            text = stringResource(R.string.privacidade_titulo),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/FullScreenBottomSheet.kt:182:            titulo = stringResource(R.string.privacidade_particular_titulo),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/FullScreenBottomSheet.kt:183:            descricao = stringResource(R.string.privacidade_particular_descricao),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/FullScreenBottomSheet.kt:188:            titulo = stringResource(R.string.privacidade_compartilhado_titulo),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/FullScreenBottomSheet.kt:189:            descricao = stringResource(R.string.privacidade_compartilhado_descricao),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/InteracaoCard.kt:63:    val placeholder = stringResource(R.string.perfil_resumo_placeholder)
+app/src/main/java/com/ap/pautaa/main/ui/perfil/InteracaoCard.kt:69:            rotulo = stringResource(R.string.perfil_card_ultima_avaliacao),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/InteracaoCard.kt:75:            rotulo = stringResource(R.string.perfil_card_certificados),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/InteracaoCard.kt:81:            rotulo = stringResource(R.string.perfil_card_minha_zip),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/InteracaoCard.kt:87:            rotulo = stringResource(R.string.perfil_card_categoria),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/InteracaoCard.kt:93:            rotulo = stringResource(R.string.perfil_card_anos_servico),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/InteracaoCard.kt:99:            rotulo = stringResource(R.string.perfil_card_especialidade),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/InteracaoCard.kt:109:            text = stringResource(R.string.perfil_resumo_profissional_titulo),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/LoginScreen.kt:133:                    .setServerClientId(context.getString(R.string.default_web_client_id))
+app/src/main/java/com/ap/pautaa/main/ui/perfil/MinhaZipBottomSheet.kt:45:        titulo = stringResource(R.string.perfil_card_minha_zip),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/MinhaZipBottomSheet.kt:49:            text = atual?.nomeZip?.ifBlank { null } ?: stringResource(R.string.perfil_resumo_placeholder),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/MinhaZipBottomSheet.kt:56:            text = atual?.nomeEscola?.ifBlank { null } ?: stringResource(R.string.perfil_resumo_placeholder),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/MinhaZipBottomSheet.kt:68:                stringResource(R.string.zip_historico_titulo),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/MinhaZipBottomSheet.kt:77:                    Text(stringResource(R.string.zip_nova_titulo))
+app/src/main/java/com/ap/pautaa/main/ui/perfil/MinhaZipBottomSheet.kt:90:                    stringResource(R.string.zip_lista_vazia),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/NovaAvaliacaoBottomSheet.kt:62:    val msgErroCampos = stringResource(R.string.erro_preencher_campos_pdf)
+app/src/main/java/com/ap/pautaa/main/ui/perfil/NovaAvaliacaoBottomSheet.kt:80:                                text = stringResource(R.string.avaliacao_nova_titulo),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/NovaAvaliacaoBottomSheet.kt:88:                                    contentDescription = stringResource(R.string.acao_fechar)
+app/src/main/java/com/ap/pautaa/main/ui/perfil/NovaAvaliacaoBottomSheet.kt:133:                                Text(stringResource(R.string.acao_salvar))
+app/src/main/java/com/ap/pautaa/main/ui/perfil/NovaAvaliacaoBottomSheet.kt:173:                        label = { Text(stringResource(R.string.campo_nota)) },
+app/src/main/java/com/ap/pautaa/main/ui/perfil/NovaAvaliacaoBottomSheet.kt:188:                            label = { Text(stringResource(R.string.campo_ano)) },
+app/src/main/java/com/ap/pautaa/main/ui/perfil/NovaAvaliacaoBottomSheet.kt:215:                        Text(stringResource(R.string.acao_anexar_pdf))
+app/src/main/java/com/ap/pautaa/main/ui/perfil/NovaAvaliacaoBottomSheet.kt:220:                            text = uri.lastPathSegment ?: stringResource(R.string.arquivo_generico_pdf),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/NovaZipBottomSheet.kt:46:    val msgErroCampos = stringResource(R.string.erro_preencher_campos)
+app/src/main/java/com/ap/pautaa/main/ui/perfil/NovaZipBottomSheet.kt:48:        stringResource(R.string.zip_editar_titulo)
+app/src/main/java/com/ap/pautaa/main/ui/perfil/NovaZipBottomSheet.kt:50:        stringResource(R.string.zip_nova_titulo)
+app/src/main/java/com/ap/pautaa/main/ui/perfil/NovaZipBottomSheet.kt:90:                    Text(stringResource(R.string.acao_salvar))
+app/src/main/java/com/ap/pautaa/main/ui/perfil/NovaZipBottomSheet.kt:122:            label = { Text(stringResource(R.string.campo_nome_zip)) },
+app/src/main/java/com/ap/pautaa/main/ui/perfil/NovaZipBottomSheet.kt:131:            label = { Text(stringResource(R.string.campo_escola)) },
+app/src/main/java/com/ap/pautaa/main/ui/perfil/NovaZipBottomSheet.kt:146:                label = { Text(stringResource(R.string.campo_ano)) },
+app/src/main/java/com/ap/pautaa/main/ui/perfil/NovaZipBottomSheet.kt:168:            label = { Text(stringResource(R.string.campo_duracao)) },
+app/src/main/java/com/ap/pautaa/main/ui/perfil/NovaZipBottomSheet.kt:169:            placeholder = { Text(stringResource(R.string.campo_duracao_exemplo)) },
+app/src/main/java/com/ap/pautaa/main/ui/perfil/NovoCertificadoBottomSheet.kt:62:    val msgErroCampos = stringResource(R.string.erro_preencher_campos_pdf)
+app/src/main/java/com/ap/pautaa/main/ui/perfil/NovoCertificadoBottomSheet.kt:80:                                text = stringResource(R.string.certificado_novo_titulo),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/NovoCertificadoBottomSheet.kt:88:                                    contentDescription = stringResource(R.string.acao_fechar)
+app/src/main/java/com/ap/pautaa/main/ui/perfil/NovoCertificadoBottomSheet.kt:134:                                Text(stringResource(R.string.acao_salvar))
+app/src/main/java/com/ap/pautaa/main/ui/perfil/NovoCertificadoBottomSheet.kt:174:                        label = { Text(stringResource(R.string.campo_curso)) },
+app/src/main/java/com/ap/pautaa/main/ui/perfil/NovoCertificadoBottomSheet.kt:183:                        label = { Text(stringResource(R.string.campo_nota)) },
+app/src/main/java/com/ap/pautaa/main/ui/perfil/NovoCertificadoBottomSheet.kt:198:                            label = { Text(stringResource(R.string.campo_ano)) },
+app/src/main/java/com/ap/pautaa/main/ui/perfil/NovoCertificadoBottomSheet.kt:225:                        Text(stringResource(R.string.acao_anexar_pdf))
+app/src/main/java/com/ap/pautaa/main/ui/perfil/NovoCertificadoBottomSheet.kt:230:                            text = uri.lastPathSegment ?: stringResource(R.string.arquivo_generico_pdf),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/UltimaAvaliacaoBottomSheet.kt:71:                    text = stringResource(R.string.perfil_card_ultima_avaliacao),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/UltimaAvaliacaoBottomSheet.kt:96:                        Text(stringResource(R.string.avaliacao_nova_titulo))
+app/src/main/java/com/ap/pautaa/main/ui/perfil/UltimaAvaliacaoBottomSheet.kt:109:                                stringResource(R.string.lista_vazia_avaliacoes),
+app/src/main/java/com/ap/pautaa/main/ui/perfil/UltimaAvaliacaoBottomSheet.kt:180:                text = stringResource(R.string.campo_nota) + ": " + avaliacao.nota,
