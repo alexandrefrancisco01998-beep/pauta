@@ -125,8 +125,7 @@ fun NotaScreen(
                         onTrimestreChange = { trimestreRapido = it + 1 },
                         onCampoChange     = { campoRapidoIndex = it },
                         onResumoClick     = { alunoResumo = it },
-                        onMTAtualizada    = onMTAtualizada,
-                        onExamesClick     = onExamesClick
+                        onMTAtualizada    = onMTAtualizada
                     )
                 } else {
                     TabelaModoNormal(
@@ -176,8 +175,7 @@ private fun TabelaModoRapido(
     onTrimestreChange: (Int) -> Unit,
     onCampoChange: (Int) -> Unit,
     onResumoClick: (Aluno) -> Unit,
-    onMTAtualizada: suspend (Long, String, Int, Float?) -> Unit,
-    onExamesClick: (() -> Unit)? = null
+    onMTAtualizada: suspend (Long, String, Int, Float?) -> Unit
 ) {
     val corTexto = MaterialTheme.colorScheme.onSurface
 
@@ -187,8 +185,7 @@ private fun TabelaModoRapido(
             trimestreRapido   = trimestreRapido,
             campoRapidoIndex  = campoRapidoIndex,
             onTrimestreChange = onTrimestreChange,
-            onCampoChange     = onCampoChange,
-            onExamesClick     = onExamesClick
+            onCampoChange     = onCampoChange
         )
         HorizontalDivider()
         LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
@@ -288,8 +285,7 @@ private fun CabecalhoRapido(
     trimestreRapido  : Int,
     campoRapidoIndex : Int,
     onTrimestreChange: (Int) -> Unit,
-    onCampoChange    : (Int) -> Unit,
-    onExamesClick    : (() -> Unit)? = null
+    onCampoChange    : (Int) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -305,38 +301,6 @@ private fun CabecalhoRapido(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Botão de exames acima das colunas Nº e Nome
-            onExamesClick?.let { onClick ->
-                Surface(
-                    onClick = onClick,
-                    modifier = Modifier
-                        .width(LARGURA_NUM + LARGURA_NOME)
-                        .height(ALTURA_CABECALHO - 6.dp),
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Grading,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Text(
-                            text = "Exames",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.secondary,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1
-                        )
-                    }
-                }
-            } ?: Box(modifier = Modifier.width(LARGURA_NUM + LARGURA_NOME))
             DropdownCabecalho(
                 itens        = ITENS_TRIMESTRE,
                 selecionado  = trimestreRapido - 1,
