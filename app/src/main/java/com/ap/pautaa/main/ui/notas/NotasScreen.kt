@@ -34,6 +34,7 @@ fun NotasScreen(
     turmaNome: String = "",
     professorNome: String = "",
     onTopBarActionsChange: (NotasTopBarActions) -> Unit = {},
+    onExamesClick: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -185,6 +186,7 @@ fun NotasScreen(
             mtHelper.atualizarMTTrimestre(
                 alunoId, nome, turmaIdLong, disciplinaIdLong, disciplinaNomeState, tri, mt
             )
-        }
+        },
+        onExamesClick = onExamesClick
     )
 }
