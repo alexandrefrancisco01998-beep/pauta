@@ -24,12 +24,15 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Grading
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.Surface
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -82,7 +85,8 @@ fun NotaScreen(
     onFecharDica: () -> Unit,
     onMTAtualizada: suspend (Long, String, Int, Float?) -> Unit,
     modifier: Modifier = Modifier,
-    carregandoAlunos: Boolean = false
+    carregandoAlunos: Boolean = false,
+    onExamesClick: (() -> Unit)? = null
 ) {
     val listState        = rememberLazyListState()
     val scrollHorizontal  = rememberScrollState()
@@ -121,7 +125,8 @@ fun NotaScreen(
                         onTrimestreChange = { trimestreRapido = it + 1 },
                         onCampoChange     = { campoRapidoIndex = it },
                         onResumoClick     = { alunoResumo = it },
-                        onMTAtualizada    = onMTAtualizada
+                        onMTAtualizada    = onMTAtualizada,
+                        onExamesClick     = onExamesClick
                     )
                 } else {
                     TabelaModoNormal(
@@ -131,7 +136,8 @@ fun NotaScreen(
                         scrollHorizontal = scrollHorizontal,
                         alturaCabecalho  = alturaCabecalho,
                         onResumoClick    = { alunoResumo = it },
-                        onMTAtualizada   = onMTAtualizada
+                        onMTAtualizada   = onMTAtualizada,
+                        onExamesClick    = onExamesClick
                     )
                 }
             }
@@ -170,7 +176,8 @@ private fun TabelaModoRapido(
     onTrimestreChange: (Int) -> Unit,
     onCampoChange: (Int) -> Unit,
     onResumoClick: (Aluno) -> Unit,
-    onMTAtualizada: suspend (Long, String, Int, Float?) -> Unit
+    onMTAtualizada: suspend (Long, String, Int, Float?) -> Unit,
+    onExamesClick: (() -> Unit)? = null
 ) {
     val corTexto = MaterialTheme.colorScheme.onSurface
 
@@ -180,7 +187,8 @@ private fun TabelaModoRapido(
             trimestreRapido   = trimestreRapido,
             campoRapidoIndex  = campoRapidoIndex,
             onTrimestreChange = onTrimestreChange,
-            onCampoChange     = onCampoChange
+            onCampoChange     = onCampoChange,
+            onExamesClick     = onExamesClick
         )
         HorizontalDivider()
         LazyColumn(modifier = Modifier.fillMaxSize(), state = listState) {
@@ -208,7 +216,8 @@ private fun TabelaModoNormal(
     scrollHorizontal: ScrollState,
     alturaCabecalho: Dp,
     onResumoClick: (Aluno) -> Unit,
-    onMTAtualizada: suspend (Long, String, Int, Float?) -> Unit
+    onMTAtualizada: suspend (Long, String, Int, Float?) -> Unit,
+    onExamesClick: (() -> Unit)? = null
 ) {
     val larguraFixa = LARGURA_NUM + LARGURA_NOME
     val corGrelha = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
@@ -227,7 +236,7 @@ private fun TabelaModoNormal(
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.surface)
         ) {
-            CabecalhoFixo(alturaTotal = alturaCabecalho)
+            CabecalhoFixo(alturaTotal = alturaCabecalho, onExamesClick = onExamesClick)
             VerticalDivider(modifier = Modifier.height(alturaCabecalho).alpha(alphaDivisor))
             Box(
                 modifier = Modifier
@@ -279,7 +288,8 @@ private fun CabecalhoRapido(
     trimestreRapido  : Int,
     campoRapidoIndex : Int,
     onTrimestreChange: (Int) -> Unit,
-    onCampoChange    : (Int) -> Unit
+    onCampoChange    : (Int) -> Unit,
+    onExamesClick    : (() -> Unit)? = null
 ) {
     Column(
         modifier = Modifier
@@ -295,6 +305,38 @@ private fun CabecalhoRapido(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            // Botão de exames acima das colunas Nº e Nome
+            onExamesClick?.let { onClick ->
+                Surface(
+                    onClick = onClick,
+                    modifier = Modifier
+                        .width(LARGURA_NUM + LARGURA_NOME)
+                        .height(ALTURA_CABECALHO - 6.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Grading,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = "Exames",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.secondary,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
+                }
+            } ?: Box(modifier = Modifier.width(LARGURA_NUM + LARGURA_NOME))
             DropdownCabecalho(
                 itens        = ITENS_TRIMESTRE,
                 selecionado  = trimestreRapido - 1,
@@ -331,11 +373,45 @@ private fun CabecalhoRapido(
 }
 
 @Composable
-private fun CabecalhoFixo(alturaTotal: Dp) {
+private fun CabecalhoFixo(alturaTotal: Dp, onExamesClick: (() -> Unit)? = null) {
     Column(modifier = Modifier.width(LARGURA_NUM + LARGURA_NOME).height(alturaTotal)) {
-        Row(Modifier.height(ALTURA_CABECALHO)) {
-            Box(Modifier.size(width = LARGURA_NUM,  height = ALTURA_CABECALHO))
-            Box(Modifier.size(width = LARGURA_NOME, height = ALTURA_CABECALHO))
+        // Linha de trimestres: mostra botão de exames se disponível
+        Row(
+            modifier = Modifier
+                .width(LARGURA_NUM + LARGURA_NOME)
+                .height(ALTURA_CABECALHO)
+                .padding(horizontal = 4.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            onExamesClick?.let { onClick ->
+                Surface(
+                    onClick = onClick,
+                    modifier = Modifier.fillMaxWidth().height(ALTURA_CABECALHO - 8.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Grading,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = "Exames",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.secondary,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
         }
         Row(Modifier.height(ALTURA_CABECALHO)) {
             CelulaCabecalho("Nº",   LARGURA_NUM)

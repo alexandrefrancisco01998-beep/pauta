@@ -507,7 +507,8 @@ fun App(
                                     turmaId = notas.turmaId,
                                     disciplinaId = notas.disciplinaId,
                                     disciplinaNome = notas.disciplinaNome,
-                                    onTopBarActionsChange = { notasActions = it }
+                                    onTopBarActionsChange = { notasActions = it },
+                                    onExamesClick = { navController.navigate(Exames(notas.turmaId)) }
                                 )
                             }
 

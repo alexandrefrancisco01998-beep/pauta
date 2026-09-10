@@ -36,7 +36,6 @@ import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.MenuBook
-import androidx.compose.material.icons.outlined.Quiz
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Smartphone
@@ -210,12 +209,11 @@ fun CardTurma(
     onBackup: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val atalhos = remember(turma.id, onDisciplina, onAlunos, onPauta, onExames) {
+    val atalhos = remember(turma.id, onDisciplina, onAlunos, onPauta) {
         listOf(
             AtalhoTurma("Disciplinas", Icons.Outlined.MenuBook, onDisciplina),
             AtalhoTurma("Alunos", Icons.Outlined.Groups, onAlunos),
-            AtalhoTurma("Pauta", Icons.Outlined.Assignment, onPauta),
-            AtalhoTurma("Exames", Icons.Outlined.Quiz, onExames)
+            AtalhoTurma("Pauta", Icons.Outlined.Assignment, onPauta)
         )
     }
 
