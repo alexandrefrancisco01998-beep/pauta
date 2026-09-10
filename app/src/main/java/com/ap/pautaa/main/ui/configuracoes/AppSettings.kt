@@ -1,8 +1,6 @@
 package com.ap.pautaa.main.theme
 
-import android.app.Activity
 import android.content.Context
-import android.content.ContextWrapper
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,8 +38,9 @@ private const val CHAVE_TEMA = "modo_tema"
  *   (AppCompatDelegate), que já trata sozinho da persistência entre
  *   reinícios — não guardamos isto manualmente. Requer a dependência
  *   androidx.appcompat:appcompat (não precisa de AppCompatActivity).
- *   Recria a Activity atual para os stringResource(...) mudarem de
- *   imediato, tal como qualquer seletor de idioma "por app" no Android.
+ *   O próprio setApplicationLocales() já recria as Activities vivas
+ *   sozinho para os stringResource(...) mudarem de imediato — não
+ *   chamar recreate() manualmente por cima (ver definirIdioma()).
  */
 object AppSettings {
 
@@ -75,19 +74,16 @@ object AppSettings {
         return codigo?.takeIf { it in IDIOMAS_SUPORTADOS } ?: "pt"
     }
 
-    /** Troca o idioma da app e recria a Activity atual para refletir a mudança de imediato. */
+    /**
+     * Troca o idioma da app. NÃO chamar recreate() manualmente aqui:
+     * AppCompatDelegate.setApplicationLocales() já dispara sozinho o
+     * recreate() de todas as Activities vivas, depois de persistir o
+     * locale. Um segundo recreate() manual corre em paralelo com esse e
+     * pode recriar a Activity antes da nova Configuration ser aplicada,
+     * fazendo a UI "piscar" e voltar ao idioma antigo.
+     */
     fun definirIdioma(context: Context, codigo: String) {
         if (codigo == idiomaAtual()) return
         AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(codigo))
-        context.findActivity()?.recreate()
     }
-}
-
-private fun Context.findActivity(): Activity? {
-    var ctx = this
-    while (ctx is ContextWrapper) {
-        if (ctx is Activity) return ctx
-        ctx = ctx.baseContext
-    }
-    return null
 }
