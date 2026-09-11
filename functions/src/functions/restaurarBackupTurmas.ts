@@ -85,22 +85,45 @@ export const restaurarBackupTurmas = onCall(
 
       const turmas: TurmaRestaurada[] = [];
 
+      // ANTES: `const turmaId = Number(turmaDoc.id)`. Isso partia do
+      // pressuposto de que o ID do documento era sempre o turma.id
+      // numérico do Android — verdade enquanto criarBackupTurma usava
+      // turma.id como chave. Desde que a chave passou a ser o
+      // codigoUnico (string alfanumérica, ex. "KJXQ2F91"), Number(...)
+      // virava NaN, o que quebra a resposta para o Android (o campo
+      // "id" precisa ser um número de verdade).
+      //
+      // AGORA: o "id" devolvido é só um contador local desta resposta
+      // — serve para o parser do Android agrupar disciplinas/alunos
+      // dentro da mesma turma durante a reconstrução, nunca para
+      // identificar a turma de forma estável entre chamadas (isso é
+      // papel do codigoUnico, que já vai no payload). O Android grava
+      // esse "id" só como o novo id autogerado do Room de qualquer
+      // forma — o valor em si é descartável.
+      let contadorIdTurma = 1;
+
       for (const turmaDoc of turmasSnap.docs) {
         const turmaData = turmaDoc.data();
-        const turmaId = Number(turmaDoc.id);
+        const turmaId = contadorIdTurma++;
 
         const disciplinasSnap = await turmaDoc.ref.collection("disciplinas").get();
         const disciplinas: DisciplinaRestaurada[] = [];
 
+        let contadorIdDisciplina = 1;
+
         for (const discDoc of disciplinasSnap.docs) {
           const discData = discDoc.data();
-          const discId = Number(discDoc.id);
+          // Mesma lógica: o id da disciplina no Firestore também deixa
+          // de ser garantidamente numérico ao longo do tempo (mesmo
+          // não tendo mudado agora, não vale a pena depender disso).
+          const discId = contadorIdDisciplina++;
 
           const alunosSnap = await discDoc.ref.collection("alunos").get();
+          let contadorIdAluno = 1;
           const alunos: AlunoRestaurado[] = alunosSnap.docs.map((alunoDoc) => {
             const a = alunoDoc.data();
             return {
-              id: Number(alunoDoc.id),
+              id: contadorIdAluno++,
               nome: a.nome ?? "",
               genero: a.genero ?? "",
               idade: a.idade ?? 0,
