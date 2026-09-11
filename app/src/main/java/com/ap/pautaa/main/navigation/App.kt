@@ -97,6 +97,7 @@ import com.ap.pautaa.main.ui.mapas.MapasScreen
 import com.ap.pautaa.main.ui.notas.NotasOnlineScreen
 import com.ap.pautaa.main.ui.notas.NotasScreen
 import com.ap.pautaa.main.ui.notificacoes.NotificacoesScreen
+import com.ap.pautaa.main.ui.onboarding.OnboardingScreen
 import com.ap.pautaa.main.ui.pauta.PautaScreen
 import com.ap.pautaa.main.ui.perfil.PerfilScreen
 import com.ap.pautaa.main.ui.presenca.PresencaScreen
@@ -140,7 +141,8 @@ fun App(
             currentDestination?.hasRoute<ConfigConta>() == true
     val isTodosProfessores = currentDestination?.hasRoute<TodosProfessores>() == true
     val isAuthFlow = currentDestination?.hasRoute<Welcome>() == true ||
-            currentDestination?.hasRoute<Login>() == true
+            currentDestination?.hasRoute<Login>() == true ||
+            currentDestination?.hasRoute<Onboarding>() == true
 
     val context = LocalContext.current
     AppSettings.inicializar(context)
@@ -300,8 +302,19 @@ fun App(
                                 LoginScreen(
                                     viewModel = loginViewModel,
                                     onVoltar = { navController.popBackStack() },
-                                    onAutenticado = {
+                                    onAutenticado = { ehContaNova ->
                                         sessaoIniciada.value = true
+                                        val destino = if (ehContaNova) Onboarding else Home
+                                        navController.navigate(destino) {
+                                            popUpTo(0) { inclusive = true }
+                                        }
+                                    }
+                                )
+                            }
+
+                            composable<Onboarding> {
+                                OnboardingScreen(
+                                    onConcluido = {
                                         navController.navigate(Home) {
                                             popUpTo(0) { inclusive = true }
                                         }

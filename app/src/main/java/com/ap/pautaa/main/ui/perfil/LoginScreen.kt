@@ -109,7 +109,10 @@ fun Modifier.bounceClick(
 @Composable
 fun LoginScreen(
     onVoltar: () -> Unit = {},
-    onAutenticado: () -> Unit,
+    // ehContaNova = true apenas quando esta autenticação acabou de CRIAR a
+    // conta (cadastro por email ou primeiro login Google) — false em login
+    // de conta já existente. Use para decidir se mostra o onboarding.
+    onAutenticado: (ehContaNova: Boolean) -> Unit,
     viewModel: LoginViewModel = viewModel()
 ) {
     val context = LocalContext.current
@@ -119,7 +122,7 @@ fun LoginScreen(
 
     LaunchedEffect(uiState.autenticadoComSucesso) {
         if (uiState.autenticadoComSucesso) {
-            onAutenticado()
+            onAutenticado(uiState.ehContaNova)
         }
     }
 
