@@ -342,12 +342,39 @@ class RestaurarBackupViewModel(
             val disciplinasRaw = turmaMap["disciplinas"] as? List<Map<String, Any>> ?: emptyList()
 
             for (discMap in disciplinasRaw) {
+                val codigoUnicoDiscNuvem = discMap["codigoUnico"]?.toString()?.takeIf { it.isNotBlank() }
+                val nomeDiscNuvem = textoOuVazio(discMap["nome"])
+
+                // Mesma lógica de duplicata usada em turma: código é a
+                // chave preferida; sem ele, cai no fallback por nome
+                // (aqui, nome dentro da turma recém-criada — como a
+                // turma é sempre nova nesta restauração, não existe
+                // ainda nenhuma disciplina local pra essa turma além
+                // das que este mesmo loop está inserindo, então o
+                // fallback aqui serve principalmente para não duplicar
+                // entre disciplinas do próprio payload, caso a nuvem
+                // devolva a mesma disciplina mais de uma vez).
+                var disciplinaJaExistia = false
+                if (codigoUnicoDiscNuvem != null) {
+                    disciplinaJaExistia =
+                        appDatabase.disciplinaDao().buscarPorCodigo(codigoUnicoDiscNuvem) != null
+                } else if (nomeDiscNuvem.isNotBlank()) {
+                    disciplinaJaExistia = appDatabase.disciplinaDao()
+                        .buscarSemCodigoPorNomeNaTurma(novaTurmaId, nomeDiscNuvem)
+                        .isNotEmpty()
+                }
+                if (disciplinaJaExistia) {
+                    Log.d(TAG, "Disciplina '$nomeDiscNuvem' já existe — pulando para evitar duplicata.")
+                    continue
+                }
+
                 val novaDisciplina = Disciplina(
-                    nome = textoOuVazio(discMap["nome"]),
+                    nome = nomeDiscNuvem,
                     prof = textoOuVazio(discMap["professorNome"]),
                     nomecarga = textoOuVazio(discMap["nomecarga"]),
                     descricao = textoOuVazio(discMap["descricao"]),
-                    turmaId = novaTurmaId // vínculo remontado com o ID novo da turma
+                    turmaId = novaTurmaId, // vínculo remontado com o ID novo da turma
+                    codigo_unico = codigoUnicoDiscNuvem
                 )
                 val novaDisciplinaId = appDatabase.disciplinaDao().inserir(novaDisciplina)
                 totalDisciplinas++
@@ -356,9 +383,30 @@ class RestaurarBackupViewModel(
                 val alunosRaw = discMap["alunos"] as? List<Map<String, Any>> ?: emptyList()
 
                 for (alunoMap in alunosRaw) {
+                    val codigoUnicoAlunoNuvem = alunoMap["codigoUnico"]?.toString()?.takeIf { it.isNotBlank() }
+                    val nomeAlunoNuvem = textoOuVazio(alunoMap["nome"])
+
+                    // Checagem por turma (não por disciplina Room) — ver
+                    // comentário abaixo sobre disciplinaId = novaTurmaId:
+                    // é assim que o app trata aluno.disciplina_id em todo
+                    // o resto do código, então a checagem de duplicata
+                    // precisa usar a mesma chave para ser consistente.
+                    var alunoJaExistia = false
+                    if (codigoUnicoAlunoNuvem != null) {
+                        alunoJaExistia =
+                            alunoHelper.getAlunoByCodigoUnico(codigoUnicoAlunoNuvem) != null
+                    } else if (nomeAlunoNuvem.isNotBlank()) {
+                        alunoJaExistia =
+                            alunoHelper.alunoSemCodigoExiste(nomeAlunoNuvem, novaTurmaId)
+                    }
+                    if (alunoJaExistia) {
+                        Log.d(TAG, "Aluno '$nomeAlunoNuvem' já existe — pulando para evitar duplicata.")
+                        continue
+                    }
+
                     val novoAluno = Aluno(
                         id = 0L, // deixa o SQLite gerar um ID novo
-                        nome = textoOuVazio(alunoMap["nome"]),
+                        nome = nomeAlunoNuvem,
                         genero = textoOuVazio(alunoMap["genero"]),
                         idade = numeroParaInt(alunoMap["idade"]),
                         // AlunoHelper (SQLite legado) usa disciplina_id como
@@ -375,6 +423,7 @@ class RestaurarBackupViewModel(
                         tipoDeficiencia = textoOuVazio(alunoMap["tipoDeficiencia"]),
                         ehOrfao = alunoMap["ehOrfao"] as? Boolean ?: false,
                         tipoOrfao = textoOuVazio(alunoMap["tipoOrfao"]),
+                        codigoUnicoAluno = codigoUnicoAlunoNuvem,
                         statusSaida = "entrou",
                         motivoSaida = "",
                         entradaTardia = false

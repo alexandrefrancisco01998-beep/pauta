@@ -9,7 +9,7 @@ class AlunoHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
 
     companion object {
         private const val DATABASE_NAME    = "alunos.db"
-        private const val DATABASE_VERSION = 4           // ← incrementado para 4
+        private const val DATABASE_VERSION = 5           // ← incrementado para 5 (codigo_unico_aluno)
 
         const val TABLE_ALUNO                    = "aluno"
         private const val COLUMN_ID              = "id"
@@ -25,6 +25,7 @@ class AlunoHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
         private const val COLUMN_STATUS_SAIDA    = "status_saida"
         private const val COLUMN_MOTIVO_SAIDA    = "motivo_saida"
         private const val COLUMN_ENTRADA_TARDIA  = "entrada_tardia"  // ← novo
+        private const val COLUMN_CODIGO_UNICO    = "codigo_unico_aluno"  // ← novo (v5)
     }
 
     override fun onCreate(db: SQLiteDatabase?) {
@@ -42,7 +43,8 @@ class AlunoHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
                 $COLUMN_TIPO_ORFAO TEXT DEFAULT '',
                 $COLUMN_STATUS_SAIDA TEXT DEFAULT 'entrou',
                 $COLUMN_MOTIVO_SAIDA TEXT DEFAULT '',
-                $COLUMN_ENTRADA_TARDIA INTEGER DEFAULT 0
+                $COLUMN_ENTRADA_TARDIA INTEGER DEFAULT 0,
+                $COLUMN_CODIGO_UNICO TEXT DEFAULT NULL
             )
         """.trimIndent()
         db?.execSQL(createTable)
@@ -61,6 +63,9 @@ class AlunoHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
         }
         if (oldVersion < 4) {
             db?.execSQL("ALTER TABLE $TABLE_ALUNO ADD COLUMN $COLUMN_ENTRADA_TARDIA INTEGER DEFAULT 0")
+        }
+        if (oldVersion < 5) {
+            db?.execSQL("ALTER TABLE $TABLE_ALUNO ADD COLUMN $COLUMN_CODIGO_UNICO TEXT DEFAULT NULL")
         }
     }
 
@@ -87,10 +92,13 @@ class AlunoHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
             .takeIf { it >= 0 }?.let { cursor.getString(it) ?: "" } ?: ""
         val entradaTardia = cursor.getColumnIndex(COLUMN_ENTRADA_TARDIA)
             .takeIf { it >= 0 }?.let { cursor.getInt(it) == 1 } ?: false
+        val codigoUnicoAluno = cursor.getColumnIndex(COLUMN_CODIGO_UNICO)
+            .takeIf { it >= 0 }?.let { cursor.getString(it) }
 
         return Aluno(
             id, nome, genero, idade, disciplinaId, numero,
             temDeficiencia, tipoDeficiencia, ehOrfao, tipoOrfao,
+            codigoUnicoAluno = codigoUnicoAluno,
             statusSaida = statusSaida, motivoSaida = motivoSaida,
             entradaTardia = entradaTardia
         )
@@ -127,6 +135,53 @@ class AlunoHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
 
     fun getAlunosByTurma(turmaId: Long): List<Aluno> = getAlunosByDisciplina(turmaId)
 
+    /**
+     * Busca um aluno pelo código único devolvido pela nuvem — usado na
+     * restauração para reconhecer que um aluno já existe localmente e
+     * evitar criar uma cópia. Mesmo papel de TurmaDao.getTurmaByCodigo.
+     */
+    fun getAlunoByCodigoUnico(codigoUnico: String): Aluno? {
+        val db = readableDatabase
+        return db.query(
+            TABLE_ALUNO, null,
+            "$COLUMN_CODIGO_UNICO = ?", arrayOf(codigoUnico),
+            null, null, null
+        ).use { cursor ->
+            if (cursor.moveToFirst()) {
+                val disciplinaId = cursor.getLong(cursor.getColumnIndexOrThrow(COLUMN_DISCIPLINA_ID))
+                cursorToAluno(cursor, disciplinaId)
+            } else null
+        }
+    }
+
+    /**
+     * Fallback para alunos criados/restaurados antes desta correção, que
+     * por isso ainda não têm codigo_unico_aluno gravado. Mesma lógica do
+     * fallback por nome usado nas disciplinas e turmas.
+     */
+    fun alunoSemCodigoExiste(nome: String, disciplinaId: Long): Boolean {
+        val db = readableDatabase
+        return db.query(
+            TABLE_ALUNO, arrayOf(COLUMN_ID),
+            "$COLUMN_NOME = ? AND $COLUMN_DISCIPLINA_ID = ? AND ($COLUMN_CODIGO_UNICO IS NULL OR $COLUMN_CODIGO_UNICO = '')",
+            arrayOf(nome, disciplinaId.toString()),
+            null, null, null
+        ).use { it.count > 0 }
+    }
+
+    /**
+     * Grava o código único devolvido pelo servidor após o backup — sem
+     * isto o aluno fica sempre sem código, e getAlunoByCodigoUnico nunca
+     * encontra nada numa restauração futura.
+     */
+    fun atualizarCodigoUnico(alunoId: Long, codigoUnico: String): Int {
+        val db = writableDatabase
+        val values = ContentValues().apply {
+            put(COLUMN_CODIGO_UNICO, codigoUnico)
+        }
+        return db.update(TABLE_ALUNO, values, "$COLUMN_ID = ?", arrayOf(alunoId.toString()))
+    }
+
     // ─── Inserção ──────────────────────────────────────────────────────────────
 
     fun addAluno(aluno: Aluno): Long {
@@ -150,6 +205,7 @@ class AlunoHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
             put(COLUMN_STATUS_SAIDA,    aluno.statusSaida)
             put(COLUMN_MOTIVO_SAIDA,    aluno.motivoSaida)
             put(COLUMN_ENTRADA_TARDIA,  if (aluno.entradaTardia) 1 else 0)
+            put(COLUMN_CODIGO_UNICO,    aluno.codigoUnicoAluno)
         }
         return db.insert(TABLE_ALUNO, null, values)
     }

@@ -29,6 +29,10 @@ interface DisciplinaRestaurada {
   professorNome: string;
   nomecarga: string;
   descricao: string;
+  // NOVO — necessário para o Android gravar disciplina.codigo_unico
+  // localmente e reconhecer, num backup futuro, que esta disciplina já
+  // existe (evita criar cópia a cada ciclo de backup + restauração).
+  codigoUnico: string;
   alunos: AlunoRestaurado[];
 }
 
@@ -143,6 +147,7 @@ export const restaurarBackupTurmas = onCall(
             professorNome: discData.professorNome ?? "",
             nomecarga: discData.nomecarga ?? "",
             descricao: discData.descricao ?? "",
+            codigoUnico: discData.codigoUnico ?? "",
             alunos,
           });
         }

@@ -146,7 +146,15 @@ object BackupTurmaEnviador {
                         "ehOrfao" to (aluno.ehOrfao ?: false),
                         "tipoOrfao" to (aluno.tipoOrfao ?: ""),
                         "notas" to notasForPayload
-                    )
+                    ).apply {
+                        // Mesma lógica da turma: envia o código já
+                        // conhecido deste aluno, se ele já tiver passado
+                        // por um backup alguma vez, para a Cloud Function
+                        // reconhecer que já existe e não criar duplicata.
+                        aluno.codigoUnicoAluno?.takeIf { it.isNotBlank() }?.let { codigo ->
+                            put("codigoUnico", codigo)
+                        }
+                    }
                 }
 
                 hashMapOf(
@@ -156,7 +164,11 @@ object BackupTurmaEnviador {
                     "nomecarga" to (disciplina.nomecarga ?: ""),
                     "descricao" to (disciplina.descricao ?: ""),
                     "alunos" to alunosPayload
-                )
+                ).apply {
+                    disciplina.codigo_unico?.takeIf { it.isNotBlank() }?.let { codigo ->
+                        put("codigoUnico", codigo)
+                    }
+                }
             }
 
             val turmaPayload = hashMapOf(
@@ -224,6 +236,37 @@ object BackupTurmaEnviador {
                     // está salvo no CodigoHelper e na nuvem; só registra
                     // para investigar se acontecer.
                     Log.e(TAG, "Backup enviado, mas falhou ao gravar codigo_unico localmente", e)
+                }
+            }
+
+            // Grava de volta os códigos de disciplina e aluno devolvidos
+            // pela Cloud Function — mesmo motivo de cima: sem isto, cada
+            // disciplina/aluno fica sem código para sempre, e uma
+            // restauração futura nunca reconhece que eles já existem,
+            // criando cópias a cada ciclo de backup + restauração.
+            @Suppress("UNCHECKED_CAST")
+            val disciplinasResp = resposta["disciplinas"] as? List<Map<String, Any>> ?: emptyList()
+            for (discResp in disciplinasResp) {
+                try {
+                    val discIdLocal = (discResp["id"] as? Long) ?: continue
+                    val discCodigo = discResp["codigoUnico"] as? String
+                    if (!discCodigo.isNullOrBlank()) {
+                        appDatabase.disciplinaDao().atualizarCodigoUnico(discIdLocal, discCodigo)
+                    }
+
+                    @Suppress("UNCHECKED_CAST")
+                    val alunosResp = discResp["alunos"] as? List<Map<String, Any>> ?: emptyList()
+                    for (alunoResp in alunosResp) {
+                        val alunoIdLocal = (alunoResp["id"] as? Long) ?: continue
+                        val alunoCodigo = alunoResp["codigoUnico"] as? String
+                        if (!alunoCodigo.isNullOrBlank()) {
+                            alunoHelper.atualizarCodigoUnico(alunoIdLocal, alunoCodigo)
+                        }
+                    }
+                } catch (e: Exception) {
+                    // Mesmo raciocínio do catch acima: não falha o backup
+                    // inteiro por causa disto, só registra para investigar.
+                    Log.e(TAG, "Backup enviado, mas falhou ao gravar código de disciplina/aluno", e)
                 }
             }
 

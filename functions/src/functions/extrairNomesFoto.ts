@@ -116,17 +116,6 @@ function colocarEmCooldown(index: number): void {
  * Verifica se o status HTTP é recuperável
  * através de outra chave/projeto.
  */
-function deveTentarOutraChave(status: number): boolean {
-  return (
-    status === 401 ||
-    status === 403 ||
-    status === 429 ||
-    status === 500 ||
-    status === 502 ||
-    status === 503 ||
-    status === 504
-  );
-}
 
 /**
  * ============================================================

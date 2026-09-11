@@ -1,4 +1,3 @@
-
 import * as logger from "firebase-functions/logger";
 import * as crypto from "crypto";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
@@ -8,7 +7,7 @@ const CHARS  = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const REGION = "us-central1";
 
 // ─────────────────────────────────────────────────────────────────
-//  Tipos de entrada (o Android envia — SEM códigos, gerados aqui)
+//  Tipos de entrada (o Android envia)
 // ─────────────────────────────────────────────────────────────────
 
 interface AlunoInput {
@@ -22,6 +21,9 @@ interface AlunoInput {
   ehOrfao: boolean;
   tipoOrfao: string;
   notas: Record<string, string>;
+  // NOVO — mesmo papel de TurmaInput.codigoUnico: código já conhecido
+  // localmente, se este aluno já passou por um backup alguma vez.
+  codigoUnico?: string;
 }
 
 interface DisciplinaInput {
@@ -31,6 +33,8 @@ interface DisciplinaInput {
   nomecarga: string;
   descricao: string;
   alunos: AlunoInput[];
+  // NOVO — mesmo papel de TurmaInput.codigoUnico.
+  codigoUnico?: string;
 }
 
 interface TurmaInput {
@@ -40,6 +44,11 @@ interface TurmaInput {
   classe: string;
   diretor: string;
   cor: string;
+  // NOVO — o Android agora envia o código que já tem gravado
+  // localmente (turma.codigo_unico), quando a turma já passou por
+  // backup ou restauração alguma vez. Ausente/vazio só para turma
+  // que nunca fez backup.
+  codigoUnico?: string;
 }
 
 interface CriarBackupRequest {
@@ -47,39 +56,76 @@ interface CriarBackupRequest {
   disciplinas: DisciplinaInput[];
 }
 
+interface AlunoRespostaCodigo {
+  id: number;           // id local recebido no request — só para correlação nesta mesma resposta
+  codigoUnico: string;
+}
+
+interface DisciplinaRespostaCodigo {
+  id: number;           // idem
+  codigoUnico: string;
+  alunos: AlunoRespostaCodigo[];
+}
+
 interface CriarBackupResponse {
   codigoTurma: string;
   totalAlunos: number;
   totalDisciplinas: number;
   totalNotas: number;
+  // NOVO — devolve os códigos usados (reaproveitados ou recém-gerados)
+  // para cada disciplina e aluno, correlacionados pelo id local que veio
+  // no request. O Android usa isto só para gravar codigo_unico de volta
+  // nas entidades locais (ver BackupTurmaEnviador) — o id em si nunca é
+  // persistido como chave de nada.
+  disciplinas: DisciplinaRespostaCodigo[];
 }
 
 // ─────────────────────────────────────────────────────────────────
-//  Geração de códigos — só existe no servidor.
+//  Geração de códigos
 //
-//  IMPORTANTE: estas funções só são chamadas quando NÃO existe um código
-//  já salvo para aquela turma/aluno (a função principal, mais abaixo, lê
-//  o documento existente primeiro e só chama gerarCodigoUnico* se ele
-//  ainda não existir). O seed usa só IDs estáveis (turmaId/alunoId),
-//  nunca nome ou número, porque esses campos podem ser editados pelo
-//  professor depois — e mesmo que o seed mudasse, o código já não seria
-//  recalculado, porque a busca acontece antes.
+//  ANTES: gerarCodigoUnicoTurma(turmaId) era determinístico a partir
+//  do turma.id local do Android. Isso quebrava sempre que a turma
+//  era restaurada num aparelho novo (ou reinstalação), porque o Room
+//  gera um id NOVO na restauração (de propósito, ver
+//  RestaurarBackupViewModel) — então o mesmo backup lógico passava a
+//  calcular um código diferente e a Cloud Function criava um
+//  documento novo em vez de atualizar o existente.
+//
+//  AGORA: o código da turma deixa de depender do turma.id. É gerado
+//  aleatoriamente na primeira vez (turma nunca fez backup) e, a
+//  partir daí, o PRÓPRIO código passa a ser a chave estável do
+//  documento — sobrevive a qualquer restauração/reinstalação, porque
+//  o Android grava esse código de volta na entidade Turma local
+//  (ver TurmaDao.atualizarCodigoUnico) e volta a enviá-lo nos
+//  próximos backups.
 // ─────────────────────────────────────────────────────────────────
 
-function gerarCodigoUnicoTurma(turmaId: number): string {
-  const seed = `${turmaId}-PAUTAA-OFICIAL`;
-  const hash = crypto.createHash("sha256").update(seed).digest();
+function gerarCodigoUnicoTurmaAleatorio(): string {
+  const bytes = crypto.randomBytes(8);
   let codigo = "";
-  for (let i = 0; i < 8; i++) codigo += CHARS[hash[i] % CHARS.length];
+  for (let i = 0; i < 8; i++) codigo += CHARS[bytes[i] % CHARS.length];
   return `${codigo.slice(0, 4)}-${codigo.slice(4, 8)}`;
 }
 
-function gerarCodigoUnicoAluno(turmaId: number, alunoId: number): string {
-  const seed = `ALUNO-${turmaId}-${alunoId}-PAUTAA`;
-  const hash = crypto.createHash("sha256").update(seed).digest();
+// Mesmo formato/tamanho de gerarCodigoUnicoTurmaAleatorio — função
+// própria só para deixar claro, no restante do arquivo, qual entidade
+// está sendo codificada em cada chamada.
+function gerarCodigoUnicoDisciplinaAleatorio(): string {
+  const bytes = crypto.randomBytes(8);
   let codigo = "";
-  for (let i = 0; i < 6; i++) codigo += CHARS[hash[i] % CHARS.length];
+  for (let i = 0; i < 8; i++) codigo += CHARS[bytes[i] % CHARS.length];
+  return `${codigo.slice(0, 4)}-${codigo.slice(4, 8)}`;
+}
+
+function gerarCodigoUnicoAlunoAleatorio(): string {
+  const bytes = crypto.randomBytes(6);
+  let codigo = "";
+  for (let i = 0; i < 6; i++) codigo += CHARS[bytes[i] % CHARS.length];
   return `${codigo.slice(0, 3)}-${codigo.slice(3, 6)}`;
+}
+
+function limparCodigo(codigo: string): string {
+  return codigo.replace("-", "").toUpperCase();
 }
 
 function validarPayload(data: CriarBackupRequest): string | null {
@@ -114,8 +160,6 @@ async (request): Promise<CriarBackupResponse> => {
       );
     }
 
-
-
     const userId = request.auth.uid;
     const data   = request.data as CriarBackupRequest;
 
@@ -125,60 +169,104 @@ async (request): Promise<CriarBackupResponse> => {
     const { turma, disciplinas } = data;
     const db = admin.firestore();
 
-    const turmaRef = db
-      .collection("backups")
-      .doc(userId)
-      .collection("turmas")
-      .doc(String(turma.id));
+    const turmasCollection = db.collection("backups").doc(userId).collection("turmas");
 
-    // ── Código da turma: reaproveita se já existe, só gera se for a primeira vez ──
-    // Chave estável: backups/{userId}/turmas/{turma.id} não depende do nome,
-    // então funciona como índice natural para "este backup já existia?".
-    const turmaSnapAntiga = await turmaRef.get();
-    const codigoTurmaExistente = turmaSnapAntiga.exists
-      ? (turmaSnapAntiga.data()?.codigoUnico as string | undefined)
-      : undefined;
+    // ── Resolve o código e o documento certo desta turma ──
+    //
+    // Três casos, nesta ordem:
+    //
+    // 1) Android já mandou codigoUnico → é a chave. Usa direto,
+    //    reaproveitando o documento existente (upsert idempotente).
+    //
+    // 2) Android não mandou codigoUnico, MAS existe um documento
+    //    antigo salvo sob a chave legada (turma.id) que já tinha um
+    //    codigoUnico gravado (backup feito antes desta correção,
+    //    turma nunca restaurada desde então) → migra: reaproveita
+    //    esse código como chave nova, sem apagar o documento antigo
+    //    (fica órfão mas inofensivo; pode ser limpo depois com uma
+    //    faxina separada, não aqui).
+    //
+    // 3) Nenhum dos dois → turma realmente nova, gera código
+    //    aleatório e cria o documento pela primeira vez.
 
-    const codigoTurma = codigoTurmaExistente ?? gerarCodigoUnicoTurma(turma.id);
-    const codigoTurmaLimpo = codigoTurma.replace("-", "");
+    let codigoTurma: string | undefined = data.turma.codigoUnico?.trim() || undefined;
+    let turmaRef: FirebaseFirestore.DocumentReference;
+    let documentoJaExistia = false;
 
-    // ── Códigos de aluno: mesma lógica — reaproveita se já existe ──
-    // Chave estável: disciplina/{disc.id}/alunos/{aluno.id}, também não
-    // depende de nome/número. Lemos todos em paralelo antes de escrever.
-    const alunoRefsUnicos = new Map<number, FirebaseFirestore.DocumentReference>();
-    for (const disc of disciplinas) {
-      const discRef = turmaRef.collection("disciplinas").doc(String(disc.id));
-      for (const aluno of disc.alunos) {
-        if (!alunoRefsUnicos.has(aluno.id)) {
-          alunoRefsUnicos.set(aluno.id, discRef.collection("alunos").doc(String(aluno.id)));
-        }
+    if (codigoTurma) {
+      // Caso 1 — chave estável já conhecida pelo Android.
+      turmaRef = turmasCollection.doc(limparCodigo(codigoTurma));
+      const snap = await turmaRef.get();
+      documentoJaExistia = snap.exists;
+    } else {
+      // Caso 2 — tenta achar pelo documento legado (chave = turma.id).
+      const refLegada = turmasCollection.doc(String(turma.id));
+      const snapLegada = await refLegada.get();
+      const codigoLegado = snapLegada.exists
+        ? (snapLegada.data()?.codigoUnico as string | undefined)
+        : undefined;
+
+      if (snapLegada.exists && codigoLegado) {
+        logger.info("Migrando documento legado (chave turma.id) para chave por código", {
+          userId, turmaIdLegado: turma.id, codigoLegado,
+        });
+        codigoTurma = codigoLegado;
+        turmaRef = turmasCollection.doc(limparCodigo(codigoLegado));
+        const snapNova = await turmaRef.get();
+        documentoJaExistia = snapNova.exists;
+      } else {
+        // Caso 3 — turma genuinamente nova.
+        codigoTurma = gerarCodigoUnicoTurmaAleatorio();
+        turmaRef = turmasCollection.doc(limparCodigo(codigoTurma));
+        documentoJaExistia = false;
       }
     }
 
-    const alunoIdsUnicos = Array.from(alunoRefsUnicos.keys());
-    const alunoSnapsAntigos = await Promise.all(
-      alunoIdsUnicos.map((id) => alunoRefsUnicos.get(id)!.get())
-    );
-    const snapsPorAlunoId = new Map<number, FirebaseFirestore.DocumentSnapshot>();
-    alunoIdsUnicos.forEach((id, i) => snapsPorAlunoId.set(id, alunoSnapsAntigos[i]));
+    const codigoTurmaLimpo = limparCodigo(codigoTurma);
 
-    const codigosAlunosMap = new Map<number, string>();
+    // ── Resolve a referência de cada disciplina pela mesma lógica da
+    //    turma: codigoUnico já conhecido é a chave; sem ele, gera um
+    //    código novo. Sem migração de documento legado aqui, porque
+    //    disciplina nunca teve chave estável antes desta correção — não
+    //    existe "documento legado com codigoUnico gravado" para achar.
+    interface DisciplinaResolvida {
+      input: DisciplinaInput;
+      ref: FirebaseFirestore.DocumentReference;
+      codigoRef: FirebaseFirestore.DocumentReference;
+      codigo: string;
+    }
+
+    const disciplinasResolvidas: DisciplinaResolvida[] = disciplinas.map((disc) => {
+      const codigo = disc.codigoUnico?.trim() || gerarCodigoUnicoDisciplinaAleatorio();
+      const codigoLimpo = limparCodigo(codigo);
+      return {
+        input: disc,
+        ref: turmaRef.collection("disciplinas").doc(codigoLimpo),
+        codigoRef: db.collection("backups_codigo").doc(codigoTurmaLimpo)
+          .collection("disciplinas").doc(codigoLimpo),
+        codigo,
+      };
+    });
+
+    // ── Códigos de aluno: mesma lógica — codigoUnico já conhecido é a
+    //    chave; sem ele, gera um código novo aleatório.
+    interface AlunoResolvido {
+      input: AlunoInput;
+      codigo: string;
+    }
+
+    const alunosResolvidosPorDisc = new Map<number, AlunoResolvido[]>();
     let totalAlunos = 0;
     let totalNotas  = 0;
 
-    alunoIdsUnicos.forEach((alunoId, i) => {
-      const snap = alunoSnapsAntigos[i];
-      const codigoExistente = snap.exists
-        ? (snap.data()?.codigoUnicoAluno as string | undefined)
-        : undefined;
-      codigosAlunosMap.set(alunoId, codigoExistente ?? gerarCodigoUnicoAluno(turma.id, alunoId));
-      totalAlunos++;
-    });
-
     for (const disc of disciplinas) {
-      for (const aluno of disc.alunos) {
+      const resolvidos: AlunoResolvido[] = disc.alunos.map((aluno) => {
+        const codigo = aluno.codigoUnico?.trim() || gerarCodigoUnicoAlunoAleatorio();
+        totalAlunos++;
         totalNotas += Object.keys(aluno.notas || {}).length;
-      }
+        return { input: aluno, codigo };
+      });
+      alunosResolvidosPorDisc.set(disc.id, resolvidos);
     }
 
     const timestampAgora = admin.firestore.FieldValue.serverTimestamp();
@@ -206,9 +294,13 @@ async (request): Promise<CriarBackupResponse> => {
         diretor: turma.diretor ?? "",
         cor: turma.cor ?? "",
         codigoUnico: codigoTurma,
+        // Guardamos o último id local recebido só para depuração —
+        // NUNCA usar este campo como chave de nada; ele muda a cada
+        // restauração/reinstalação.
+        ultimoIdLocalAndroid: turma.id,
         estatisticas: { totalDisciplinas: disciplinas.length, totalAlunos, totalNotas },
         metadados: { backupTimestamp: timestampAgora, usuarioId: userId },
-      })
+      }, { merge: true })
     );
 
     const backupCodigoRef = db.collection("backups_codigo").doc(codigoTurmaLimpo);
@@ -225,41 +317,42 @@ async (request): Promise<CriarBackupResponse> => {
         codigoUnico: codigoTurma,
         userId,
         backupTimestamp: timestampAgora,
-      })
+      }, { merge: true })
     );
 
-    // Notificações saíram daqui — ver função `lancarNotasIndividuais`, que já
-    // grava e notifica no momento em que o professor lança/edita a nota.
-    // Este backup passa a ser puro snapshot/sincronização, sem side-effects.
+    // Resposta devolvida ao Android — códigos usados por disciplina e
+    // aluno, para gravação local (ver BackupTurmaEnviador).
+    const disciplinasResp: DisciplinaRespostaCodigo[] = [];
 
-    for (const disc of disciplinas) {
-      const discRef = turmaRef.collection("disciplinas").doc(String(disc.id));
+    for (const { input: disc, ref: discRef, codigoRef: discCodigoRef, codigo: codigoDisc } of disciplinasResolvidas) {
       proximaOperacao((b) =>
         b.set(discRef, {
           nome: disc.nome ?? "",
           professorNome: disc.professorNome ?? "",
           nomecarga: disc.nomecarga ?? "",
           descricao: disc.descricao ?? "",
-        })
+          codigoUnico: codigoDisc,
+          ultimoIdLocalAndroid: disc.id,
+        }, { merge: true })
       );
 
-      const discCodigoRef = backupCodigoRef.collection("disciplinas").doc(String(disc.id));
       proximaOperacao((b) =>
         b.set(discCodigoRef, {
           nome: disc.nome ?? "",
           professorNome: disc.professorNome ?? "",
           nomecarga: disc.nomecarga ?? "",
           descricao: disc.descricao ?? "",
-        })
+          codigoUnico: codigoDisc,
+        }, { merge: true })
       );
 
-      for (const aluno of disc.alunos) {
-        const codigoAluno = codigosAlunosMap.get(aluno.id)!;
-        const alunoRef    = discRef.collection("alunos").doc(String(aluno.id));
+      const alunosResolvidos = alunosResolvidosPorDisc.get(disc.id) ?? [];
+      const alunosResp: AlunoRespostaCodigo[] = [];
 
-        // Nota: já não calculamos diff aqui — o backup é puro snapshot.
-        // O snapshot antigo (alunoAntigoSnap) permanece lido acima só porque
-        // já fazíamos essa leitura em lote antes de escrever (evita 2ª leitura).
+      for (const { input: aluno, codigo: codigoAluno } of alunosResolvidos) {
+        const codigoAlunoLimpo = limparCodigo(codigoAluno);
+        const alunoRef       = discRef.collection("alunos").doc(codigoAlunoLimpo);
+        const alunoCodigoRef = discCodigoRef.collection("alunos").doc(codigoAlunoLimpo);
 
         const alunoData = {
           nome: aluno.nome ?? "",
@@ -272,17 +365,13 @@ async (request): Promise<CriarBackupResponse> => {
           ehOrfao: aluno.ehOrfao ?? false,
           tipoOrfao: aluno.tipoOrfao ?? "",
           notas: aluno.notas ?? {},
+          ultimoIdLocalAndroid: aluno.id,
         };
 
-        proximaOperacao((b) => b.set(alunoRef, alunoData));
+        proximaOperacao((b) => b.set(alunoRef, alunoData, { merge: true }));
+        proximaOperacao((b) => b.set(alunoCodigoRef, alunoData, { merge: true }));
 
-        const alunoCodigoRef = discCodigoRef.collection("alunos").doc(String(aluno.id));
-        proximaOperacao((b) => b.set(alunoCodigoRef, alunoData));
-
-
-
-        const codigoLimpo = codigoAluno.replace("-", "");
-        const indexRef    = db.collection("alunos_codigo").doc(codigoLimpo);
+        const indexRef = db.collection("alunos_codigo").doc(codigoAlunoLimpo);
         proximaOperacao((b) =>
           b.set(indexRef, {
             alunoNome: aluno.nome ?? "",
@@ -291,9 +380,13 @@ async (request): Promise<CriarBackupResponse> => {
             turmaClasse: turma.classe ?? "",
             codigoTurma,
             timestampGeracao: timestampAgora,
-          })
+          }, { merge: true })
         );
+
+        alunosResp.push({ id: aluno.id, codigoUnico: codigoAluno });
       }
+
+      disciplinasResp.push({ id: disc.id, codigoUnico: codigoDisc, alunos: alunosResp });
     }
 
     // Executa batches em sequência
@@ -305,15 +398,15 @@ async (request): Promise<CriarBackupResponse> => {
     }
 
     logger.info("Backup criado com sucesso", {
-      userId, turmaId: turma.id, codigoTurma, totalAlunos, totalNotas,
+      userId, turmaId: turma.id, codigoTurma, totalAlunos, totalNotas, documentoJaExistia,
     });
-
 
     return {
       codigoTurma,
       totalAlunos,
       totalDisciplinas: disciplinas.length,
       totalNotas,
+      disciplinas: disciplinasResp,
     };
   }
 );

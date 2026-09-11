@@ -17,7 +17,7 @@ import com.ap.pautaa.entity.*
         Direcao::class,
         PublicacaoEntity::class
     ],
-    version = 10,
+    version = 11,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -450,6 +450,18 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                Log.d(TAG, "Executando migração 10 → 11")
+
+                // Mesmo padrão de turmas.codigo_unico (migração 7→8):
+                // identificador estável devolvido pela nuvem, gravado
+                // aqui para que a restauração consiga reconhecer uma
+                // disciplina já existente e não crie uma cópia.
+                addColumnSafely(database, "disciplinas", "codigo_unico", "TEXT DEFAULT NULL")
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -466,7 +478,8 @@ abstract class AppDatabase : RoomDatabase() {
                         MIGRATION_6_7,
                         MIGRATION_7_8,
                         MIGRATION_8_9,
-                        MIGRATION_9_10
+                        MIGRATION_9_10,
+                        MIGRATION_10_11
                     )
                     .addCallback(object : RoomDatabase.Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {

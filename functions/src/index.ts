@@ -23,8 +23,6 @@ export { consultarNotasPorCodigo } from "./functions/consulta/consultarNotasPorC
 export { listarFilhosVinculados, removerVinculoFilho } from "./functions/consulta/vinculosFilhos";
 export { enviarNotificacaoParaUsuario, enviarNotificacaoParaVarios } from "./functions/notificacoes/enviarPush";
 export { registrarFcmToken } from "./functions/notificacoes/registrarFcmToken";
-export { gerarMapaEstatisticoEscola }      from "./functions/backup/gerarMapaEstatisticoEscola";
-export { gerarMapaAproveitamentoEscola }      from "./functions/backup/gerarMapaAproveitamentoEscola";
 
 export {
   publishLessonSlot1,
