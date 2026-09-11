@@ -13,6 +13,7 @@ import com.ap.pautaa.dao.TurmaViewModel
 import com.ap.pautaa.data.repository.LocalDisciplinaRepository
 import com.ap.pautaa.entity.Turma as TurmaEntity
 import com.ap.pautaa.main.ui.disciplinas.DisciplinasViewModel
+import com.ap.pautaa.repositorio.TurmaRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,7 +49,7 @@ class OnboardingViewModel(
     private val _uiState = MutableStateFlow(OnboardingUiState())
     val uiState: StateFlow<OnboardingUiState> = _uiState.asStateFlow()
 
-    private val turmaViewModel = TurmaViewModel(context)
+    private val turmaViewModel = TurmaViewModel(TurmaRepository(context))
 
     private val alunoHelper = AlunoHelper(context)
 
