@@ -260,7 +260,13 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         try {
             firestore.collection("users").document(userId).set(dados).await()
             TokenSyncWorker.agendar(getApplication(), userId)
-            _uiState.update { it.copy(carregando = false, autenticadoComSucesso = true) }
+            _uiState.update {
+                it.copy(
+                    carregando = false,
+                    autenticadoComSucesso = true,
+                    ehContaNova = true
+                )
+            }
         } catch (ex: Exception) {
             _uiState.update {
                 it.copy(

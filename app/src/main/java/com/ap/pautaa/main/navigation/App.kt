@@ -97,6 +97,7 @@ import com.ap.pautaa.main.ui.mapas.MapasScreen
 import com.ap.pautaa.main.ui.notas.NotasOnlineScreen
 import com.ap.pautaa.main.ui.notas.NotasScreen
 import com.ap.pautaa.main.ui.notificacoes.NotificacoesScreen
+import com.ap.pautaa.main.ui.onboarding.OnboardingPrefs
 import com.ap.pautaa.main.ui.onboarding.OnboardingScreen
 import com.ap.pautaa.main.ui.pauta.PautaScreen
 import com.ap.pautaa.main.ui.perfil.PerfilScreen
@@ -147,10 +148,15 @@ fun App(
     val context = LocalContext.current
     AppSettings.inicializar(context)
 
-    // Sessão global: decide se o app abre em Início (utilizador já
-    // autenticado) ou no fluxo obrigatório de login (Welcome). Sem sessão
-    // não é possível usar o resto do app.
-    val sessaoIniciada = remember { mutableStateOf(FirebaseAuth.getInstance().currentUser != null) }
+    // Destino inicial: decide se o app abre em Início (utilizador já
+    // autenticado) ou no fluxo obrigatório de login (Welcome). Calculado
+    // UMA VEZ, no arranque a frio — não reage a login/logout durante a
+    // sessão, porque o NavHost recria o grafo (e reseta a pilha) sempre que
+    // startDestination muda. As transições depois do arranque são feitas
+    // exclusivamente via navController.navigate(...), nunca por aqui.
+    val startDestination = remember {
+        if (FirebaseAuth.getInstance().currentUser != null) Home else Welcome
+    }
 
     var perfilPrecisaLogin by remember {
         mutableStateOf(FirebaseAuth.getInstance().currentUser == null)
@@ -287,7 +293,7 @@ fun App(
                     SharedTransitionLayout {
                         NavHost(
                             navController = navController,
-                            startDestination = if (sessaoIniciada.value) Home else Welcome,
+                            startDestination = startDestination,
                             modifier = Modifier.fillMaxSize()
                         ) {
                             composable<Welcome> {
@@ -303,8 +309,14 @@ fun App(
                                     viewModel = loginViewModel,
                                     onVoltar = { navController.popBackStack() },
                                     onAutenticado = { ehContaNova ->
-                                        sessaoIniciada.value = true
-                                        val destino = if (ehContaNova) Onboarding else Home
+                                        // Mostra o Onboarding se esta autenticação acabou de
+                                        // criar a conta OU se este aparelho ainda não o viu
+                                        // (cobre reinstalação/login numa conta já existente).
+                                        val destino = if (ehContaNova || !OnboardingPrefs.jaFoiVisto(context)) {
+                                            Onboarding
+                                        } else {
+                                            Home
+                                        }
                                         navController.navigate(destino) {
                                             popUpTo(0) { inclusive = true }
                                         }
@@ -603,7 +615,6 @@ fun App(
                                 ContaScreen(
                                     onBack = { navController.popBackStack() },
                                     onSessaoTerminada = {
-                                        sessaoIniciada.value = false
                                         navController.navigate(Welcome) {
                                             popUpTo(0) { inclusive = true }
                                         }
