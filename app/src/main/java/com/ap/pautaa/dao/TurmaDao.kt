@@ -33,6 +33,19 @@ interface TurmaDao {
     @Update
     suspend fun updateTurma(turma: Turma)
 
+    // Grava o código único devolvido pelo servidor após o backup, para
+    // que uma futura restauração consiga casar esta turma via
+    // getTurmaByCodigo() e não crie uma cópia duplicada.
+    @Query("UPDATE turmas SET codigo_unico = :codigoUnico WHERE id = :turmaId")
+    suspend fun atualizarCodigoUnico(turmaId: Long, codigoUnico: String)
+
+    // Fallback para quando a turma foi enviada ao backup ANTES desta
+    // correção e por isso ainda não tem codigo_unico gravado
+    // localmente. Usado só para achar candidatas a duplicata por
+    // nome + classe; a decisão final continua no ViewModel.
+    @Query("SELECT * FROM turmas WHERE nome = :nome AND classe = :classe AND (codigo_unico IS NULL OR codigo_unico = '')")
+    suspend fun getTurmasSemCodigoPorNomeEClasse(nome: String, classe: String): List<Turma>
+
     @Query("DELETE FROM turmas WHERE id = :turmaId")
     suspend fun deleteTurma(turmaId: Long)
 

@@ -55,10 +55,26 @@ class TurmaRepository(private val context: Context) {
                     throw IllegalArgumentException("Nome da turma não pode estar vazio")
                 }
 
+                val nomeTrim = nome.trim()
+                val classeTrim = classe.trim()
+
+                // Impede criar duas turmas locais iguais (mesmo nome +
+                // mesma classe) — cobre o caso de duplo toque no botão
+                // "Criar" ou de o usuário esquecer que já criou a turma.
+                // Usa a mesma checagem "sem código" do fluxo de
+                // restauração, já que turma criada manualmente nunca tem
+                // codigo_unico.
+                val jaExiste = turmaDao
+                    .getTurmasSemCodigoPorNomeEClasse(nomeTrim, classeTrim)
+                    .isNotEmpty()
+                if (jaExiste) {
+                    throw IllegalStateException("Já existe uma turma \"$nomeTrim\" ($classeTrim) neste aparelho")
+                }
+
                 val turma = Turma(
-                    nome      = nome.trim(),
+                    nome      = nomeTrim,
                     descricao = descricao.trim(),
-                    classe    = classe.trim(),
+                    classe    = classeTrim,
                     diretor   = diretor.trim(),
                     cor       = cor
                 )

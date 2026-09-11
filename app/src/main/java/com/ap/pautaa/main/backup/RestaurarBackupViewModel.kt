@@ -295,6 +295,8 @@ class RestaurarBackupViewModel(
 
         for (turmaMap in turmasRaw) {
             val codigoUnicoNuvem = turmaMap["codigoUnico"]?.toString()?.takeIf { it.isNotBlank() }
+            val nomeNuvem = textoOuVazio(turmaMap["nome"])
+            val classeNuvem = textoOuVazio(turmaMap["classe"])
 
             if (codigoUnicoNuvem != null) {
                 val jaExisteLocalmente =
@@ -302,6 +304,25 @@ class RestaurarBackupViewModel(
                 if (jaExisteLocalmente) {
                     turmasPuladas++
                     Log.d(TAG, "Turma com código $codigoUnicoNuvem já existe localmente — pulando.")
+                    continue
+                }
+            } else if (nomeNuvem.isNotBlank()) {
+                // FALLBACK — cobre turmas enviadas ao backup antes de o
+                // código único voltar a ser gravado na entidade local
+                // (ver correção em BackupTurmaEnviador). Sem código para
+                // comparar, a melhor aproximação é nome + classe: se já
+                // existe localmente uma turma sem código com o mesmo
+                // nome e classe, tratamos como a mesma turma e pulamos,
+                // em vez de criar uma cópia.
+                val possiveisDuplicatas = appDatabase.turmaDao()
+                    .getTurmasSemCodigoPorNomeEClasse(nomeNuvem, classeNuvem)
+                if (possiveisDuplicatas.isNotEmpty()) {
+                    turmasPuladas++
+                    Log.d(
+                        TAG,
+                        "Turma '$nomeNuvem' ($classeNuvem) sem código, mas já existe " +
+                            "localmente com o mesmo nome/classe — pulando para evitar duplicata."
+                    )
                     continue
                 }
             }

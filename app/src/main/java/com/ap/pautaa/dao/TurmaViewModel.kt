@@ -57,6 +57,10 @@ class TurmaViewModel(
             try {
                 repository.addTurma(nome, descricao, classe, diretor)
                 loadTurmas() // Recarrega a lista
+            } catch (e: IllegalStateException) {
+                // Turma duplicada (mesmo nome + classe) — mensagem já vem
+                // pronta do repository, sem prefixo técnico.
+                _uiState.value = _uiState.value.copy(errorMessage = e.message)
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     errorMessage = "Erro ao adicionar turma: ${e.message}"

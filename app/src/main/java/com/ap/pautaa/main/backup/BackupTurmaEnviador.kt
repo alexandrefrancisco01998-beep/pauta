@@ -78,8 +78,21 @@ object BackupTurmaEnviador {
         return try {
             onProgresso?.invoke("Preparando os dados da turma...")
 
+            // Recarrega a turma do banco antes de montar o payload — o
+            // parâmetro `turma` pode ser uma instância já em memória de
+            // antes de um backup anterior ter gravado codigo_unico (ver
+            // atualizarCodigoUnico, mais abaixo). Sem isto, o código já
+            // existente podia deixar de ser enviado por estar "atrasado"
+            // no objeto que chegou aqui, fazendo a Cloud Function achar
+            // que é a primeira vez e criar um documento novo na nuvem.
+            val turmaAtual = try {
+                appDatabase.turmaDao().getTurmaById(turma.id) ?: turma
+            } catch (e: Exception) {
+                turma
+            }
+
             val alunosDaTurma = try {
-                alunoHelper.getAlunosByTurma(turma.id)
+                alunoHelper.getAlunosByTurma(turmaAtual.id)
             } catch (e: Exception) {
                 emptyList()
             }
@@ -92,7 +105,7 @@ object BackupTurmaEnviador {
             }
 
             val disciplinas = try {
-                appDatabase.disciplinaDao().buscarPorTurmaIdSync(turma.id)
+                appDatabase.disciplinaDao().buscarPorTurmaIdSync(turmaAtual.id)
             } catch (e: Exception) {
                 emptyList()
             }
@@ -147,13 +160,25 @@ object BackupTurmaEnviador {
             }
 
             val turmaPayload = hashMapOf(
-                "id" to turma.id,
-                "nome" to (turma.nome ?: ""),
-                "descricao" to (turma.descricao ?: ""),
-                "classe" to (turma.classe ?: ""),
-                "diretor" to (turma.diretor ?: ""),
-                "cor" to (turma.cor ?: "")
-            )
+                "id" to turmaAtual.id,
+                "nome" to (turmaAtual.nome ?: ""),
+                "descricao" to (turmaAtual.descricao ?: ""),
+                "classe" to (turmaAtual.classe ?: ""),
+                "diretor" to (turmaAtual.diretor ?: ""),
+                "cor" to (turmaAtual.cor ?: "")
+            ).apply {
+                // Envia o código já conhecido, se esta turma já passou por
+                // backup ou restauração alguma vez. É esse código — não o
+                // "id" acima — que a Cloud Function usa como chave estável
+                // do documento na nuvem. O "id" muda a cada restauração
+                // (de propósito, ver RestaurarBackupViewModel), então
+                // nunca pode ser a chave; sem enviar o código aqui, cada
+                // restauração seguida de backup criava um documento novo
+                // na nuvem em vez de atualizar o existente.
+                turmaAtual.codigo_unico?.takeIf { it.isNotBlank() }?.let { codigo ->
+                    put("codigoUnico", codigo)
+                }
+            }
 
             val payload = hashMapOf(
                 "turma" to turmaPayload,
@@ -178,10 +203,29 @@ object BackupTurmaEnviador {
 
             // Salva o código localmente (para consulta rápida offline).
             CodigoHelper(context).salvarCodigo(
-                turmaId = turma.id,
+                turmaId = turmaAtual.id,
                 codigoUnico = codigoTurma,
-                turmaNome = turma.nome ?: ""
+                turmaNome = turmaAtual.nome ?: ""
             )
+
+            // Grava o código de volta na própria entidade Turma (Room).
+            // Sem isto, a turma local fica com codigo_unico nulo para
+            // sempre — e uma restauração futura não consegue casá-la
+            // com a versão da nuvem, criando uma cópia duplicada em vez
+            // de reconhecer que a turma já existe no aparelho.
+            if (codigoTurma.isNotBlank()) {
+                try {
+                    appDatabase.turmaDao().atualizarCodigoUnico(
+                        turmaId = turmaAtual.id,
+                        codigoUnico = codigoTurma
+                    )
+                } catch (e: Exception) {
+                    // Não falha o backup por causa disto — o código já
+                    // está salvo no CodigoHelper e na nuvem; só registra
+                    // para investigar se acontecer.
+                    Log.e(TAG, "Backup enviado, mas falhou ao gravar codigo_unico localmente", e)
+                }
+            }
 
             Resultado.Sucesso(
                 codigoTurma = codigoTurma,
