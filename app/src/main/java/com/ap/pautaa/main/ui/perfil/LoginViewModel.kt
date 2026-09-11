@@ -33,7 +33,8 @@ data class LoginUiState(
     val mensagemErroGeral: String? = null,
     val carregando: Boolean = false,
     val carregandoGoogle: Boolean = false,
-    val autenticadoComSucesso: Boolean = false
+    val autenticadoComSucesso: Boolean = false,
+    val ehContaNova: Boolean = false
 )
 
 class LoginViewModel(application: Application) : AndroidViewModel(application) {
@@ -165,7 +166,13 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                     garantirNomePreenchido(userId, emailTrim)
                 }
 
-                _uiState.update { it.copy(carregando = false, autenticadoComSucesso = true) }
+                _uiState.update {
+                    it.copy(
+                        carregando = false,
+                        autenticadoComSucesso = true,
+                        ehContaNova = false
+                    )
+                }
             } catch (ex: Exception) {
                 val msg = when (ex) {
                     is FirebaseAuthInvalidCredentialsException -> "Email ou senha incorretos"
@@ -286,7 +293,9 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                 val docRef = firestore.collection("users").document(userId)
                 val document = docRef.get().await()
 
-                if (!document.exists()) {
+                val ehContaNova = !document.exists()
+
+                if (ehContaNova) {
                     val dados = hashMapOf(
                         "name" to (user.displayName ?: ""),
                         "email" to (user.email ?: ""),
@@ -301,7 +310,11 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
                 TokenSyncWorker.agendar(getApplication(), userId)
                 _uiState.update {
-                    it.copy(carregandoGoogle = false, autenticadoComSucesso = true)
+                    it.copy(
+                        carregandoGoogle = false,
+                        autenticadoComSucesso = true,
+                        ehContaNova = ehContaNova
+                    )
                 }
             } catch (ex: Exception) {
                 _uiState.update {
