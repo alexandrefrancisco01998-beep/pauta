@@ -118,8 +118,10 @@ fun NotasOnlineScreen(
             store.sincronizarPendentes(
                 turmaId = turmaIdLocal,
                 turmaNome = turmaNome,
+                codigoUnicoTurma = salaId,
                 disciplinaId = disciplinaIdLocal,
                 disciplinaNome = disciplinaNomeState,
+                codigoUnicoDisciplina = disciplinaFirestoreId,
                 professorNome = professorNome,
                 externalScope = appScope
             )

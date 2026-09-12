@@ -116,8 +116,10 @@ class NotasStoreOnline(
     fun sincronizarPendentes(
         turmaId: Long,
         turmaNome: String,
+        codigoUnicoTurma: String?,
         disciplinaId: Long,
         disciplinaNome: String,
+        codigoUnicoDisciplina: String?,
         professorNome: String,
         externalScope: CoroutineScope = scope
     ) {
@@ -131,8 +133,10 @@ class NotasStoreOnline(
                 syncRemoto.lancarNotas(
                     turmaId = turmaId,
                     turmaNome = turmaNome,
+                    codigoUnicoTurma = codigoUnicoTurma,
                     disciplinaId = disciplinaId,
                     disciplinaNome = disciplinaNome,
+                    codigoUnicoDisciplina = codigoUnicoDisciplina,
                     professorNome = professorNome,
                     notas = lote
                 )
