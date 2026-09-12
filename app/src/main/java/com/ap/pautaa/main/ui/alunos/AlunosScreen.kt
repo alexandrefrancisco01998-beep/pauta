@@ -23,14 +23,10 @@ import androidx.compose.ui.unit.sp
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
-import com.ap.pautaa.CodigoHelper
 import com.ap.pautaa.foto.DialogImportarFotoCompose
-import com.google.firebase.firestore.ktx.firestore
-import com.google.firebase.ktx.Firebase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.Collator
@@ -137,31 +133,30 @@ fun AlunosScreen(
     suspend fun buscarCodigoAluno(aluno: Aluno) {
         codigoAlunoUiState = CodigoAlunoUiState.Carregando
         try {
-            val codigoTurma = withContext(Dispatchers.IO) {
-                CodigoHelper(context).buscarCodigo(turmaId)
-            }
-            if (codigoTurma.isNullOrBlank()) {
-                codigoAlunoUiState = CodigoAlunoUiState.Erro(
-                    "Esta turma ainda não possui código gerado.\n\nFaça um backup para gerar o código."
-                )
-                return
-            }
-            val snapshot = Firebase.firestore.collection("alunos_codigo")
-                .whereEqualTo("codigoTurma", codigoTurma)
-                .whereEqualTo("alunoNumero", aluno.numero)
-                .limit(1)
-                .get()
-                .await()
+            // ANTES: buscava em alunos_codigo (coleção GLOBAL, sem escopo
+            // por turma) filtrando por codigoTurma + alunoNumero. Como
+            // alunoNumero não é garantidamente único dentro da turma (um
+            // aluno duplicado pode ter o mesmo número de outro), a busca
+            // podia — em tese — retornar o código de um aluno errado.
+            //
+            // AGORA: lê o código direto do próprio registro do aluno no
+            // banco local (aluno.codigoUnicoAluno), gravado ali no
+            // momento do backup (ver AlunoHelper.atualizarCodigoUnico).
+            // Não depende de nenhum campo ambíguo, não faz round-trip à
+            // nuvem, e funciona offline.
+            val alunoAtual = withContext(Dispatchers.IO) {
+                AlunoHelper(context).getAlunoById(aluno.id)
+            } ?: aluno
 
-            val documento = snapshot.documents.firstOrNull()
-            codigoAlunoUiState = if (documento == null) {
+            val codigo = alunoAtual.codigoUnicoAluno
+            codigoAlunoUiState = if (codigo.isNullOrBlank()) {
                 CodigoAlunoUiState.Erro(
-                    "Código de ${aluno.nome} não encontrado.\n\nFaça um novo backup da turma para gerá-lo."
+                    "Código de ${aluno.nome} ainda não foi gerado.\n\nFaça um backup da turma para gerá-lo."
                 )
             } else {
                 CodigoAlunoUiState.Sucesso(
-                    codigo = documento.id,
-                    alunoNome = documento.getString("alunoNome") ?: aluno.nome
+                    codigo = codigo,
+                    alunoNome = alunoAtual.nome
                 )
             }
         } catch (e: Exception) {
