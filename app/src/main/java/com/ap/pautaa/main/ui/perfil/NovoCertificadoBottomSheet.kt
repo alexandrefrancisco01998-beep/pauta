@@ -30,6 +30,7 @@ import java.util.UUID
  * abaixo da status bar (nunca a cobre) e, ao fechar, volta exatamente ao
  * ecrã de origem. Pede Curso, Nota, Ano e PDF.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NovoCertificadoBottomSheet(
     userId: String,

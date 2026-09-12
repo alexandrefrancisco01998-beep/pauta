@@ -31,6 +31,7 @@ import java.util.UUID
  * e o PDF da avaliação pedagógica, gravando em userAvaliacoes/{userId}/{id}
  * — o mesmo caminho já lido por [PerfilInteracaoViewModel.carregarAvaliacoes].
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NovaAvaliacaoBottomSheet(
     userId: String,

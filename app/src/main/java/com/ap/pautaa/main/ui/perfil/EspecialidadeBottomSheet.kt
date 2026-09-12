@@ -16,6 +16,7 @@ import com.ap.pautaa.R
  * "Salvar" fixo no rodapé (footer), no mesmo padrão de [NovaZipBottomSheet],
  * em vez da antiga TextButton dentro de uma TopAppBar própria.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EspecialidadeBottomSheet(
     userId: String,
