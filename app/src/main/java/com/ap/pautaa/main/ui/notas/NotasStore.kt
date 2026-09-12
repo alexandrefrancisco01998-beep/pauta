@@ -15,18 +15,9 @@ import kotlin.math.round
 
 /**
  * Camada reativa sobre o [NotasCache].
- *
- * O NotasCache original guarda tudo em HashMap "burro" — ótimo para performance,
- * mas invisível para o Compose (não dispara recomposição). Este store espelha
- * o cache num SnapshotStateMap: qualquer ecrã que leia `valor(alunoId, campo)`
- * recompõe automaticamente quando esse valor muda, seja por escrita do próprio
- * utilizador, seja por um recálculo de MACS/MT.
- *
- * Nota importante: o NotaRepository já devolve TODOS os campos (0..17) de um
- * aluno de uma só vez — por isso só é preciso chamar `carregar()` UMA vez,
- * mesmo que o utilizador troque de trimestre/campo depois. Isto elimina o
- * recarregamento (e o "piscar" de loading) que existia no Fragment original
- * sempre que o dropdown de trimestre/campo mudava.
+ * 
+ * Gerencia o estado local, o debounce de escrita e o buffer de pendências 
+ * para sincronização remota com a Cloud Function `lancarNotasIndividuais`.
  */
 class NotasStore(
     private val cache: NotasCache,
@@ -41,13 +32,7 @@ class NotasStore(
     private val fmt = DecimalFormat("#0.0")
     private val debounceJobs = HashMap<String, Job>()
 
-    // ── Pendências de sincronização remota ──────────────────────────────
-    // Só entram aqui edições DIRETAS do professor (via `editar`). Valores
-    // recalculados automaticamente (MACS/MT, via `gravarImediato`) nunca
-    // entram — senão a notificação ao encarregado voltaria a ser genérica
-    // ("3 notas atualizadas") em vez de apontar exatamente o campo editado.
-    // Chave do mapa = "$alunoId:$campo", para o valor mais recente substituir
-    // o anterior se o professor editar o mesmo campo várias vezes seguidas.
+    // Buffer de edições diretas do professor aguardando sincronização remota
     private val pendentes = LinkedHashMap<String, NotaPendente>()
 
     suspend fun carregar(alunoIds: List<Long>) {
@@ -67,9 +52,7 @@ class NotasStore(
     override fun valor(alunoId: Long, campo: Int): String = porAluno[alunoId]?.get(campo) ?: ""
 
     /**
-     * Atualiza o estado (UI reage já) e persiste localmente com debounce de 600ms.
-     * Também marca a nota como pendente de sincronização remota — é o único
-     * ponto de entrada do buffer que alimenta [sincronizarPendentes].
+     * Atualiza o estado (UI reage já) e persiste localmente com debounce de 600ms[span_4](start_span)[span_4](end_span).
      */
     override fun editar(alunoId: Long, alunoNome: String, campo: Int, valor: String) {
         porAluno.getOrPut(alunoId) { mutableStateMapOf() }[campo] = valor
@@ -80,7 +63,6 @@ class NotasStore(
                 delay(600L)
                 cache.set(alunoId, disciplinaId, campo, valor)
             } finally {
-                // Previne vazamento de memória removendo a referência do Job do mapa
                 debounceJobs.remove(chave)
             }
         }
@@ -88,16 +70,14 @@ class NotasStore(
     }
 
     /**
-     * Grava já, sem debounce e SEM entrar no buffer de pendências — usada só
-     * para valores calculados automaticamente (MACS/MT). Estes nunca geram
-     * notificação própria; a nota que os originou (ACS/AT) já notifica.
+     * Grava já, sem debounce e SEM entrar no buffer de pendências (valores calculados MACS/MT)[span_5](start_span)[span_5](end_span).
      */
     private fun gravarImediato(alunoId: Long, campo: Int, valor: String) {
         porAluno.getOrPut(alunoId) { mutableStateMapOf() }[campo] = valor
         scope.launch { cache.set(alunoId, disciplinaId, campo, valor) }
     }
 
-    /** Recalcula MACS e MT de um trimestre e notifica o MTHelper (via callback). */
+    /** Recalcula MACS e MT de um trimestre e notifica o MTHelper (via callback)[span_6](start_span)[span_6](end_span). */
     override fun recalcularTrimestre(
         alunoId: Long,
         nome: String,
@@ -125,13 +105,13 @@ class NotasStore(
         }
     }
 
-    /** Média final = média das 3 MTs (trimestres 1, 2 e 3). */
+    /** Média final = média das 3 MTs (trimestres 1, 2 e 3)[span_7](start_span)[span_7](end_span). */
     override fun mediaFinal(alunoId: Long): Float? {
         val vals = listOf(5, 11, 17).mapNotNull { valor(alunoId, it).replace(",", ".").toFloatOrNull() }
         return if (vals.isNotEmpty()) round(vals.average().toFloat()) else null
     }
 
-    /** Progresso de preenchimento — 9 campos "de entrada" (ACS1/2/3 + AT × 3 trimestres). */
+    /** Progresso de preenchimento — 9 campos "de entrada[span_8](start_span)"[span_8](end_span). */
     override fun progresso(alunoId: Long): Pair<Int, Int> {
         val relevantes = listOf(0, 1, 4, 6, 7, 10, 12, 13, 16)
         val preenchidos = relevantes.count { valor(alunoId, it).isNotEmpty() }
@@ -139,42 +119,58 @@ class NotasStore(
     }
 
     /**
-     * Envia ao backend todas as notas editadas pelo professor desde o último
-     * envio (ou desde que o ecrã abriu), para o encarregado ser notificado
-     * campo a campo.
+     * Envia ao backend todas as notas editadas pelo professor.
+     * 
+     * [Melhoria Estratégica]: Cancela debounces ativos e força a persistência local 
+     * imediata antes de enviar à nuvem, prevenindo condições de corrida ao fechar o ecrã.
      */
     fun sincronizarPendentes(
         turmaId: Long,
         turmaNome: String,
+        codigoUnicoTurma: String?,
+        disciplinaId: Long,
         disciplinaNome: String,
+        codigoUnicoDisciplina: String?,
         professorNome: String,
         externalScope: CoroutineScope = scope
     ) {
         if (pendentes.isEmpty()) return
+
+        // Cancela esperas de debounce pendentes e limpa o mapa de jobs
+        debounceJobs.values.forEach { it.cancel() }
+        debounceJobs.clear()
 
         val lote = pendentes.values.toList()
         pendentes.clear()
 
         externalScope.launch {
             try {
+                // Assegura que o cache local está atualizado com os valores finais do lote
+                lote.forEach { n ->
+                    cache.set(n.alunoId, disciplinaId, n.campo, n.valorNovo)
+                }
+
+                // Dispara a Cloud Function para notificar os encarregados
                 syncRemoto.lancarNotas(
                     turmaId = turmaId,
                     turmaNome = turmaNome,
+                    codigoUnicoTurma = codigoUnicoTurma,
                     disciplinaId = disciplinaId,
                     disciplinaNome = disciplinaNome,
+                    codigoUnicoDisciplina = codigoUnicoDisciplina,
                     professorNome = professorNome,
                     notas = lote
                 )
             } catch (e: Exception) {
                 Log.w("NotasStore", "Falha ao sincronizar notas — tentando de novo no próximo envio", e)
-                // Devolve ao buffer sem apagar o que possa ter entrado entretanto.
+                // Restaura os itens pendentes no buffer caso ocorra falha de rede[span_9](start_span)[span_9](end_span)
                 lote.forEach { n -> pendentes.putIfAbsent("${n.alunoId}:${n.campo}", n) }
             }
         }
     }
 }
 
-/** Abrevia nomes do meio: "Ana Paula Silva Nkomo" → "Ana P. S. Nkomo". */
+/** Abrevia nomes do meio: "Ana Paula Silva Nkomo" → "Ana P. S. Nkomo[span_10](start_span)"[span_10](end_span). */
 fun abreviarNome(nome: String): String {
     val p = nome.trim().split("\\s+".toRegex())
     return when {
