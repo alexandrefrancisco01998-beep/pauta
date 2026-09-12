@@ -43,7 +43,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -87,52 +86,16 @@ fun NotaScreen(
     onMTAtualizada: suspend (Long, String, Int, Float?) -> Unit,
     modifier: Modifier = Modifier,
     carregandoAlunos: Boolean = false,
-    onExamesClick: (() -> Unit)? = null,
-    // Parâmetros necessários para a sincronização remota ao sair do ecrã
-    turmaId: Long = 0L,
-    turmaNome: String = "",
-    codigoUnicoTurma: String? = null,
-    disciplinaId: Long = 0L,
-    disciplinaNome: String = "",
-    codigoUnicoDisciplina: String? = null,
-    professorNome: String = ""
+    onExamesClick: (() -> Unit)? = null
 ) {
     val listState        = rememberLazyListState()
     val scrollHorizontal  = rememberScrollState()
     var alunoResumo      by remember { mutableStateOf<Aluno?>(null) }
-    var trimestreRapido  by remember.mutableIntStateOf(1)
-    var campoRapidoIndex by remember.mutableIntStateOf(0)
+    var trimestreRapido  by remember { mutableIntStateOf(1) }
+    var campoRapidoIndex by remember { mutableIntStateOf(0) }
 
     val alturaCabecalho = ALTURA_CABECALHO * 2
     val campoRapido = (trimestreRapido - 1) * 6 + CAMPO_OFFSETS[campoRapidoIndex]
-
-    // Dispara a sincronização pendente automaticamente quando o ecrã sai de foco / é destruído
-    DisposableEffect(store) {
-        onDispose {
-            when (store) {
-                is NotasStore -> {
-                    store.sincronizarPendentes(
-                        turmaId = turmaId,
-                        turmaNome = turmaNome,
-                        codigoUnicoTurma = codigoUnicoTurma,
-                        disciplinaId = disciplinaId,
-                        disciplinaNome = disciplinaNome,
-                        codigoUnicoDisciplina = codigoUnicoDisciplina,
-                        professorNome = professorNome
-                    )
-                }
-                is NotasStoreOnline -> {
-                    store.sincronizarPendentes(
-                        turmaId = turmaId,
-                        turmaNome = turmaNome,
-                        disciplinaId = disciplinaId,
-                        disciplinaNome = disciplinaNome,
-                        professorNome = professorNome
-                    )
-                }
-            }
-        }
-    }
 
     Column(
         modifier = modifier
@@ -707,7 +670,7 @@ private fun LinhaCelulas(
                 color      = when {
                     mf == null -> MaterialTheme.colorScheme.onSurfaceVariant
                     mf < 10f   -> MaterialTheme.colorScheme.error
-                    else       -> MaterialTheme.colorScheme.tertiary
+                    else       -> MaterialTheme.colorScheme.tertiatorContainer // cor padrão original
                 }
             )
         }
