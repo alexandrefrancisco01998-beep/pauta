@@ -33,8 +33,10 @@ class NotasSyncRemoto(
     suspend fun lancarNotas(
         turmaId: Long,
         turmaNome: String,
+        codigoUnicoTurma: String?,
         disciplinaId: Long,
         disciplinaNome: String,
+        codigoUnicoDisciplina: String?,
         professorNome: String,
         notas: List<NotaPendente>
     ) {
@@ -54,7 +56,17 @@ class NotasSyncRemoto(
                     "valorNovo" to n.valorNovo
                 )
             }
-        )
+        ).apply {
+            // Chave estável para o servidor localizar o documento certo na
+            // nuvem — turmaId/disciplinaId (acima) são os IDs locais do
+            // Room, que mudam a cada restauração e por isso não servem
+            // mais como chave (ver criarBackupTurma). Sem isto, o
+            // lançamento de nota falhava silenciosamente para qualquer
+            // turma já restaurada, porque a function não encontrava o
+            // documento e a notificação ao encarregado nunca saía.
+            codigoUnicoTurma?.takeIf { it.isNotBlank() }?.let { put("codigoUnicoTurma", it) }
+            codigoUnicoDisciplina?.takeIf { it.isNotBlank() }?.let { put("codigoUnicoDisciplina", it) }
+        }
 
         try {
             functions.getHttpsCallable("lancarNotasIndividuais").call(payload).await()

@@ -1,180 +1,216 @@
 package com.ap.pautaa.main.ui.notas
 
-import android.util.Log
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateMap
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.lifecycle.lifecycleScope
+import com.ap.pautaa.Aluno
+import com.ap.pautaa.AlunoHelper
+import com.ap.pautaa.AppDatabase
+import com.ap.pautaa.MTHelper
+import com.ap.pautaa.main.navigation.NotasTopBarActions
+import com.ap.pautaa.repositorio.NotaRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.text.DecimalFormat
-import kotlin.math.round
+import kotlinx.coroutines.withContext
+import java.text.Collator
+import java.util.Locale
 
-/**
- * Camada reativa sobre o [NotasCache].
- * 
- * Gerencia o estado local, o debounce de escrita e o buffer de pendências 
- * para sincronização remota com a Cloud Function `lancarNotasIndividuais`.
- */
-class NotasStore(
-    private val cache: NotasCache,
-    private val disciplinaId: Long,
-    private val scope: CoroutineScope,
-    private val syncRemoto: NotasSyncRemoto = NotasSyncRemoto()
-) : INotasStore {
-    val porAluno = mutableStateMapOf<Long, SnapshotStateMap<Int, String>>()
-    override var pronto by mutableStateOf(false)
-        private set
+@Composable
+fun NotasScreen(
+    turmaId: String,
+    disciplinaId: String,
+    disciplinaNome: String = "",
+    turmaNome: String = "",
+    professorNome: String = "",
+    onTopBarActionsChange: (NotasTopBarActions) -> Unit = {},
+    onExamesClick: (() -> Unit)? = null,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
-    private val fmt = DecimalFormat("#0.0")
-    private val debounceJobs = HashMap<String, Job>()
+    val turmaIdLong = remember(turmaId) { turmaId.toLongOrNull() ?: -1L }
+    val disciplinaIdLong = remember(disciplinaId) { disciplinaId.toLongOrNull() ?: -1L }
 
-    // Buffer de edições diretas do professor aguardando sincronização remota
-    private val pendentes = LinkedHashMap<String, NotaPendente>()
+    var disciplinaNomeState by remember(disciplinaNome) {
+        mutableStateOf(disciplinaNome.ifBlank { "Disciplina" })
+    }
 
-    suspend fun carregar(alunoIds: List<Long>) {
-        pronto = false
-        porAluno.clear()
-        if (alunoIds.isNotEmpty()) {
-            cache.preCarregar(alunoIds, disciplinaId)
-            alunoIds.forEach { id ->
-                val mapa = mutableStateMapOf<Int, String>()
-                mapa.putAll(cache.getAluno(id))
-                porAluno[id] = mapa
+    val collator = remember { Collator.getInstance(Locale("pt", "MZ")).apply { strength = Collator.PRIMARY } }
+
+    val notaRepository = remember { NotaRepository(context) }
+    val notasCache = remember { NotasCache(notaRepository) }
+    val mtHelper = remember { MTHelper(context) }
+    val alunoHelper = remember { AlunoHelper(context) }
+    val appDatabase = remember { AppDatabase.getDatabase(context) }
+    val store = remember(disciplinaIdLong) { NotasStore(notasCache, disciplinaIdLong, scope) }
+
+    var alunosList by remember { mutableStateOf<List<Aluno>>(emptyList()) }
+    var carregandoAlunos by remember { mutableStateOf(true) }
+
+    // Código estável de turma/disciplina, para o servidor localizar o
+    // documento certo ao notificar o encarregado (ver lancarNotasIndividuais
+    // — turmaIdLong/disciplinaIdLong são os IDs locais do Room, que mudam a
+    // cada restauração e por isso não servem mais de chave). Carregado uma
+    // vez, junto com a lista de alunos; fica null enquanto a turma/
+    // disciplina ainda não tiver passado por um backup completo, caso em
+    // que o servidor cai no fallback legado (ver comentário na function).
+    var codigoUnicoTurma by remember { mutableStateOf<String?>(null) }
+    var codigoUnicoDisciplina by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(turmaIdLong, disciplinaIdLong) {
+        val (codTurma, codDisc) = withContext(Dispatchers.IO) {
+            val t = appDatabase.turmaDao().getTurmaById(turmaIdLong)?.codigo_unico
+            val d = appDatabase.disciplinaDao().buscarPorId(disciplinaIdLong)?.codigo_unico
+            t to d
+        }
+        codigoUnicoTurma = codTurma
+        codigoUnicoDisciplina = codDisc
+    }
+
+    LaunchedEffect(turmaIdLong) {
+        carregandoAlunos = true
+        alunosList = withContext(Dispatchers.IO) {
+            alunoHelper.getAlunosByTurma(turmaIdLong)
+                .sortedWith { a, b -> collator.compare(a.nome.trim(), b.nome.trim()) }
+        }
+        carregandoAlunos = false
+    }
+
+    val exportador = remember(alunosList, disciplinaNomeState, turmaIdLong) {
+        CadernetaExporter(
+            context = context,
+            notasCache = notasCache,
+            alunosList = { alunosList },
+            disciplinaNome = { disciplinaNomeState },
+            turmaId = { turmaIdLong }
+        )
+    }
+
+    var mostrarDica by remember { mutableStateOf(false) }
+    var modoRapido by remember { mutableStateOf(false) }
+    var bytesPendentes by remember { mutableStateOf<ByteArray?>(null) }
+
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("pautaa_banners_prefs", android.content.Context.MODE_PRIVATE)
+        mostrarDica = !prefs.getBoolean("banner_nota_activity", false)
+    }
+
+    LaunchedEffect(alunosList, carregandoAlunos) {
+        if (!carregandoAlunos) {
+            store.carregar(alunosList.map { it.id })
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            // Sincronização remota utilizando o ciclo de vida do Processo para não ser abortada ao sair do Composable
+            val appScope = ProcessLifecycleOwner.get().lifecycleScope
+            store.sincronizarPendentes(
+                turmaId = turmaIdLong,
+                turmaNome = turmaNome,
+                codigoUnicoTurma = codigoUnicoTurma,
+                disciplinaNome = disciplinaNomeState,
+                codigoUnicoDisciplina = codigoUnicoDisciplina,
+                professorNome = professorNome,
+                externalScope = appScope
+            )
+            onTopBarActionsChange(NotasTopBarActions())
+        }
+    }
+
+    val escolherLocalPdf = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri: Uri? ->
+        uri?.let {
+            scope.launch {
+                exportador.exportarPdf(it)
+                    .onSuccess { Toast.makeText(context, "PDF exportado com sucesso", Toast.LENGTH_LONG).show() }
+                    .onFailure { e -> Toast.makeText(context, "Erro: ${e.message}", Toast.LENGTH_LONG).show() }
             }
         }
-        pronto = true
     }
 
-    override fun valor(alunoId: Long, campo: Int): String = porAluno[alunoId]?.get(campo) ?: ""
-
-    /**
-     * Atualiza o estado (UI reage já) e persiste localmente com debounce de 600ms[span_4](start_span)[span_4](end_span).
-     */
-    override fun editar(alunoId: Long, alunoNome: String, campo: Int, valor: String) {
-        porAluno.getOrPut(alunoId) { mutableStateMapOf() }[campo] = valor
-        val chave = "$alunoId:$campo"
-        debounceJobs[chave]?.cancel()
-        debounceJobs[chave] = scope.launch {
-            try {
-                delay(600L)
-                cache.set(alunoId, disciplinaId, campo, valor)
-            } finally {
-                debounceJobs.remove(chave)
-            }
-        }
-        pendentes[chave] = NotaPendente(alunoId, alunoNome, campo, valor)
-    }
-
-    /**
-     * Grava já, sem debounce e SEM entrar no buffer de pendências (valores calculados MACS/MT)[span_5](start_span)[span_5](end_span).
-     */
-    private fun gravarImediato(alunoId: Long, campo: Int, valor: String) {
-        porAluno.getOrPut(alunoId) { mutableStateMapOf() }[campo] = valor
-        scope.launch { cache.set(alunoId, disciplinaId, campo, valor) }
-    }
-
-    /** Recalcula MACS e MT de um trimestre e notifica o MTHelper (via callback)[span_6](start_span)[span_6](end_span). */
-    override fun recalcularTrimestre(
-        alunoId: Long,
-        nome: String,
-        trimestre: Int,
-        onMTAtualizada: suspend (alunoId: Long, nome: String, trimestre: Int, mt: Float?) -> Unit
-    ) {
-        val base = (trimestre - 1) * 6
-        val acsVals = listOf(0, 1, 2).mapNotNull {
-            valor(alunoId, base + it).replace(",", ".").toFloatOrNull()
-        }
-        val macsStr = if (acsVals.isNotEmpty()) fmt.format(acsVals.average()) else ""
-        gravarImediato(alunoId, base + 3, macsStr)
-
-        val macs = macsStr.replace(",", ".").toFloatOrNull()
-        val at = valor(alunoId, base + 4).replace(",", ".").toFloatOrNull()
-
-        if (macs != null || at != null) {
-            val mt = round(((macs ?: 0f) * 2f + (at ?: 0f)) / 3f)
-            val mtStr = fmt.format(mt)
-            gravarImediato(alunoId, base + 5, mtStr)
-            scope.launch { onMTAtualizada(alunoId, nome, trimestre, mt) }
-        } else {
-            gravarImediato(alunoId, base + 5, "")
-            scope.launch { onMTAtualizada(alunoId, nome, trimestre, null) }
+    fun gravarPendentes(uri: Uri, tipo: String) {
+        val bytes = bytesPendentes ?: return
+        scope.launch {
+            exportador.gravarBytes(uri, bytes)
+                .onSuccess { Toast.makeText(context, "$tipo guardado!", Toast.LENGTH_LONG).show() }
+                .onFailure { e -> Toast.makeText(context, "Erro: ${e.message}", Toast.LENGTH_LONG).show() }
+            bytesPendentes = null
         }
     }
 
-    /** Média final = média das 3 MTs (trimestres 1, 2 e 3)[span_7](start_span)[span_7](end_span). */
-    override fun mediaFinal(alunoId: Long): Float? {
-        val vals = listOf(5, 11, 17).mapNotNull { valor(alunoId, it).replace(",", ".").toFloatOrNull() }
-        return if (vals.isNotEmpty()) round(vals.average().toFloat()) else null
-    }
+    val escolherLocalExcel = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+    ) { uri: Uri? -> uri?.let { gravarPendentes(it, "Excel") } }
 
-    /** Progresso de preenchimento — 9 campos "de entrada[span_8](start_span)"[span_8](end_span). */
-    override fun progresso(alunoId: Long): Pair<Int, Int> {
-        val relevantes = listOf(0, 1, 4, 6, 7, 10, 12, 13, 16)
-        val preenchidos = relevantes.count { valor(alunoId, it).isNotEmpty() }
-        return preenchidos to relevantes.size
-    }
+    val escolherLocalWord = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        )
+    ) { uri: Uri? -> uri?.let { gravarPendentes(it, "Word") } }
 
-    /**
-     * Envia ao backend todas as notas editadas pelo professor.
-     * 
-     * [Melhoria Estratégica]: Cancela debounces ativos e força a persistência local 
-     * imediata antes de enviar à nuvem, prevenindo condições de corrida ao fechar o ecrã.
-     */
-    fun sincronizarPendentes(
-        turmaId: Long,
-        turmaNome: String,
-        codigoUnicoTurma: String?,
-        disciplinaId: Long,
-        disciplinaNome: String,
-        codigoUnicoDisciplina: String?,
-        professorNome: String,
-        externalScope: CoroutineScope = scope
-    ) {
-        if (pendentes.isEmpty()) return
-
-        // Cancela esperas de debounce pendentes e limpa o mapa de jobs
-        debounceJobs.values.forEach { it.cancel() }
-        debounceJobs.clear()
-
-        val lote = pendentes.values.toList()
-        pendentes.clear()
-
-        externalScope.launch {
-            try {
-                // Assegura que o cache local está atualizado com os valores finais do lote
-                lote.forEach { n ->
-                    cache.set(n.alunoId, disciplinaId, n.campo, n.valorNovo)
+    fun baixarCadernetaRemota(formato: String) {
+        val ext = if (formato == "xlsx") "xlsx" else "docx"
+        Toast.makeText(context, "A gerar $ext…", Toast.LENGTH_SHORT).show()
+        scope.launch {
+            exportador.gerarCadernetaRemota(formato)
+                .onSuccess { bytes ->
+                    bytesPendentes = bytes
+                    val nome = exportador.nomeArquivoRemoto(formato)
+                    if (formato == "xlsx") escolherLocalExcel.launch(nome) else escolherLocalWord.launch(nome)
                 }
-
-                // Dispara a Cloud Function para notificar os encarregados
-                syncRemoto.lancarNotas(
-                    turmaId = turmaId,
-                    turmaNome = turmaNome,
-                    codigoUnicoTurma = codigoUnicoTurma,
-                    disciplinaId = disciplinaId,
-                    disciplinaNome = disciplinaNome,
-                    codigoUnicoDisciplina = codigoUnicoDisciplina,
-                    professorNome = professorNome,
-                    notas = lote
-                )
-            } catch (e: Exception) {
-                Log.w("NotasStore", "Falha ao sincronizar notas — tentando de novo no próximo envio", e)
-                // Restaura os itens pendentes no buffer caso ocorra falha de rede[span_9](start_span)[span_9](end_span)
-                lote.forEach { n -> pendentes.putIfAbsent("${n.alunoId}:${n.campo}", n) }
-            }
+                .onFailure { e ->
+                    bytesPendentes = null
+                    Toast.makeText(context, "Erro: ${e.message}", Toast.LENGTH_LONG).show()
+                }
         }
     }
-}
 
-/** Abrevia nomes do meio: "Ana Paula Silva Nkomo" → "Ana P. S. Nkomo[span_10](start_span)"[span_10](end_span). */
-fun abreviarNome(nome: String): String {
-    val p = nome.trim().split("\\s+".toRegex())
-    return when {
-        p.size <= 2 -> nome
-        else -> "${p.first()} ${p.subList(1, p.size - 1).joinToString(" ") { it.first().uppercaseChar() + "." }} ${p.last()}"
+    LaunchedEffect(modoRapido, disciplinaNomeState) {
+        onTopBarActionsChange(
+            NotasTopBarActions(
+                ativo = true,
+                disciplinaNome = disciplinaNomeState,
+                modoRapido = modoRapido,
+                onToggleModoRapido = { modoRapido = !modoRapido },
+                onExportarPdf = { escolherLocalPdf.launch(exportador.nomeArquivoPdf()) },
+                onExportarWord = { baixarCadernetaRemota("docx") },
+                onExportarExcel = { baixarCadernetaRemota("xlsx") }
+            )
+        )
     }
+
+    NotaScreen(
+        alunos = alunosList,
+        store = store,
+        carregandoAlunos = carregandoAlunos,
+        mostrarDica = mostrarDica,
+        modoRapido = modoRapido,
+        onFecharDica = {
+            mostrarDica = false
+            context.getSharedPreferences("pautaa_banners_prefs", android.content.Context.MODE_PRIVATE)
+                .edit().putBoolean("banner_nota_activity", true).apply()
+        },
+        onMTAtualizada = { alunoId, nome, tri, mt ->
+            mtHelper.atualizarMTTrimestre(
+                alunoId, nome, turmaIdLong, disciplinaIdLong, disciplinaNomeState, tri, mt
+            )
+        },
+        onExamesClick = onExamesClick
+    )
 }
