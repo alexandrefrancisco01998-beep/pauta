@@ -11,6 +11,7 @@ import {
 } from 'firebase-functions/v2/https';
 
 import { setGlobalOptions } from 'firebase-functions/v2';
+import { defineSecret } from "firebase-functions/params";
 
 
 import puppeteer from 'puppeteer-core';
@@ -32,9 +33,9 @@ setGlobalOptions({
 // CONFIGURAÇÃO
 // ============================================================
 
-const PAGE_ID = process.env.FACEBOOK_PAGE_ID;
-const PAGE_ACCESS_TOKEN = process.env.FACEBOOK_PAGE_TOKEN;
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+const PAGE_ID = defineSecret("FACEBOOK_PAGE_ID");
+const PAGE_ACCESS_TOKEN = defineSecret("FACEBOOK_PAGE_TOKEN");
+const GEMINI_API_KEY = defineSecret("GEMINI_API_KEY_6");
 
 // Graph API
 const GRAPH_API_VERSION = 'v23.0';
@@ -46,7 +47,7 @@ const GEMINI_TEXT_MODEL = 'gemini-3.6-flash';
 const SECRET_NAMES = [
   'FACEBOOK_PAGE_ID',
   'FACEBOOK_PAGE_TOKEN',
-  'GEMINI_API_KEY',
+  'GEMINI_API_KEY_6',
 ];
 
 // ============================================================
@@ -56,16 +57,16 @@ const SECRET_NAMES = [
 function checkRequiredEnv(): void {
   const missing: string[] = [];
 
-  if (!PAGE_ID) {
+  if (!PAGE_ID.value()) {
     missing.push('FACEBOOK_PAGE_ID');
   }
 
-  if (!PAGE_ACCESS_TOKEN) {
+  if (!PAGE_ACCESS_TOKEN.value()) {
     missing.push('FACEBOOK_PAGE_TOKEN');
   }
 
-  if (!GEMINI_API_KEY) {
-    missing.push('GEMINI_API_KEY');
+  if (!GEMINI_API_KEY.value()) {
+    missing.push('GEMINI_API_KEY_6');
   }
 
   if (missing.length > 0) {
@@ -274,11 +275,11 @@ async function publishToFacebook({
 }): Promise<FacebookPostResult> {
   const url =
     `https://graph.facebook.com/` +
-    `${GRAPH_API_VERSION}/${PAGE_ID}/feed`;
+    `${GRAPH_API_VERSION}/${PAGE_ID.value()}/feed`;
 
   const params = new URLSearchParams({
     message,
-    access_token: PAGE_ACCESS_TOKEN as string,
+    access_token: PAGE_ACCESS_TOKEN.value(),
   });
 
   if (link) {
@@ -319,7 +320,7 @@ async function publishImageToFacebook({
   imageUrl: string;
   message: string;
 }): Promise<FacebookPostResult> {
-  if (!PAGE_ID || !PAGE_ACCESS_TOKEN) {
+  if (!PAGE_ID.value() || !PAGE_ACCESS_TOKEN.value()) {
     throw new Error(
       'Facebook não configurado.'
     );
@@ -327,12 +328,12 @@ async function publishImageToFacebook({
 
   const url =
     `https://graph.facebook.com/` +
-    `${GRAPH_API_VERSION}/${PAGE_ID}/photos`;
+    `${GRAPH_API_VERSION}/${PAGE_ID.value()}/photos`;
 
   const params = new URLSearchParams({
     url: imageUrl,
     message,
-    access_token: PAGE_ACCESS_TOKEN,
+    access_token: PAGE_ACCESS_TOKEN.value(),
   });
 
   const response = await fetch(
@@ -914,9 +915,9 @@ async function generateLesson({
   includeExercise: boolean;
 }): Promise<GeneratedLessonContent> {
 
-  if (!GEMINI_API_KEY) {
+  if (!GEMINI_API_KEY.value()) {
     throw new Error(
-      'GEMINI_API_KEY não configurada.'
+      'GEMINI_API_KEY_6 não configurada.'
     );
   }
 
@@ -1014,7 +1015,7 @@ Formato:
   const response =
     await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/` +
-      `${GEMINI_TEXT_MODEL}:generateContent?key=${GEMINI_API_KEY}`,
+      `${GEMINI_TEXT_MODEL}:generateContent?key=${GEMINI_API_KEY.value()}`,
       {
         method: 'POST',
 

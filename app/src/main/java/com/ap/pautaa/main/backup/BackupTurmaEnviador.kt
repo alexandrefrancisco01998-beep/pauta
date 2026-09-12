@@ -244,20 +244,45 @@ object BackupTurmaEnviador {
             // disciplina/aluno fica sem código para sempre, e uma
             // restauração futura nunca reconhece que eles já existem,
             // criando cópias a cada ciclo de backup + restauração.
+            //
+            // aNumeroParaLong: o Firebase Functions client SDK pode
+            // desserializar um número JSON como Long, Int ou Double
+            // dependendo do caminho interno — "as? Long" sozinho falha
+            // silenciosamente quando vem como Double, o que fazia o
+            // código nunca ser gravado de volta (e por isso a próxima
+            // disciplina.codigo_unico local continuava nula, causando
+            // duplicata a cada novo backup). Aceita os três tipos.
+            fun numeroParaLong(valor: Any?): Long? = when (valor) {
+                is Long -> valor
+                is Int -> valor.toLong()
+                is Double -> valor.toLong()
+                is String -> valor.toLongOrNull()
+                else -> null
+            }
+
             @Suppress("UNCHECKED_CAST")
             val disciplinasResp = resposta["disciplinas"] as? List<Map<String, Any>> ?: emptyList()
+            if (disciplinasResp.isEmpty() && disciplinasPayload.isNotEmpty()) {
+                // A function deveria sempre devolver uma entrada por
+                // disciplina enviada. Uma resposta vazia aqui é o sinal
+                // de que o próximo backup vai duplicar todas as
+                // disciplinas — registra alto para não passar batido.
+                Log.e(TAG, "Cloud Function não devolveu códigos de disciplina/aluno — próximo backup pode duplicar.")
+            }
             for (discResp in disciplinasResp) {
                 try {
-                    val discIdLocal = (discResp["id"] as? Long) ?: continue
+                    val discIdLocal = numeroParaLong(discResp["id"]) ?: continue
                     val discCodigo = discResp["codigoUnico"] as? String
                     if (!discCodigo.isNullOrBlank()) {
                         appDatabase.disciplinaDao().atualizarCodigoUnico(discIdLocal, discCodigo)
+                    } else {
+                        Log.e(TAG, "Disciplina id=$discIdLocal voltou sem codigoUnico na resposta.")
                     }
 
                     @Suppress("UNCHECKED_CAST")
                     val alunosResp = discResp["alunos"] as? List<Map<String, Any>> ?: emptyList()
                     for (alunoResp in alunosResp) {
-                        val alunoIdLocal = (alunoResp["id"] as? Long) ?: continue
+                        val alunoIdLocal = numeroParaLong(alunoResp["id"]) ?: continue
                         val alunoCodigo = alunoResp["codigoUnico"] as? String
                         if (!alunoCodigo.isNullOrBlank()) {
                             alunoHelper.atualizarCodigoUnico(alunoIdLocal, alunoCodigo)
