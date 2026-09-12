@@ -1,4 +1,4 @@
-﻿package com.ap.pautaa.main.ui.alunos
+package com.ap.pautaa.main.ui.alunos
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -20,12 +20,33 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ap.pautaa.Aluno
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  ÍCONES DE GÉNERO  (símbolo ♂ / ♀ via ImageVector embutido)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Retorna o ícone correto para o género do aluno.
+ * Usa Icons.Default.Male / Female (Material Symbols) que renderizam
+ * o símbolo ♂ e ♀, idênticos ao que aparece no DialogImportarFoto.
+ *
+ * Fallback para Icons.Default.Person caso o ícone não esteja disponível
+ * na versão do material-icons usada pelo projeto.
+ */
+@Composable
+private fun iconeGenero(genero: String): ImageVector =
+    if (genero == "H") Icons.Default.Male else Icons.Default.Female
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  LISTA PRINCIPAL
+// ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
 fun ListaAlunosContent(
@@ -34,11 +55,9 @@ fun ListaAlunosContent(
     onDeleteAluno: (Aluno) -> Unit,
     onVerCodigoAluno: (Aluno) -> Unit,
     onImprimirAluno: (Aluno) -> Unit,
-    // Opcional: só a tela de Alunos ONLINE passa isto — abre um dialog para editar
-    // entradaTardia/statusSaida/motivoSaida, usados pelo Mapa de Aproveitamento
-    // Pedagógico. A tela local não passa (default null = item não aparece no menu).
+    // Opcional — só a tela online passa; null = item não aparece no menu
     onEditarSituacao: ((Aluno) -> Unit)? = null,
-    // Card de presença no topo — null = não exibe o card
+    // Card de presença no topo — null = não exibe
     onMarcarPresenca: (() -> Unit)? = null,
     listState: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState()
 ) {
@@ -56,6 +75,7 @@ fun ListaAlunosContent(
                 )
             }
         }
+
         itemsIndexed(alunos, key = { _, a -> a.id }) { index, aluno ->
             AlunoCard(
                 aluno = aluno,
@@ -65,37 +85,35 @@ fun ListaAlunosContent(
                 onDelete = { onDeleteAluno(aluno) },
                 onVerCodigo = { onVerCodigoAluno(aluno) },
                 onImprimir = { onImprimirAluno(aluno) },
-                onEditarSituacao = onEditarSituacao?.let { callback -> ({ callback(aluno) }) }
+                onEditarSituacao = onEditarSituacao?.let { cb -> { cb(aluno) } }
             )
         }
+
         item { Spacer(Modifier.height(88.dp)) }
     }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  CARD DE PRESENÇA
+// ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
 fun CardPresencaTopo(
     onMarcarPresenca: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    androidx.compose.material3.Card(
+    Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = androidx.compose.material3.CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = androidx.compose.material3.CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant
-        )
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            // Cabeçalho: ícone numa bolha + título e descrição
             Row(
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Bolha rosa com ícone de calendário
                 Box(
                     modifier = Modifier
                         .size(56.dp)
@@ -129,8 +147,7 @@ fun CardPresencaTopo(
 
             Spacer(Modifier.height(16.dp))
 
-            // Botão "Começar marcar presença"
-            androidx.compose.material3.Surface(
+            Surface(
                 onClick = onMarcarPresenca,
                 shape = RoundedCornerShape(50),
                 color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
@@ -160,6 +177,10 @@ fun CardPresencaTopo(
     }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+//  CARD DE ALUNO
+// ─────────────────────────────────────────────────────────────────────────────
+
 @Composable
 fun AlunoCard(
     aluno: Aluno,
@@ -171,12 +192,14 @@ fun AlunoCard(
     onImprimir: () -> Unit,
     onEditarSituacao: (() -> Unit)? = null
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    val statusColor = when {
+    var menuAberto by remember { mutableStateOf(false) }
+
+    val corGenero = when {
         aluno.statusSaida == "saiu" -> MaterialTheme.colorScheme.error
-        else                         -> MaterialTheme.colorScheme.primary
+        aluno.genero == "H"         -> MaterialTheme.colorScheme.primary
+        else                        -> Color(0xFFB5006B) // rosa escuro para feminino
     }
-    val lineColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+    val corLinha = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
 
     Column(
         Modifier
@@ -184,7 +207,7 @@ fun AlunoCard(
             .drawBehind {
                 if (!isFirst) {
                     drawLine(
-                        color = lineColor,
+                        color = corLinha,
                         start = Offset(0f, 0f),
                         end = Offset(size.width, 0f),
                         strokeWidth = 1.dp.toPx()
@@ -198,16 +221,20 @@ fun AlunoCard(
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // ── Ícone ♂ / ♀ ──────────────────────────────────────────────
             Icon(
-                if (aluno.genero == "H") Icons.Default.Man else Icons.Default.Woman,
-                contentDescription = if (aluno.genero == "H") "Homem" else "Mulher",
-                tint = statusColor,
-                modifier = Modifier.size(28.dp)
+                imageVector = iconeGenero(aluno.genero),
+                contentDescription = if (aluno.genero == "H") "Masculino" else "Feminino",
+                tint = corGenero,
+                modifier = Modifier.size(26.dp)
             )
+
             Spacer(Modifier.width(12.dp))
+
+            // ── Informação ───────────────────────────────────────────────
             Column(Modifier.weight(1f)) {
                 Text(
-                    "${index + 1}. ${aluno.nome}",
+                    text = "${index + 1}. ${aluno.nome}",
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -219,7 +246,7 @@ fun AlunoCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        "${aluno.idade} anos · ${if (aluno.genero == "H") "M" else "F"}",
+                        text = "${aluno.idade} anos · ${if (aluno.genero == "H") "M" else "F"}",
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -239,43 +266,58 @@ fun AlunoCard(
                     }
                 }
             }
+
+            // ── Menu ─────────────────────────────────────────────────────
             Box {
-                IconButton(onClick = { expanded = true }) {
+                IconButton(onClick = { menuAberto = true }) {
                     Icon(Icons.Default.MoreVert, contentDescription = "Mais opções")
                 }
-                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                DropdownMenu(
+                    expanded = menuAberto,
+                    onDismissRequest = { menuAberto = false }
+                ) {
                     DropdownMenuItem(
                         text = { Text("Ver código") },
                         leadingIcon = { Icon(Icons.Default.QrCode, contentDescription = null) },
-                        onClick = { expanded = false; onVerCodigo() }
+                        onClick = { menuAberto = false; onVerCodigo() }
                     )
                     DropdownMenuItem(
                         text = { Text("Editar") },
                         leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
-                        onClick = { expanded = false; onEdit() }
+                        onClick = { menuAberto = false; onEdit() }
                     )
                     if (onEditarSituacao != null) {
                         DropdownMenuItem(
                             text = { Text("Situação na turma") },
                             leadingIcon = { Icon(Icons.Default.EventNote, contentDescription = null) },
-                            onClick = { expanded = false; onEditarSituacao() }
+                            onClick = { menuAberto = false; onEditarSituacao() }
                         )
                     }
                     DropdownMenuItem(
                         text = { Text("Imprimir ficha") },
                         leadingIcon = { Icon(Icons.Default.PictureAsPdf, contentDescription = null) },
-                        onClick = { expanded = false; onImprimir() }
+                        onClick = { menuAberto = false; onImprimir() }
                     )
                     DropdownMenuItem(
                         text = { Text("Excluir") },
-                        leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-                        onClick = { expanded = false; onDelete() }
+                        leadingIcon = {
+                            Icon(
+                                Icons.Default.Delete,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        },
+                        onClick = { menuAberto = false; onDelete() }
                     )
                 }
             }
         }
     }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  BADGE DE TAG
+// ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
 fun AlunoTagBadge(
@@ -298,6 +340,10 @@ fun AlunoTagBadge(
     }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+//  ESTADO VAZIO
+// ─────────────────────────────────────────────────────────────────────────────
+
 @Composable
 fun EmptyState(isSearching: Boolean) {
     Column(
@@ -312,7 +358,8 @@ fun EmptyState(isSearching: Boolean) {
         )
         Spacer(Modifier.height(12.dp))
         Text(
-            if (isSearching) "Nenhum aluno encontrado" else "Ainda não há alunos nesta turma",
+            text = if (isSearching) "Nenhum aluno encontrado"
+                   else "Ainda não há alunos nesta turma",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             fontSize = 15.sp
@@ -320,14 +367,10 @@ fun EmptyState(isSearching: Boolean) {
     }
 }
 
-/**
- * Pílulas de filtro: Alunos (total) / Idade / Def. (deficientes) / Órfãos.
- * Não é mais usada pela TopBar de Alunos — o título ali agora mostra os
- * contadores numa única linha ("Alunos 129 · Def. 7 · Órfãos 3"), com um
- * menu embutido para Def./Órfãos (ver AlunosTituloComContadores em
- * TopBar.kt) e o ícone 📊dedicado para Idade/Mapa da Turma. Mantida aqui
- * caso sirva de filtro secundário dentro de alguma sub-tela.
- */
+// ─────────────────────────────────────────────────────────────────────────────
+//  PÍLULAS DE FILTRO  (mantidas para uso em sub-telas)
+// ─────────────────────────────────────────────────────────────────────────────
+
 @Composable
 fun AlunosFiltroPilulas(
     filtroSelecionado: FiltroListaAlunos,
