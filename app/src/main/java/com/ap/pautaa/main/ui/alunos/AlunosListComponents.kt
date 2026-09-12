@@ -1,6 +1,10 @@
 package com.ap.pautaa.main.ui.alunos
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -10,9 +14,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,25 +25,20 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ap.pautaa.Aluno
+import com.ap.pautaa.R
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  ÍCONES DE GÉNERO  (símbolo ♂ / ♀ via ImageVector embutido)
 // ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Retorna o ícone correto para o género do aluno.
- * Usa Icons.Default.Male / Female (Material Symbols) que renderizam
- * o símbolo ♂ e ♀, idênticos ao que aparece no DialogImportarFoto.
- *
- * Fallback para Icons.Default.Person caso o ícone não esteja disponível
- * na versão do material-icons usada pelo projeto.
- */
 @Composable
 private fun iconeGenero(genero: String): ImageVector =
     if (genero == "H") Icons.Default.Male else Icons.Default.Female
@@ -102,75 +101,101 @@ fun CardPresencaTopo(
     onMarcarPresenca: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    // Ocultar temporariamente — volta ao reabrir a tela
+    var visivel by rememberSaveable { mutableStateOf(true) }
+
+    AnimatedVisibility(
+        visible = visivel,
+        exit = shrinkVertically() + fadeOut()
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.CalendarMonth,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
+        Card(
+            modifier = modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Column(modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 16.dp)) {
 
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Marcar presença",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "Se precisar marcar presença",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(16.dp))
-
-            Surface(
-                onClick = onMarcarPresenca,
-                shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
-                modifier = Modifier.fillMaxWidth()
-            ) {
+                // Botão × no canto superior direito
                 Row(
-                    modifier = Modifier.padding(vertical = 14.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(20.dp)
+                    IconButton(
+                        onClick = { visivel = false },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Fechar sugestão",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+
+                // Cabeçalho: imagem + título e descrição
+                Row(
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.padding(end = 12.dp)
+                ) {
+                    // Substitui R.drawable.ic_presenca pelo drawable real do projeto
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_presenca),
+                        contentDescription = "Marcar presença",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(14.dp))
                     )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = "Começar marcar presença",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Marcar presença",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "Se precisar marcar presença",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(16.dp))
+
+                Surface(
+                    onClick = onMarcarPresenca,
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(end = 12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(vertical = 14.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "Começar marcar presença",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                 }
             }
         }
@@ -197,7 +222,7 @@ fun AlunoCard(
     val corGenero = when {
         aluno.statusSaida == "saiu" -> MaterialTheme.colorScheme.error
         aluno.genero == "H"         -> MaterialTheme.colorScheme.primary
-        else                        -> Color(0xFFB5006B) // rosa escuro para feminino
+        else                        -> Color(0xFFB5006B)
     }
     val corLinha = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
 
@@ -208,9 +233,9 @@ fun AlunoCard(
                 if (!isFirst) {
                     drawLine(
                         color = corLinha,
-                        start = Offset(0f, 0f),
-                        end = Offset(size.width, 0f),
-                        strokeWidth = 1.dp.toPx()
+                        start = Offset(14.dp.toPx(), 0f),
+                        end = Offset(size.width - 14.dp.toPx(), 0f),
+                        strokeWidth = 0.8.dp.toPx()
                     )
                 }
             }
@@ -368,7 +393,7 @@ fun EmptyState(isSearching: Boolean) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  PÍLULAS DE FILTRO  (mantidas para uso em sub-telas)
+//  PÍLULAS DE FILTRO
 // ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
