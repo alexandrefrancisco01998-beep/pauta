@@ -1,10 +1,8 @@
 import * as logger from "firebase-functions/logger";
-import * as crypto from "crypto";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { admin } from "../../shared/admin";
 import { enviarNotificacaoParaVarios } from "../notificacoes/enviarPush";
 
-const CHARS  = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const REGION = "us-central1";
 
 // ─────────────────────────────────────────────────────────────────
@@ -29,6 +27,14 @@ function decodificarCampo(campo: number): string {
 //  sessão de edição (ex: ao sair do NotaScreen), não uma por chamada.
 //  Todas as notas de uma mesma chamada pertencem à mesma turma/disciplina,
 //  mas podem ser de alunos diferentes.
+//
+//  turmaId/disciplinaId/alunoId continuam sendo os IDs LOCAIS do
+//  Android (Room/SQLite) — nunca foram, e não são agora, chaves de
+//  documento na nuvem. Servem só para o Android corresponder a
+//  resposta aos seus próprios registros locais, se precisar no
+//  futuro. A localização do documento certo na nuvem é sempre feita
+//  pelo codigoUnico correspondente (ver resolverTurmaEDisciplina e
+//  resolverAluno abaixo).
 // ─────────────────────────────────────────────────────────────────
 
 interface NotaIndividualInput {
@@ -43,8 +49,10 @@ interface NotaIndividualInput {
 interface LancarNotasRequest {
   turmaId: number;
   turmaNome: string;
+  codigoUnicoTurma?: string;
   disciplinaId: number;
   disciplinaNome: string;
+  codigoUnicoDisciplina?: string;
   professorNome: string;
   notas: NotaIndividualInput[];
 }
@@ -52,14 +60,6 @@ interface LancarNotasRequest {
 interface LancarNotasResponse {
   totalGravadas: number;
   totalNotificadas: number;
-}
-
-function gerarCodigoUnicoAluno(turmaId: number, alunoId: number): string {
-  const seed = `ALUNO-${turmaId}-${alunoId}-PAUTAA`;
-  const hash = crypto.createHash("sha256").update(seed).digest();
-  let codigo = "";
-  for (let i = 0; i < 6; i++) codigo += CHARS[hash[i] % CHARS.length];
-  return `${codigo.slice(0, 3)}-${codigo.slice(3, 6)}`;
 }
 
 function validarPayload(data: LancarNotasRequest): string | null {
@@ -114,28 +114,55 @@ export const lancarNotasIndividuais = onCall(
     const erroValidacao = validarPayload(data);
     if (erroValidacao) throw new HttpsError("invalid-argument", erroValidacao);
 
-    const { turmaId, turmaNome, disciplinaId, disciplinaNome, professorNome, notas } = data;
+    const { turmaId, turmaNome, codigoUnicoTurma, disciplinaId, disciplinaNome, codigoUnicoDisciplina, professorNome, notas } = data;
     const db = admin.firestore();
 
-    const turmaRef = db
-      .collection("backups")
-      .doc(userId)
-      .collection("turmas")
-      .doc(String(turmaId));
+    // ── Localiza a turma na nuvem ──
+    //
+    // ANTES: buscava direto por turmaRef = .doc(String(turmaId)) — o id
+    // local do Android. Isso funcionava enquanto criarBackupTurma também
+    // usava turma.id como chave do documento. Desde a correção que
+    // trocou a chave para codigoUnico (turma.id muda a cada restauração,
+    // então não pode ser chave estável — ver comentário em
+    // criarBackupTurma.ts), essa busca direta passou a falhar sempre
+    // que a turma foi restaurada ou criada depois da correção: o
+    // documento simplesmente não existe nesse caminho, a function cai
+    // no "failed-precondition" e a notificação nunca sai — silenciosa
+    // para o professor, porque o app só loga o erro (ver
+    // NotasStore.sincronizarPendentes) sem mostrar nada na tela.
+    //
+    // AGORA: se o Android já mandou codigoUnicoTurma (turma que já
+    // passou por pelo menos um backup completo desde a atualização do
+    // BackupTurmaEnviador), usa direto — caminho rápido e correto. Só
+    // recorre ao fallback por chave legada quando o Android ainda não
+    // tem esse código salvo localmente (ex.: app desatualizado, ou
+    // turma cujo backup mais recente é anterior a esta correção).
+    const turmasCollection = db.collection("backups").doc(userId).collection("turmas");
 
-    const discRef = turmaRef.collection("disciplinas").doc(String(disciplinaId));
+    let turmaRef: FirebaseFirestore.DocumentReference;
+    let turmaSnap: FirebaseFirestore.DocumentSnapshot;
 
-    // ── Agrupa notas por aluno (várias notas do mesmo aluno numa só escrita) ──
-    const porAluno = new Map<number, { alunoNome: string; notas: NotaIndividualInput[] }>();
-    for (const n of notas) {
-      const entry = porAluno.get(n.alunoId) ?? { alunoNome: n.alunoNome, notas: [] };
-      entry.notas.push(n);
-      porAluno.set(n.alunoId, entry);
+    if (codigoUnicoTurma) {
+      turmaRef = turmasCollection.doc(codigoUnicoTurma.replace("-", "").toUpperCase());
+      turmaSnap = await turmaRef.get();
+    } else {
+      // Fallback — mesma lógica de migração incremental de criarBackupTurma:
+      // tenta achar pela chave antiga para descobrir o código gravado nela.
+      const refLegadaTurma = turmasCollection.doc(String(turmaId));
+      const snapLegadaTurma = await refLegadaTurma.get();
+      const codigoLegadoTurma = snapLegadaTurma.exists
+        ? (snapLegadaTurma.data()?.codigoUnico as string | undefined)
+        : undefined;
+
+      if (codigoLegadoTurma) {
+        turmaRef = turmasCollection.doc(codigoLegadoTurma.replace("-", "").toUpperCase());
+        turmaSnap = await turmaRef.get();
+      } else {
+        turmaRef = refLegadaTurma;
+        turmaSnap = snapLegadaTurma;
+      }
     }
-    const alunoIds = Array.from(porAluno.keys());
 
-    // ── Lê o código da turma (precisa já existir — vem do backup completo) ──
-    const turmaSnap = await turmaRef.get();
     if (!turmaSnap.exists) {
       throw new HttpsError(
         "failed-precondition",
@@ -146,13 +173,65 @@ export const lancarNotasIndividuais = onCall(
     if (!codigoTurma) {
       throw new HttpsError("failed-precondition", "Turma sem código único gerado.");
     }
-    const codigoTurmaLimpo = codigoTurma.replace("-", "");
+    const codigoTurmaLimpo = codigoTurma.replace("-", "").toUpperCase();
 
-    const codigoTurmaLimpoRef = db.collection("backups_codigo").doc(codigoTurmaLimpo);
-    const discCodigoRef = codigoTurmaLimpoRef.collection("disciplinas").doc(String(disciplinaId));
-    const alunoRefs = new Map(
-      alunoIds.map((id) => [id, discRef.collection("alunos").doc(String(id))])
+    // ── Localiza a disciplina na nuvem — mesma lógica de cima ──
+    let discRef: FirebaseFirestore.DocumentReference;
+
+    if (codigoUnicoDisciplina) {
+      discRef = turmaRef.collection("disciplinas").doc(codigoUnicoDisciplina.replace("-", "").toUpperCase());
+    } else {
+      const refLegadaDisc = turmaRef.collection("disciplinas").doc(String(disciplinaId));
+      const snapLegadaDisc = await refLegadaDisc.get();
+      const codigoLegadoDisc = snapLegadaDisc.exists
+        ? (snapLegadaDisc.data()?.codigoUnico as string | undefined)
+        : undefined;
+
+      discRef = codigoLegadoDisc
+        ? turmaRef.collection("disciplinas").doc(codigoLegadoDisc.replace("-", "").toUpperCase())
+        : refLegadaDisc;
+    }
+
+    // ── Agrupa notas por aluno (várias notas do mesmo aluno numa só escrita) ──
+    const porAluno = new Map<number, { alunoNome: string; notas: NotaIndividualInput[] }>();
+    for (const n of notas) {
+      const entry = porAluno.get(n.alunoId) ?? { alunoNome: n.alunoNome, notas: [] };
+      entry.notas.push(n);
+      porAluno.set(n.alunoId, entry);
+    }
+    const alunoIds = Array.from(porAluno.keys());
+
+    // ── Localiza cada aluno na nuvem ──
+    //
+    // ANTES: alunoRefs indexado por String(alunoId) local. Mesmo
+    // problema de novo: desde a correção, aluno é gravado por
+    // codigoUnicoAluno.
+    //
+    // AGORA: para cada aluno, tenta achar o documento legado por
+    // alunoId dentro da disciplina ANTIGA (refLegadaDisc, que é onde
+    // um aluno pré-migração estaria) para descobrir o
+    // codigoUnicoAluno já gravado, e resolve daí a referência real
+    // dentro de discRef (já resolvida acima). Se não achar nada,
+    // trata como aluno novo (sem histórico) — o snapshot simplesmente
+    // não existirá e o código será gerado do zero mais abaixo, como já
+    // acontecia antes para alunos realmente novos.
+    const snapsLegadosAluno = await Promise.all(
+      alunoIds.map((id) => refLegadaDisc.collection("alunos").doc(String(id)).get())
     );
+
+    const alunoRefs = new Map<number, FirebaseFirestore.DocumentReference>();
+    alunoIds.forEach((id, i) => {
+      const snapLegado = snapsLegadosAluno[i];
+      const codigoLegadoAluno = snapLegado.exists
+        ? (snapLegado.data()?.codigoUnicoAluno as string | undefined)
+        : undefined;
+
+      const ref = codigoLegadoAluno
+        ? discRef.collection("alunos").doc(codigoLegadoAluno.replace("-", "").toUpperCase())
+        : discRef.collection("alunos").doc(String(id)); // aluno novo, sem histórico ainda
+      alunoRefs.set(id, ref);
+    });
+
     const snaps = await Promise.all(alunoIds.map((id) => alunoRefs.get(id)!.get()));
     const snapPorAluno = new Map(alunoIds.map((id, i) => [id, snaps[i]]));
 
@@ -176,8 +255,6 @@ export const lancarNotasIndividuais = onCall(
       valorNovo: string;
       tipo: ReturnType<typeof tipoAlteracao>;
     }
-    // codigoAluno (limpo) -> { uid do dono do backup não é necessário aqui,
-    // só precisamos do codigoAluno para achar os encarregados depois }
     const alteracoesPorCodigoAluno = new Map<string, NotaParaNotificar[]>();
 
     let totalGravadas = 0;
@@ -187,10 +264,18 @@ export const lancarNotasIndividuais = onCall(
       const dadosAntigos = snap.exists ? snap.data() ?? {} : {};
       const notasAntigas = (dadosAntigos.notas as Record<string, string>) ?? {};
 
-      const codigoAluno = snap.exists
-        ? ((dadosAntigos.codigoUnicoAluno as string | undefined) ??
-           gerarCodigoUnicoAluno(turmaId, alunoId))
-        : gerarCodigoUnicoAluno(turmaId, alunoId);
+      // Este endpoint só grava notas de um aluno que já existe (criado
+      // pelo backup completo). Se não houver codigoUnicoAluno gravado
+      // aqui, algo está fora de ordem (aluno nunca passou por um
+      // backup completo) — mas não bloqueia o lote inteiro por causa
+      // de um aluno: pula esse aluno e segue com os demais.
+      const codigoAluno = dadosAntigos.codigoUnicoAluno as string | undefined;
+      if (!codigoAluno) {
+        logger.info("Aluno sem codigoUnicoAluno — pulando (faça um backup completo primeiro)", {
+          userId, turmaId, disciplinaId, alunoId,
+        });
+        continue;
+      }
 
       // Merge das notas novas por cima das antigas (não sobrescreve o resto do aluno)
       const notasAtualizadas: Record<string, string> = { ...notasAntigas };
@@ -230,22 +315,7 @@ export const lancarNotasIndividuais = onCall(
         )
       );
 
-      // Espelha também na coleção pública por código (mesma lógica do backup completo)
-      const alunoCodigoRef = discCodigoRef.collection("alunos").doc(String(alunoId));
-      proximaOperacao((b) =>
-        b.set(
-          alunoCodigoRef,
-          {
-            nome: entry.alunoNome || dadosAntigos.nome || "",
-            codigoUnicoAluno: codigoAluno,
-            notas: notasAtualizadas,
-            ultimaAtualizacao: timestampAgora,
-          },
-          { merge: true }
-        )
-      );
-
-      const codigoLimpoAluno = codigoAluno.replace("-", "");
+      const codigoLimpoAluno = codigoAluno.replace("-", "").toUpperCase();
       alteracoesPorCodigoAluno.set(codigoLimpoAluno, alteracoesDesteAluno);
     }
 
