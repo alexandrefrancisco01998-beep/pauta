@@ -1,10 +1,6 @@
 package com.ap.pautaa.main.ui.perfil
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -16,10 +12,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.R
 
 /**
- * Bottom sheet "Especialidade" estruturado com ModalBottomSheet nativo e skipPartiallyExpanded = false.
- * Ação de "Salvar" e fechar movidas para a TopAppBar no Header.
+ * Bottom sheet "Especialidade" — usa [FullScreenBottomSheet] com o botão
+ * "Salvar" fixo no rodapé (footer), no mesmo padrão de [NovaZipBottomSheet],
+ * em vez da antiga TextButton dentro de uma TopAppBar própria.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EspecialidadeBottomSheet(
     userId: String,
@@ -49,9 +45,7 @@ fun EspecialidadeBottomSheet(
     )
     val msgErroSalvar = stringResource(R.string.erro_salvar_especialidade)
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
-
-    val executarSalvarHeader = {
+    val executarSalvar = {
         if (especialidade.isNotBlank()) {
             salvando = true
             viewModel.salvarEspecialidade(userId, especialidade, tipoPrivacidade.privado) { sucesso ->
@@ -61,125 +55,87 @@ fun EspecialidadeBottomSheet(
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        dragHandle = { BottomSheetDefaults.DragHandle() }
-    ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-
-            // --- HEADER FIXO NO TOPO ---
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.perfil_card_especialidade),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onDismiss) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = stringResource(R.string.acao_fechar)
+    FullScreenBottomSheet(
+        titulo = stringResource(R.string.perfil_card_especialidade),
+        onDismiss = onDismiss,
+        footer = if (ehDono) {
+            {
+                Button(
+                    onClick = { executarSalvar() },
+                    enabled = !salvando && especialidade.isNotBlank(),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (salvando) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            strokeWidth = 2.dp
                         )
+                    } else {
+                        Text(stringResource(R.string.acao_salvar_especialidade))
                     }
-                },
-                actions = {
-                    if (ehDono) {
-                        if (salvando) {
-                            CircularProgressIndicator(
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .padding(end = 12.dp),
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            TextButton(
-                                onClick = { executarSalvarHeader() },
-                                enabled = especialidade.isNotBlank()
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.acao_salvar_especialidade),
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
-            )
+                }
+                mensagem?.let {
+                    Text(
+                        text = it,
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+            }
+        } else null
+    ) {
+        Text(
+            text = especialidadeAtual,
+            fontSize = 30.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(top = 16.dp, bottom = 20.dp)
+        )
+
+        if (ehDono) {
             HorizontalDivider()
 
-            // --- CORPO ROLÁVEL ---
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp)
+            Text(
+                text = stringResource(R.string.especialidade_mudar_titulo),
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
+                modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
+            )
+
+            ExposedDropdownMenuBox(
+                expanded = expanded,
+                onExpandedChange = { expanded = it }
             ) {
-                Text(
-                    text = especialidadeAtual,
-                    fontSize = 30.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(bottom = 20.dp)
+                OutlinedTextField(
+                    value = especialidade,
+                    onValueChange = { especialidade = it },
+                    label = { Text(stringResource(R.string.perfil_card_especialidade)) },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                    modifier = Modifier
+                        .menuAnchor()
+                        .fillMaxWidth()
                 )
-
-                if (ehDono) {
-                    HorizontalDivider()
-
-                    Text(
-                        text = stringResource(R.string.especialidade_mudar_titulo),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
-                    )
-
-                    ExposedDropdownMenuBox(
-                        expanded = expanded,
-                        onExpandedChange = { expanded = it }
-                    ) {
-                        OutlinedTextField(
-                            value = especialidade,
-                            onValueChange = { especialidade = it },
-                            label = { Text(stringResource(R.string.perfil_card_especialidade)) },
-                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                            modifier = Modifier
-                                .menuAnchor()
-                                .fillMaxWidth()
-                        )
-                        ExposedDropdownMenu(
-                            expanded = expanded,
-                            onDismissRequest = { expanded = false }
-                        ) {
-                            opcoes.forEach { opcao ->
-                                DropdownMenuItem(
-                                    text = { Text(opcao) },
-                                    onClick = { especialidade = opcao; expanded = false }
-                                )
-                            }
-                        }
-                    }
-
-                    SeletorPrivacidade(
-                        tipo = tipoPrivacidade,
-                        onTipoChange = { tipoPrivacidade = it },
-                        modifier = Modifier.padding(top = 16.dp)
-                    )
-
-                    mensagem?.let {
-                        Text(
-                            text = it,
-                            color = MaterialTheme.colorScheme.error,
-                            fontSize = 13.sp,
-                            modifier = Modifier.padding(top = 12.dp, bottom = 8.dp)
+                ExposedDropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false }
+                ) {
+                    opcoes.forEach { opcao ->
+                        DropdownMenuItem(
+                            text = { Text(opcao) },
+                            onClick = { especialidade = opcao; expanded = false }
                         )
                     }
                 }
             }
+
+            SeletorPrivacidade(
+                tipo = tipoPrivacidade,
+                onTipoChange = { tipoPrivacidade = it },
+                modifier = Modifier.padding(top = 16.dp, bottom = 16.dp)
+            )
         }
     }
 }

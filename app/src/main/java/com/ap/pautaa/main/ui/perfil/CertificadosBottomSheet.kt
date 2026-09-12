@@ -4,11 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,16 +15,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.R
 import com.ap.pautaa.perfil.repositorio.Certificado
 
 /**
- * Bottom sheet "Certificados" com ModalBottomSheet nativo e skipPartiallyExpanded = false.
- * Inclui TopAppBar fixa com botão de fechar à esquerda e acção de "Novo" no Header.
+ * Bottom sheet "Certificados" — usa [ListBottomSheet], o mesmo componente
+ * partilhado por Escalão e Última Avaliação, para que header (título e
+ * "X"), divider e padding sejam idênticos nos três. O botão de adicionar
+ * fica dentro do conteúdo, via [SecaoComAcao], igual ao "+ Nova lista" do
+ * Google Maps (que fica junto ao subtítulo "Suas listas", não no header).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CertificadosBottomSheet(
     userId: String,
@@ -45,101 +42,57 @@ fun CertificadosBottomSheet(
     val lista by viewModel.certificados
     val carregando by viewModel.carregando
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        dragHandle = { BottomSheetDefaults.DragHandle() },
-        properties = ModalBottomSheetDefaults.properties(
-            securePolicy = SecureFlagPolicy.Inherit,
-            shouldDismissOnBackPress = true
-        )
+    ListBottomSheet(
+        titulo = stringResource(R.string.perfil_card_certificados),
+        onDismiss = onDismiss
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-
-            // --- HEADER FIXO NO TOPO ---
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.perfil_card_certificados),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onDismiss) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = stringResource(R.string.acao_fechar)
-                        )
-                    }
-                },
-                actions = {
-                    if (ehDono) {
-                        IconButton(onClick = { mostrarNovoCertificado = true }) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = stringResource(R.string.certificado_novo_titulo),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
+        if (ehDono) {
+            SecaoComAcao(
+                subtitulo = stringResource(R.string.perfil_card_certificados),
+                acaoTexto = stringResource(R.string.certificado_novo_titulo),
+                onAcaoClick = { mostrarNovoCertificado = true }
             )
-            HorizontalDivider()
+        }
 
-            // --- CONTEÚDO ROLÁVEL ---
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 12.dp)
-            ) {
-                when {
-                    carregando -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(40.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator()
-                        }
-                    }
-                    lista.isEmpty() -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(40.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = stringResource(R.string.lista_vazia_certificados),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontSize = 14.sp
-                            )
-                        }
-                    }
-                    else -> {
-                        Column(modifier = Modifier.padding(bottom = 16.dp)) {
-                            lista.forEach { certificado ->
-                                CertificadoItemRow(
-                                    certificado = certificado,
-                                    ehDono = ehDono,
-                                    onClick = {
-                                        context.startActivity(
-                                            Intent(Intent.ACTION_VIEW, Uri.parse(certificado.documentUrl))
-                                        )
-                                    },
-                                    onApagar = { certificadoParaApagar = certificado }
+        when {
+            carregando -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(40.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
+            lista.isEmpty() -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(40.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.lista_vazia_certificados),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 14.sp
+                    )
+                }
+            }
+            else -> {
+                Column(modifier = Modifier.padding(bottom = 16.dp)) {
+                    lista.forEach { certificado ->
+                        CertificadoItemRow(
+                            certificado = certificado,
+                            ehDono = ehDono,
+                            onClick = {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_VIEW, Uri.parse(certificado.documentUrl))
                                 )
-                                HorizontalDivider()
-                            }
-                        }
+                            },
+                            onApagar = { certificadoParaApagar = certificado }
+                        )
+                        HorizontalDivider()
                     }
                 }
             }
