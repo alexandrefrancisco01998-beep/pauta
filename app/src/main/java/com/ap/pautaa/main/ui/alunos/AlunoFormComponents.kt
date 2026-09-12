@@ -11,12 +11,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Man
-import androidx.compose.material.icons.filled.Woman
+import androidx.compose.material.icons.filled.Female
+import androidx.compose.material.icons.filled.Male
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
@@ -170,6 +171,7 @@ fun AlunoFormDialog(
 @Composable
 fun GeneroToggle(genero: String, onChange: (String) -> Unit) {
     val isFeminino = genero == "M"
+    val corFeminino = Color(0xFFB5006B)
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -187,9 +189,15 @@ fun GeneroToggle(genero: String, onChange: (String) -> Unit) {
         Switch(
             checked = isFeminino,
             onCheckedChange = { checked -> onChange(if (checked) "M" else "H") },
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = MaterialTheme.colorScheme.surface,
+                checkedTrackColor = corFeminino,
+                uncheckedThumbColor = MaterialTheme.colorScheme.surface,
+                uncheckedTrackColor = MaterialTheme.colorScheme.primary
+            ),
             thumbContent = {
                 Icon(
-                    imageVector = if (isFeminino) Icons.Default.Woman else Icons.Default.Man,
+                    imageVector = if (isFeminino) Icons.Default.Female else Icons.Default.Male,
                     contentDescription = if (isFeminino) "Menina" else "Menino",
                     modifier = Modifier.size(SwitchDefaults.IconSize)
                 )
