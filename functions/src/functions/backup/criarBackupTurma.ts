@@ -100,6 +100,41 @@ interface CriarBackupResponse {
 //  próximos backups.
 // ─────────────────────────────────────────────────────────────────
 
+// ─────────────────────────────────────────────────────────────────
+//  Geração de código com verificação de colisão.
+//
+//  33^10 (~1,88 × 10^15) combinações para aluno e 33^8 (~1,4 trilhão)
+//  para turma/disciplina tornam colisão praticamente impossível na
+//  prática — mas mesmo "praticamente impossível" não é "impossível", e
+//  alunos_codigo é consultada publicamente pelo app do encarregado
+//  (sem login de professor), então uma colisão aqui significa um
+//  encarregado vendo dados de outro aluno. Por isso, ao contrário de
+//  simplesmente gerar e usar, confere no Firestore se o código já está
+//  em uso e tenta de novo se estiver.
+// ─────────────────────────────────────────────────────────────────
+
+async function gerarCodigoSemColisao(
+  db: FirebaseFirestore.Firestore,
+  colecao: string,
+  gerar: () => string,
+  maxTentativas = 5
+): Promise<string> {
+  for (let tentativa = 0; tentativa < maxTentativas; tentativa++) {
+    const codigo = gerar();
+    const codigoLimpo = limparCodigo(codigo);
+    const snap = await db.collection(colecao).doc(codigoLimpo).get();
+    if (!snap.exists) return codigo;
+    logger.info("Colisão de código, tentando novamente", { colecao, tentativa, codigoLimpo });
+  }
+  // Praticamente inatingível dado o tamanho do espaço de códigos, mas
+  // falhar alto aqui é melhor do que silenciosamente aceitar uma
+  // colisão e misturar dados de dois alunos/turmas diferentes.
+  throw new HttpsError(
+    "internal",
+    "Não foi possível gerar um código único. Tente novamente."
+  );
+}
+
 function gerarCodigoUnicoTurmaAleatorio(): string {
   const bytes = crypto.randomBytes(8);
   let codigo = "";
@@ -117,11 +152,14 @@ function gerarCodigoUnicoDisciplinaAleatorio(): string {
   return `${codigo.slice(0, 4)}-${codigo.slice(4, 8)}`;
 }
 
+// Código de aluno: 10 caracteres (33^10 ≈ 1,88 × 10^15 combinações —
+// bem acima dos 33^6 anteriores). Formato AAAA-BBBBBB (4+6) para manter
+// legível ao ditar/copiar, mesmo padrão visual dos demais códigos.
 function gerarCodigoUnicoAlunoAleatorio(): string {
-  const bytes = crypto.randomBytes(6);
+  const bytes = crypto.randomBytes(10);
   let codigo = "";
-  for (let i = 0; i < 6; i++) codigo += CHARS[bytes[i] % CHARS.length];
-  return `${codigo.slice(0, 3)}-${codigo.slice(3, 6)}`;
+  for (let i = 0; i < 10; i++) codigo += CHARS[bytes[i] % CHARS.length];
+  return `${codigo.slice(0, 4)}-${codigo.slice(4, 10)}`;
 }
 
 function limparCodigo(codigo: string): string {
@@ -173,7 +211,7 @@ async (request): Promise<CriarBackupResponse> => {
 
     // ── Resolve o código e o documento certo desta turma ──
     //
-    // Três casos, nesta ordem:
+    // Quatro casos, nesta ordem:
     //
     // 1) Android já mandou codigoUnico → é a chave. Usa direto,
     //    reaproveitando o documento existente (upsert idempotente).
@@ -186,8 +224,25 @@ async (request): Promise<CriarBackupResponse> => {
     //    (fica órfão mas inofensivo; pode ser limpo depois com uma
     //    faxina separada, não aqui).
     //
-    // 3) Nenhum dos dois → turma realmente nova, gera código
-    //    aleatório e cria o documento pela primeira vez.
+    // 2.5) Nem codigoUnico nem chave legada — cenário real encontrado:
+    //    app reinstalado / dados limpos DEPOIS de a turma já ter sido
+    //    migrada para a chave nova em um backup anterior. Nesse caso a
+    //    chave legada (turma.id) já não existe mais (foi consumida na
+    //    migração anterior), e o Android "esqueceu" o codigoUnico junto
+    //    com a reinstalação. Gerar um código novo aqui seria uma
+    //    tragédia silenciosa: cria uma SEGUNDA turma na nuvem, órfã da
+    //    primeira, e quebra todo vínculo de encarregado já feito com o
+    //    código antigo (foi exatamente isto que aconteceu e motivou
+    //    este comentário). Antes de desistir, procura entre as turmas
+    //    já existentes deste professor uma que bata por
+    //    nome+classe+diretor — não é uma chave perfeita (dois
+    //    professores… não, aqui já é escopado por userId, então é só
+    //    risco de duas turmas do MESMO professor com nome+classe+
+    //    diretor idênticos, que é raro e aceitável como último
+    //    recurso). Loga alto para investigar se acontecer.
+    //
+    // 3) Nenhum dos três → turma realmente nova, gera código aleatório
+    //    e cria o documento pela primeira vez.
 
     let codigoTurma: string | undefined = data.turma.codigoUnico?.trim() || undefined;
     let turmaRef: FirebaseFirestore.DocumentReference;
@@ -215,20 +270,44 @@ async (request): Promise<CriarBackupResponse> => {
         const snapNova = await turmaRef.get();
         documentoJaExistia = snapNova.exists;
       } else {
-        // Caso 3 — turma genuinamente nova.
-        codigoTurma = gerarCodigoUnicoTurmaAleatorio();
-        turmaRef = turmasCollection.doc(limparCodigo(codigoTurma));
-        documentoJaExistia = false;
+        // Caso 2.5 — busca por nome+classe+diretor entre as turmas já
+        // existentes deste professor, antes de assumir que é nova.
+        const candidatasSnap = await turmasCollection
+          .where("nome", "==", turma.nome ?? "")
+          .where("classe", "==", turma.classe ?? "")
+          .where("diretor", "==", turma.diretor ?? "")
+          .limit(1)
+          .get();
+
+        const candidata = candidatasSnap.docs[0];
+        const codigoCandidata = candidata?.data()?.codigoUnico as string | undefined;
+
+        if (candidata && codigoCandidata) {
+          logger.warn(
+            "codigoUnico ausente no payload e sem chave legada — recuperado por " +
+            "nome+classe+diretor. Provável reinstalação/limpeza de dados do app " +
+            "após a turma já ter migrado para a chave nova.",
+            { userId, turmaIdRecebido: turma.id, codigoRecuperado: codigoCandidata }
+          );
+          codigoTurma = codigoCandidata;
+          turmaRef = candidata.ref;
+          documentoJaExistia = true;
+        } else {
+          // Caso 3 — turma genuinamente nova.
+          codigoTurma = gerarCodigoUnicoTurmaAleatorio();
+          turmaRef = turmasCollection.doc(limparCodigo(codigoTurma));
+          documentoJaExistia = false;
+        }
       }
     }
 
     const codigoTurmaLimpo = limparCodigo(codigoTurma);
 
     // ── Resolve a referência de cada disciplina pela mesma lógica da
-    //    turma: codigoUnico já conhecido é a chave; sem ele, gera um
-    //    código novo. Sem migração de documento legado aqui, porque
-    //    disciplina nunca teve chave estável antes desta correção — não
-    //    existe "documento legado com codigoUnico gravado" para achar.
+    //    turma: codigoUnico já conhecido é a chave; sem ele, tenta achar
+    //    por nome dentro desta turma (mesmo raciocínio do Caso 2.5 da
+    //    turma, acima — cobre reinstalação/limpeza de dados do app);
+    //    só gera código novo se nenhuma das duas bater.
     interface DisciplinaResolvida {
       input: DisciplinaInput;
       ref: FirebaseFirestore.DocumentReference;
@@ -236,20 +315,49 @@ async (request): Promise<CriarBackupResponse> => {
       codigo: string;
     }
 
-    const disciplinasResolvidas: DisciplinaResolvida[] = disciplinas.map((disc) => {
-      const codigo = disc.codigoUnico?.trim() || gerarCodigoUnicoDisciplinaAleatorio();
+    const disciplinasResolvidas: DisciplinaResolvida[] = [];
+    for (const disc of disciplinas) {
+      let codigo = disc.codigoUnico?.trim() || undefined;
+
+      if (!codigo) {
+        const candidataSnap = await turmaRef
+          .collection("disciplinas")
+          .where("nome", "==", disc.nome ?? "")
+          .limit(1)
+          .get();
+        const codigoCandidata = candidataSnap.docs[0]?.data()?.codigoUnico as string | undefined;
+        if (codigoCandidata) {
+          logger.warn(
+            "Disciplina sem codigoUnico no payload — recuperada por nome dentro da turma.",
+            { userId, disciplinaIdRecebido: disc.id, codigoRecuperado: codigoCandidata }
+          );
+          codigo = codigoCandidata;
+        }
+      }
+
+      if (!codigo) codigo = gerarCodigoUnicoDisciplinaAleatorio();
+
       const codigoLimpo = limparCodigo(codigo);
-      return {
+      disciplinasResolvidas.push({
         input: disc,
         ref: turmaRef.collection("disciplinas").doc(codigoLimpo),
         codigoRef: db.collection("backups_codigo").doc(codigoTurmaLimpo)
           .collection("disciplinas").doc(codigoLimpo),
         codigo,
-      };
-    });
+      });
+    }
 
     // ── Códigos de aluno: mesma lógica — codigoUnico já conhecido é a
-    //    chave; sem ele, gera um código novo aleatório.
+    //    chave; sem ele, tenta achar por nome+número dentro da
+    //    disciplina (mesmo raciocínio do Caso 2.5 da turma — cobre
+    //    reinstalação/limpeza de dados do app depois que o aluno já
+    //    tinha código gravado); só gera código novo (verificado contra
+    //    colisão em alunos_codigo, coleção pública consultada pelo app
+    //    do encarregado sem login de professor) se nenhuma das duas
+    //    bater. Sem este fallback, qualquer payload que chegasse sem
+    //    codigoUnico gerava um código NOVO a cada vez — quebrando
+    //    silenciosamente todo vínculo de encarregado já feito com o
+    //    código antigo, mesmo o aluno sendo sempre o mesmo.
     interface AlunoResolvido {
       input: AlunoInput;
       codigo: string;
@@ -259,13 +367,36 @@ async (request): Promise<CriarBackupResponse> => {
     let totalAlunos = 0;
     let totalNotas  = 0;
 
-    for (const disc of disciplinas) {
-      const resolvidos: AlunoResolvido[] = disc.alunos.map((aluno) => {
-        const codigo = aluno.codigoUnico?.trim() || gerarCodigoUnicoAlunoAleatorio();
+    for (const { input: disc, ref: discRefResolvida } of disciplinasResolvidas) {
+      const resolvidos: AlunoResolvido[] = [];
+      for (const aluno of disc.alunos) {
+        let codigo = aluno.codigoUnico?.trim() || undefined;
+
+        if (!codigo) {
+          const candidataSnap = await discRefResolvida
+            .collection("alunos")
+            .where("nome", "==", aluno.nome ?? "")
+            .where("numero", "==", aluno.numero ?? 0)
+            .limit(1)
+            .get();
+          const codigoCandidata = candidataSnap.docs[0]?.data()?.codigoUnicoAluno as string | undefined;
+          if (codigoCandidata) {
+            logger.warn(
+              "Aluno sem codigoUnico no payload — recuperado por nome+número dentro da disciplina.",
+              { userId, alunoIdRecebido: aluno.id, codigoRecuperado: codigoCandidata }
+            );
+            codigo = codigoCandidata;
+          }
+        }
+
+        if (!codigo) {
+          codigo = await gerarCodigoSemColisao(db, "alunos_codigo", gerarCodigoUnicoAlunoAleatorio);
+        }
+
         totalAlunos++;
         totalNotas += Object.keys(aluno.notas || {}).length;
-        return { input: aluno, codigo };
-      });
+        resolvidos.push({ input: aluno, codigo });
+      }
       alunosResolvidosPorDisc.set(disc.id, resolvidos);
     }
 

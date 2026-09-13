@@ -53,6 +53,19 @@ export const listarFilhosVinculados = onCall(
 
 // ─────────────────────────────────────────────────────────────────
 //  Remove um vínculo (encarregado desvincula um aluno da lista).
+//
+//  ANTES: só apagava o documento em alunos_vinculados/{uid}/filhos/
+//  {código}. Isso bastava enquanto a notificação de nota dependia de
+//  consultar essa coleção via collectionGroup. Desde que
+//  lancarNotasIndividuais passou a ler os uids direto de um array
+//  encarregadosVinculados dentro do próprio documento do aluno (ver
+//  consultarNotasPorCodigo.ts), remover só daqui deixaria o uid
+//  "preso" nesse array — o encarregado continuaria recebendo
+//  notificações mesmo depois de se desvincular.
+//
+//  AGORA: além de apagar o vínculo, localiza o(s) documento(s) do
+//  aluno na nuvem (via o mesmo índice alunos_codigo → backups_codigo
+//  usado na consulta) e remove o uid do array com arrayRemove.
 // ─────────────────────────────────────────────────────────────────
 
 export const removerVinculoFilho = onCall(
@@ -66,18 +79,63 @@ export const removerVinculoFilho = onCall(
     const codigoAluno = (request.data?.codigoAluno as string) ?? "";
     const codigoLimpo = codigoAluno.replace(/-/g, "").replace(/\s/g, "").toUpperCase();
 
-    if (codigoLimpo.length !== 6) {
+    if (codigoLimpo.length !== 6 && codigoLimpo.length !== 10) {
       throw new HttpsError("invalid-argument", "Código inválido.");
     }
 
     const db = admin.firestore();
 
+    // Apaga o vínculo em si — sempre, mesmo que a limpeza do array abaixo
+    // falhe por algum motivo (documento do aluno já não existe mais, etc).
     await db
       .collection("alunos_vinculados")
       .doc(uid)
       .collection("filhos")
       .doc(codigoLimpo)
       .delete();
+
+    // Remove o uid do array encarregadosVinculados no(s) documento(s) do
+    // aluno. Não bloqueante — se falhar, o vínculo já foi removido (o
+    // encarregado não vê mais o aluno na lista dele), e o pior caso é uma
+    // notificação a mais chegando até a próxima limpeza; não vale falhar
+    // a operação toda por causa disto.
+    try {
+      const indexSnap = await db.collection("alunos_codigo").doc(codigoLimpo).get();
+      const codigoTurma = indexSnap.exists
+        ? (indexSnap.data()?.codigoTurma as string | undefined)
+        : undefined;
+
+      if (codigoTurma) {
+        const codigoTurmaLimpo = codigoTurma.replace(/-/g, "").toUpperCase();
+        const backupCodigoRef  = db.collection("backups_codigo").doc(codigoTurmaLimpo);
+        const disciplinasSnap  = await backupCodigoRef.collection("disciplinas").get();
+
+        const batch = db.batch();
+        let algumEncontrado = false;
+
+        for (const discDoc of disciplinasSnap.docs) {
+          const alunosSnap = await discDoc.ref.collection("alunos").get();
+          for (const alunoDoc of alunosSnap.docs) {
+            const codigoSalvo = (alunoDoc.data().codigoUnicoAluno as string) ?? "";
+            const codigoSalvoLimpo = codigoSalvo.replace(/-/g, "").toUpperCase();
+            if (codigoSalvoLimpo === codigoLimpo) {
+              algumEncontrado = true;
+              batch.set(
+                alunoDoc.ref,
+                { encarregadosVinculados: admin.firestore.FieldValue.arrayRemove(uid) },
+                { merge: true }
+              );
+            }
+          }
+        }
+
+        if (algumEncontrado) await batch.commit();
+      }
+    } catch (err) {
+      logger.error("Falha ao remover uid do array encarregadosVinculados (não bloqueante)", {
+        uid, codigoLimpo, err,
+      });
+    }
 
     logger.info("Vínculo removido", { uid, codigoLimpo });
     return { sucesso: true };

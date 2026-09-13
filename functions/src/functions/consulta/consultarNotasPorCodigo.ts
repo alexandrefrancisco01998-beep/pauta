@@ -83,10 +83,10 @@ export const consultarNotasPorCodigo = onCall(
     const data       = request.data as ConsultaRequest;
     const codigoLimpo = normalizarCodigo(data?.codigoAluno);
 
-    if (codigoLimpo.length !== 6) {
+    if (codigoLimpo.length !== 6 && codigoLimpo.length !== 10) {
       throw new HttpsError(
         "invalid-argument",
-        "O código do aluno deve ter 6 caracteres no formato XXX-XXX."
+        "O código do aluno deve ter 6 ou 10 caracteres."
       );
     }
 
@@ -120,6 +120,12 @@ export const consultarNotasPorCodigo = onCall(
     }
 
     const disciplinasComNotas: DisciplinaComNotasResponse[] = [];
+    // Guarda a referência do documento do aluno em CADA disciplina onde ele
+    // aparece — normalmente uma só, mas o aluno pode ter sido lançado em
+    // mais de uma (ex.: duplicidade histórica). Precisamos adicionar o uid
+    // do encarregado a todas, para lancarNotasIndividuais achar o vínculo
+    // não importa por qual disciplina a nota é lançada.
+    const alunoRefsParaVincular: FirebaseFirestore.DocumentReference[] = [];
 
     for (const discDoc of disciplinasSnap.docs) {
       const discData       = discDoc.data();
@@ -132,6 +138,8 @@ export const consultarNotasPorCodigo = onCall(
       });
 
       if (!alunoDoc) continue;
+
+      alunoRefsParaVincular.push(alunoDoc.ref);
 
       const alunoData = alunoDoc.data();
       const notasRaw  = (alunoData.notas as Record<string, unknown>) ?? {};
@@ -155,6 +163,20 @@ export const consultarNotasPorCodigo = onCall(
     }
 
     // Salva (ou actualiza) o vínculo permanente do encarregado
+    //
+    // ANTES: só gravava em alunos_vinculados/{uid}/filhos/{código}. Para
+    // notificar em lancarNotasIndividuais, era preciso uma query
+    // collectionGroup("filhos").where("codigoTurma", ...) — que exige um
+    // índice composto dedicado, cobra 1 leitura por vínculo encontrado, e
+    // escala pior conforme o número de encarregados no sistema cresce.
+    //
+    // AGORA: além do registro em alunos_vinculados (mantido — alimenta a
+    // tela "meus filhos vinculados" do encarregado, via
+    // listarFilhosVinculados), o uid também é adicionado a um array
+    // encarregadosVinculados diretamente no(s) documento(s) do aluno. Isso
+    // transforma a notificação num lookup direto: lancarNotasIndividuais
+    // já lê o documento do aluno de qualquer forma (para o diff de notas),
+    // então os uids vêm de graça, sem nenhuma query nem índice adicional.
     let primeiraVinculacao = false;
     try {
       const vinculoRef = db
@@ -166,7 +188,10 @@ export const consultarNotasPorCodigo = onCall(
       const vinculoExistenteSnap = await vinculoRef.get();
       primeiraVinculacao = !vinculoExistenteSnap.exists;
 
-      await vinculoRef.set(
+      const batch = db.batch();
+
+      batch.set(
+        vinculoRef,
         {
           alunoNome,
           alunoNumero,
@@ -177,6 +202,18 @@ export const consultarNotasPorCodigo = onCall(
         },
         { merge: true }
       );
+
+      for (const alunoRef of alunoRefsParaVincular) {
+        batch.set(
+          alunoRef,
+          {
+            encarregadosVinculados: admin.firestore.FieldValue.arrayUnion(uid),
+          },
+          { merge: true }
+        );
+      }
+
+      await batch.commit();
     } catch (err) {
       logger.error("Falha ao salvar vínculo (não bloqueante)", { uid, codigoLimpo, err });
     }
