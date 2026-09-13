@@ -77,6 +77,18 @@ fun NotasScreen(
         }
         codigoUnicoTurma = codTurma
         codigoUnicoDisciplina = codDisc
+        // Alimenta o auto-sync por debounce do Store (ver NotasStore.editar /
+        // agendarAutoSync) — sem isto, o Store não saberia para onde enviar
+        // as notas se o onDispose abaixo nunca disparasse (ex.: navegação
+        // que mantém esta tela viva em segundo plano em vez de destruí-la).
+        store.configurarContexto(
+            turmaId = turmaIdLong,
+            turmaNome = turmaNome,
+            codigoUnicoTurma = codTurma,
+            disciplinaNome = disciplinaNomeState,
+            codigoUnicoDisciplina = codDisc,
+            professorNome = professorNome
+        )
     }
 
     LaunchedEffect(turmaIdLong) {

@@ -83,10 +83,10 @@ export const consultarNotasPorCodigo = onCall(
     const data       = request.data as ConsultaRequest;
     const codigoLimpo = normalizarCodigo(data?.codigoAluno);
 
-    if (codigoLimpo.length !== 6 && codigoLimpo.length !== 10) {
+    if (codigoLimpo.length !== 10) {
       throw new HttpsError(
         "invalid-argument",
-        "O código do aluno deve ter 6 ou 10 caracteres."
+        "O código do aluno deve ter 10 caracteres."
       );
     }
 
@@ -125,11 +125,27 @@ export const consultarNotasPorCodigo = onCall(
     // mais de uma (ex.: duplicidade histórica). Precisamos adicionar o uid
     // do encarregado a todas, para lancarNotasIndividuais achar o vínculo
     // não importa por qual disciplina a nota é lançada.
+    //
+    // IMPORTANTE: o dado do aluno existe em DUAS árvores espelhadas
+    // (ver criarBackupTurma.ts — alunoRef vs alunoCodigoRef, escritos
+    // juntos em todo backup):
+    //   - backups_codigo/{codigoTurma}/disciplinas/{disc}/alunos/{aluno}
+    //     → árvore pública, é a que este endpoint está lendo aqui embaixo
+    //       (backupCodigoRef), sem precisar do uid do professor.
+    //   - backups/{professorUid}/turmas/{codigoTurma}/disciplinas/{disc}/alunos/{aluno}
+    //     → árvore privada do professor. É esta que lancarNotasIndividuais
+    //       lê para decidir quem notificar (ver comentário lá).
+    // Gravar o arrayUnion só na primeira deixa o array sempre vazio do
+    // lado que importa para a notificação — era exatamente o bug: o
+    // encarregado se vinculava, mas lancarNotasIndividuais nunca via o
+    // uid. Por isso guardamos aqui as refs das DUAS árvores para cada
+    // aluno encontrado.
     const alunoRefsParaVincular: FirebaseFirestore.DocumentReference[] = [];
 
     for (const discDoc of disciplinasSnap.docs) {
       const discData       = discDoc.data();
       const nomeDisciplina = (discData.nome as string) ?? "";
+      const codigoDisc     = (discData.codigoUnico as string) ?? discDoc.id;
 
       const alunosSnap = await discDoc.ref.collection("alunos").get();
       const alunoDoc   = alunosSnap.docs.find((doc) => {
@@ -140,6 +156,18 @@ export const consultarNotasPorCodigo = onCall(
       if (!alunoDoc) continue;
 
       alunoRefsParaVincular.push(alunoDoc.ref);
+
+      // Espelho privado — só é possível montar a ref se soubermos o
+      // professorUid (já lido acima) e o código do aluno seja o mesmo
+      // usado como id do documento nas duas árvores.
+      if (professorUid) {
+        const alunoRefPrivado = db
+          .collection("backups").doc(professorUid)
+          .collection("turmas").doc(codigoTurmaLimpo)
+          .collection("disciplinas").doc(normalizarCodigo(codigoDisc))
+          .collection("alunos").doc(codigoLimpo);
+        alunoRefsParaVincular.push(alunoRefPrivado);
+      }
 
       const alunoData = alunoDoc.data();
       const notasRaw  = (alunoData.notas as Record<string, unknown>) ?? {};

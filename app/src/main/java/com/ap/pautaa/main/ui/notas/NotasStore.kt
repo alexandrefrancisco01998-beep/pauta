@@ -41,6 +41,41 @@ class NotasStore(
     private val fmt = DecimalFormat("#0.0")
     private val debounceJobs = HashMap<String, Job>()
 
+    // ── Contexto para sincronização remota ──────────────────────────────
+    // Metadados estáveis para o tempo de vida deste Store (uma disciplina
+    // por Store — ver `remember(disciplinaIdLong)` em NotasScreen). Guardados
+    // aqui, e não só recebidos como parâmetro de `sincronizarPendentes`,
+    // porque o auto-sync por debounce (ver `agendarAutoSync`) dispara sozinho
+    // a partir de `editar`, sem nenhuma tela precisar chamá-lo explicitamente.
+    private var ctxTurmaId: Long = -1L
+    private var ctxTurmaNome: String = ""
+    private var ctxCodigoUnicoTurma: String? = null
+    private var ctxDisciplinaNome: String = ""
+    private var ctxCodigoUnicoDisciplina: String? = null
+    private var ctxProfessorNome: String = ""
+
+    /**
+     * Define o contexto usado pelo auto-sync. Chamar uma vez ao carregar a
+     * tela (mesmo LaunchedEffect que já resolve codigoUnicoTurma/Disciplina
+     * em NotasScreen) — pode ser chamado de novo se os códigos únicos
+     * ficarem disponíveis depois (ex.: resolvidos de forma assíncrona).
+     */
+    fun configurarContexto(
+        turmaId: Long,
+        turmaNome: String,
+        codigoUnicoTurma: String?,
+        disciplinaNome: String,
+        codigoUnicoDisciplina: String?,
+        professorNome: String
+    ) {
+        ctxTurmaId = turmaId
+        ctxTurmaNome = turmaNome
+        ctxCodigoUnicoTurma = codigoUnicoTurma
+        ctxDisciplinaNome = disciplinaNome
+        ctxCodigoUnicoDisciplina = codigoUnicoDisciplina
+        ctxProfessorNome = professorNome
+    }
+
     // ── Pendências de sincronização remota ──────────────────────────────
     // Só entram aqui edições DIRETAS do professor (via `editar`). Valores
     // recalculados automaticamente (MACS/MT, via `gravarImediato`) nunca
@@ -49,6 +84,35 @@ class NotasStore(
     // Chave do mapa = "$alunoId:$campo", para o valor mais recente substituir
     // o anterior se o professor editar o mesmo campo várias vezes seguidas.
     private val pendentes = LinkedHashMap<String, NotaPendente>()
+
+    // Debounce independente do de gravação local (600ms). Dispara o envio
+    // remoto sozinho, um tempo depois da ÚLTIMA edição — não depende de
+    // nenhum onDispose/ciclo de vida de tela. Isto existe porque, com
+    // navegação por abas/NavHost, o Composable de NotasScreen pode nunca
+    // sair de composição de verdade (fica só invisível), então o onDispose
+    // que chamava sincronizarPendentes não disparava e as notas ficavam
+    // presas em `pendentes` até o próximo backup completo.
+    private var autoSyncJob: Job? = null
+    private val AUTO_SYNC_DEBOUNCE_MS = 4000L
+
+    private fun agendarAutoSync() {
+        autoSyncJob?.cancel()
+        autoSyncJob = scope.launch {
+            try {
+                delay(AUTO_SYNC_DEBOUNCE_MS)
+                sincronizarPendentes(
+                    turmaId = ctxTurmaId,
+                    turmaNome = ctxTurmaNome,
+                    codigoUnicoTurma = ctxCodigoUnicoTurma,
+                    disciplinaNome = ctxDisciplinaNome,
+                    codigoUnicoDisciplina = ctxCodigoUnicoDisciplina,
+                    professorNome = ctxProfessorNome
+                )
+            } finally {
+                autoSyncJob = null
+            }
+        }
+    }
 
     suspend fun carregar(alunoIds: List<Long>) {
         pronto = false
@@ -69,7 +133,10 @@ class NotasStore(
     /**
      * Atualiza o estado (UI reage já) e persiste localmente com debounce de 600ms.
      * Também marca a nota como pendente de sincronização remota — é o único
-     * ponto de entrada do buffer que alimenta [sincronizarPendentes].
+     * ponto de entrada do buffer que alimenta [sincronizarPendentes] — e
+     * reagenda o auto-sync (ver [agendarAutoSync]), então funciona tanto no
+     * modo normal quanto no lançamento rápido, sem depender de qual tela
+     * chamou `editar`.
      */
     override fun editar(alunoId: Long, alunoNome: String, campo: Int, valor: String) {
         porAluno.getOrPut(alunoId) { mutableStateMapOf() }[campo] = valor
@@ -85,6 +152,7 @@ class NotasStore(
             }
         }
         pendentes[chave] = NotaPendente(alunoId, alunoNome, campo, valor)
+        agendarAutoSync()
     }
 
     /**

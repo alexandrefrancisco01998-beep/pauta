@@ -99,6 +99,17 @@ export const removerVinculoFilho = onCall(
     // encarregado não vê mais o aluno na lista dele), e o pior caso é uma
     // notificação a mais chegando até a próxima limpeza; não vale falhar
     // a operação toda por causa disto.
+    //
+    // IMPORTANTE: o documento do aluno existe em DUAS árvores espelhadas
+    // (ver criarBackupTurma.ts — alunoRef vs alunoCodigoRef, escritos
+    // juntos em todo backup):
+    //   - backups_codigo/{codigoTurma}/disciplinas/{disc}/alunos/{aluno}
+    //     → árvore pública, varrida abaixo.
+    //   - backups/{professorUid}/turmas/{codigoTurma}/disciplinas/{disc}/alunos/{aluno}
+    //     → árvore privada, é a que lancarNotasIndividuais lê de fato
+    //       para decidir quem notificar. Precisa do arrayRemove também
+    //       aqui, senão o uid fica "preso" do lado que importa mesmo
+    //       depois do encarregado se desvincular.
     try {
       const indexSnap = await db.collection("alunos_codigo").doc(codigoLimpo).get();
       const codigoTurma = indexSnap.exists
@@ -108,12 +119,14 @@ export const removerVinculoFilho = onCall(
       if (codigoTurma) {
         const codigoTurmaLimpo = codigoTurma.replace(/-/g, "").toUpperCase();
         const backupCodigoRef  = db.collection("backups_codigo").doc(codigoTurmaLimpo);
+        const professorUid     = (await backupCodigoRef.get()).data()?.userId as string | undefined;
         const disciplinasSnap  = await backupCodigoRef.collection("disciplinas").get();
 
         const batch = db.batch();
         let algumEncontrado = false;
 
         for (const discDoc of disciplinasSnap.docs) {
+          const codigoDisc = (discDoc.data().codigoUnico as string) ?? discDoc.id;
           const alunosSnap = await discDoc.ref.collection("alunos").get();
           for (const alunoDoc of alunosSnap.docs) {
             const codigoSalvo = (alunoDoc.data().codigoUnicoAluno as string) ?? "";
@@ -125,6 +138,21 @@ export const removerVinculoFilho = onCall(
                 { encarregadosVinculados: admin.firestore.FieldValue.arrayRemove(uid) },
                 { merge: true }
               );
+
+              // Espelho privado — mesmo aluno, mesma disciplina, na árvore
+              // do professor dono da turma.
+              if (professorUid) {
+                const alunoRefPrivado = db
+                  .collection("backups").doc(professorUid)
+                  .collection("turmas").doc(codigoTurmaLimpo)
+                  .collection("disciplinas").doc(codigoDisc.replace(/-/g, "").toUpperCase())
+                  .collection("alunos").doc(codigoSalvoLimpo);
+                batch.set(
+                  alunoRefPrivado,
+                  { encarregadosVinculados: admin.firestore.FieldValue.arrayRemove(uid) },
+                  { merge: true }
+                );
+              }
             }
           }
         }
