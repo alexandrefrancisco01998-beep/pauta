@@ -127,17 +127,20 @@ fun NotasScreen(
 
     DisposableEffect(Unit) {
         onDispose {
-            // Sincronização remota utilizando o ciclo de vida do Processo para não ser abortada ao sair do Composable
+            // Sincronização remota utilizando o ciclo de vida do Processo para não ser abortada ao sair do Composable.
+            //
+            // IMPORTANTE: não usar as variáveis locais codigoUnicoTurma/
+            // codigoUnicoDisciplina aqui — DisposableEffect(Unit) só cria o
+            // onDispose UMA VEZ, na primeira composição, e a closure captura
+            // o valor delas NAQUELE instante (ainda null, porque o
+            // LaunchedEffect que as preenche é assíncrono). O onDispose
+            // sempre via null mesmo com os códigos já carregados há tempo,
+            // e a Cloud Function caía no fallback legado por ID local (que
+            // não bate mais após uma restauração) — a notificação ao
+            // encarregado falhava silenciosamente. Por isso usamos o
+            // contexto sempre atualizado dentro do próprio Store.
             val appScope = ProcessLifecycleOwner.get().lifecycleScope
-            store.sincronizarPendentes(
-                turmaId = turmaIdLong,
-                turmaNome = turmaNome,
-                codigoUnicoTurma = codigoUnicoTurma,
-                disciplinaNome = disciplinaNomeState,
-                codigoUnicoDisciplina = codigoUnicoDisciplina,
-                professorNome = professorNome,
-                externalScope = appScope
-            )
+            store.sincronizarPendentesComContextoAtual(externalScope = appScope)
             onTopBarActionsChange(NotasTopBarActions())
         }
     }

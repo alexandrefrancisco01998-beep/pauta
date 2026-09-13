@@ -244,6 +244,39 @@ class NotasStore(
             }
         }
     }
+
+    /**
+     * Mesma coisa que [sincronizarPendentes], mas usando sempre o contexto
+     * MAIS RECENTE gravado por [configurarContexto] (ctxTurmaId, ctxCodigoUnicoTurma
+     * etc.), em vez de valores passados pelo chamador.
+     *
+     * Por que isto existe: o `onDispose` de um DisposableEffect(Unit) no
+     * Compose captura, numa closure, o valor das variáveis locais NO MOMENTO
+     * em que o efeito foi criado (primeira composição) — não o valor atual
+     * no momento em que a tela realmente fecha. Como codigoUnicoTurma/
+     * codigoUnicoDisciplina em NotasScreen só ficam preenchidos depois de um
+     * LaunchedEffect assíncrono (leitura do Room), o onDispose sempre
+     * enviava `null` para os dois campos, mesmo com os valores certos já
+     * carregados havia tempo — e a Cloud Function então caía no fallback
+     * legado por ID local (que não bate mais depois de uma restauração),
+     * fazendo a notificação ao encarregado falhar silenciosamente sem
+     * nenhum erro visível para o professor.
+     *
+     * Usar os campos ctx* (atualizados a cada configurarContexto) elimina o
+     * problema: não há closure de Compose envolvida, é sempre o valor mais
+     * recente conhecido pelo próprio Store.
+     */
+    fun sincronizarPendentesComContextoAtual(externalScope: CoroutineScope = scope) {
+        sincronizarPendentes(
+            turmaId = ctxTurmaId,
+            turmaNome = ctxTurmaNome,
+            codigoUnicoTurma = ctxCodigoUnicoTurma,
+            disciplinaNome = ctxDisciplinaNome,
+            codigoUnicoDisciplina = ctxCodigoUnicoDisciplina,
+            professorNome = ctxProfessorNome,
+            externalScope = externalScope
+        )
+    }
 }
 
 /** Abrevia nomes do meio: "Ana Paula Silva Nkomo" → "Ana P. S. Nkomo". */

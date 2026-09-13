@@ -1,7 +1,5 @@
 
 export { notificarNovoSeguidor } from "./functions/notificarNovoSeguidor";
-export { buscarNotificacoesPendentes } from "./functions/buscarNotificacoesPendentes";
-export { marcarNotificacoesLidas } from "./functions/marcarNotificacoesLidas";
 export { buscarEscolaDoUsuario } from "./functions/buscarEscolaDoUsuario";
 export { buscarDadosEscola } from "./functions/buscarDadosEscola";
 export { criarEscola } from "./functions/criarEscola";
@@ -24,16 +22,6 @@ export { listarFilhosVinculados, removerVinculoFilho } from "./functions/consult
 export { enviarNotificacaoParaUsuario, enviarNotificacaoParaVarios } from "./functions/notificacoes/enviarPush";
 export { registrarFcmToken } from "./functions/notificacoes/registrarFcmToken";
 
-export {
-  publishLessonSlot1,
-  publishLessonSlot2,
-  publishLessonSlot3,
-  publishLessonSlot4,
-  testPublishLessonNow,
-  seedTopicBank,
-  scheduledFacebookPost,
-  publishNow,
-} from "./functions/facebookbot";
 
 export { extrairNomesFoto }      from "./functions/extrairNomesFoto";
 
