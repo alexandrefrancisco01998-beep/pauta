@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -93,6 +94,17 @@ fun NotaScreen(
     var alunoResumo      by remember { mutableStateOf<Aluno?>(null) }
     var trimestreRapido  by remember { mutableIntStateOf(1) }
     var campoRapidoIndex by remember { mutableIntStateOf(0) }
+
+    // Alimenta o Store com o codigoUnicoAluno de cada aluno carregado, para
+    // as edições (NotasStore.editar) conseguirem anexá-lo ao NotaPendente
+    // enviado ao backend (ver NotasSyncRemoto/lancarNotasIndividuais.ts).
+    // Cast seguro porque INotasStore não expõe este método — só a
+    // implementação concreta usada em produção precisa dele.
+    LaunchedEffect(alunos, store) {
+        (store as? NotasStore)?.configurarCodigosUnicosAlunos(
+            alunos.associate { aluno -> aluno.id to aluno.codigoUnicoAluno }
+        )
+    }
 
     val alturaCabecalho = ALTURA_CABECALHO * 2
     val campoRapido = (trimestreRapido - 1) * 6 + CAMPO_OFFSETS[campoRapidoIndex]

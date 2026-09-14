@@ -11,6 +11,7 @@ import kotlinx.coroutines.tasks.await
 data class NotaPendente(
     val alunoId: Long,
     val alunoNome: String,
+    val codigoUnicoAluno: String?,
     val campo: Int,
     val valorNovo: String
 )
@@ -49,12 +50,19 @@ class NotasSyncRemoto(
             "disciplinaNome" to disciplinaNome,
             "professorNome" to professorNome,
             "notas" to notas.map { n ->
-                hashMapOf(
+                hashMapOf<String, Any>(
                     "alunoId" to n.alunoId,
                     "alunoNome" to n.alunoNome,
                     "campo" to n.campo,
                     "valorNovo" to n.valorNovo
-                )
+                ).apply {
+                    // Fallback para o servidor — se o Firestore já tiver um
+                    // codigoUnicoAluno gravado para este alunoId legado, ele
+                    // prevalece (ver lancarNotasIndividuais.ts). Isto só ajuda
+                    // quando o servidor AINDA não tem nada gravado (aluno
+                    // recém-criado que nunca passou por um backup completo).
+                    n.codigoUnicoAluno?.takeIf { it.isNotBlank() }?.let { put("codigoUnicoAluno", it) }
+                }
             }
         ).apply {
             // Chave estável para o servidor localizar o documento certo na

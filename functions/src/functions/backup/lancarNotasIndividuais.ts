@@ -40,6 +40,11 @@ function decodificarCampo(campo: number): string {
 interface NotaIndividualInput {
   alunoId: number;
   alunoNome: string;
+  // Fallback enviado pelo cliente (Android) — usado SÓ quando o Firestore
+  // ainda não tem nenhum codigoUnicoAluno gravado para este alunoId legado
+  // (aluno novo, nunca passou por um backup completo). Quando o servidor já
+  // tem um código gravado, ele prevalece sempre — ver resolução abaixo.
+  codigoUnicoAluno?: string;
   campo: number;           // índice 0-17, mesmo esquema do NotasStore
   valorAntigo: string;     // referência do cliente — NÃO é usado para o diff
                             // (ver nota abaixo); serve só de contexto/log se precisar depurar.
@@ -198,9 +203,18 @@ export const lancarNotasIndividuais = onCall(
     }
 
     // ── Agrupa notas por aluno (várias notas do mesmo aluno numa só escrita) ──
-    const porAluno = new Map<number, { alunoNome: string; notas: NotaIndividualInput[] }>();
+    const porAluno = new Map<
+      number,
+      { alunoNome: string; codigoUnicoAlunoCliente?: string; notas: NotaIndividualInput[] }
+    >();
     for (const n of notas) {
-      const entry = porAluno.get(n.alunoId) ?? { alunoNome: n.alunoNome, notas: [] };
+      const entry =
+        porAluno.get(n.alunoId) ??
+        { alunoNome: n.alunoNome, codigoUnicoAlunoCliente: n.codigoUnicoAluno, notas: [] };
+      // Se uma nota posterior do mesmo lote trouxer o código e a primeira não tinha, aproveita.
+      if (!entry.codigoUnicoAlunoCliente && n.codigoUnicoAluno) {
+        entry.codigoUnicoAlunoCliente = n.codigoUnicoAluno;
+      }
       entry.notas.push(n);
       porAluno.set(n.alunoId, entry);
     }
@@ -278,12 +292,15 @@ export const lancarNotasIndividuais = onCall(
       const notasAntigas = (dadosAntigos.notas as Record<string, string>) ?? {};
       const uidsEncarregados = (dadosAntigos.encarregadosVinculados as string[] | undefined) ?? [];
 
-      // Este endpoint só grava notas de um aluno que já existe (criado
-      // pelo backup completo). Se não houver codigoUnicoAluno gravado
-      // aqui, algo está fora de ordem (aluno nunca passou por um
-      // backup completo) — mas não bloqueia o lote inteiro por causa
-      // de um aluno: pula esse aluno e segue com os demais.
-      const codigoAluno = dadosAntigos.codigoUnicoAluno as string | undefined;
+      // O Firestore é a fonte da verdade: se já houver um codigoUnicoAluno
+      // gravado (aluno que já passou por um backup completo), ele prevalece
+      // sempre, mesmo que o cliente envie um valor diferente. O código
+      // enviado pelo cliente (codigoUnicoAlunoCliente) só é usado como
+      // fallback quando o servidor ainda não tem nada — ex.: aluno criado
+      // localmente e ainda sem histórico na nuvem. Se nenhum dos dois
+      // existir, pula este aluno e segue com os demais do lote.
+      const codigoAluno =
+        (dadosAntigos.codigoUnicoAluno as string | undefined) ?? entry.codigoUnicoAlunoCliente;
       if (!codigoAluno) {
         logger.info("Aluno sem codigoUnicoAluno — pulando (faça um backup completo primeiro)", {
           userId, turmaId, disciplinaId, alunoId,

@@ -54,6 +54,24 @@ class NotasStore(
     private var ctxCodigoUnicoDisciplina: String? = null
     private var ctxProfessorNome: String = ""
 
+    // Código único por aluno (id local → codigoUnicoAluno), para o Firestore
+    // conseguir identificar o aluno de forma estável mesmo depois de uma
+    // restauração que troque os IDs locais. Preenchido a partir da lista de
+    // Aluno já carregada (ver LaunchedEffect em NotaScreen) — o servidor
+    // continua sendo a fonte da verdade quando já tiver um código gravado
+    // (ver lancarNotasIndividuais.ts); isto é só o fallback para alunos
+    // ainda sem histórico no Firestore.
+    private val codigosUnicosAluno = HashMap<Long, String?>()
+
+    fun configurarCodigoUnicoAluno(alunoId: Long, codigoUnicoAluno: String?) {
+        codigosUnicosAluno[alunoId] = codigoUnicoAluno
+    }
+
+    fun configurarCodigosUnicosAlunos(codigos: Map<Long, String?>) {
+        codigosUnicosAluno.clear()
+        codigosUnicosAluno.putAll(codigos)
+    }
+
     /**
      * Define o contexto usado pelo auto-sync. Chamar uma vez ao carregar a
      * tela (mesmo LaunchedEffect que já resolve codigoUnicoTurma/Disciplina
@@ -151,7 +169,13 @@ class NotasStore(
                 debounceJobs.remove(chave)
             }
         }
-        pendentes[chave] = NotaPendente(alunoId, alunoNome, campo, valor)
+        pendentes[chave] = NotaPendente(
+            alunoId = alunoId,
+            alunoNome = alunoNome,
+            codigoUnicoAluno = codigosUnicosAluno[alunoId],
+            campo = campo,
+            valorNovo = valor
+        )
         agendarAutoSync()
     }
 
