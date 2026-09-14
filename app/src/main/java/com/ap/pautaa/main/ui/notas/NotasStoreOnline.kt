@@ -62,7 +62,13 @@ class NotasStoreOnline(
                 debounceJobs.remove(chave)
             }
         }
-        pendentes[chave] = NotaPendente(alunoId, alunoNome, campo, valor)
+        pendentes[chave] = NotaPendente(
+            alunoId = alunoId,
+            alunoNome = alunoNome,
+            codigoUnicoAluno = null,
+            campo = campo,
+            valorNovo = valor
+        )
     }
 
     /** Grava já, sem debounce e sem entrar no buffer de pendências — valores calculados (MACS/MT). */
