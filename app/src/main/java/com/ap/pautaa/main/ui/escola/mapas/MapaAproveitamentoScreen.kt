@@ -244,7 +244,7 @@ private val GRUPOS_APROVEITAMENTO_ESCOLA: List<GrupoColunasEscola> = listOf(
         listOf(
             SubGrupoEscola("Desistentes", listOf("M", "HM")),
             SubGrupoEscola("Transferidos", listOf("M", "HM")),
-            SubGrupoEscola("Outros casos", listOf("M", "HM")),
+            SubGrupoEscola("Falecidos", listOf("M", "HM")),
             SubGrupoEscola("Total", listOf("M", "HM")),
             SubGrupoEscola("Avaliados no fim", listOf("M", "HM"))
         )
@@ -261,7 +261,7 @@ private val GRUPOS_APROVEITAMENTO_ESCOLA: List<GrupoColunasEscola> = listOf(
 
 private fun valoresAproveitamentoEscola(c: ClasseData): List<String> = listOf(
     c.matM, c.matHM, c.entM, c.entHM, c.totalM, c.totalHM,
-    c.desM, c.desHM, c.transM, c.transHM, c.outrosM, c.outrosHM, c.totalSaidasM, c.totalSaidasHM,
+    c.desM, c.desHM, c.transM, c.transHM, c.falecidosM, c.falecidosHM, c.totalSaidasM, c.totalSaidasHM,
     c.avalM, c.avalHM, c.posM, c.posHM
 ).map { it.toString() } + listOf(
     "${c.percRelM}%", "${c.percRelHM}%",

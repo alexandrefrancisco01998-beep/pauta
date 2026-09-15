@@ -51,8 +51,8 @@ class MapaEscolaDbHelper(context: Context) :
         private const val COL_DES_HM = "des_hm"
         private const val COL_TRANS_M = "trans_m"
         private const val COL_TRANS_HM = "trans_hm"
-        private const val COL_OUTROS_M = "outros_m"
-        private const val COL_OUTROS_HM = "outros_hm"
+        private const val COL_FALECIDOS_M = "outros_m"
+        private const val COL_FALECIDOS_HM = "outros_hm"
         private const val COL_TOTAL_SAIDAS_M = "total_saidas_m"
         private const val COL_TOTAL_SAIDAS_HM = "total_saidas_hm"
         private const val COL_AVAL_M = "aval_m"
@@ -99,8 +99,8 @@ class MapaEscolaDbHelper(context: Context) :
                 $COL_DES_HM INTEGER NOT NULL DEFAULT 0,
                 $COL_TRANS_M INTEGER NOT NULL DEFAULT 0,
                 $COL_TRANS_HM INTEGER NOT NULL DEFAULT 0,
-                $COL_OUTROS_M INTEGER NOT NULL DEFAULT 0,
-                $COL_OUTROS_HM INTEGER NOT NULL DEFAULT 0,
+                $COL_FALECIDOS_M INTEGER NOT NULL DEFAULT 0,
+                $COL_FALECIDOS_HM INTEGER NOT NULL DEFAULT 0,
                 $COL_TOTAL_SAIDAS_M INTEGER NOT NULL DEFAULT 0,
                 $COL_TOTAL_SAIDAS_HM INTEGER NOT NULL DEFAULT 0,
                 $COL_AVAL_M INTEGER NOT NULL DEFAULT 0,
@@ -187,7 +187,7 @@ class MapaEscolaDbHelper(context: Context) :
                 put(COL_TOTAL_M, classe.totalM); put(COL_TOTAL_HM, classe.totalHM)
                 put(COL_DES_M, classe.desM); put(COL_DES_HM, classe.desHM)
                 put(COL_TRANS_M, classe.transM); put(COL_TRANS_HM, classe.transHM)
-                put(COL_OUTROS_M, classe.outrosM); put(COL_OUTROS_HM, classe.outrosHM)
+                put(COL_FALECIDOS_M, classe.falecidosM); put(COL_FALECIDOS_HM, classe.falecidosHM)
                 put(COL_TOTAL_SAIDAS_M, classe.totalSaidasM); put(COL_TOTAL_SAIDAS_HM, classe.totalSaidasHM)
                 put(COL_AVAL_M, classe.avalM); put(COL_AVAL_HM, classe.avalHM)
                 put(COL_POS_M, classe.posM); put(COL_POS_HM, classe.posHM)
@@ -329,7 +329,7 @@ class MapaEscolaDbHelper(context: Context) :
         totalM = getInt(getColumnIndexOrThrow(COL_TOTAL_M)), totalHM = getInt(getColumnIndexOrThrow(COL_TOTAL_HM)),
         desM = getInt(getColumnIndexOrThrow(COL_DES_M)), desHM = getInt(getColumnIndexOrThrow(COL_DES_HM)),
         transM = getInt(getColumnIndexOrThrow(COL_TRANS_M)), transHM = getInt(getColumnIndexOrThrow(COL_TRANS_HM)),
-        outrosM = getInt(getColumnIndexOrThrow(COL_OUTROS_M)), outrosHM = getInt(getColumnIndexOrThrow(COL_OUTROS_HM)),
+        falecidosM = getInt(getColumnIndexOrThrow(COL_FALECIDOS_M)), falecidosHM = getInt(getColumnIndexOrThrow(COL_FALECIDOS_HM)),
         totalSaidasM = getInt(getColumnIndexOrThrow(COL_TOTAL_SAIDAS_M)),
         totalSaidasHM = getInt(getColumnIndexOrThrow(COL_TOTAL_SAIDAS_HM)),
         avalM = getInt(getColumnIndexOrThrow(COL_AVAL_M)), avalHM = getInt(getColumnIndexOrThrow(COL_AVAL_HM)),
@@ -409,7 +409,7 @@ fun List<ClasseData>.somarTotalEscola(nome: String = "Total"): ClasseData {
     val totalM = sumOf { it.totalM }; val totalHM = sumOf { it.totalHM }
     val desM = sumOf { it.desM }; val desHM = sumOf { it.desHM }
     val transM = sumOf { it.transM }; val transHM = sumOf { it.transHM }
-    val outrosM = sumOf { it.outrosM }; val outrosHM = sumOf { it.outrosHM }
+    val falecidosM = sumOf { it.falecidosM }; val falecidosHM = sumOf { it.falecidosHM }
     val totalSaidasM = sumOf { it.totalSaidasM }; val totalSaidasHM = sumOf { it.totalSaidasHM }
     val avalM = sumOf { it.avalM }; val avalHM = sumOf { it.avalHM }
     val posM = sumOf { it.posM }; val posHM = sumOf { it.posHM }
@@ -421,7 +421,7 @@ fun List<ClasseData>.somarTotalEscola(nome: String = "Total"): ClasseData {
         totalM = totalM, totalHM = totalHM,
         desM = desM, desHM = desHM,
         transM = transM, transHM = transHM,
-        outrosM = outrosM, outrosHM = outrosHM,
+        falecidosM = falecidosM, falecidosHM = falecidosHM,
         totalSaidasM = totalSaidasM, totalSaidasHM = totalSaidasHM,
         avalM = avalM, avalHM = avalHM,
         posM = posM, posHM = posHM,
