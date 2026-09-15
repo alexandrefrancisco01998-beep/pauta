@@ -206,16 +206,14 @@ object MapasOnlineDataSource {
         val saidas = alunos.filter { it.statusSaida == "saiu" }
         val desistencias = saidas.filter { motivoEh(it.motivoSaida, "desistência", "desistencia") }
         val transferencias = saidas.filter { motivoEh(it.motivoSaida, "transferência", "transferencia") }
-        val outrosSaida = saidas.filter {
-            !motivoEh(it.motivoSaida, "desistência", "desistencia", "transferência", "transferencia")
-        }
+        val falecidos = saidas.filter { motivoEh(it.motivoSaida, "Falecido", "falecido") }
 
         val desHM = desistencias.size
         val desM = desistencias.count { ehMulher(it.genero) }
         val transHM = transferencias.size
         val transM = transferencias.count { ehMulher(it.genero) }
-        val outHM = outrosSaida.size
-        val outM = outrosSaida.count { ehMulher(it.genero) }
+        val falHM = falecidos.size
+        val falM = falecidos.count { ehMulher(it.genero) }
         val totalSaidasHM = saidas.size
         val totalSaidasM = saidas.count { ehMulher(it.genero) }
 
@@ -234,7 +232,7 @@ object MapasOnlineDataSource {
             totalM = totalM, totalHM = totalHM,
             desM = desM, desHM = desHM,
             transM = transM, transHM = transHM,
-            outrosM = outM, outrosHM = outHM,
+            falecidosM = falM, falecidosHM = falHM,
             totalSaidasM = totalSaidasM, totalSaidasHM = totalSaidasHM,
             avalM = avalM, avalHM = avalHM,
             posM = posM, posHM = posHM,
