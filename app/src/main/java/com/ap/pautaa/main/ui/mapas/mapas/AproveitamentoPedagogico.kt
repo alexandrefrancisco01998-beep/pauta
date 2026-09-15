@@ -11,7 +11,7 @@ data class ClasseData(
     var totalM:        Int = 0, var totalHM:       Int = 0,
     var desM:          Int = 0, var desHM:         Int = 0,
     var transM:        Int = 0, var transHM:       Int = 0,
-    var outrosM:       Int = 0, var outrosHM:      Int = 0,
+    var falecidosM:    Int = 0, var falecidosHM:   Int = 0,
     var totalSaidasM:  Int = 0, var totalSaidasHM: Int = 0,
     var avalM:         Int = 0, var avalHM:        Int = 0,
     var posM:          Int = 0, var posHM:         Int = 0,
@@ -58,19 +58,21 @@ object AproveitamentoPedagogico {
         val totalM  = matM  + entM
 
         // ── Saídas ────────────────────────────────────────────────
+        // Motivos gravados pelo DialogoEntradaSaida (MotivoSaida.label):
+        //   "Desistente"  → coluna Desistentes
+        //   "Transferido" → coluna Transferidos
+        //   "Falecido"    → coluna Falecidos
         val saidas         = alunos.filter { it.statusSaida == "saiu" }
-        val desistencias   = saidas.filter { motivoEh(it.motivoSaida, "desistência","desistencia") }
-        val transferencias = saidas.filter { motivoEh(it.motivoSaida, "transferência","transferencia") }
-        val outrosSaida    = saidas.filter {
-            !motivoEh(it.motivoSaida, "desistência","desistencia","transferência","transferencia")
-        }
+        val desistencias   = saidas.filter { motivoEh(it.motivoSaida, "Desistente", "desistência", "desistencia") }
+        val transferencias = saidas.filter { motivoEh(it.motivoSaida, "Transferido", "transferência", "transferencia") }
+        val falecidos      = saidas.filter { motivoEh(it.motivoSaida, "Falecido", "falecido") }
 
         val desHM         = desistencias.size
         val desM          = desistencias.count   { ehMulher(it.genero) }
         val transHM       = transferencias.size
         val transM        = transferencias.count { ehMulher(it.genero) }
-        val outHM         = outrosSaida.size
-        val outM          = outrosSaida.count    { ehMulher(it.genero) }
+        val falHM         = falecidos.size
+        val falM          = falecidos.count      { ehMulher(it.genero) }
         val totalSaidasHM = saidas.size
         val totalSaidasM  = saidas.count { ehMulher(it.genero) }
 
@@ -91,7 +93,7 @@ object AproveitamentoPedagogico {
             totalM        = totalM,       totalHM       = totalHM,
             desM          = desM,         desHM         = desHM,
             transM        = transM,       transHM       = transHM,
-            outrosM       = outM,         outrosHM      = outHM,
+            falecidosM    = falM,         falecidosHM   = falHM,
             totalSaidasM  = totalSaidasM, totalSaidasHM = totalSaidasHM,
             avalM         = avalM,        avalHM        = avalHM,
             posM          = posM,         posHM         = posHM,

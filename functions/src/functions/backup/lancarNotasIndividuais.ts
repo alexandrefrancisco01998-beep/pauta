@@ -1,11 +1,13 @@
-import * as functions from 'firebase-functions';
+import * as functions from 'firebase-functions/v2';
 import * as admin from 'firebase-admin';
+import { getDatabase } from 'firebase-admin/database';
 
 if (!admin.apps.length) {
   admin.initializeApp();
 }
 
 const db = admin.firestore();
+const rtdb = getDatabase();
 
 interface NotaPendentePayload {
   alunoId: number;
@@ -26,77 +28,210 @@ interface LancarNotasRequest {
   notas: NotaPendentePayload[];
 }
 
-export const lancarNotasIndividuais = functions.region('us-central1').https.onCall(async (data: LancarNotasRequest, context) => {
-  if (!context.auth) {
-    throw new functions.https.HttpsError('unauthenticated', 'O utilizador precisa de estar autenticado.');
-  }
+export const lancarNotasIndividuais = functions.https.onCall(
+  { region: 'us-central1' },
+  async (request) => {
+    const context = request;
 
-  const {
-    codigoUnicoTurma,
-    turmaId,
-    codigoUnicoDisciplina,
-    disciplinaId,
-    notas
-  } = data;
-
-  if (!notas || !Array.isArray(notas) || notas.nodes === 0) {
-    throw new functions.https.HttpsError('invalid-argument', 'Nenhuma nota fornecida.');
-  }
-
-  let turmaDocRef: admin.firestore.DocumentReference | null = null;
-
-  if (codigoUnicoTurma) {
-    const turmaQuery = await db.collection('turmas').where('codigoUnico', '==', codigoUnicoTurma).limit(1).get();
-    if (!turmaQuery.empty) {
-      turmaDocRef = turmaQuery.docs[0].ref;
+    if (!context.auth) {
+      throw new functions.https.HttpsError(
+        'unauthenticated',
+        'O utilizador precisa de estar autenticado.'
+      );
     }
-  }
 
-  if (!turmaDocRef) {
-    turmaDocRef = db.collection('turmas').doc(turmaId.toString());
-  }
+    const data = request.data as LancarNotasRequest;
 
-  let disciplinaDocRef: admin.firestore.DocumentReference | null = null;
-  if (codigoUnicoDisciplina) {
-    const discQuery = await turmaDocRef.collection('disciplinas').where('codigoUnico', '==', codigoUnicoDisciplina).limit(1).get();
-    if (!discQuery.empty) {
-      disciplinaDocRef = discQuery.docs[0].ref;
+    const {
+      codigoUnicoTurma,
+      codigoUnicoDisciplina,
+      disciplinaNome,
+      professorNome,
+      notas
+    } = data;
+
+    if (!notas || !Array.isArray(notas) || notas.length === 0) {
+      throw new functions.https.HttpsError(
+        'invalid-argument',
+        'Nenhuma nota fornecida.'
+      );
     }
-  }
 
-  if (!disciplinaDocRef) {
-    disciplinaDocRef = turmaDocRef.collection('disciplinas').doc(disciplinaId.toString());
-  }
+    if (!codigoUnicoTurma || !codigoUnicoDisciplina) {
+      throw new functions.https.HttpsError(
+        'invalid-argument',
+        'Código único da turma ou disciplina em falta.'
+      );
+    }
 
-  const batch = db.batch();
+    const codigoTurmaLimpo = codigoUnicoTurma
+      .replace(/-/g, '')
+      .toUpperCase();
 
-  for (const nota of notas) {
-    let alunoDocRef: admin.firestore.DocumentReference | null = null;
+    const codigoDiscLimpo = codigoUnicoDisciplina
+      .replace(/-/g, '')
+      .toUpperCase();
 
-    if (nota.codigoUnicoAluno) {
-      const alunoQuery = await turmaDocRef.collection('alunos').where('codigoUnico', '==', nota.codigoUnicoAluno).limit(1).get();
-      if (!alunoQuery.empty) {
-        alunoDocRef = alunoQuery.docs[0].ref;
+    // Caminho oficial no Firestore:
+    // /backups_codigo/{codigoTurma}/disciplinas/{codigoDisciplina}/alunos/{codigoAluno}
+    const disciplinaRef = db
+      .collection('backups_codigo')
+      .doc(codigoTurmaLimpo)
+      .collection('disciplinas')
+      .doc(codigoDiscLimpo);
+
+    const alunosCol = disciplinaRef.collection('alunos');
+
+    const batch = db.batch();
+
+    // Guardamos os alunos afetados para depois publicar
+    // a alteração no Realtime Database.
+    const alunosAfetados = new Map<
+      string,
+      {
+        ref: admin.firestore.DocumentReference;
+        codigoAluno: string;
+        notas: Record<string, string>;
+      }
+    >();
+
+    for (const nota of notas) {
+      let alunoDocRef: admin.firestore.DocumentReference;
+      let codigoAluno: string;
+
+      if (nota.codigoUnicoAluno) {
+        codigoAluno = nota.codigoUnicoAluno
+          .replace(/-/g, '')
+          .toUpperCase();
+
+        alunoDocRef = alunosCol.doc(codigoAluno);
+      } else {
+        codigoAluno = nota.alunoId.toString();
+        alunoDocRef = alunosCol.doc(codigoAluno);
+      }
+
+      // Mantém exatamente a gravação atual no Firestore.
+      const updateData: Record<string, unknown> = {
+        notas: {
+          [nota.campo.toString()]: nota.valorNovo
+        },
+        atualizadoEm: admin.firestore.FieldValue.serverTimestamp()
+      };
+
+      if (nota.codigoUnicoAluno) {
+        updateData.codigoUnicoAluno = codigoAluno;
+      }
+
+      batch.set(alunoDocRef, updateData, { merge: true });
+
+      // Agrupa notas do mesmo aluno.
+      const existente = alunosAfetados.get(codigoAluno);
+
+      if (existente) {
+        existente.notas[nota.campo.toString()] = nota.valorNovo;
+      } else {
+        alunosAfetados.set(codigoAluno, {
+          ref: alunoDocRef,
+          codigoAluno,
+          notas: {
+            [nota.campo.toString()]: nota.valorNovo
+          }
+        });
       }
     }
 
-    if (!alunoDocRef) {
-      alunoDocRef = turmaDocRef.collection('alunos').doc(nota.alunoId.toString());
+    // 1. Primeiro garante a gravação oficial no Firestore.
+    await batch.commit();
+
+    // 2. Agora publica as alterações no RTDB.
+    //
+    // Estrutura:
+    // notas_tempo_real/
+    //   {uidEncarregado}/
+    //     {codigoAluno}/
+    //       {codigoDisciplina}/
+    //
+    // O Admin SDK ignora as regras de segurança do cliente.
+    // Os encarregados só poderão ler o próprio UID pelas regras do RTDB.
+    const atualizacoesRtdb: Record<string, unknown> = {};
+
+    if (alunosAfetados.size > 0) {
+      const alunosDocs = await Promise.all(
+        Array.from(alunosAfetados.values()).map((aluno) => aluno.ref.get())
+      );
+
+      for (let i = 0; i < alunosDocs.length; i++) {
+        const alunoDoc = alunosDocs[i];
+        const alunoInfo = Array.from(alunosAfetados.values())[i];
+
+        if (!alunoDoc.exists) {
+          console.warn(
+            `Aluno não encontrado no Firestore: ${alunoInfo.codigoAluno}`
+          );
+          continue;
+        }
+
+        const alunoData = alunoDoc.data() || {};
+
+        const encarregados =
+          Array.isArray(alunoData.encarregadosVinculados)
+            ? alunoData.encarregadosVinculados
+            : [];
+
+        if (encarregados.length === 0) {
+          console.log(
+            `Nenhum encarregado vinculado ao aluno ${alunoInfo.codigoAluno}`
+          );
+          continue;
+        }
+
+        for (const uid of encarregados) {
+          if (typeof uid !== 'string' || !uid.trim()) {
+            continue;
+          }
+
+          const caminho =
+            `notas_tempo_real/${uid}/` +
+            `${alunoInfo.codigoAluno}/${codigoDiscLimpo}`;
+
+          atualizacoesRtdb[`${caminho}/nomeDisciplina`] = disciplinaNome;
+          atualizacoesRtdb[`${caminho}/professor`] = professorNome;
+          atualizacoesRtdb[`${caminho}/codigoTurma`] = codigoTurmaLimpo;
+          atualizacoesRtdb[`${caminho}/codigoDisciplina`] = codigoDiscLimpo;
+
+          for (const [campo, valor] of Object.entries(alunoInfo.notas)) {
+            atualizacoesRtdb[`${caminho}/notas/${campo}`] = valor;
+          }
+
+          atualizacoesRtdb[
+            `${caminho}/atualizadoEm`
+          ] = admin.database.ServerValue.TIMESTAMP;
+        }
+      }
     }
 
-    const notaId = `${disciplinaDocRef.id}_${alunoDocRef.id}_campo_${nota.campo}`;
-    const notaDocRef = disciplinaDocRef.collection('notas').doc(notaId);
+    if (Object.keys(atualizacoesRtdb).length > 0) {
+      await rtdb.ref().update(atualizacoesRtdb);
+    }
 
-    batch.set(notaDocRef, {
-      alunoId: nota.alunoId,
-      alunoName: nota.alunoNome,
-      codigoUnicoAluno: nota.codigoUnicoAluno || null,
-      campo: nota.campo,
-      valorNovo: nota.valorNovo,
-      atualizadoEm: admin.firestore.FieldValue.serverTimestamp()
-    }, { merge: true });
+    console.log(
+      JSON.stringify({
+        message:
+          'Notas individuais lançadas no Firestore e sincronizadas no Realtime Database',
+        totalGravadas: notas.length,
+        alunosAfetados: alunosAfetados.size,
+        encarregadosAtualizados:
+          Object.keys(atualizacoesRtdb).length > 0,
+        codigoUnicoTurma,
+        codigoUnicoDisciplina,
+        userId: context.auth.uid
+      })
+    );
+
+    return {
+      success: true,
+      totalProcessado: notas.length,
+      tempoReal: Object.keys(atualizacoesRtdb).length > 0
+    };
   }
-
-  await batch.commit();
-  return { success: true, totalProcessado: notas.length };
-});
+);

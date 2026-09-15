@@ -1,0 +1,14 @@
+[debug] [2026-09-15T09:05:37.295Z] ----------------------------------------------------------------------
+[debug] [2026-09-15T09:05:37.332Z] Command:       /data/data/com.termux/files/usr/bin/node /data/data/com.termux/files/usr/bin/firebase login --reauth
+[debug] [2026-09-15T09:05:37.335Z] CLI Version:   15.29.0
+[debug] [2026-09-15T09:05:37.337Z] Platform:      android
+[debug] [2026-09-15T09:05:37.338Z] Node Version:  v26.4.0
+[debug] [2026-09-15T09:05:37.340Z] Detected Agent: unknown
+[debug] [2026-09-15T09:05:37.341Z] Time:          Tue Sep 15 2026 11:05:37 GMT+0200 (Central Africa Time)
+[debug] [2026-09-15T09:05:37.342Z] ----------------------------------------------------------------------
+[debug] 
+[info] 
+[info] Visit this URL on this device to log in:
+[info] https://accounts.google.com/o/oauth2/auth?client_id=563584335869-fgrhgmd47bqnekij5i8b5pr03ho849e6.apps.googleusercontent.com&scope=email%20openid%20https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fcloudplatformprojects.readonly%20https%3A%2F%2Fwww.googleapis.com%2Fauth%2Ffirebase%20https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fcloud-platform&response_type=code&state=799777974&redirect_uri=http%3A%2F%2Flocalhost%3A9005&login_hint=alexandrefrancisco01998%40gmail.com
+[info] 
+[info] Waiting for authentication...

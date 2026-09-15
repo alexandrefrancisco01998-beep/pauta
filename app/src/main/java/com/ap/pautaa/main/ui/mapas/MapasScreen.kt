@@ -409,7 +409,7 @@ fun adicionarCabecalhoAproveitamentoPDF(table: PdfPTable) {
 
     table.addCell(celulaPdf("Desistentes", fM, colspan = 2))
     table.addCell(celulaPdf("Transferidos", fM, colspan = 2))
-    table.addCell(celulaPdf("Outros casos", fM, colspan = 2))
+    table.addCell(celulaPdf("Falecidos", fM, colspan = 2))
     table.addCell(celulaPdf("Total", fM, colspan = 2))
     table.addCell(celulaPdf("Avaliados no fim", fM, colspan = 2))
     table.addCell(celulaPdf("Em Rel. 3/3", fM, colspan = 2))
@@ -429,7 +429,7 @@ fun adicionarLinhaAproveitamentoPDF(table: PdfPTable, c: ClasseData, bold: Boole
     table.addCell(celulaPdf(c.nome, f, alinhamento = Element.ALIGN_LEFT))
     listOf(
         c.matM, c.matHM, c.entM, c.entHM, c.totalM, c.totalHM,
-        c.desM, c.desHM, c.transM, c.transHM, c.outrosM, c.outrosHM,
+        c.desM, c.desHM, c.transM, c.transHM, c.falecidosM, c.falecidosHM,
         c.totalSaidasM, c.totalSaidasHM, c.avalM, c.avalHM,
         c.posM, c.posHM
     ).forEach { table.addCell(celulaPdf(it.toString(), f)) }
@@ -725,7 +725,7 @@ fun gruposAproveitamento(): List<GrupoColunas> = listOf(
         listOf(
             SubGrupo("Desistentes", listOf("M", "HM")),
             SubGrupo("Transferidos", listOf("M", "HM")),
-            SubGrupo("Outros casos", listOf("M", "HM")),
+            SubGrupo("Falecidos", listOf("M", "HM")),
             SubGrupo("Total", listOf("M", "HM")),
             SubGrupo("Avaliados no fim", listOf("M", "HM"))
         )
@@ -744,7 +744,7 @@ val GRUPOS_APROVEITAMENTO = gruposAproveitamento()
 
 fun valoresAproveitamento(c: ClasseData): List<String> = listOf(
     c.matM, c.matHM, c.entM, c.entHM, c.totalM, c.totalHM,
-    c.desM, c.desHM, c.transM, c.transHM, c.outrosM, c.outrosHM, c.totalSaidasM, c.totalSaidasHM,
+    c.desM, c.desHM, c.transM, c.transHM, c.falecidosM, c.falecidosHM, c.totalSaidasM, c.totalSaidasHM,
     c.avalM, c.avalHM, c.posM, c.posHM
 ).map { it.toString() } + listOf(
     "${c.percRelM}%", "${c.percRelHM}%",

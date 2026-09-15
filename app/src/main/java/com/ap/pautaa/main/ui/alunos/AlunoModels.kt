@@ -13,6 +13,7 @@ data class AlunosTopBarActions(
     val total: Int = 0,
     val orfaos: Int = 0,
     val deficientes: Int = 0,
+    val saidas: Int = 0,
     val searchQuery: String = "",
     val mostrarBuscaEPdf: Boolean = true,
     // Estado do modo pesquisa em si: false = TopBar normal (título+
@@ -56,7 +57,18 @@ enum class FiltroListaAlunos {
     TODOS,
     IDADE,
     DEFICIENCIA,
-    ORFAOS
+    ORFAOS,
+    SAIDAS
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+ *  MOTIVOS DE SAÍDA — os 3 do Mapa de Aproveitamento Pedagógico
+ * ════════════════════════════════════════════════════════════════════════ */
+
+enum class MotivoSaida(val label: String) {
+    DESISTENTE("Desistente"),
+    TRANSFERIDO("Transferido"),
+    FALECIDO("Falecido")
 }
 
 /* ════════════════════════════════════════════════════════════════════════

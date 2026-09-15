@@ -12,6 +12,8 @@ interface ConsultaRequest {
 }
 
 interface DisciplinaComNotasResponse {
+  disciplinaId: number;
+  codigoUnicoDisciplina: string;
   nomeDisciplina: string;
   professor: string;
   notas: Record<string, string>;
@@ -180,6 +182,8 @@ export const consultarNotasPorCodigo = onCall(
       }
 
       disciplinasComNotas.push({
+        disciplinaId: disciplinasComNotas.length,
+        codigoUnicoDisciplina: normalizarCodigo(codigoDisc),
         nomeDisciplina,
         professor: (discData.professorNome as string) ?? "Não informado",
         notas,

@@ -3,6 +3,11 @@ package com.ap.pautaa.main.ui.alunos
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -12,6 +17,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -27,11 +34,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.R
 
@@ -54,7 +63,7 @@ fun ListaAlunosContent(
     onDeleteAluno: (Aluno) -> Unit,
     onVerCodigoAluno: (Aluno) -> Unit,
     onImprimirAluno: (Aluno) -> Unit,
-    // Opcional — só a tela online passa; null = item não aparece no menu
+    // Null = item não aparece no menu; passado pela AlunosScreen
     onEditarSituacao: ((Aluno) -> Unit)? = null,
     // Card de presença no topo — null = não exibe
     onMarcarPresenca: (() -> Unit)? = null,
@@ -289,6 +298,20 @@ fun AlunoCard(
                             contentColor = Color(0xFF5B3A75)
                         )
                     }
+                    if (aluno.statusSaida == "saiu") {
+                        AlunoTagBadge(
+                            texto = aluno.motivoSaida.ifBlank { "Saiu" },
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                    if (aluno.entradaTardia) {
+                        AlunoTagBadge(
+                            texto = "Entrou",
+                            containerColor = Color(0xFFD4EDDA),
+                            contentColor = Color(0xFF1A6B35)
+                        )
+                    }
                 }
             }
 
@@ -402,27 +425,28 @@ fun AlunosFiltroPilulas(
     onFiltroChange: (FiltroListaAlunos) -> Unit,
     total: Int = 0,
     orfaos: Int = 0,
-    deficientes: Int = 0
+    deficientes: Int = 0,
+    saidas: Int = 0
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         FilterChip(
             selected = filtroSelecionado == FiltroListaAlunos.TODOS,
             onClick = { onFiltroChange(FiltroListaAlunos.TODOS) },
-            label = { Text("Alunos $total") },
+            label = { Text("Alunos $total", fontSize = 12.sp) },
             leadingIcon = if (filtroSelecionado == FiltroListaAlunos.TODOS) {
-                { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
             } else null
         )
         FilterChip(
             selected = filtroSelecionado == FiltroListaAlunos.IDADE,
             onClick = { onFiltroChange(FiltroListaAlunos.IDADE) },
-            label = { Text("Idade") }
+            label = { Text("Idade", fontSize = 12.sp) }
         )
         FilterChip(
             selected = filtroSelecionado == FiltroListaAlunos.DEFICIENCIA,
@@ -432,7 +456,7 @@ fun AlunosFiltroPilulas(
                     else FiltroListaAlunos.DEFICIENCIA
                 )
             },
-            label = { Text("Def. $deficientes") }
+            label = { Text("Def. $deficientes", fontSize = 12.sp) }
         )
         FilterChip(
             selected = filtroSelecionado == FiltroListaAlunos.ORFAOS,
@@ -442,7 +466,149 @@ fun AlunosFiltroPilulas(
                     else FiltroListaAlunos.ORFAOS
                 )
             },
-            label = { Text("Órfãos $orfaos") }
+            label = { Text("Órfãos $orfaos", fontSize = 12.sp) }
         )
+        FilterChip(
+            selected = filtroSelecionado == FiltroListaAlunos.SAIDAS,
+            onClick = {
+                onFiltroChange(
+                    if (filtroSelecionado == FiltroListaAlunos.SAIDAS) FiltroListaAlunos.TODOS
+                    else FiltroListaAlunos.SAIDAS
+                )
+            },
+            label = { Text("Saídas $saidas", fontSize = 12.sp) }
+        )
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  DIÁLOGO DE ENTRADA / SAÍDA
+// ─────────────────────────────────────────────────────────────────────────────
+
+private sealed class EtapaEntradaSaida {
+    data object EscolhaAcao   : EtapaEntradaSaida()
+    data object EscolhaMotivo : EtapaEntradaSaida()
+}
+
+@Composable
+fun DialogoEntradaSaida(
+    aluno: Aluno,
+    onDismiss: () -> Unit,
+    onSalvarEntrada: () -> Unit,           // entrou transferido — salva sem perguntas
+    onSalvarSaida: (MotivoSaida) -> Unit   // saiu — precisa de motivo
+) {
+    var etapa by remember { mutableStateOf<EtapaEntradaSaida>(EtapaEntradaSaida.EscolhaAcao) }
+    val primeiroNome = aluno.nome.split(" ").firstOrNull() ?: aluno.nome
+
+    when (etapa) {
+
+        // ── Passo 1: entrou ou saiu? ──────────────────────────────────────────
+        EtapaEntradaSaida.EscolhaAcao -> {
+            AlertDialog(
+                onDismissRequest = onDismiss,
+                icon = { Icon(Icons.Default.SwapHoriz, contentDescription = null) },
+                title = { Text("Saída / Entrada") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = aluno.nome,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "$primeiroNome entrou transferido?",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                },
+                confirmButton = {
+                    // Sim → entrou transferido, salva direto
+                    Button(onClick = {
+                        onSalvarEntrada()
+                        onDismiss()
+                    }) { Text("Sim") }
+                },
+                dismissButton = {
+                    // Não → avança para escolha do motivo de saída
+                    OutlinedButton(
+                        onClick = { etapa = EtapaEntradaSaida.EscolhaMotivo },
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error
+                        )
+                    ) { Text("Não") }
+                }
+            )
+        }
+
+        // ── Passo 2: motivo da saída ──────────────────────────────────────────
+        EtapaEntradaSaida.EscolhaMotivo -> {
+            var motivoSelecionado by remember { mutableStateOf<MotivoSaida?>(null) }
+
+            AlertDialog(
+                onDismissRequest = onDismiss,
+                icon = {
+                    Icon(
+                        Icons.Default.ExitToApp,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                },
+                title = { Text("$primeiroNome saiu?") },
+                text = {
+                    Column(
+                        modifier = Modifier.selectableGroup(),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = "Selecione o motivo:",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        MotivoSaida.entries.forEach { motivo ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .selectable(
+                                        selected = motivoSelecionado == motivo,
+                                        onClick = { motivoSelecionado = motivo },
+                                        role = Role.RadioButton
+                                    )
+                                    .padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(
+                                    selected = motivoSelecionado == motivo,
+                                    onClick = null
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = motivo.label,
+                                    style = MaterialTheme.typography.bodyLarge
+                                )
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        enabled = motivoSelecionado != null,
+                        onClick = {
+                            motivoSelecionado?.let { onSalvarSaida(it) }
+                            onDismiss()
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error
+                        )
+                    ) { Text("Guardar") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { etapa = EtapaEntradaSaida.EscolhaAcao }) {
+                        Text("Voltar")
+                    }
+                }
+            )
+        }
     }
 }

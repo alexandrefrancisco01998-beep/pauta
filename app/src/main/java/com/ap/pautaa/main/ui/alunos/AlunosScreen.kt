@@ -80,6 +80,8 @@ fun AlunosScreen(
     var editingAluno by remember { mutableStateOf<Aluno?>(null) }
     var deletingAluno by remember { mutableStateOf<Aluno?>(null) }
     var codigoAlunoUiState by remember { mutableStateOf<CodigoAlunoUiState?>(null) }
+    // Diálogo de Entrada / Saída
+    var alunoEntradaSaida by remember { mutableStateOf<Aluno?>(null) }
 
     // ── Exportação de PDF ─────────────────────────────────────────────────────
     val coroutineScope = rememberCoroutineScope()
@@ -209,6 +211,7 @@ fun AlunosScreen(
         when (filtroLista) {
             FiltroListaAlunos.DEFICIENCIA -> porBusca.filter { it.temDeficiencia }
             FiltroListaAlunos.ORFAOS      -> porBusca.filter { it.ehOrfao }
+            FiltroListaAlunos.SAIDAS      -> porBusca.filter { it.statusSaida == "saiu" }
             else                          -> porBusca
         }
     }
@@ -218,9 +221,10 @@ fun AlunosScreen(
         onTopBarActionsChange(
             AlunosTopBarActions(
                 ativo = true,
-                total = alunos.size,
+                total = alunos.count { it.statusSaida != "saiu" },
                 orfaos = alunos.count { it.ehOrfao },
                 deficientes = alunos.count { it.temDeficiencia },
+                saidas = alunos.count { it.statusSaida == "saiu" },
                 searchQuery = searchQuery,
                 mostrarBuscaEPdf = true,
                 buscaAtiva = buscaAtiva,
@@ -344,6 +348,7 @@ fun AlunosScreen(
                         coroutineScope.launch { buscarCodigoAluno(aluno) }
                     },
                     onImprimirAluno = onImprimirAluno,
+                    onEditarSituacao = { aluno -> alunoEntradaSaida = aluno },
                     onMarcarPresenca = onPresenca,
                     listState = listState
                 )
@@ -453,6 +458,24 @@ fun AlunosScreen(
             estado = estado,
             onDismiss = { codigoAlunoUiState = null },
             onCopiar = { codigo -> clipboardManager.setText(AnnotatedString(codigo)) }
+        )
+    }
+
+    // ── Diálogo Entrada / Saída ───────────────────────────────────────────────
+    alunoEntradaSaida?.let { aluno ->
+        DialogoEntradaSaida(
+            aluno = aluno,
+            onDismiss = { alunoEntradaSaida = null },
+            onSalvarEntrada = {
+                // Entrou transferido: marca entrada tardia, limpa saída
+                alunoHelper.updateEntradaTardia(aluno.id, entradaTardia = true)
+                reload()
+            },
+            onSalvarSaida = { motivo ->
+                // Saiu com motivo escolhido pelo professor
+                alunoHelper.updateStatusSaida(aluno.id, status = "saiu", motivo = motivo.label)
+                reload()
+            }
         )
     }
 }
