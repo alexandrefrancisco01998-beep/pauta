@@ -20,5 +20,5 @@ data class Aluno(
     val codigoUnicoAluno: String? = null,
     val statusSaida: String = "entrou",
     val motivoSaida: String = "",
-    val entradaTardia: Boolean = false   // ← novo: entrou depois de 03/03
+    val entradaTardia: Boolean = false
 ) : Parcelable

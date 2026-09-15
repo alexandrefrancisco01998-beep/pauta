@@ -59,13 +59,6 @@ fun NotasScreen(
     var alunosList by remember { mutableStateOf<List<Aluno>>(emptyList()) }
     var carregandoAlunos by remember { mutableStateOf(true) }
 
-    // Código estável de turma/disciplina, para o servidor localizar o
-    // documento certo ao notificar o encarregado (ver lancarNotasIndividuais
-    // — turmaIdLong/disciplinaIdLong são os IDs locais do Room, que mudam a
-    // cada restauração e por isso não servem mais de chave). Carregado uma
-    // vez, junto com a lista de alunos; fica null enquanto a turma/
-    // disciplina ainda não tiver passado por um backup completo, caso em
-    // que o servidor cai no fallback legado (ver comentário na function).
     var codigoUnicoTurma by remember { mutableStateOf<String?>(null) }
     var codigoUnicoDisciplina by remember { mutableStateOf<String?>(null) }
 
@@ -77,10 +70,7 @@ fun NotasScreen(
         }
         codigoUnicoTurma = codTurma
         codigoUnicoDisciplina = codDisc
-        // Alimenta o auto-sync por debounce do Store (ver NotasStore.editar /
-        // agendarAutoSync) — sem isto, o Store não saberia para onde enviar
-        // as notas se o onDispose abaixo nunca disparasse (ex.: navegação
-        // que mantém esta tela viva em segundo plano em vez de destruí-la).
+        
         store.configurarContexto(
             turmaId = turmaIdLong,
             turmaNome = turmaNome,
@@ -93,10 +83,16 @@ fun NotasScreen(
 
     LaunchedEffect(turmaIdLong) {
         carregandoAlunos = true
-        alunosList = withContext(Dispatchers.IO) {
+        val lista = withContext(Dispatchers.IO) {
             alunoHelper.getAlunosByTurma(turmaIdLong)
                 .sortedWith { a, b -> collator.compare(a.nome.trim(), b.nome.trim()) }
         }
+        alunosList = lista
+
+        // Configura os códigos únicos dos alunos no store para o envio correto no payload
+        val mapaCodigos = lista.associate { it.id to it.codigoUnicoAluno }
+        store.configurarCodigosUnicosAlunos(mapaCodigos)
+
         carregandoAlunos = false
     }
 
@@ -127,7 +123,6 @@ fun NotasScreen(
 
     DisposableEffect(Unit) {
         onDispose {
-            // Sincronização remota utilizando o ciclo de vida do Processo para não ser abortada ao sair do Composable
             val appScope = ProcessLifecycleOwner.get().lifecycleScope
             store.sincronizarPendentes(
                 turmaId = turmaIdLong,

@@ -9,7 +9,7 @@ class AlunoHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
 
     companion object {
         private const val DATABASE_NAME    = "alunos.db"
-        private const val DATABASE_VERSION = 5           // ← incrementado para 5 (codigo_unico_aluno)
+        private const val DATABASE_VERSION = 5
 
         const val TABLE_ALUNO                    = "aluno"
         private const val COLUMN_ID              = "id"
@@ -24,8 +24,8 @@ class AlunoHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
         private const val COLUMN_TIPO_ORFAO      = "tipo_orfao"
         private const val COLUMN_STATUS_SAIDA    = "status_saida"
         private const val COLUMN_MOTIVO_SAIDA    = "motivo_saida"
-        private const val COLUMN_ENTRADA_TARDIA  = "entrada_tardia"  // ← novo
-        private const val COLUMN_CODIGO_UNICO    = "codigo_unico_aluno"  // ← novo (v5)
+        private const val COLUMN_ENTRADA_TARDIA  = "entrada_tardia"
+        private const val COLUMN_CODIGO_UNICO    = "codigo_unico_aluno"
     }
 
     override fun onCreate(db: SQLiteDatabase?) {
@@ -69,8 +69,6 @@ class AlunoHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
         }
     }
 
-    // ─── Cursor → Aluno ────────────────────────────────────────────────────────
-
     private fun cursorToAluno(cursor: android.database.Cursor, disciplinaId: Long): Aluno {
         val id     = cursor.getLong(cursor.getColumnIndexOrThrow(COLUMN_ID))
         val nome   = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_NOME))
@@ -104,8 +102,6 @@ class AlunoHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
         )
     }
 
-    // ─── Queries ───────────────────────────────────────────────────────────────
-
     fun getAlunoById(id: Long): Aluno? {
         val db = readableDatabase
         return db.query(
@@ -135,11 +131,6 @@ class AlunoHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
 
     fun getAlunosByTurma(turmaId: Long): List<Aluno> = getAlunosByDisciplina(turmaId)
 
-    /**
-     * Busca um aluno pelo código único devolvido pela nuvem — usado na
-     * restauração para reconhecer que um aluno já existe localmente e
-     * evitar criar uma cópia. Mesmo papel de TurmaDao.getTurmaByCodigo.
-     */
     fun getAlunoByCodigoUnico(codigoUnico: String): Aluno? {
         val db = readableDatabase
         return db.query(
@@ -154,11 +145,17 @@ class AlunoHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
         }
     }
 
-    /**
-     * Fallback para alunos criados/restaurados antes desta correção, que
-     * por isso ainda não têm codigo_unico_aluno gravado. Mesma lógica do
-     * fallback por nome usado nas disciplinas e turmas.
-     */
+    fun getCodigoUnicoAluno(alunoId: Long): String? {
+        val db = readableDatabase
+        return db.query(
+            TABLE_ALUNO, arrayOf(COLUMN_CODIGO_UNICO),
+            "$COLUMN_ID = ?", arrayOf(alunoId.toString()),
+            null, null, null
+        ).use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }
+    }
+
     fun alunoSemCodigoExiste(nome: String, disciplinaId: Long): Boolean {
         val db = readableDatabase
         return db.query(
@@ -169,20 +166,13 @@ class AlunoHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
         ).use { it.count > 0 }
     }
 
-    /**
-     * Grava o código único devolvido pelo servidor após o backup — sem
-     * isto o aluno fica sempre sem código, e getAlunoByCodigoUnico nunca
-     * encontra nada numa restauração futura.
-     */
-    fun atualizarCodigoUnico(alunoId: Long, codigoUnico: String): Int {
+    fun atualizarCodigoUnicoAluno(alunoId: Long, codigoUnico: String): Int {
         val db = writableDatabase
         val values = ContentValues().apply {
             put(COLUMN_CODIGO_UNICO, codigoUnico)
         }
         return db.update(TABLE_ALUNO, values, "$COLUMN_ID = ?", arrayOf(alunoId.toString()))
     }
-
-    // ─── Inserção ──────────────────────────────────────────────────────────────
 
     fun addAluno(aluno: Aluno): Long {
         val db = writableDatabase
@@ -210,8 +200,6 @@ class AlunoHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
         return db.insert(TABLE_ALUNO, null, values)
     }
 
-    // ─── Actualização ──────────────────────────────────────────────────────────
-
     fun updateAluno(aluno: Aluno): Int {
         val db = writableDatabase
         val values = ContentValues().apply {
@@ -238,9 +226,6 @@ class AlunoHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
         return db.update(TABLE_ALUNO, values, "$COLUMN_ID = ?", arrayOf(alunoId.toString()))
     }
 
-    /**
-     * Atualiza entrada tardia e limpa status de saída — chamado pelo dialog do adapter.
-     */
     fun updateEntradaTardia(alunoId: Long, entradaTardia: Boolean): Int {
         val db = writableDatabase
         val values = ContentValues().apply {
@@ -267,8 +252,6 @@ class AlunoHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
         }
     }
 
-    // ─── Eliminação ────────────────────────────────────────────────────────────
-
     fun deleteAluno(alunoId: Long) {
         val db = writableDatabase
 
@@ -293,30 +276,13 @@ class AlunoHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
         }
     }
 
-    /**
-     * Apaga todos os alunos ligados a uma turma (disciplina_id) — chamado
-     * quando a turma é excluída, para evitar alunos órfãos que reaparecem
-     * "dentro" de uma turma nova caso o ID volte a ser reaproveitado
-     * (ex.: reconstrução da base de dados Room das turmas).
-     */
     fun deleteAlunosByTurma(turmaId: Long): Int {
         val db = writableDatabase
         return db.delete(TABLE_ALUNO, "$COLUMN_DISCIPLINA_ID = ?", arrayOf(turmaId.toString()))
     }
 
-    /**
-     * Corrige o vínculo de alunos gravados com um disciplina_id errado
-     * (ex.: o id da tabela `disciplinas` do Room, em vez do turmaId).
-     *
-     * Usado por uma rotina de reparo pontual — não é parte do fluxo normal.
-     * Move cada aluno de [disciplinaIdErrado] para [turmaIdCorreto],
-     * pulando quem teria nome duplicado no destino (para não juntar dois
-     * alunos "Maria" achando que são a mesma pessoa).
-     *
-     * Retorna quantos alunos foram efetivamente movidos.
-     */
     fun corrigirVinculoAlunos(disciplinaIdErrado: Long, turmaIdCorreto: Long): Int {
-        if (disciplinaIdErrado == turmaIdCorreto) return 0 // já está certo, nada a fazer
+        if (disciplinaIdErrado == turmaIdCorreto) return 0
 
         val db = writableDatabase
         var movidos = 0
@@ -326,12 +292,7 @@ class AlunoHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
             val alunosParaMover = getAlunosByDisciplina(disciplinaIdErrado)
             for (aluno in alunosParaMover) {
                 val jaExisteNoDestino = alunoComNomeExiste(aluno.nome, turmaIdCorreto)
-                if (jaExisteNoDestino) {
-                    // Provável duplicata (ex.: o aluno já foi recriado
-                    // manualmente depois do restore). Não mexe, para não
-                    // apagar/mesclar dados às cegas — fica para revisão manual.
-                    continue
-                }
+                if (jaExisteNoDestino) continue
 
                 val nextNumero = db.rawQuery(
                     "SELECT MAX($COLUMN_NUMERO) FROM $TABLE_ALUNO WHERE $COLUMN_DISCIPLINA_ID = ?",
@@ -356,8 +317,6 @@ class AlunoHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
         return movidos
     }
 
-    // ─── Utilitários ───────────────────────────────────────────────────────────
-
     fun alunoComNomeExiste(nome: String, disciplinaId: Long): Boolean {
         val db = readableDatabase
         return db.query(
@@ -373,8 +332,6 @@ class AlunoHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, n
         return db.rawQuery("SELECT COUNT(*) FROM $TABLE_ALUNO", null)
             .use { c -> if (c.moveToFirst()) c.getInt(0) >= 45 else false }
     }
-
-    // ─── Estatísticas ──────────────────────────────────────────────────────────
 
     fun getEstatisticasPorSexoEIdade(disciplinaId: Long): Map<String, Map<Int, Int>> {
         val db        = readableDatabase
