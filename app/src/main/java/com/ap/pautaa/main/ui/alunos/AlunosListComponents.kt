@@ -1,9 +1,6 @@
 package com.ap.pautaa.main.ui.alunos
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -336,7 +333,7 @@ fun AlunoCard(
                     )
                     if (onEditarSituacao != null) {
                         DropdownMenuItem(
-                            text = { Text("Situação na turma") },
+                            text = { Text("Entrada/Saída") },
                             leadingIcon = { Icon(Icons.Default.EventNote, contentDescription = null) },
                             onClick = { menuAberto = false; onEditarSituacao() }
                         )
@@ -482,13 +479,13 @@ fun AlunosFiltroPilulas(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  DIÁLOGO DE ENTRADA / SAÍDA
+//  DIÁLOGO DE ENTRADA / SAÍDA — card único em "acordeão", no espírito do
+//  seletor de câmara do Android: header com ícone + nome + chevron, que
+//  expande para as opções empilhadas dentro do mesmo card.
 // ─────────────────────────────────────────────────────────────────────────────
 
-private sealed class EtapaEntradaSaida {
-    data object EscolhaAcao   : EtapaEntradaSaida()
-    data object EscolhaMotivo : EtapaEntradaSaida()
-}
+// Qual grupo de opções está expandido dentro do card. Nenhum → card fechado.
+private enum class GrupoEntradaSaida { SAIU, ENTROU }
 
 @Composable
 fun DialogoEntradaSaida(
@@ -497,118 +494,214 @@ fun DialogoEntradaSaida(
     onSalvarEntrada: () -> Unit,           // entrou transferido — salva sem perguntas
     onSalvarSaida: (MotivoSaida) -> Unit   // saiu — precisa de motivo
 ) {
-    var etapa by remember { mutableStateOf<EtapaEntradaSaida>(EtapaEntradaSaida.EscolhaAcao) }
-    val primeiroNome = aluno.nome.split(" ").firstOrNull() ?: aluno.nome
+    // Grupo atualmente aberto (null = card fechado, mostra só o header)
+    var grupoAberto by remember { mutableStateOf<GrupoEntradaSaida?>(null) }
+    // Resposta dentro do grupo "Entrou": null = nada escolhido ainda
+    var entrouConfirmado by remember { mutableStateOf<Boolean?>(null) }
+    // Motivo escolhido dentro do grupo "Saiu"
+    var motivoSelecionado by remember { mutableStateOf<MotivoSaida?>(null) }
 
-    when (etapa) {
+    val corDestaque = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f)
 
-        // ── Passo 1: entrou ou saiu? ──────────────────────────────────────────
-        EtapaEntradaSaida.EscolhaAcao -> {
-            AlertDialog(
-                onDismissRequest = onDismiss,
-                icon = { Icon(Icons.Default.SwapHoriz, contentDescription = null) },
-                title = { Text("Saída / Entrada") },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column {
+
+                // ── Header: ícone + nome do aluno + chevron ────────────────
+                // Clicar aqui alterna o card inteiro aberto/fechado (usa o
+                // grupo "Saiu" como estado padrão de abertura, igual ao
+                // acordeão de referência).
+                val expandido = grupoAberto != null
+                Surface(
+                    color = corDestaque,
+                    shape = if (expandido)
+                        RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+                    else
+                        RoundedCornerShape(24.dp),
+                    onClick = {
+                        grupoAberto = if (expandido) null else GrupoEntradaSaida.SAIU
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.SwapHoriz,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(Modifier.width(12.dp))
                         Text(
                             text = aluno.nome,
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
-                        Text(
-                            text = "$primeiroNome entrou transferido?",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        Spacer(Modifier.width(8.dp))
+                        Icon(
+                            imageVector = if (expandido) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = if (expandido) "Recolher" else "Expandir",
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
-                },
-                confirmButton = {
-                    // Sim → entrou transferido, salva direto
-                    Button(onClick = {
-                        onSalvarEntrada()
-                        onDismiss()
-                    }) { Text("Sim") }
-                },
-                dismissButton = {
-                    // Não → avança para escolha do motivo de saída
-                    OutlinedButton(
-                        onClick = { etapa = EtapaEntradaSaida.EscolhaMotivo },
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error
-                        )
-                    ) { Text("Não") }
                 }
-            )
-        }
 
-        // ── Passo 2: motivo da saída ──────────────────────────────────────────
-        EtapaEntradaSaida.EscolhaMotivo -> {
-            var motivoSelecionado by remember { mutableStateOf<MotivoSaida?>(null) }
+                // ── Corpo expansível ────────────────────────────────────────
+                AnimatedVisibility(visible = expandido) {
+                    Column {
 
-            AlertDialog(
-                onDismissRequest = onDismiss,
-                icon = {
-                    Icon(
-                        Icons.Default.ExitToApp,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error
-                    )
-                },
-                title = { Text("$primeiroNome saiu?") },
-                text = {
-                    Column(
-                        modifier = Modifier.selectableGroup(),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            text = "Selecione o motivo:",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        // Linha "Saiu" / "Entrou" — os dois grupos alternáveis,
+                        // como as linhas de metadados no exemplo.
+                        HorizontalDivider()
+                        LinhaGrupoAcordeao(
+                            texto = "Saiu",
+                            selecionado = grupoAberto == GrupoEntradaSaida.SAIU,
+                            onClick = {
+                                grupoAberto = GrupoEntradaSaida.SAIU
+                                entrouConfirmado = null
+                            }
                         )
-                        Spacer(Modifier.height(4.dp))
-                        MotivoSaida.entries.forEach { motivo ->
+                        AnimatedVisibility(visible = grupoAberto == GrupoEntradaSaida.SAIU) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 32.dp, end = 16.dp, bottom = 12.dp)
+                                    .selectableGroup(),
+                                verticalArrangement = Arrangement.spacedBy(0.dp)
+                            ) {
+                                MotivoSaida.entries.forEach { motivo ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .selectable(
+                                                selected = motivoSelecionado == motivo,
+                                                onClick = { motivoSelecionado = motivo },
+                                                role = Role.RadioButton
+                                            )
+                                            .padding(vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        RadioButton(selected = motivoSelecionado == motivo, onClick = null)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(motivo.label, style = MaterialTheme.typography.bodyMedium)
+                                    }
+                                }
+                            }
+                        }
+
+                        HorizontalDivider()
+                        LinhaGrupoAcordeao(
+                            texto = "Entrou",
+                            selecionado = grupoAberto == GrupoEntradaSaida.ENTROU,
+                            onClick = {
+                                grupoAberto = GrupoEntradaSaida.ENTROU
+                                motivoSelecionado = null
+                            }
+                        )
+                        AnimatedVisibility(visible = grupoAberto == GrupoEntradaSaida.ENTROU) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .selectable(
-                                        selected = motivoSelecionado == motivo,
-                                        onClick = { motivoSelecionado = motivo },
-                                        role = Role.RadioButton
-                                    )
-                                    .padding(vertical = 6.dp),
+                                    .padding(start = 32.dp, end = 16.dp, bottom = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 RadioButton(
-                                    selected = motivoSelecionado == motivo,
-                                    onClick = null
+                                    selected = entrouConfirmado == true,
+                                    onClick = { entrouConfirmado = true }
                                 )
-                                Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = motivo.label,
-                                    style = MaterialTheme.typography.bodyLarge
+                                    "Sim",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.clickable { entrouConfirmado = true }
+                                )
+                                Spacer(Modifier.width(20.dp))
+                                RadioButton(
+                                    selected = entrouConfirmado == false,
+                                    // "Não" fecha o diálogo na hora, sem salvar nada.
+                                    onClick = { entrouConfirmado = false; onDismiss() }
+                                )
+                                Text(
+                                    "Não",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.clickable { entrouConfirmado = false; onDismiss() }
                                 )
                             }
                         }
-                    }
-                },
-                confirmButton = {
-                    Button(
-                        enabled = motivoSelecionado != null,
-                        onClick = {
-                            motivoSelecionado?.let { onSalvarSaida(it) }
-                            onDismiss()
-                        },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error
-                        )
-                    ) { Text("Guardar") }
-                },
-                dismissButton = {
-                    TextButton(onClick = { etapa = EtapaEntradaSaida.EscolhaAcao }) {
-                        Text("Voltar")
+
+                        HorizontalDivider()
+
+                        // ── Rodapé de ações ─────────────────────────────────
+                        // "Entrou" + "Sim" → Guardar confirma entrada transferida.
+                        // "Entrou" + "Não" → já fechou direto ao clicar (acima).
+                        // "Saiu" com motivo escolhido → Guardar salva o motivo.
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            TextButton(onClick = onDismiss) { Text("Cancelar") }
+                            Spacer(Modifier.width(4.dp))
+
+                            val podeGuardar = when (grupoAberto) {
+                                GrupoEntradaSaida.ENTROU -> entrouConfirmado == true
+                                GrupoEntradaSaida.SAIU   -> motivoSelecionado != null
+                                null                      -> false
+                            }
+
+                            Button(
+                                enabled = podeGuardar,
+                                onClick = {
+                                    when (grupoAberto) {
+                                        GrupoEntradaSaida.ENTROU -> {
+                                            onSalvarEntrada()
+                                            onDismiss()
+                                        }
+                                        GrupoEntradaSaida.SAIU -> {
+                                            motivoSelecionado?.let {
+                                                onSalvarSaida(it)
+                                                onDismiss()
+                                            }
+                                        }
+                                        null -> Unit
+                                    }
+                                }
+                            ) { Text("Guardar") }
+                        }
                     }
                 }
-            )
+            }
         }
+    }
+}
+
+// Linha simples de grupo dentro do acordeão (ex.: "Saiu", "Entrou"), com
+// radio à esquerda indicando qual dos dois grupos está ativo no momento.
+@Composable
+private fun LinhaGrupoAcordeao(texto: String, selecionado: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RadioButton(selected = selecionado, onClick = onClick)
+        Spacer(Modifier.width(4.dp))
+        Text(
+            texto,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Medium
+        )
     }
 }
