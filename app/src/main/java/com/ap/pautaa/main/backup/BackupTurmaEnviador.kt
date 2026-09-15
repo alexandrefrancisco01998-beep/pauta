@@ -285,7 +285,7 @@ object BackupTurmaEnviador {
                         val alunoIdLocal = numeroParaLong(alunoResp["id"]) ?: continue
                         val alunoCodigo = alunoResp["codigoUnico"] as? String
                         if (!alunoCodigo.isNullOrBlank()) {
-                            alunoHelper.atualizarCodigoUnico(alunoIdLocal, alunoCodigo)
+                            alunoHelper.atualizarCodigoUnicoAluno(alunoIdLocal, alunoCodigo)
                         }
                     }
                 } catch (e: Exception) {
