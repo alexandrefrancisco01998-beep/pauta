@@ -42,13 +42,17 @@ class TurmaRepository(private val context: Context) {
         }
     }
 
+    // Antes devolvia Long (só o id). Passa a devolver a Turma completa
+    // porque o Onboarding (ver TurmaViewModel.addTurmaEAguardar) precisa da
+    // Turma criada diretamente, sem ter de recarregar a lista e adivinhar
+    // qual é a nova pelo nome/classe.
     suspend fun addTurma(
         nome: String,
         descricao: String,
         classe: String,
         diretor: String,
         cor: String = "rounded_white_bg"
-    ): Long {
+    ): Turma {
         return withContext(Dispatchers.IO) {
             try {
                 if (nome.isBlank()) {
@@ -80,7 +84,7 @@ class TurmaRepository(private val context: Context) {
                 )
                 val id = turmaDao.insertTurma(turma)
                 Log.d(TAG, "Turma inserida com ID: $id")
-                id
+                turma.copy(id = id)
             } catch (e: Exception) {
                 Log.e(TAG, "Erro ao inserir turma", e)
                 throw e

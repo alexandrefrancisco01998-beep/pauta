@@ -19,6 +19,11 @@ import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
 import com.ap.pautaa.TurmaOnlineManager
 
+sealed class AddTurmaResultado {
+    data class Sucesso(val turma: Turma) : AddTurmaResultado()
+    data class Erro(val mensagem: String) : AddTurmaResultado()
+}
+
 class TurmaViewModel(
     private val repository: TurmaRepository,
     // Injetado com default para não quebrar a Factory existente; construído
@@ -66,6 +71,25 @@ class TurmaViewModel(
                     errorMessage = "Erro ao adicionar turma: ${e.message}"
                 )
             }
+        }
+    }
+
+    // Usado pelo Onboarding: devolve o resultado diretamente (sucesso com a
+    // Turma criada, ou erro) em vez de exigir que quem chama fique
+    // colecionando uiState.turmas à espera de uma emissão que bata por
+    // nome+classe. addTurma() acima continua existindo para o fluxo normal
+    // de UI (que já funciona reativo via uiState).
+    suspend fun addTurmaEAguardar(
+        nome: String, descricao: String, classe: String, diretor: String
+    ): AddTurmaResultado {
+        return try {
+            val turmaCriada = repository.addTurma(nome, descricao, classe, diretor)
+            loadTurmas()
+            AddTurmaResultado.Sucesso(turmaCriada)
+        } catch (e: IllegalStateException) {
+            AddTurmaResultado.Erro(e.message ?: "Turma duplicada")
+        } catch (e: Exception) {
+            AddTurmaResultado.Erro("Erro ao adicionar turma: ${e.message}")
         }
     }
 

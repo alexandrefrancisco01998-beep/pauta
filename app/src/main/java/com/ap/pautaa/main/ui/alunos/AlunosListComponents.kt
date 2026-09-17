@@ -15,8 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -32,7 +30,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -480,13 +477,16 @@ fun AlunosFiltroPilulas(
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  DIÁLOGO DE ENTRADA / SAÍDA — card único em "acordeão", no espírito do
-//  seletor de câmara do Android: header com ícone + nome + chevron, que
-//  expande para as opções empilhadas dentro do mesmo card.
+//  DIÁLOGO DE ENTRADA / SAÍDA — três barras empilhadas, cada uma um
+//  acordeão independente (nome do aluno, "Esse aluno saiu?", "Esse aluno
+//  entrou?"). Fechada = 1 barra totalmente arredondada (pill). Aberta =
+//  expande mostrando as opções internas com divisórias, topo arredondado,
+//  meio retangular, base arredondada. Cada opção é uma linha com um ícone
+//  emoji à esquerda — não um RadioButton.
 // ─────────────────────────────────────────────────────────────────────────────
 
-// Qual grupo de opções está expandido dentro do card. Nenhum → card fechado.
-private enum class GrupoEntradaSaida { SAIU, ENTROU }
+// Qual das três barras está expandida no momento. Nenhuma → todas fechadas.
+private enum class BarraEntradaSaida { ALUNO, SAIU, ENTROU }
 
 @Composable
 fun DialogoEntradaSaida(
@@ -495,214 +495,224 @@ fun DialogoEntradaSaida(
     onSalvarEntrada: () -> Unit,           // entrou transferido — salva sem perguntas
     onSalvarSaida: (MotivoSaida) -> Unit   // saiu — precisa de motivo
 ) {
-    // Grupo atualmente aberto (null = card fechado, mostra só o header)
-    var grupoAberto by remember { mutableStateOf<GrupoEntradaSaida?>(null) }
-    // Resposta dentro do grupo "Entrou": null = nada escolhido ainda
-    var entrouConfirmado by remember { mutableStateOf<Boolean?>(null) }
-    // Motivo escolhido dentro do grupo "Saiu"
-    var motivoSelecionado by remember { mutableStateOf<MotivoSaida?>(null) }
-
-    val corDestaque = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f)
+    // Barra atualmente aberta — independente entre as três.
+    var barraAberta by remember { mutableStateOf<BarraEntradaSaida?>(null) }
 
     Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surface,
-            modifier = Modifier.fillMaxWidth()
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Column {
+            // ── Barra 1: nome do aluno (sempre fechada, só identificação) ──
+            BarraAcordeao(
+                expandido = false,
+                onClickHeader = {},
+                header = {
+                    IconeCirculoLinha(icone = Icons.Default.RadioButtonChecked)
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        text = aluno.nome,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            ) {}
 
-                // ── Header: ícone + nome do aluno + chevron ────────────────
-                // Clicar aqui alterna o card inteiro aberto/fechado (usa o
-                // grupo "Saiu" como estado padrão de abertura, igual ao
-                // acordeão de referência).
-                val expandido = grupoAberto != null
-                Surface(
-                    color = corDestaque,
-                    shape = if (expandido)
-                        RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-                    else
-                        RoundedCornerShape(24.dp),
+            // ── Barra 2: "Esse aluno saiu?" ─────────────────────────────────
+            BarraAcordeao(
+                expandido = barraAberta == BarraEntradaSaida.SAIU,
+                onClickHeader = {
+                    barraAberta = if (barraAberta == BarraEntradaSaida.SAIU) null
+                                  else BarraEntradaSaida.SAIU
+                },
+                header = {
+                    Text(
+                        text = "Esse aluno saiu?",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            ) {
+                OpcaoEntradaSaida(
+                    emoji = "🕊️",
+                    texto = "Faleceu",
                     onClick = {
-                        grupoAberto = if (expandido) null else GrupoEntradaSaida.SAIU
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.SwapHoriz,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Text(
-                            text = aluno.nome,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Icon(
-                            imageVector = if (expandido) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                            contentDescription = if (expandido) "Recolher" else "Expandir",
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
+                        onSalvarSaida(MotivoSaida.FALECIDO)
+                        onDismiss()
                     }
-                }
-
-                // ── Corpo expansível ────────────────────────────────────────
-                AnimatedVisibility(visible = expandido) {
-                    Column {
-
-                        // Linha "Saiu" / "Entrou" — os dois grupos alternáveis,
-                        // como as linhas de metadados no exemplo.
-                        HorizontalDivider()
-                        LinhaGrupoAcordeao(
-                            texto = "Saiu",
-                            selecionado = grupoAberto == GrupoEntradaSaida.SAIU,
-                            onClick = {
-                                grupoAberto = GrupoEntradaSaida.SAIU
-                                entrouConfirmado = null
-                            }
-                        )
-                        AnimatedVisibility(visible = grupoAberto == GrupoEntradaSaida.SAIU) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 32.dp, end = 16.dp, bottom = 12.dp)
-                                    .selectableGroup(),
-                                verticalArrangement = Arrangement.spacedBy(0.dp)
-                            ) {
-                                MotivoSaida.entries.forEach { motivo ->
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .selectable(
-                                                selected = motivoSelecionado == motivo,
-                                                onClick = { motivoSelecionado = motivo },
-                                                role = Role.RadioButton
-                                            )
-                                            .padding(vertical = 4.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        RadioButton(selected = motivoSelecionado == motivo, onClick = null)
-                                        Spacer(Modifier.width(8.dp))
-                                        Text(motivo.label, style = MaterialTheme.typography.bodyMedium)
-                                    }
-                                }
-                            }
-                        }
-
-                        HorizontalDivider()
-                        LinhaGrupoAcordeao(
-                            texto = "Entrou",
-                            selecionado = grupoAberto == GrupoEntradaSaida.ENTROU,
-                            onClick = {
-                                grupoAberto = GrupoEntradaSaida.ENTROU
-                                motivoSelecionado = null
-                            }
-                        )
-                        AnimatedVisibility(visible = grupoAberto == GrupoEntradaSaida.ENTROU) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 32.dp, end = 16.dp, bottom = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                RadioButton(
-                                    selected = entrouConfirmado == true,
-                                    onClick = { entrouConfirmado = true }
-                                )
-                                Text(
-                                    "Sim",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.clickable { entrouConfirmado = true }
-                                )
-                                Spacer(Modifier.width(20.dp))
-                                RadioButton(
-                                    selected = entrouConfirmado == false,
-                                    // "Não" fecha o diálogo na hora, sem salvar nada.
-                                    onClick = { entrouConfirmado = false; onDismiss() }
-                                )
-                                Text(
-                                    "Não",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.clickable { entrouConfirmado = false; onDismiss() }
-                                )
-                            }
-                        }
-
-                        HorizontalDivider()
-
-                        // ── Rodapé de ações ─────────────────────────────────
-                        // "Entrou" + "Sim" → Guardar confirma entrada transferida.
-                        // "Entrou" + "Não" → já fechou direto ao clicar (acima).
-                        // "Saiu" com motivo escolhido → Guardar salva o motivo.
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.End,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            TextButton(onClick = onDismiss) { Text("Cancelar") }
-                            Spacer(Modifier.width(4.dp))
-
-                            val podeGuardar = when (grupoAberto) {
-                                GrupoEntradaSaida.ENTROU -> entrouConfirmado == true
-                                GrupoEntradaSaida.SAIU   -> motivoSelecionado != null
-                                null                      -> false
-                            }
-
-                            Button(
-                                enabled = podeGuardar,
-                                onClick = {
-                                    when (grupoAberto) {
-                                        GrupoEntradaSaida.ENTROU -> {
-                                            onSalvarEntrada()
-                                            onDismiss()
-                                        }
-                                        GrupoEntradaSaida.SAIU -> {
-                                            motivoSelecionado?.let {
-                                                onSalvarSaida(it)
-                                                onDismiss()
-                                            }
-                                        }
-                                        null -> Unit
-                                    }
-                                }
-                            ) { Text("Guardar") }
-                        }
+                )
+                DivisoriaOpcao()
+                OpcaoEntradaSaida(
+                    emoji = "🚪",
+                    texto = "Desistiu",
+                    onClick = {
+                        onSalvarSaida(MotivoSaida.DESISTENTE)
+                        onDismiss()
                     }
+                )
+                DivisoriaOpcao()
+                OpcaoEntradaSaida(
+                    emoji = "🔄",
+                    texto = "Transferiu",
+                    onClick = {
+                        onSalvarSaida(MotivoSaida.TRANSFERIDO)
+                        onDismiss()
+                    }
+                )
+            }
+
+            // ── Barra 3: "Esse aluno entrou?" ───────────────────────────────
+            BarraAcordeao(
+                expandido = barraAberta == BarraEntradaSaida.ENTROU,
+                onClickHeader = {
+                    barraAberta = if (barraAberta == BarraEntradaSaida.ENTROU) null
+                                  else BarraEntradaSaida.ENTROU
+                },
+                header = {
+                    Text(
+                        text = "Esse aluno entrou?",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
+            ) {
+                OpcaoEntradaSaida(
+                    emoji = "✅",
+                    texto = "Sim, entrou",
+                    corFundoIcone = Color(0xFFDCF5E1),
+                    onClick = {
+                        onSalvarEntrada()
+                        onDismiss()
+                    }
+                )
+                DivisoriaOpcao()
+                OpcaoEntradaSaida(
+                    emoji = "❌",
+                    texto = "Não entrou",
+                    corFundoIcone = Color(0xFFFCE3E1),
+                    // "Não entrou" fecha o diálogo direto, sem salvar nada.
+                    onClick = onDismiss
+                )
             }
         }
     }
 }
 
-// Linha simples de grupo dentro do acordeão (ex.: "Saiu", "Entrou"), com
-// radio à esquerda indicando qual dos dois grupos está ativo no momento.
+// ─────────────────────────────────────────────────────────────────────────────
+//  BARRA-ACORDEÃO — bloco reutilizável para as três barras do diálogo.
+//  Fechado: cantos totalmente arredondados (pill). Aberto: cantos
+//  arredondados só no topo (o conteúdo, com cantos arredondados só na
+//  base, fecha visualmente o "pill" por baixo).
+// ─────────────────────────────────────────────────────────────────────────────
+
 @Composable
-private fun LinhaGrupoAcordeao(texto: String, selecionado: Boolean, onClick: () -> Unit) {
+private fun BarraAcordeao(
+    expandido: Boolean,
+    onClickHeader: () -> Unit,
+    header: @Composable RowScope.() -> Unit,
+    conteudo: @Composable ColumnScope.() -> Unit
+) {
+    val corFundo = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)
+    val raioPill = 28.dp
+
+    Column {
+        // ── Topo: sempre arredondado ────────────────────────────────────
+        Surface(
+            color = corFundo,
+            shape = if (expandido)
+                RoundedCornerShape(topStart = raioPill, topEnd = raioPill)
+            else
+                RoundedCornerShape(raioPill),
+            onClick = onClickHeader,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                header()
+                Icon(
+                    imageVector = if (expandido) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = if (expandido) "Recolher" else "Expandir",
+                    tint = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+
+        // ── Corpo: meio retangular, base arredondada ────────────────────
+        AnimatedVisibility(visible = expandido) {
+            Surface(
+                color = corFundo,
+                shape = RoundedCornerShape(bottomStart = raioPill, bottomEnd = raioPill),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(content = conteudo)
+            }
+        }
+    }
+}
+
+// Círculo pequeno à esquerda da barra do nome (ícone neutro de identificação).
+@Composable
+private fun IconeCirculoLinha(icone: ImageVector) {
+    Icon(
+        imageVector = icone,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.size(18.dp)
+    )
+}
+
+// Uma linha de opção dentro de uma barra expandida — círculo com emoji à
+// esquerda + texto, sem RadioButton. Toda a linha é clicável e cada
+// escolha aplica e fecha o diálogo imediatamente (não há botão Guardar).
+@Composable
+private fun OpcaoEntradaSaida(
+    emoji: String,
+    texto: String,
+    corFundoIcone: Color = Color(0xFFF3E1E6),
+    onClick: () -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RadioButton(selected = selecionado, onClick = onClick)
-        Spacer(Modifier.width(4.dp))
+        Box(
+            modifier = Modifier
+                .size(32.dp)
+                .clip(RoundedCornerShape(50))
+                .background(corFundoIcone),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(text = emoji, fontSize = 15.sp)
+        }
+        Spacer(Modifier.width(14.dp))
         Text(
-            texto,
+            text = texto,
             style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.Medium
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
+}
+
+// Divisória fina e sutil entre as opções de uma mesma barra expandida.
+@Composable
+private fun DivisoriaOpcao() {
+    HorizontalDivider(
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp),
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+    )
 }

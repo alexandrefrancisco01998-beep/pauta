@@ -21,6 +21,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -93,7 +97,8 @@ private fun OnboardingHost(
                 passoAtual = estado.passo.ordinal,
                 totalPassos = OnboardingPasso.entries.size,
                 podePular = estado.passo != OnboardingPasso.CONCLUIDO,
-                onPular = onPularPasso
+                onPular = onPularPasso,
+                onFechar = onFinalizar
             )
 
             AnimatedContent(
@@ -145,7 +150,8 @@ private fun OnboardingTopo(
     passoAtual: Int,
     totalPassos: Int,
     podePular: Boolean,
-    onPular: () -> Unit
+    onPular: () -> Unit,
+    onFechar: () -> Unit
 ) {
     Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)) {
         Row(
@@ -153,6 +159,17 @@ private fun OnboardingTopo(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // Agora que o Onboarding é acionado pelo usuário a partir da Home
+            // (e não mais obrigatório logo após o login), sempre existe uma
+            // Home válida por trás — faz sentido poder sair a qualquer
+            // momento, não só passo a passo com "Agora não".
+            IconButton(onClick = onFechar) {
+                Icon(
+                    imageVector = Icons.Outlined.Close,
+                    contentDescription = "Fechar",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             Text(
                 text = "Passo ${passoAtual + 1} de $totalPassos",
                 style = MaterialTheme.typography.labelLarge,
@@ -163,6 +180,8 @@ private fun OnboardingTopo(
                 TextButton(onClick = onPular) {
                     Text("Agora não")
                 }
+            } else {
+                Spacer(Modifier.width(48.dp))
             }
         }
 

@@ -1,6 +1,7 @@
 import * as functions from 'firebase-functions/v2';
 import * as admin from 'firebase-admin';
 import { getDatabase } from 'firebase-admin/database';
+import { enviarNotificacaoParaVarios } from '../notificacoes/enviarPush';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -8,6 +9,14 @@ if (!admin.apps.length) {
 
 const db = admin.firestore();
 const rtdb = getDatabase();
+
+type TipoAlteracaoNota = 'NOTA_LANCADA' | 'NOTA_ALTERADA' | 'NOTA_DELETADA';
+
+interface AlteracaoNota {
+  campo: string;
+  tipo: TipoAlteracaoNota;
+  valorNovo: string;
+}
 
 interface NotaPendentePayload {
   alunoId: number;
@@ -26,6 +35,45 @@ interface LancarNotasRequest {
   codigoUnicoDisciplina?: string;
   professorNome: string;
   notas: NotaPendentePayload[];
+}
+
+function normalizarCodigo(codigo: string): string {
+  return (codigo || '').replace(/-/g, '').toUpperCase();
+}
+
+function montarMensagemNotificacao(
+  alunoNome: string,
+  disciplinaNome: string,
+  alteracoes: AlteracaoNota[]
+): { titulo: string; corpo: string } {
+  const tiposPresentes = new Set(alteracoes.map((a) => a.tipo));
+  const totalCampos = alteracoes.length;
+
+  let titulo: string;
+
+  if (tiposPresentes.size === 1) {
+    const [tipoUnico] = tiposPresentes;
+    if (tipoUnico === 'NOTA_DELETADA') {
+      titulo =
+        totalCampos === 1
+          ? 'Nota apagada'
+          : `${totalCampos} notas apagadas`;
+    } else if (tipoUnico === 'NOTA_LANCADA') {
+      titulo =
+        totalCampos === 1 ? 'Nova nota lançada' : `${totalCampos} notas lançadas`;
+    } else {
+      titulo =
+        totalCampos === 1
+          ? 'Nota atualizada'
+          : `${totalCampos} notas atualizadas`;
+    }
+  } else {
+    titulo = 'Notas alteradas';
+  }
+
+  const corpo = `${alunoNome} — ${disciplinaNome}`;
+
+  return { titulo, corpo };
 }
 
 export const lancarNotasIndividuais = functions.https.onCall(
@@ -64,16 +112,9 @@ export const lancarNotasIndividuais = functions.https.onCall(
       );
     }
 
-    const codigoTurmaLimpo = codigoUnicoTurma
-      .replace(/-/g, '')
-      .toUpperCase();
+    const codigoTurmaLimpo = normalizarCodigo(codigoUnicoTurma);
+    const codigoDiscLimpo = normalizarCodigo(codigoUnicoDisciplina);
 
-    const codigoDiscLimpo = codigoUnicoDisciplina
-      .replace(/-/g, '')
-      .toUpperCase();
-
-    // Caminho oficial no Firestore:
-    // /backups_codigo/{codigoTurma}/disciplinas/{codigoDisciplina}/alunos/{codigoAluno}
     const disciplinaRef = db
       .collection('backups_codigo')
       .doc(codigoTurmaLimpo)
@@ -82,16 +123,34 @@ export const lancarNotasIndividuais = functions.https.onCall(
 
     const alunosCol = disciplinaRef.collection('alunos');
 
+    const alunosSnap = await alunosCol.get();
+    const alunoRefPorCodigo = new Map<string, admin.firestore.DocumentReference>();
+    const notasAntigasPorCodigo = new Map<string, Record<string, string>>();
+
+    for (const doc of alunosSnap.docs) {
+      const codigoSalvo = normalizarCodigo(
+        (doc.data().codigoUnicoAluno as string) ?? ''
+      );
+
+      if (codigoSalvo) {
+        alunoRefPorCodigo.set(codigoSalvo, doc.ref);
+        notasAntigasPorCodigo.set(
+          codigoSalvo,
+          (doc.data().notas as Record<string, string>) ?? {}
+        );
+      }
+    }
+
     const batch = db.batch();
 
-    // Guardamos os alunos afetados para depois publicar
-    // a alteração no Realtime Database.
     const alunosAfetados = new Map<
       string,
       {
         ref: admin.firestore.DocumentReference;
         codigoAluno: string;
+        alunoNome: string;
         notas: Record<string, string>;
+        alteracoes: AlteracaoNota[];
       }
     >();
 
@@ -100,17 +159,15 @@ export const lancarNotasIndividuais = functions.https.onCall(
       let codigoAluno: string;
 
       if (nota.codigoUnicoAluno) {
-        codigoAluno = nota.codigoUnicoAluno
-          .replace(/-/g, '')
-          .toUpperCase();
+        codigoAluno = normalizarCodigo(nota.codigoUnicoAluno);
 
-        alunoDocRef = alunosCol.doc(codigoAluno);
+        alunoDocRef =
+          alunoRefPorCodigo.get(codigoAluno) ?? alunosCol.doc(codigoAluno);
       } else {
         codigoAluno = nota.alunoId.toString();
         alunoDocRef = alunosCol.doc(codigoAluno);
       }
 
-      // Mantém exatamente a gravação atual no Firestore.
       const updateData: Record<string, unknown> = {
         notas: {
           [nota.campo.toString()]: nota.valorNovo
@@ -124,36 +181,66 @@ export const lancarNotasIndividuais = functions.https.onCall(
 
       batch.set(alunoDocRef, updateData, { merge: true });
 
-      // Agrupa notas do mesmo aluno.
+      const campoStr = nota.campo.toString();
+      const valorAntigo = notasAntigasPorCodigo.get(codigoAluno)?.[campoStr];
+      const valorNovoLimpo = (nota.valorNovo ?? '').trim();
+
+      let tipo: TipoAlteracaoNota;
+      if (valorNovoLimpo === '') {
+        tipo = 'NOTA_DELETADA';
+      } else if (valorAntigo === undefined || valorAntigo === '') {
+        tipo = 'NOTA_LANCADA';
+      } else {
+        tipo = 'NOTA_ALTERADA';
+      }
+
+      const alteracao: AlteracaoNota = {
+        campo: campoStr,
+        tipo,
+        valorNovo: nota.valorNovo
+      };
+
       const existente = alunosAfetados.get(codigoAluno);
 
       if (existente) {
-        existente.notas[nota.campo.toString()] = nota.valorNovo;
+        existente.notas[campoStr] = nota.valorNovo;
+        existente.alteracoes.push(alteracao);
       } else {
         alunosAfetados.set(codigoAluno, {
           ref: alunoDocRef,
           codigoAluno,
+          alunoNome: nota.alunoNome,
           notas: {
-            [nota.campo.toString()]: nota.valorNovo
-          }
+            [campoStr]: nota.valorNovo
+          },
+          alteracoes: [alteracao]
         });
       }
     }
 
-    // 1. Primeiro garante a gravação oficial no Firestore.
     await batch.commit();
 
-    // 2. Agora publica as alterações no RTDB.
-    //
-    // Estrutura:
-    // notas_tempo_real/
-    //   {uidEncarregado}/
-    //     {codigoAluno}/
-    //       {codigoDisciplina}/
-    //
-    // O Admin SDK ignora as regras de segurança do cliente.
-    // Os encarregados só poderão ler o próprio UID pelas regras do RTDB.
     const atualizacoesRtdb: Record<string, unknown> = {};
+    const notificacoesAEnviar: {
+      uids: string[];
+      titulo: string;
+      corpo: string;
+      dadosExtra: Record<string, string>;
+    }[] = [];
+    const notificacoesCol = db.collection('notificacoesAluno');
+    let notificacaoBatch = db.batch();
+    let notificacaoBatchCount = 0;
+    const notificacaoBatches: FirebaseFirestore.WriteBatch[] = [];
+
+    function adicionarNotificacao(doc: Record<string, unknown>) {
+      if (notificacaoBatchCount >= 400) {
+        notificacaoBatches.push(notificacaoBatch);
+        notificacaoBatch = db.batch();
+        notificacaoBatchCount = 0;
+      }
+      notificacaoBatch.set(notificacoesCol.doc(), doc);
+      notificacaoBatchCount++;
+    }
 
     if (alunosAfetados.size > 0) {
       const alunosDocs = await Promise.all(
@@ -185,11 +272,11 @@ export const lancarNotasIndividuais = functions.https.onCall(
           continue;
         }
 
-        for (const uid of encarregados) {
-          if (typeof uid !== 'string' || !uid.trim()) {
-            continue;
-          }
+        const uidsValidos = encarregados.filter(
+          (uid): uid is string => typeof uid === 'string' && !!uid.trim()
+        );
 
+        for (const uid of uidsValidos) {
           const caminho =
             `notas_tempo_real/${uid}/` +
             `${alunoInfo.codigoAluno}/${codigoDiscLimpo}`;
@@ -206,12 +293,76 @@ export const lancarNotasIndividuais = functions.https.onCall(
           atualizacoesRtdb[
             `${caminho}/atualizadoEm`
           ] = admin.database.ServerValue.TIMESTAMP;
+
+          // Um documento NotificacaoNota por campo alterado: o modelo do
+          // app só suporta um valorNota/tipo por notificação, então uma
+          // chamada com várias notas gera várias notificações aqui.
+          for (const alteracao of alunoInfo.alteracoes) {
+            adicionarNotificacao({
+              uid,
+              codigoAluno: alunoInfo.codigoAluno,
+              codigoTurma: codigoTurmaLimpo,
+              turmaNome: data.turmaNome ?? '',
+              disciplina: disciplinaNome,
+              professorNome,
+              tipo: alteracao.tipo,
+              valorNota: alteracao.valorNovo,
+              lida: false,
+              timestamp: admin.firestore.FieldValue.serverTimestamp()
+            });
+          }
+        }
+
+        if (uidsValidos.length > 0) {
+          const { titulo, corpo } = montarMensagemNotificacao(
+            alunoInfo.alunoNome,
+            disciplinaNome,
+            alunoInfo.alteracoes
+          );
+
+          notificacoesAEnviar.push({
+            uids: uidsValidos,
+            titulo,
+            corpo,
+            dadosExtra: {
+              tipo: alunoInfo.alteracoes[0].tipo,
+              codigoAluno: alunoInfo.codigoAluno,
+              codigoTurma: codigoTurmaLimpo,
+              codigoDisciplina: codigoDiscLimpo,
+              disciplina: disciplinaNome,
+              turmaNome: data.turmaNome ?? '',
+              professorNome
+            }
+          });
         }
       }
     }
 
+    if (notificacaoBatchCount > 0) {
+      notificacaoBatches.push(notificacaoBatch);
+    }
+
+    if (notificacaoBatches.length > 0) {
+      await Promise.all(notificacaoBatches.map((b) => b.commit()));
+    }
+
     if (Object.keys(atualizacoesRtdb).length > 0) {
       await rtdb.ref().update(atualizacoesRtdb);
+    }
+
+    if (notificacoesAEnviar.length > 0) {
+      await Promise.allSettled(
+        notificacoesAEnviar.map((n) =>
+          enviarNotificacaoParaVarios(n.uids, n.titulo, n.corpo, n.dadosExtra)
+        )
+      ).then((resultados) => {
+        const falhas = resultados.filter((r) => r.status === 'rejected');
+        if (falhas.length > 0) {
+          console.warn(
+            `Falha ao enviar ${falhas.length} notificação(ões) de notas`
+          );
+        }
+      });
     }
 
     console.log(

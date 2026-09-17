@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -53,6 +54,7 @@ fun HomeScreen(
     escolaNome: String = "",
     escolaId: String = "",
     turmasRestauradasVersion: Int = 0,
+    onIniciarOnboarding: () -> Unit = {},
     onEntrarNaTurma: () -> Unit,
     onCriarNaEscola: () -> Unit,
     onCriarLocalmente: () -> Unit,
@@ -187,7 +189,10 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                EstadoVazioHome(modifier = Modifier.padding(horizontal = 32.dp))
+                EstadoVazioHome(
+                    onComecar = onIniciarOnboarding,
+                    modifier = Modifier.padding(horizontal = 32.dp)
+                )
             }
         } else {
             LazyColumn(
@@ -243,35 +248,40 @@ fun HomeScreen(
             }
         }
 
-        if (speedDialExpandido) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null
-                    ) { speedDialExpandido = false }
+        // Sem turmas/salas ainda não faz sentido oferecer o menu de ações
+        // rápidas (o FAB): o caminho único para começar é o botão "Começar"
+        // do estado vazio, que leva ao Onboarding.
+        if (!semConteudo) {
+            if (speedDialExpandido) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) { speedDialExpandido = false }
+                )
+            }
+
+            HomeSpeedDial(
+                expandido = speedDialExpandido,
+                onExpandidoChange = { speedDialExpandido = it },
+                onEntrarNaTurma = {
+                    speedDialExpandido = false
+                    dialogo = DialogoHome.EntrarSalaOnline
+                },
+                onCriarNaEscola = {
+                    speedDialExpandido = false
+                    dialogo = DialogoHome.CriarSalaOnline
+                },
+                onCriarLocalmente = {
+                    speedDialExpandido = false
+                    dialogo = DialogoHome.CriarTurmaLocal
+                },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp)
             )
         }
-
-        HomeSpeedDial(
-            expandido = speedDialExpandido,
-            onExpandidoChange = { speedDialExpandido = it },
-            onEntrarNaTurma = {
-                speedDialExpandido = false
-                dialogo = DialogoHome.EntrarSalaOnline
-            },
-            onCriarNaEscola = {
-                speedDialExpandido = false
-                dialogo = DialogoHome.CriarSalaOnline
-            },
-            onCriarLocalmente = {
-                speedDialExpandido = false
-                dialogo = DialogoHome.CriarTurmaLocal
-            },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp)
-        )
     }
 
     HomeDialogsHost(
@@ -464,7 +474,10 @@ private fun HomeDialogsHost(
 }
 
 @Composable
-private fun EstadoVazioHome(modifier: Modifier = Modifier) {
+private fun EstadoVazioHome(
+    onComecar: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
@@ -475,11 +488,17 @@ private fun EstadoVazioHome(modifier: Modifier = Modifier) {
             modifier = Modifier.size(240.dp)
         )
         Text(
-            text = "Ainda não tens turmas nem salas",
+            text = "Sem turmas, não sabe o que fazer?",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 24.dp)
         )
+        Button(
+            onClick = onComecar,
+            modifier = Modifier.padding(top = 20.dp)
+        ) {
+            Text(text = "Cria sua primeira turma")
+        }
     }
 }

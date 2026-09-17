@@ -10,6 +10,7 @@ import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.AppDatabase
 import com.ap.pautaa.dao.TurmaViewModel
+import com.ap.pautaa.dao.AddTurmaResultado
 import com.ap.pautaa.data.repository.LocalDisciplinaRepository
 import com.ap.pautaa.entity.Turma as TurmaEntity
 import com.ap.pautaa.main.ui.disciplinas.DisciplinasViewModel
@@ -64,25 +65,31 @@ class OnboardingViewModel(
         }
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(carregando = true, erro = null)
-            turmaViewModel.addTurma(nome, descricao, classe, diretor)
 
-            // addTurma grava no Room de forma assíncrona e turmaUiState.turmas
-            // é reativo; aguardamos a primeira emissão que já contenha a turma
-            // recém-criada (por nome) para capturar o id gerado, necessário
-            // para o passo seguinte (Disciplinas usa turmaId como parentId).
-            turmaViewModel.uiState.collect { estadoTurmas ->
-                val turmaNova = estadoTurmas.turmas.lastOrNull { it.nome == nome && it.classe == classe }
-                if (turmaNova != null) {
+            // Antes: ficava fazendo collect em turmaViewModel.uiState à espera
+            // de uma emissão cuja turma batesse por nome+classe. Se addTurma
+            // falhasse (ex.: turma duplicada, capturado como IllegalStateException
+            // e só refletido em errorMessage) essa emissão nunca chegava e o
+            // collect ficava bloqueado para sempre — carregando nunca voltava a
+            // false, travando a tela em "processando". addTurmaEAguardar()
+            // devolve o resultado diretamente, sem depender do Flow.
+            when (val resultado = turmaViewModel.addTurmaEAguardar(nome, descricao, classe, diretor)) {
+                is AddTurmaResultado.Sucesso -> {
                     disciplinasViewModel = DisciplinasViewModel(
                         repository = LocalDisciplinaRepository(AppDatabase.getDatabase(context).disciplinaDao()),
-                        parentId = turmaNova.id.toString()
+                        parentId = resultado.turma.id.toString()
                     )
                     _uiState.value = _uiState.value.copy(
                         carregando = false,
-                        turmaCriada = turmaNova,
+                        turmaCriada = resultado.turma,
                         passo = OnboardingPasso.DISCIPLINA
                     )
-                    return@collect
+                }
+                is AddTurmaResultado.Erro -> {
+                    _uiState.value = _uiState.value.copy(
+                        carregando = false,
+                        erro = resultado.mensagem
+                    )
                 }
             }
         }

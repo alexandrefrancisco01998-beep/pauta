@@ -97,7 +97,6 @@ import com.ap.pautaa.main.ui.mapas.MapasScreen
 import com.ap.pautaa.main.ui.notas.NotasOnlineScreen
 import com.ap.pautaa.main.ui.notas.NotasScreen
 import com.ap.pautaa.main.ui.notificacoes.NotificacoesScreen
-import com.ap.pautaa.main.ui.onboarding.OnboardingPrefs
 import com.ap.pautaa.main.ui.onboarding.OnboardingScreen
 import com.ap.pautaa.main.ui.pauta.PautaScreen
 import com.ap.pautaa.main.ui.perfil.PerfilScreen
@@ -308,16 +307,12 @@ fun App(
                                 LoginScreen(
                                     viewModel = loginViewModel,
                                     onVoltar = { navController.popBackStack() },
-                                    onAutenticado = { ehContaNova ->
-                                        // Mostra o Onboarding se esta autenticação acabou de
-                                        // criar a conta OU se este aparelho ainda não o viu
-                                        // (cobre reinstalação/login numa conta já existente).
-                                        val destino = if (ehContaNova || !OnboardingPrefs.jaFoiVisto(context)) {
-                                            Onboarding
-                                        } else {
-                                            Home
-                                        }
-                                        navController.navigate(destino) {
+                                    onAutenticado = { _ ->
+                                        // O Onboarding não abre mais automaticamente após o
+                                        // login. Ele passa a ser acionado pelo próprio usuário,
+                                        // a partir do botão "Começar" no estado vazio da Home
+                                        // (ver HomeScreen -> EstadoVazioHome).
+                                        navController.navigate(Home) {
                                             popUpTo(0) { inclusive = true }
                                         }
                                     }
@@ -338,6 +333,7 @@ fun App(
                                 HomeScreen(
                                     escolaNome = escolaNome,
                                     turmasRestauradasVersion = turmasRestauradasVersion,
+                                    onIniciarOnboarding = { navController.navigate(Onboarding) },
                                     onEntrarNaTurma = { navController.navigate(Escola) },
                                     onCriarNaEscola = { navController.navigate(Escola) },
                                     onCriarLocalmente = { navController.navigate(Escola) },
