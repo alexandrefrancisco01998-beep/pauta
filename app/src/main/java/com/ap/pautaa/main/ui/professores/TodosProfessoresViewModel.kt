@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.ap.pautaa.R
 import com.ap.pautaa.pro.ProStatusChecker
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.DataSnapshot
@@ -115,6 +116,9 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
 
                 val listaAnterior = _uiState.value.professores.associateBy { it.id }
 
+                val nomePadrao = getApplication<Application>().getString(R.string.professores_usuario_padrao)
+                val especialidadePadrao = getApplication<Application>().getString(R.string.professores_professor_padrao)
+
                 val lista = documentos.mapNotNull { doc ->
                     val id = doc.id
                     if (id == uid) return@mapNotNull null
@@ -123,8 +127,8 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
 
                     ProfessorItem(
                         id = id,
-                        name = doc.getString("name") ?: "Usuário",
-                        specialty = doc.getString("specialty") ?: "Professor",
+                        name = doc.getString("name") ?: nomePadrao,
+                        specialty = doc.getString("specialty") ?: especialidadePadrao,
                         photoUrl = doc.getString("photoUrl") ?: "",
                         followersCount = doc.getLong("followersCount")?.toInt() ?: 0,
                         followingCount = doc.getLong("followingCount")?.toInt() ?: 0,
@@ -292,14 +296,17 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
 
     private fun lerCache(userId: String): List<ProfessorItem>? {
         val json = prefs.getString(chaveCache(userId), null) ?: return null
+        val nomePadrao = getApplication<Application>().getString(R.string.professores_usuario_padrao)
+        val especialidadePadrao = getApplication<Application>().getString(R.string.professores_professor_padrao)
+
         return try {
             val array = JSONArray(json)
             (0 until array.length()).map { i ->
                 val obj = array.getJSONObject(i)
                 ProfessorItem(
                     id = obj.getString("id"),
-                    name = obj.optString("name", "Usuário"),
-                    specialty = obj.optString("specialty", "Professor"),
+                    name = obj.optString("name", nomePadrao),
+                    specialty = obj.optString("specialty", especialidadePadrao),
                     photoUrl = obj.optString("photoUrl", ""),
                     followersCount = obj.optInt("followersCount", 0),
                     followingCount = obj.optInt("followingCount", 0),

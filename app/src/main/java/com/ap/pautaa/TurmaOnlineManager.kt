@@ -39,7 +39,7 @@ class TurmaOnlineManager(
         onErro: (mensagem: String) -> Unit
     ) {
         if (FirebaseAuth.getInstance().currentUser == null) {
-            onErro("Precisa estar autenticado para publicar online.")
+            onErro(context.getString(R.string.online_erro_nao_autenticado))
             return
         }
 
@@ -52,7 +52,7 @@ class TurmaOnlineManager(
 
                 if (alunos.isEmpty()) {
                     withContext(Dispatchers.Main) {
-                        onErro("A turma não tem alunos.\nAdicione alunos antes de publicar online.")
+                        onErro(context.getString(R.string.online_erro_sem_alunos))
                     }
                     return@launch
                 }
@@ -64,13 +64,13 @@ class TurmaOnlineManager(
 
                 if (disciplinas.isEmpty()) {
                     withContext(Dispatchers.Main) {
-                        onErro("A turma não tem disciplinas.\nAdicione disciplinas antes de publicar online.")
+                        onErro(context.getString(R.string.online_erro_sem_disciplinas))
                     }
                     return@launch
                 }
 
                 withContext(Dispatchers.Main) {
-                    onProgresso("A criar ou localizar sala no Firestore…")
+                    onProgresso(context.getString(R.string.online_progresso_criar_sala))
                 }
 
                 // ── 3. Obter ou Criar Sala ───────────────────────────────────
@@ -86,7 +86,7 @@ class TurmaOnlineManager(
                     corrigerViculoEscolaSeNecessario(salaId)
                 } else {
                     val resultado = salaManager.criarSala(
-                        nome      = turma.nome ?: "Turma sem nome",
+                        nome      = turma.nome ?: context.getString(R.string.online_turma_sem_nome),
                         classe    = turma.classe ?: "",
                         descricao = turma.descricao ?: "",
                         cor       = turma.cor ?: "bottom_nav_glow"
@@ -94,7 +94,7 @@ class TurmaOnlineManager(
 
                     if (resultado.isFailure) {
                         withContext(Dispatchers.Main) {
-                            onErro("Erro ao criar sala: ${resultado.exceptionOrNull()?.message}")
+                            onErro(context.getString(R.string.online_erro_criar_sala, resultado.exceptionOrNull()?.message ?: ""))
                         }
                         return@launch
                     }
@@ -110,7 +110,7 @@ class TurmaOnlineManager(
 
                 // ── 4. Publicar Disciplinas e Alunos em Batch (Idempotente) ───
                 withContext(Dispatchers.Main) {
-                    onProgresso("A sincronizar disciplinas e alunos…")
+                    onProgresso(context.getString(R.string.online_progresso_sincronizar))
                 }
 
                 val batch = firestore.batch()
@@ -184,7 +184,8 @@ class TurmaOnlineManager(
             } catch (e: Exception) {
                 Log.e(TAG, "Erro ao publicar turma", e)
                 withContext(Dispatchers.Main) {
-                    onErro("Erro inesperado: ${e.message ?: "Erro desconhecido"}")
+                    val msgInesperada = e.message ?: context.getString(R.string.online_erro_desconhecido)
+                    onErro(context.getString(R.string.online_erro_inesperado, msgInesperada))
                 }
             }
         }

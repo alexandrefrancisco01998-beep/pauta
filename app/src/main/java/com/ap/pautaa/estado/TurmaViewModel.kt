@@ -11,8 +11,12 @@ import com.ap.pautaa.repositorio.TurmaRepository
 import com.ap.pautaa.estado.TurmaUiState
 import com.ap.pautaa.entity.Turma
 import android.content.Context
+import com.ap.pautaa.R
 
-class TurmaViewModel(private val repository: TurmaRepository) : ViewModel() {
+class TurmaViewModel(
+    private val repository: TurmaRepository,
+    private val context: Context
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TurmaUiState())
     val uiState: StateFlow<TurmaUiState> = _uiState.asStateFlow()
@@ -33,7 +37,7 @@ class TurmaViewModel(private val repository: TurmaRepository) : ViewModel() {
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    errorMessage = "Erro ao carregar turmas: ${e.message}"
+                    errorMessage = context.getString(R.string.erro_carregar_turmas, e.message ?: "")
                 )
             }
         }
@@ -46,7 +50,7 @@ class TurmaViewModel(private val repository: TurmaRepository) : ViewModel() {
                 loadTurmas() // Recarrega a lista
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
-                    errorMessage = "Erro ao adicionar turma: ${e.message}"
+                    errorMessage = context.getString(R.string.erro_adicionar_turma, e.message ?: "")
                 )
             }
         }
@@ -59,7 +63,7 @@ class TurmaViewModel(private val repository: TurmaRepository) : ViewModel() {
                 loadTurmas() // Recarrega a lista
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
-                    errorMessage = "Erro ao atualizar turma: ${e.message}"
+                    errorMessage = context.getString(R.string.erro_atualizar_turma, e.message ?: "")
                 )
             }
         }
@@ -72,7 +76,7 @@ class TurmaViewModel(private val repository: TurmaRepository) : ViewModel() {
                 loadTurmas() // Recarrega a lista
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
-                    errorMessage = "Erro ao excluir turma: ${e.message}"
+                    errorMessage = context.getString(R.string.erro_excluir_turma, e.message ?: "")
                 )
             }
         }
@@ -98,7 +102,7 @@ class TurmaViewModel(private val repository: TurmaRepository) : ViewModel() {
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    errorMessage = "Erro na busca: ${e.message}"
+                    errorMessage = context.getString(R.string.erro_busca, e.message ?: "")
                 )
             }
         }
@@ -111,10 +115,11 @@ class TurmaViewModel(private val repository: TurmaRepository) : ViewModel() {
     class Factory(private val context: Context) : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             if (modelClass.isAssignableFrom(TurmaViewModel::class.java)) {
+                val appContext = context.applicationContext
                 @Suppress("UNCHECKED_CAST")
-                return TurmaViewModel(TurmaRepository(context)) as T
+                return TurmaViewModel(TurmaRepository(appContext), appContext) as T
             }
-            throw IllegalArgumentException("Unknown ViewModel class")
+            throw IllegalArgumentException(context.getString(R.string.erro_viewmodel_desconhecida))
         }
     }
 }

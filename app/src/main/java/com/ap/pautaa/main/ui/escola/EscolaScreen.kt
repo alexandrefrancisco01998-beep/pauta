@@ -82,12 +82,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import com.ap.pautaa.R
 import com.ap.pautaa.escola.escola.Escola
 import com.ap.pautaa.escola.escola.EscolaManager
 import com.ap.pautaa.main.navigation.EscolaTopBarActions
@@ -266,7 +268,6 @@ private fun EscolaConteudo(
         Spacer(Modifier.height(8.dp))
 
         if (state.carregandoConteudo && state.professores.isEmpty() && state.turmasCompleta.isEmpty()) {
-            // Escola já visível (cabeçalho, nome), mas turmas/professores ainda a caminho.
             ConteudoSkeleton()
             return@Column
         }
@@ -307,7 +308,7 @@ private fun EscolaConteudo(
                         onClick = { onSelecionarTab(classe) },
                         text = {
                             Text(
-                                text = if (classe == null) "Todas" else "${classe}ª Classe",
+                                text = if (classe == null) stringResource(R.string.escola_todas_classes) else stringResource(R.string.escola_formato_classe, classe),
                                 fontWeight = if (index == selectedIndex) FontWeight.Bold else FontWeight.Normal
                             )
                         }
@@ -328,7 +329,7 @@ private fun EscolaConteudo(
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "Nenhuma turma encontrada",
+                        text = stringResource(R.string.escola_sem_turmas_titulo),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -392,30 +393,42 @@ private fun ProfessorStoryItem(professor: ProfessorStory, onClick: () -> Unit) {
         )
     }
 }
-
 @Composable
-private fun CardTurmaEscola(turma: Sala, onDisciplina: () -> Unit, onAlunos: () -> Unit, onMapas: () -> Unit) {
-    val atalhos = remember(turma.id) {
+private fun CardTurmaEscola(
+    turma: Sala,
+    onDisciplina: () -> Unit,
+    onAlunos: () -> Unit,
+    onMapas: () -> Unit
+) {
+    // 1. Obter as strings no contexto Composable principal
+    val labelDisciplinas = stringResource(R.string.escola_atalho_disciplinas)
+    val labelAlunos = stringResource(R.string.escola_atalho_alunos)
+    val labelMapas = stringResource(R.string.escola_atalho_mapas)
+    val subtituloGeral = stringResource(R.string.escola_classe_geral)
+    val descricaoCriador = stringResource(R.string.escola_criador_prefixo, turma.criadorNome)
+
+    // 2. Passar os valores já resolvidos para o remember
+    val atalhos = remember(turma.id, labelDisciplinas, labelAlunos, labelMapas) {
         listOf(
-            AtalhoTurma("Disciplinas", Icons.Outlined.MenuBook, onDisciplina),
-            AtalhoTurma("Alunos", Icons.Outlined.Groups, onAlunos),
-            AtalhoTurma("Mapas", Icons.Outlined.Map, onMapas)
+            AtalhoTurma(labelDisciplinas, Icons.Outlined.MenuBook, onDisciplina),
+            AtalhoTurma(labelAlunos, Icons.Outlined.Groups, onAlunos),
+            AtalhoTurma(labelMapas, Icons.Outlined.Map, onMapas)
         )
     }
+
     CardTurmaOuSala(
         conteudo = ConteudoCard(
             titulo = turma.nome,
-            subtitulo = turma.classe.ifBlank { "Geral" },
+            subtitulo = turma.classe.ifBlank { subtituloGeral },
             descricaoExtra = turma.criadorNome,
             iconeTopo = Icons.Outlined.WorkspacePremium,
-            descricaoIconeTopo = "Criador: ${turma.criadorNome}"
+            descricaoIconeTopo = descricaoCriador
         ),
         atalhos = atalhos,
         onHorarioClick = null,
         onLongClick = {}
     )
 }
-
 // ==================== LISTA DE PROFESSORES ====================
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -434,9 +447,13 @@ private fun ProfessoresBottomSheet(
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Corpo Docente", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.escola_corpo_docente), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        "${professores.size} professor${if (professores.size == 1) "" else "es"} vinculados",
+                        if (professores.size == 1) {
+                            stringResource(R.string.escola_vinculados_singular, professores.size)
+                        } else {
+                            stringResource(R.string.escola_vinculados_plural, professores.size)
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -445,7 +462,7 @@ private fun ProfessoresBottomSheet(
                     TextButton(onClick = onAdicionarProfessor) {
                         Icon(Icons.Outlined.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Adicionar")
+                        Text(stringResource(R.string.escola_btn_adicionar))
                     }
                 }
             }
@@ -459,7 +476,7 @@ private fun ProfessoresBottomSheet(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        "Nenhum professor adicionado.",
+                        stringResource(R.string.escola_sem_professores_lista),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -512,7 +529,7 @@ private fun ProfessorListItem(professor: ProfessorStory, souEu: Boolean, onClick
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = if (souEu) "${professor.nome} (eu)" else professor.nome,
+                        text = if (souEu) stringResource(R.string.escola_sou_eu_formato, professor.nome) else professor.nome,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
@@ -522,7 +539,7 @@ private fun ProfessorListItem(professor: ProfessorStory, souEu: Boolean, onClick
                         Spacer(Modifier.width(4.dp))
                         Icon(
                             imageVector = Icons.Outlined.VerifiedUser,
-                            contentDescription = "Vinculado",
+                            contentDescription = stringResource(R.string.escola_cd_vinculado),
                             modifier = Modifier.size(14.dp),
                             tint = MaterialTheme.colorScheme.primary
                         )
@@ -571,11 +588,6 @@ private fun ShimmerBlock(
     )
 }
 
-/**
- * Esqueleto exibido enquanto ainda não sabemos se o usuário tem escola
- * (nem cache nem rede responderam). Reflete o formato real do cabeçalho + storys
- * + tabs + cards, para a transição para o conteúdo real ser suave.
- */
 @Composable
 private fun EscolaSkeleton() {
     val shimmerState = rememberShimmerAlpha()
@@ -584,7 +596,6 @@ private fun EscolaSkeleton() {
     Column(modifier = Modifier.fillMaxSize()) {
         Spacer(Modifier.height(16.dp))
 
-        // Cabeçalho: nome da escola
         ShimmerBlock(
             modifier = Modifier
                 .padding(horizontal = 16.dp)
@@ -598,15 +609,10 @@ private fun EscolaSkeleton() {
     }
 }
 
-/**
- * Esqueleto apenas do corpo (storys de professores + tabs + cards de turma),
- * usado quando a escola já está visível mas turmas/professores ainda carregam.
- */
 @Composable
 private fun ConteudoSkeleton() {
     val alpha = rememberShimmerAlpha().value
     Column(modifier = Modifier.fillMaxSize()) {
-        // Storys de professores
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -623,7 +629,6 @@ private fun ConteudoSkeleton() {
         }
         Spacer(Modifier.height(20.dp))
 
-        // Tabs de classe
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -641,7 +646,6 @@ private fun ConteudoSkeleton() {
         }
         Spacer(Modifier.height(16.dp))
 
-        // Cards de turma
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -688,13 +692,13 @@ private fun SemEscolaContent(onCriarEscola: () -> Unit) {
             }
             Spacer(Modifier.height(20.dp))
             Text(
-                text = "Nenhuma Escola Vinculada",
+                text = stringResource(R.string.escola_sem_escola_titulo),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Crie uma instituição para organizar turmas, professores e pautas em um só lugar.",
+                text = stringResource(R.string.escola_sem_escola_subtitulo),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp)
@@ -707,7 +711,7 @@ private fun SemEscolaContent(onCriarEscola: () -> Unit) {
             ) {
                 Icon(Icons.Outlined.DomainAdd, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Criar Minha Escola")
+                Text(stringResource(R.string.escola_btn_criar_escola))
             }
         }
     }
@@ -724,19 +728,21 @@ private fun AdicionarProfessorDialog(
     var erro by remember { mutableStateOf<String?>(null) }
     var carregando by remember { mutableStateOf(false) }
 
+    val msgEmailInvalido = stringResource(R.string.escola_erro_email_invalido)
+
     AlertDialog(
         onDismissRequest = { if (!carregando) onDismiss() },
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.PersonAdd, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(8.dp))
-                Text("Adicionar Professor", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.escola_dialog_add_prof_titulo), style = MaterialTheme.typography.titleMedium)
             }
         },
         text = {
             Column {
                 Text(
-                    text = "Digite o e-mail do professor cadastrado na plataforma.",
+                    text = stringResource(R.string.escola_dialog_add_prof_subtitulo),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -744,7 +750,7 @@ private fun AdicionarProfessorDialog(
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it; erro = null },
-                    label = { Text("E-mail do professor") },
+                    label = { Text(stringResource(R.string.escola_label_email_prof)) },
                     leadingIcon = { Icon(Icons.Outlined.Mail, contentDescription = null) },
                     singleLine = true,
                     isError = erro != null,
@@ -764,7 +770,7 @@ private fun AdicionarProfessorDialog(
             Button(
                 onClick = {
                     if (email.isBlank()) {
-                        erro = "Digite um e-mail válido"
+                        erro = msgEmailInvalido
                         return@Button
                     }
                     carregando = true
@@ -776,12 +782,12 @@ private fun AdicionarProfessorDialog(
                 enabled = !carregando,
                 shape = RoundedCornerShape(8.dp)
             ) {
-                Text("Adicionar")
+                Text(stringResource(R.string.escola_btn_adicionar))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, enabled = !carregando) {
-                Text("Cancelar")
+                Text(stringResource(R.string.disciplinas_btn_cancelar))
             }
         }
     )
@@ -800,18 +806,23 @@ private fun CriarEscolaBottomSheet(
     var carregando by remember { mutableStateOf(false) }
     var erro by remember { mutableStateOf<String?>(null) }
 
+    val msgNomeVazio = stringResource(R.string.escola_erro_nome_vazio)
+    val msgErroPadrao = stringResource(R.string.escola_erro_criar_escola)
+    val msgNaoAutenticado = stringResource(R.string.escola_erro_usuario_nao_autenticado)
+    val pedagogicoPadrao = stringResource(R.string.escola_pedagogico_padrao)
+
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.DomainAdd, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(8.dp))
-                Text("Cadastrar Nova Escola", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.escola_sheet_criar_titulo), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(16.dp))
             OutlinedTextField(
                 value = nomeEscola,
                 onValueChange = { nomeEscola = it; erro = null },
-                label = { Text("Nome da instituição") },
+                label = { Text(stringResource(R.string.escola_label_nome_instituicao)) },
                 leadingIcon = { Icon(Icons.Outlined.School, contentDescription = null) },
                 singleLine = true,
                 isError = erro != null,
@@ -823,17 +834,22 @@ private fun CriarEscolaBottomSheet(
             Button(
                 onClick = {
                     if (nomeEscola.isBlank()) {
-                        erro = "Informe o nome da escola"
+                        erro = msgNomeVazio
                         return@Button
                     }
                     carregando = true
                     scope.launch {
-                        val resultado = criarEscolaRemota(context, nomeEscola.trim())
+                        val resultado = criarEscolaRemota(
+                            context = context,
+                            nomeEscola = nomeEscola.trim(),
+                            msgUsuarioNaoAutenticado = msgNaoAutenticado,
+                            pedagogicoNomePadrao = pedagogicoPadrao
+                        )
                         carregando = false
                         resultado.onSuccess { escola ->
                             onEscolaCriada(escola)
                         }.onFailure { e ->
-                            erro = e.message ?: "Erro ao criar escola"
+                            erro = e.message ?: msgErroPadrao
                         }
                     }
                 },
@@ -844,23 +860,28 @@ private fun CriarEscolaBottomSheet(
                 if (carregando) {
                     CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
                 } else {
-                    Text("Concluir Cadastro")
+                    Text(stringResource(R.string.escola_btn_concluir_cadastro))
                 }
             }
         }
     }
 }
 
-private suspend fun criarEscolaRemota(context: Context, nomeEscola: String): Result<Escola> {
+private suspend fun criarEscolaRemota(
+    context: Context,
+    nomeEscola: String,
+    msgUsuarioNaoAutenticado: String,
+    pedagogicoNomePadrao: String
+): Result<Escola> {
     val auth = FirebaseAuth.getInstance()
     val currentUser = auth.currentUser
-        ?: return Result.failure(IllegalStateException("Usuário não autenticado"))
+        ?: return Result.failure(IllegalStateException(msgUsuarioNaoAutenticado))
 
     val escolaManager = EscolaManager(context)
     val novaEscola = Escola(
         nome = nomeEscola,
         pedagogicoId = currentUser.uid,
-        pedagogicoNome = currentUser.displayName ?: "Pedagógico",
+        pedagogicoNome = currentUser.displayName.takeUnless { it.isNullOrBlank() } ?: pedagogicoNomePadrao,
         professoresIds = emptyList()
     )
 

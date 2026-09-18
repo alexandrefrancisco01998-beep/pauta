@@ -18,7 +18,6 @@ class PautaaFirebaseMessagingService : FirebaseMessagingService() {
 
     companion object {
         const val CHANNEL_ID = "seguidores_channel_v2"
-        const val CHANNEL_NAME = "Seguidores"
     }
 
     override fun onMessageReceived(remoteMessage: RemoteMessage) {
@@ -29,7 +28,7 @@ class PautaaFirebaseMessagingService : FirebaseMessagingService() {
 
         if (type == "novo_seguidor") {
             val seguidorId = data["seguidorId"] ?: return
-            val seguidorNome = data["seguidorNome"] ?: "Alguem"
+            val seguidorNome = data["seguidorNome"] ?: getString(R.string.notification_novo_seguidor_padrao)
             val seguidorFoto = data["seguidorFoto"] ?: ""
 
             exibirNotificacaoNovoSeguidor(seguidorId, seguidorNome, seguidorFoto)
@@ -70,12 +69,12 @@ class PautaaFirebaseMessagingService : FirebaseMessagingService() {
 
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_adaptive_fore)
-            .setContentTitle("Novo seguidor")
-            .setContentText("$seguidorNome comecou a te seguir")
+            .setContentTitle(getString(R.string.notification_novo_seguidor_titulo))
+            .setContentText(getString(R.string.notification_novo_seguidor_texto, seguidorNome))
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVibrate(vibrationPattern)
-            .addAction(0, "Ver perfil", actionPendingIntent) // <- botão
+            .addAction(0, getString(R.string.notification_btn_ver_perfil), actionPendingIntent) // <- botão
             .build()
 
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -88,10 +87,10 @@ class PautaaFirebaseMessagingService : FirebaseMessagingService() {
 
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                CHANNEL_NAME,
+                getString(R.string.notification_channel_name),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Notificacoes de novos seguidores"
+                description = getString(R.string.notification_channel_description)
                 enableVibration(true)
                 this.vibrationPattern = vibrationPattern
             }

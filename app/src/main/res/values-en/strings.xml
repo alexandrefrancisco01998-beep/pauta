@@ -2,14 +2,14 @@
 <resources>
     <string name="app_name">Caderneta</string>
 
-<string name="default_web_client_id">1092456778920-s76m5kt0ioafmvefbglok0p3b1ds7oon.apps.googleusercontent.com</string>
+    <string name="default_web_client_id">1092456778920-s76m5kt0ioafmvefbglok0p3b1ds7oon.apps.googleusercontent.com</string>
 
-<string name="language">Language</string>
+    <string name="language">Language</string>
 
     <string name="guardado_com_sucesso">Saved successfully</string>
     <string name="campo_obrigatorio">Required field</string>
 
-<string name="email_redefinicao_enviado">Reset email sent. Check your inbox.</string>
+    <string name="email_redefinicao_enviado">Reset email sent. Check your inbox.</string>
 
     <string name="dark_mode">Mode</string>
     <string name="light">Light</string>
@@ -30,45 +30,45 @@
     <string name="account">Account</string>
     <string name="account_subtitle">Login, privacy, deletion</string>
 
-<string name="foto_atualizada">Photo updated successfully</string>
+    <string name="foto_atualizada">Photo updated successfully</string>
 
-<string name="theme_system">System</string>
+    <string name="theme_system">System</string>
 
-<string name="apagando_dados_e_conta">Deleting data and account...</string>
+    <string name="apagando_dados_e_conta">Deleting data and account...</string>
 
-<string name="aviso_apenas_as_primeiras_12_disciplinas_serao_inc">Warning: Only the first 12 subjects will be included in the sheet</string>
+    <string name="aviso_apenas_as_primeiras_12_disciplinas_serao_inc">Warning: Only the first 12 subjects will be included in the sheet</string>
     <string name="aviso_apenas_as_primeiras_15_disciplinas_serao_inc">Warning: Only the first 15 subjects will be included in the sheet</string>
 
-<string name="configuracao_de_exames">Exam Settings</string>
+    <string name="configuracao_de_exames">Exam Settings</string>
 
-<string name="conta_e_dados_apagados_com_sucesso">Account and data deleted successfully.</string>
+    <string name="conta_e_dados_apagados_com_sucesso">Account and data deleted successfully.</string>
 
-<string name="deseja_realmente_apagar_a_sua_conta_esta_acao_nao">Do you really want to delete your account? This action cannot be undone.</string>
+    <string name="deseja_realmente_apagar_a_sua_conta_esta_acao_nao">Do you really want to delete your account? This action cannot be undone.</string>
     <string name="deseja_realmente_sair_da_sua_conta">Do you really want to sign out of your account?</string>
 
-<string name="erro_ao_apagar_conta">Error deleting account</string>
+    <string name="erro_ao_apagar_conta">Error deleting account</string>
 
-<string name="esta_classe_nao_possui_exames_configurados">This grade has no exams configured</string>
+    <string name="esta_classe_nao_possui_exames_configurados">This grade has no exams configured</string>
 
-<string name="esta_turma_possui_disciplinas_com_exames">Does this class have subjects with exams?</string>
+    <string name="esta_turma_possui_disciplinas_com_exames">Does this class have subjects with exams?</string>
 
-<string name="nao_sem_exames">No, without exams</string>
+    <string name="nao_sem_exames">No, without exams</string>
 
-<string name="nenhum_aluno_encontrado_nesta_turma">No student found in this class</string>
+    <string name="nenhum_aluno_encontrado_nesta_turma">No student found in this class</string>
     <string name="nenhum_aluno_encontrado_para_esta_turma">No student found for this class</string>
 
-<string name="nenhuma_disciplina_encontrada_para_esta_turma">No subject found for this class</string>
+    <string name="nenhuma_disciplina_encontrada_para_esta_turma">No subject found for this class</string>
 
-<string name="pdf_gerado_com_sucesso_2">PDF generated successfully</string>
+    <string name="pdf_gerado_com_sucesso_2">PDF generated successfully</string>
 
-<string name="sair_da_conta">Sign out of account</string>
+    <string name="sair_da_conta">Sign out of account</string>
 
-<string name="selecionar_periodo">Select Period</string>
+    <string name="selecionar_periodo">Select Period</string>
     <string name="selecione_o_aluno_para_criar_boletim">Select the Student to Create Bulletin</string>
 
-<string name="sim_tem_exames">Yes, has exams</string>
+    <string name="sim_tem_exames">Yes, has exams</string>
 
-<string name="usuario_nao_esta_logado">User is not logged in</string>
+    <string name="usuario_nao_esta_logado">User is not logged in</string>
 
     <string name="perfil_resumo_profissional_titulo">Professional Summary</string>
     <string name="perfil_resumo_placeholder">—</string>
@@ -88,7 +88,7 @@
     <string name="acao_salvar">Save</string>
     <string name="acao_anexar_pdf">Attach PDF</string>
 
-<string name="acao_salvar_especialidade">Save specialty</string>
+    <string name="acao_salvar_especialidade">Save specialty</string>
 
     <string name="dialogo_apagar_titulo">Delete record?</string>
     <string name="dialogo_apagar_mensagem">This action cannot be undone.</string>
@@ -101,14 +101,14 @@
     <string name="campo_duracao">Duration</string>
     <string name="campo_duracao_exemplo">e.g. 2 years</string>
 
-<string name="campo_nova_categoria">New category (e.g. Level 2 (B))</string>
+    <string name="campo_nova_categoria">New category (e.g. Level 2 (B))</string>
     <string name="campo_data_exemplo">Date (e.g. January 2026)</string>
     <string name="campo_observacao_opcional">Note (optional)</string>
 
     <string name="erro_preencher_campos_pdf">Fill in all fields and attach the PDF</string>
     <string name="erro_preencher_campos">Fill in all fields</string>
 
-<string name="erro_salvar_especialidade">Error saving specialty</string>
+    <string name="erro_salvar_especialidade">Error saving specialty</string>
 
     <string name="avaliacao_nova_titulo">New evaluation</string>
     <string name="lista_vazia_avaliacoes">No evaluations available</string>
@@ -157,33 +157,33 @@
 
 
     <!-- Screen: Settings -->
-    
-    
-    
-    
-    
 
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     <!-- Screen: Account -->
     <string name="alterar_palavra_passe">Change password</string>
     <string name="politicas_privacidade">Privacy policy</string>
     <string name="terminar_sessao">Log out</string>
     <string name="eliminar_conta">Delete account</string>
-    
-    
+
+
     <string name="sair">Log out</string>
     <string name="cancelar">Cancel</string>
-    
+
 
     <!-- Screen: Personal data -->
     <string name="especialidade">Specialty</string>
@@ -202,16 +202,735 @@
     <!-- Screen: Public profile -->
     <string name="nome_completo">Full name</string>
     <string name="nome_utilizador">Username</string>
-    
+
 
     <!-- Shared components -->
     <string name="guardar">Save</string>
-    
-    
+
+
     <string name="usuario_nao_autenticado">User not authenticated</string>
     <string name="erro_prefixo">Error: %1$s</string>
     <string name="erro_ao_guardar">Error saving</string>
 
 
 
+    <!-- TurmaViewModel / Repository (Errors & Exceptions) -->
+    <string name="erro_carregar_turmas">Error loading classes: %1$s</string>
+    <string name="erro_adicionar_turma">Error adding class: %1$s</string>
+    <string name="erro_atualizar_turma">Error updating class: %1$s</string>
+    <string name="erro_excluir_turma">Error deleting class: %1$s</string>
+    <string name="erro_busca">Search error: %1$s</string>
+    <string name="erro_viewmodel_desconhecida">Unknown ViewModel class</string>
+    <string name="erro_nome_turma_vazio">Class name cannot be empty</string>
+    <string name="erro_turma_duplicada_local">A class \"%1$s\" (%2$s) already exists on this device</string>
+    <string name="error_turma_online_manager_unavailable">TurmaOnlineManager not available</string>
+
+    <!-- Import Photo — Phase Titles and Subtitles -->
+    <string name="fase_antecipacao_titulo">Smart Recognition</string>
+    <string name="fase_antecipacao_subtitulo">Extract your class identity from a photo</string>
+    <string name="fase_acao_titulo">Selected Photo</string>
+    <string name="fase_acao_subtitulo">Select the most suitable extraction engine</string>
+    <string name="fase_ia_titulo">AI activated…</string>
+    <string name="fase_ia_subtitulo">Processing image patterns</string>
+
+    <!-- Import Photo — AI Processing States -->
+    <string name="ia_estado_enviando">Uploading image for analysis…</string>
+    <string name="ia_estado_manuscritos">Recognizing handwritten patterns…</string>
+    <string name="ia_estado_linguisticas">Inferring linguistic identities…</string>
+    <string name="ia_estado_genero">Identifying name gender…</string>
+    <string name="ia_estado_consolidando">Consolidating results…</string>
+
+    <!-- Import Photo — Results and Counts -->
+    <string name="recompensa_titulo_1">1 identity recognized</string>
+    <string name="recompensa_titulo_poucos">%1$d identities recognized</string>
+    <string name="recompensa_titulo_medios">%1$d names ready to integrate</string>
+    <string name="recompensa_titulo_muitos">%1$d students identified</string>
+
+    <string name="recompensa_subtitulo_1">Confirm and add to your class</string>
+    <string name="recompensa_subtitulo_poucos">Review the list and select who to integrate</string>
+    <string name="recompensa_subtitulo_medios">Full list — select and integrate</string>
+    <string name="recompensa_subtitulo_muitos">Full class detected — review before confirming</string>
+
+    <string name="btn_consolidar">Integrate into Class</string>
+
+    <!-- Import Photo — Error Messages -->
+    <string name="erro_titulo">Smart Recognition</string>
+    <string name="erro_subtitulo">Extract your class identity from a photo</string>
+    <string name="erro_agente">Our service is currently overloaded. Please try again in a moment.</string>
+    <string name="erro_limite">You have reached your daily analysis limit. Come back tomorrow.</string>
+    <string name="erro_internet">This feature requires an internet connection.</string>
+    <string name="erro_vazio">No identity detected. Please check photo quality.</string>
+    <string name="erro_sem_resposta">No response from server. Check your connection and try again.</string>
+    <string name="erro_imagem_processamento">Failed to process the image.</string>
+
+    <!-- Import Photo — UI Elements, Buttons & PRO Dialog -->
+    <string name="btn_digitalizar_camara">Scan with Camera</string>
+    <string name="btn_escolher_galeria">Choose from Gallery</string>
+    <string name="label_selecionados_count">%1$d of %2$d selected</string>
+    <string name="btn_importar_estudantes">Import %1$d Student(s)</string>
+    <string name="dialogo_pro_titulo">PRO Feature</string>
+    <string name="dialogo_pro_texto">Smart list scanning by photo requires an active PRO subscription.</string>
+    <string name="btn_obter_pro">Get PRO</string>
+    <string name="btn_cancelar">Cancel</string>
+
+    <!-- FCM Notifications (Firebase) -->
+    <string name="notification_channel_name">Followers</string>
+    <string name="notification_channel_description">Notifications for new followers</string>
+    <string name="notification_novo_seguidor_titulo">New follower</string>
+    <string name="notification_novo_seguidor_texto">%1$s started following you</string>
+    <string name="notification_novo_seguidor_padrao">Someone</string>
+    <string name="notification_btn_ver_perfil">View profile</string>
+
+    <!-- In-App Update Banner -->
+    <string name="update_snackbar_texto">Update ready. Restart to apply.</string>
+    <string name="update_snackbar_btn_reiniciar">Restart</string>
+
+    <!-- TurmaOnlineManager -->
+    <string name="online_erro_nao_autenticado">You must be authenticated to publish online.</string>
+    <string name="online_erro_sem_alunos">The class has no students.\nAdd students before publishing online.</string>
+    <string name="online_erro_sem_disciplinas">The class has no subjects.\nAdd subjects before publishing online.</string>
+    <string name="online_progresso_criar_sala">Creating or finding room in Firestore…</string>
+    <string name="online_erro_criar_sala">Error creating room: %1$s</string>
+    <string name="online_turma_sem_nome">Unnamed Class</string>
+    <string name="online_progresso_sincronizar">Synchronizing subjects and students…</string>
+    <string name="online_erro_inesperado">Unexpected error: %1$s</string>
+    <string name="online_erro_desconhecido">Unknown error</string>
+    <!-- Notification Channels (MyApp) -->
+    <string name="channel_seguidores_name">Followers</string>
+    <string name="channel_permuta_name">Swaps</string>
+    <string name="channel_permuta_desc">Seat swap notifications</string>
+    <string name="channel_aulas_name">Class Reminders</string>
+    <string name="channel_aulas_desc">Class entry and exit notifications</string>
+    <!-- PerfilDialogHelper -->
+    <string name="erro_ao_deletar_conta_param">Error deleting account: %1$s</string>
+    <string name="erro_ao_apagar_dados_param">Error deleting data: %1$s</string>
+
+    <!-- Plan Names -->
+    <string name="plano_individual_nome">Individual</string>
+    <string name="plano_super_turma_nome">Super Class</string>
+    <string name="plano_super_escola_nome">Super School</string>
+
+    <!-- Plan Features -->
+    <string name="plano_feature_pdfs_individuais">Individual class PDFs</string>
+    <string name="plano_feature_mapas_trimestrais">Quarterly Maps</string>
+    <string name="plano_feature_backup_nuvem">Automatic cloud backup</string>
+    <string name="plano_feature_tudo_individual">Everything in Individual</string>
+    <string name="plano_feature_salas_colaborativas">Unlimited collaborative rooms</string>
+    <string name="plano_feature_ate_5_professores">Up to 5 teachers</string>
+    <string name="plano_feature_economize_40">Save up to 40% vs Individual</string>
+    <string name="plano_feature_tudo_super_turma">Everything in Super Class</string>
+    <string name="plano_feature_professores_ilimitados">Unlimited teachers</string>
+    <string name="plano_feature_painel_admin">School administration panel</string>
+
+    <!-- Badges -->
+    <string name="badge_recomendado">RECOMMENDED</string>
+    <string name="badge_economico">ECONOMICAL</string>
+    <string name="badge_colaborativo">COLLABORATIVE</string>
+
+    <!-- PaymentScreen UI -->
+    <string name="payment_titulo_assinatura">Subscription</string>
+    <string name="payment_subtitulo_compare">COMPARE PLANS</string>
+    <string name="payment_preco_formato">%.2f MT / month</string>
+    <string name="payment_btn_obter">GET %1$s</string>
+    <string name="payment_metodo_titulo">Payment method</string>
+    <string name="payment_numero_metodo">%1$s number</string>
+    <string name="payment_placeholder_mpesa">84/85 XXX XXXX</string>
+    <string name="payment_placeholder_emola">86/87 XXX XXXX</string>
+    <string name="payment_label_valor">Amount</string>
+    <string name="payment_supporting_plano">%1$s Plan</string>
+    <string name="payment_label_nome">Name</string>
+    <string name="payment_sucesso_titulo">Payment confirmed!</string>
+    <string name="payment_ref_formato">Ref: %1$s</string>
+    <string name="payment_estado_pago">Status: Paid</string>
+    <string name="payment_pendente_msg">Confirm the payment on your phone to continue.</string>
+    <string name="payment_btn_pagar">Pay</string>
+    <string name="payment_btn_processando">Processing…</string>
+    <string name="payment_btn_nova_tentativa">Try again</string>
+    <string name="payment_btn_alterar_plano">Change plan</string>
+    <string name="payment_overlay_processando">Processing payment…</string>
+    <string name="payment_erro_numero_invalido">Invalid %1$s number</string>
+    <string name="payment_timeout_msg">Time out. Please try again.</string>
+    <!-- FirebasePaymentRepository -->
+    <string name="payment_erro_cloud_function">Cloud Function error: %1$s</string>
+    <string name="payment_erro_verificar_estado">Error checking status: %1$s</string>
+    <!-- PaymentViewModel Errors -->
+    <string name="payment_erro_metodo_invalido">Invalid number for %1$s</string>
+    <string name="payment_erro_valor_minimo">Minimum amount is 10 MZN</string>
+    <string name="payment_erro_desconhecido">Unknown error</string>
+    <string name="payment_erro_estado_inesperado">Unexpected status: %1$s</string>
+    <string name="payment_erro_recusado_falhou">Payment was declined or failed.</string>
+
+    <!-- RestaurarBackupViewModel & BackupTurmaEnviador -->
+    <string name="backup_erro_titulo_nao_continuar">Unable to proceed</string>
+    <string name="backup_erro_msg_entre_conta">Log in to your account to restore your classes.</string>
+    <string name="backup_progresso_vendo_aqui">Checking local data…</string>
+    <string name="backup_progresso_buscando_nuvem">Fetching your classes from the cloud…</string>
+    <string name="backup_erro_resposta_inesperada">Unexpected response from server</string>
+    <string name="backup_erro_titulo_nada_trazer">Nothing to restore</string>
+    <string name="backup_erro_msg_nada_encontrado">No classes found in the cloud yet.</string>
+    <string name="backup_progresso_recriando_turmas">Recreating %1$d class(es)…</string>
+    <string name="backup_erro_titulo_nada_novo">Nothing new to restore</string>
+    <string name="backup_erro_msg_ja_no_aparelho">All cloud classes are already present on this device.</string>
+    <string name="backup_erro_titulo_algo_errado">Something went wrong</string>
+    <string name="backup_progresso_recuperando_encontradas">Recovering classes found locally…</string>
+    <string name="backup_erro_funcao_unauthenticated">Log in to your account to continue.</string>
+    <string name="backup_erro_funcao_invalid_argument">Some class data could not be sent. Check and try again.</string>
+    <string name="backup_erro_funcao_generico">Could not save the class right now. Please try again shortly.</string>
+    <string name="backup_erro_restaurar_generico">Could not restore your classes right now. Please try again shortly.</string>
+    <string name="backup_factory_viewmodel_desconhecido">Unknown ViewModel: %1$s</string>
+
+    <string name="backup_enviador_msg_conta_guardar">Log in to your account to save this class to the cloud.</string>
+    <string name="backup_enviador_progresso_preparando">Preparing class data…</string>
+    <string name="backup_enviador_msg_sem_alunos">Add at least one student before saving to the cloud.</string>
+    <string name="backup_enviador_msg_sem_disciplinas">Add at least one subject before saving to the cloud.</string>
+    <string name="backup_enviador_progresso_reunindo">Gathering %1$d subject(s) and %2$d student(s)…</string>
+    <string name="backup_enviador_progresso_enviando">Uploading to cloud…</string>
+
+    <!-- UI BackupTurmaScreen & RestaurarBackupScreen -->
+    <string name="backup_ui_confirmar_guardar_titulo">Save \"%1$s\" to cloud?</string>
+    <string name="backup_ui_confirmar_guardar_msg">We will save the class with its subjects, students, and grades so you can restore it later.</string>
+    <string name="backup_ui_btn_sim_guardar">Yes, save</string>
+    <string name="backup_ui_btn_agora_nao">Not now</string>
+
+    <string name="backup_ui_carregando_semantics">Loading: %1$s</string>
+    <string name="backup_ui_guardada_titulo">Class saved!</string>
+    <string name="backup_ui_guardada_msg">Everything is safely backed up in the cloud.</string>
+    <string name="backup_ui_rotulo_codigo_turma">Class Code</string>
+    <string name="backup_ui_rotulo_disciplinas">Subjects</string>
+    <string name="backup_ui_rotulo_alunos">Students</string>
+    <string name="backup_ui_rotulo_notas">Grades</string>
+    <string name="backup_ui_btn_show">Great</string>
+    <string name="backup_ui_btn_entendi">Got it</string>
+
+    <string name="backup_ui_restaurar_titulo">Restore your classes?</string>
+    <string name="backup_ui_restaurar_msg">We will recreate all backed up classes on this device along with their students and grades.\n\nIf a class already exists here, it may appear twice.</string>
+    <string name="backup_ui_btn_sim_trazer">Yes, restore</string>
+    <string name="backup_ui_prontinho_titulo">All set!</string>
+    <string name="backup_ui_sucesso_uma_turma">Your class is back with all its data.</string>
+    <string name="backup_ui_sucesso_varias_turmas">Your classes are back with all their data.</string>
+    <string name="backup_ui_rotulo_turmas">Classes</string>
+
+    <!-- Navigation and TopBar -->
+    <string name="topbar_trimestre_1">1st Quarter</string>
+    <string name="topbar_trimestre_2">2nd Quarter</string>
+    <string name="topbar_trimestre_3">3rd Quarter</string>
+    <string name="topbar_criar_conta">Create account</string>
+    <string name="topbar_login">Login</string>
+    <string name="topbar_perfil">Profile</string>
+    <string name="topbar_saudacao_bom_dia">Good morning, teacher</string>
+    <string name="topbar_saudacao_boa_tarde">Good afternoon, teacher</string>
+    <string name="topbar_saudacao_boa_noite">Good evening, teacher</string>
+    <string name="topbar_label_escola">SCHOOL</string>
+    <string name="topbar_titulo_notas">Grades — %1$s</string>
+    <string name="topbar_titulo_pauta_turma">Record of %1$s</string>
+    <string name="topbar_titulo_pauta">Grade Record</string>
+    <string name="topbar_criar_minha_escola">Create My School</string>
+    <string name="topbar_minha_escola">My School</string>
+    <string name="topbar_titulo_mapas_trimestre">Maps · %1$s — %2$s</string>
+    <string name="topbar_titulo_mapas_trimestre_simples">Maps · %1$s</string>
+    <string name="topbar_titulo_cria_mapa">Create Map</string>
+    <string name="topbar_escola_generico">School</string>
+    <string name="topbar_exportar_pdf">Export PDF</string>
+    <string name="topbar_exportar_word">Export Word</string>
+    <string name="topbar_exportar_excel">Export Excel</string>
+    <string name="topbar_filtro_todos">All</string>
+    <string name="topbar_filtro_homens">Men</string>
+    <string name="topbar_filtro_mulheres">Women</string>
+    <string name="topbar_atalho_adicionar">Add</string>
+    <string name="topbar_atalho_professores">Teachers</string>
+    <string name="topbar_atalho_mapas">Maps</string>
+    <string name="topbar_atalho_estatisticas">Statistics</string>
+    <string name="topbar_rota_disciplinas">Subjects</string>
+    <string name="topbar_rota_horario">Schedule</string>
+    <string name="topbar_rota_presenca">Attendance</string>
+    <string name="topbar_rota_exames">Exams</string>
+    <string name="topbar_rota_mapa_estatistico">Statistical Map</string>
+    <string name="topbar_rota_mapa_aproveitamento">Achievement Map</string>
+    <string name="topbar_rota_alunos">Students</string>
+    <string name="topbar_rota_configuracoes">Settings</string>
+    <string name="topbar_rota_perfil_publico">Public Profile</string>
+    <string name="topbar_rota_info_contacto">Contact Info</string>
+    <string name="topbar_rota_dados_pessoais">Personal Data</string>
+    <string name="topbar_rota_escola_trabalho">School &amp; Work</string>
+    <string name="topbar_rota_conta">Account</string>
+    <string name="topbar_rota_notificacoes">Notifications</string>
+    <string name="topbar_rota_torne_super">Become Super Teacher</string>
+    <string name="topbar_alunos_deficientes">Dis. %1$d</string>
+    <string name="topbar_alunos_orfaos">Orphans %1$d</string>
+    <string name="topbar_dropdown_todos_alunos">All students (%1$d)</string>
+    <string name="topbar_dropdown_deficientes">Disabled (%1$d)</string>
+    <string name="topbar_dropdown_orfaos">Orphans (%1$d)</string>
+    <string name="topbar_placeholder_pesquisar_aluno">Search student…</string>
+
+    <!-- BottomNav Items -->
+    <string name="bottom_nav_home">Home</string>
+    <string name="bottom_nav_escola">School</string>
+    <string name="bottom_nav_mapas">Maps</string>
+    <string name="bottom_nav_perfil">Profile</string>
+
+    <!-- Apoio Técnico BottomSheet -->
+    <string name="apoio_tecnico_titulo">Technical Support</string>
+    <string name="apoio_tecnico_ligar">Call</string>
+    <string name="apoio_tecnico_num_ligar">849431020</string>
+    <string name="apoio_tecnico_whatsapp">WhatsApp</string>
+    <string name="apoio_tecnico_num_whatsapp">879431020</string>
+
+    <!-- Students Module & Class Map -->
+    <string name="alunos_nenhum_filtro">No student found with this filter</string>
+    <string name="alunos_pdf_sucesso">PDF exported successfully</string>
+    <string name="alunos_pdf_erro">Error generating PDF: %1$s</string>
+    <string name="alunos_codigo_nao_gerado">Code for %1$s has not been generated yet.\n\nBackup the class to generate it.</string>
+    <string name="alunos_erro_buscar_codigo">Error getting code: %1$s</string>
+    <string name="alunos_mapa_sucesso">Map exported successfully</string>
+    <string name="alunos_gerando">Generating…</string>
+    <string name="alunos_baixar_mapa_completo">Download Complete Map</string>
+    <string name="alunos_importar_foto">Import photo</string>
+    <string name="alunos_adicionar">Add</string>
+    <string name="alunos_adicionar_aluno">Add student</string>
+    <string name="alunos_excluir_titulo">Delete student</string>
+    <string name="alunos_excluir_mensagem">Are you sure you want to delete %1$s?</string>
+    <string name="alunos_excluir_btn">Delete</string>
+    <string name="alunos_cancelar_btn">Cancel</string>
+    <string name="alunos_codigo_titulo">Student Code</string>
+    <string name="alunos_buscando_codigo">Searching code…</string>
+    <string name="alunos_copiar_fechar">Copy and Close</string>
+    <string name="alunos_ok">OK</string>
+    <string name="alunos_fechar">Close</string>
+
+    <!-- Form & List Components -->
+    <string name="alunos_adicionar_aluno_titulo">Add Student</string>
+    <string name="alunos_editar_aluno_titulo">Edit Student</string>
+    <string name="alunos_guardar">Save</string>
+    <string name="alunos_voltar">Back</string>
+    <string name="alunos_nome_label">Student\'s name</string>
+    <string name="alunos_idade_label">Age</string>
+    <string name="alunos_menina">Girl</string>
+    <string name="alunos_menino">Boy</string>
+    <string name="alunos_orfao_label">Orphan</string>
+    <string name="alunos_deficiencia_label">Has disability</string>
+    <string name="alunos_sim">Yes</string>
+    <string name="alunos_nao">No</string>
+    <string name="alunos_mais_opcoes">More options</string>
+    <string name="alunos_ver_codigo">View code</string>
+    <string name="alunos_editar">Edit</string>
+    <string name="alunos_entrada_saida">In/Out</string>
+    <string name="alunos_imprimir_ficha">Print file</string>
+    <string name="alunos_excluir">Delete</string>
+    <string name="alunos_marcar_presenca_titulo">Take attendance</string>
+    <string name="alunos_marcar_presenca_sub">If you need to mark attendance</string>
+    <string name="alunos_comecar_marcar_presenca">Start taking attendance</string>
+    <string name="alunos_fechar_sugestao">Dismiss suggestion</string>
+    <string name="alunos_nenhum_encontrado">No student found</string>
+    <string name="alunos_ainda_nao_ha">No students in this class yet</string>
+
+    <!-- Chips & Status -->
+    <string name="alunos_pilula_alunos">Students %1$d</string>
+    <string name="alunos_pilula_idade">Age</string>
+    <string name="alunos_pilula_def">Dis. %1$d</string>
+    <string name="alunos_pilula_orfaos">Orphans %1$d</string>
+    <string name="alunos_pilula_saidas">Out %1$d</string>
+    <string name="alunos_tag_orfao">Orphan</string>
+    <string name="alunos_tag_nee">SEN</string>
+    <string name="alunos_tag_saiu">Left</string>
+    <string name="alunos_tag_entrou">Entered</string>
+    <string name="alunos_anos_genero">%1$d y/o · %2$s</string>
+
+    <!-- In / Out Dialog -->
+    <string name="alunos_esse_aluno_saiu">Did this student leave?</string>
+    <string name="alunos_esse_aluno_entrou">Did this student join?</string>
+    <string name="alunos_motivo_faleceu">Deceased</string>
+    <string name="alunos_motivo_desistiu">Dropped out</string>
+    <string name="alunos_motivo_transferiu">Transferred</string>
+    <string name="alunos_sim_entrou">Yes, joined</string>
+    <string name="alunos_nao_entrou">Did not join</string>
+    <string name="alunos_recolher">Collapse</string>
+    <string name="alunos_expandir">Expand</string>
+
+    <!-- Class Map Tabs -->
+    <string name="alunos_aba_estatisticas">Statistics</string>
+    <string name="alunos_aba_orfaos">Orphans</string>
+    <string name="alunos_aba_deficientes">Disabled</string>
+    <string name="alunos_sem_dados_idade">No age data for this class</string>
+    <string name="alunos_total_geral">GRAND TOTAL</string>
+    <string name="alunos_sem_orfaos">No orphan students in this class</string>
+    <string name="alunos_orfaos_masculinos">Male Orphans (%1$d)</string>
+    <string name="alunos_orfaos_femininos">Female Orphans (%1$d)</string>
+    <string name="alunos_sem_deficientes">No disabled students in this class</string>
+    <string name="alunos_total_count">Total: %1$d</string>
+    <string name="alunos_nao_especificado">Not specified</string>
+    <string name="alunos_tabela_no">No.</string>
+    <string name="alunos_tabela_nome">Name</string>
+    <string name="alunos_tabela_idade">Age</string>
+    <string name="alunos_tabela_tipo">Type</string>
+
+    <!-- Online Screen Strings -->
+    <string name="alunos_online_erro_carregar">Error loading online students</string>
+    <string name="alunos_online_adicionar_aluno">Add online student</string>
+    <string name="alunos_online_adicionado_sucesso">%1$d student(s) added</string>
+    <string name="alunos_online_add_titulo">Add Student (Online)</string>
+    <string name="alunos_online_edit_titulo">Edit Student (Online)</string>
+    <string name="alunos_online_add_sucesso">Student added successfully!</string>
+    <string name="alunos_online_add_erro">Error saving student: %1$s</string>
+    <string name="alunos_online_update_sucesso">Student updated!</string>
+    <string name="alunos_online_update_erro">Error updating: %1$s</string>
+    <string name="alunos_online_excluir_titulo">Delete online student</string>
+    <string name="alunos_online_excluir_msg">Are you sure you want to remove %1$s from this room?</string>
+    <string name="alunos_online_removido_sucesso">Student removed!</string>
+    <string name="alunos_online_removido_erro">Error deleting: %1$s</string>
+    <string name="alunos_online_situacao_titulo">Status of %1$s</string>
+    <string name="alunos_online_situacao_sub">Used in Pedagogical Performance Map (enrollments, ins, and outs).</string>
+
+    <!-- PDF Strings -->
+    <string name="pdf_pagina">Page %1$d</string>
+    <string name="pdf_lista_alunos">STUDENTS LIST: %1$s</string>
+    <string name="pdf_relatorio_gerado_em">Report generated on: %1$s</string>
+    <string name="pdf_estatisticas">STATISTICS</string>
+    <string name="pdf_total">Total</string>
+    <string name="pdf_homens">Male</string>
+    <string name="pdf_mulheres">Female</string>
+    <string name="pdf_orfaos">Orphans</string>
+    <string name="pdf_deficiencia">Disability</string>
+    <string name="pdf_legendas">LEGENDS</string>
+    <string name="pdf_legenda_h">Male/Boy</string>
+    <string name="pdf_legenda_m">Female/Girl</string>
+    <string name="pdf_lista_detalhada">DETAILED STUDENTS LIST</string>
+    <string name="pdf_col_no">No</string>
+    <string name="pdf_col_nome">Full Name</string>
+    <string name="pdf_col_genero">Gender</string>
+    <string name="pdf_col_idade">Age</string>
+    <string name="pdf_col_obs">Notes</string>
+    <string name="pdf_anos">%1$d years</string>
+    <string name="pdf_deficiencia_fmt">Disability: %1$s</string>
+    <string name="pdf_orfao_fmt">Orphan: %1$s</string>
+    <string name="pdf_rodape_gerado">This document was automatically generated by the PAUTA app.\n%1$d.</string>
+    <string name="pdf_mapa_turma">CLASS MAP</string>
+    <string name="pdf_nenhum_orfao">No orphan student in this class.</string>
+    <string name="pdf_orfaos_masculinos">Male Orphans (%1$d)</string>
+    <string name="pdf_orfaos_femininos">Female Orphans (%1$d)</string>
+    <string name="pdf_nao_especificado">Not specified</string>
+    <string name="pdf_nenhum_deficiente">No disabled student in this class.</string>
+    <string name="pdf_total_fmt">Total: %1$d</string>
+    <string name="pdf_gerado_em_data">Generated on %1$s</string>
+    <string name="pdf_appauta_rodape">APPauta  •  Document automatically generated</string>
+
+    <string name="app_name_tesouro">School Management Treasure</string>
+    <string name="welcome_slogan">Organize, Manage, Elevate</string>
+    <string name="welcome_description">The complete solution to simplify school administration, student tracking, and academic management.</string>
+    <string name="btn_mudar_idioma">Switch to French</string>
+    <string name="btn_continuar">Continue</string>
+    <string name="cd_modo_claro">Switch to light mode</string>
+    <string name="cd_modo_escuro">Switch to dark mode</string>
+
+
+    <!-- Card Mapas Topo -->
+    <string name="disciplinas_fechar_sugestao">Dismiss suggestion</string>
+    <string name="disciplinas_mapa_trimestral">Quarterly report</string>
+    <string name="disciplinas_crie_mapa_auto">Create the class quarterly report automatically</string>
+    <string name="disciplinas_criar_agora">Create now</string>
+
+    <!-- Disciplinas Screens -->
+    <string name="disciplinas_empty_online_titulo">No subjects in this room</string>
+    <string name="disciplinas_empty_online_subtitulo">Tap the \'+\' button to add an online subject.</string>
+    <string name="disciplinas_empty_local_titulo">No subjects registered</string>
+    <string name="disciplinas_empty_local_subtitulo">Tap the \'+\' button to add the first subject for this class.</string>
+
+    <!-- Error Messages / ViewModel -->
+    <string name="disciplinas_erro_carregar">Error loading data</string>
+    <string name="disciplinas_erro_adicionar">Error adding subject</string>
+    <string name="disciplinas_erro_atualizar">Error updating subject</string>
+    <string name="disciplinas_erro_deletar">Error deleting subject</string>
+
+
+    <!-- Disciplinas Components -->
+    <string name="disciplinas_erro_carregar_titulo">Error loading data</string>
+    <string name="disciplinas_cd_adicionar">Add subject</string>
+    <string name="disciplinas_adicionar_titulo">Add subject</string>
+    <string name="disciplinas_btn_adicionar">Add</string>
+    <string name="disciplinas_editar_titulo">Edit subject</string>
+    <string name="disciplinas_btn_salvar">Save changes</string>
+    <string name="disciplinas_apagar_titulo">Delete subject</string>
+    <string name="disciplinas_apagar_confirmacao">Are you sure you want to delete \"%1$s\"?</string>
+    <string name="disciplinas_btn_apagar">Delete</string>
+    <string name="disciplinas_btn_cancelar">Cancel</string>
+    <string name="disciplinas_menu_editar">Edit</string>
+    <string name="disciplinas_menu_apagar">Delete</string>
+    <string name="disciplinas_cd_voltar">Back</string>
+    <string name="disciplinas_label_nome">Subject name *</string>
+    <string name="disciplinas_label_professor">Teacher</string>
+    <string name="disciplinas_label_carga_horaria">Workload</string>
+    <string name="disciplinas_placeholder_carga_horaria">E.g., 4 hours/week</string>
+    <string name="disciplinas_label_detalhes">Details</string>
+
+    <!-- Tabs and Navigation -->
+    <string name="estatisticas">Statistics</string>
+    <string name="orfaos">Orphans</string>
+    <string name="deficientes">Disabled</string>
+    <string name="voltar">Back</string>
+    <string name="tentar_novamente">Try again</string>
+    <string name="a_gerar">Generating...</string>
+    <string name="baixar_mapa_completo">Download Full Map</string>
+    <!-- EscolaManager -->
+    <string name="erro_resposta_invalida_criar_escola">Invalid response from Function criarEscola</string>
+    <string name="erro_escola_id_ausente">escola missing in response</string>
+    <string name="erro_resposta_invalida">Invalid response</string>
+
+
+    <!-- ExamesScreen -->
+    <string name="selecione_a_disciplina">Select subject</string>
+    <string name="nenhuma_disciplina_encontrada">No subject found for this class</string>
+    <string name="nenhum_aluno_exibir">No students to display</string>
+    <string name="primeira_chamada">1st Sitting</string>
+    <string name="segunda_chamada">2nd Sitting</string>
+    <string name="placeholder_nota">Grade</string>
+    <string name="placeholder_intervalo_nota">0-20</string>
+    <string name="erro_numero_invalido">Invalid number</string>
+    <string name="erro_nota_intervalo">Grade between 0 and 20</string>
+    <string name="erro_primeira_chamada_realizada">1st sitting completed</string>
+    <!-- Titles and Sections -->
+    <string name="mapa_de_aproveitamento">Performance Report</string>
+    <string name="aproveitamento_pedagogico">Pedagogical Performance</string>
+    <string name="resultado_de_avaliacao">Assessment Results</string>
+    <string name="nivel_de_cumprimento_de_programas">Curriculum Compliance Level</string>
+    <string name="turma">Class</string>
+    <string name="turmas">Classes</string>
+    <string name="classe">Grade</string>
+    <string name="total">Total</string>
+    <string name="total_geral">GRAND TOTAL</string>
+    <string name="geral">General</string>
+    <string name="turma_classes">Class · Grades</string>
+    <string name="legenda_cumprimento">PL – Planned Lessons · TL – Taught Lessons · % – Pass Percentage</string>
+
+    <!-- Terms/Trimesters -->
+    <string name="trimestre_1">1st Term</string>
+    <string name="trimestre_2">2nd Term</string>
+    <string name="trimestre_3">3rd Term</string>
+
+    <!-- Messages and Error States -->
+    <string name="carregando_mapa_da_escola">Loading school map...</string>
+    <string name="erro_carregar_mapa_estatistico">Could not load statistical map</string>
+    <string name="sem_dados_idade">No age data available for this school</string>
+    <string name="nenhum_aluno_orfao">No orphan students registered in this school</string>
+    <string name="nenhum_aluno_deficiencia">No students with disabilities registered in this school</string>
+    <string name="nenhum_mapa_sincronizado">No class report synced yet</string>
+    <string name="orientacao_sincronizacao">Open the map for each class at least once to make it appear here.</string>
+    <string name="sem_disciplinas_mostrar">No subjects to display</string>
+    <string name="total_alunos_deficiencia">Total Students with Disabilities: %1$d</string>
+
+    <!-- Toasts and Async Messages -->
+    <string name="mapa_exportado_sucesso">Map exported successfully</string>
+    <string name="erro_guardar_ficheiro">Error saving file</string>
+    <string name="erro_gerar_pdf">Error generating PDF: %1$s</string>
+    <string name="erro_carregar_dados_escola">Error loading school data</string>
+    <string name="erro_carregar_turmas_escola">Error loading school classes</string>
+    <string name="erro_gerar_mapa_estatistico">Error generating statistical map</string>
+    <string name="erro_gerar_mapa_aproveitamento">Error generating performance map</string>
+    <string name="erro_abrir_arquivo">Error opening file: %1$s</string>
+
+    <!-- Table and Headers -->
+    <string name="numero_abrev">No.</string>
+    <string name="nome">Name</string>
+    <string name="idade">Age</string>
+    <string name="tipo">Type</string>
+    <string name="nao_especificado">Not specified</string>
+    <string name="anos_formato">%1$02d years</string>
+
+    <!-- Orphan Types and Genders -->
+    <string name="orfao_pai">Father</string>
+    <string name="orfao_mae">Mother</string>
+    <string name="orfao_ambos">Both</string>
+    <string name="genero_h">M</string>
+    <string name="genero_m">F</string>
+    <string name="genero_hm">MF</string>
+    <!-- School Module - Actions & TopBar -->
+    <string name="escola_todas_classes">All</string>
+    <string name="escola_formato_classe">Grade %1$d</string>
+    <string name="escola_sem_turmas_titulo">No classes found</string>
+    <string name="escola_sem_professores_lista">No teachers added.</string>
+
+    <!-- Teachers & Faculty -->
+    <string name="escola_corpo_docente">Teaching Staff</string>
+    <string name="escola_vinculados_singular">%1$d linked teacher</string>
+    <string name="escola_vinculados_plural">%1$d linked teachers</string>
+    <string name="escola_btn_adicionar">Add</string>
+    <string name="escola_sou_eu_formato">%1$s (me)</string>
+    <string name="escola_cd_vinculado">Linked</string>
+
+    <!-- Class Card -->
+    <string name="escola_atalho_disciplinas">Subjects</string>
+    <string name="escola_atalho_alunos">Students</string>
+    <string name="escola_atalho_mapas">Reports</string>
+    <string name="escola_classe_geral">General</string>
+    <string name="escola_criador_prefixo">Creator: %1$s</string>
+
+    <!-- No School State -->
+    <string name="escola_sem_escola_titulo">No Linked School</string>
+    <string name="escola_sem_escola_subtitulo">Create an institution to organize classes, teachers, and records in one place.</string>
+    <string name="escola_btn_criar_escola">Create My School</string>
+
+    <!-- Add Teacher Dialog -->
+    <string name="escola_dialog_add_prof_titulo">Add Teacher</string>
+    <string name="escola_dialog_add_prof_subtitulo">Enter the email of the teacher registered on the platform.</string>
+    <string name="escola_label_email_prof">Teacher\'s Email</string>
+    <string name="escola_erro_email_invalido">Enter a valid email</string>
+
+    <!-- Create School BottomSheet -->
+    <string name="escola_sheet_criar_titulo">Register New School</string>
+    <string name="escola_label_nome_instituicao">Institution name</string>
+    <string name="escola_erro_nome_vazio">Enter the school name</string>
+    <string name="escola_btn_concluir_cadastro">Complete Registration</string>
+
+    <!-- ViewModel Messages -->
+    <string name="escola_erro_carregar_escola_aguarde">School still loading...</string>
+    <string name="escola_erro_digite_email">Enter an email</string>
+    <string name="escola_msg_prof_adicionado">Teacher added!</string>
+    <string name="escola_erro_adicionar_prof">Error adding teacher</string>
+    <string name="escola_erro_usuario_nao_autenticado">User not authenticated</string>
+    <string name="escola_pedagogico_padrao">Pedagogical</string>
+    <string name="escola_erro_criar_escola">Error creating school</string>
+    <string name="escola_usuario_padrao">User</string>
+
+
+
+
+    <!-- Home / Clipboard & Toasts -->
+    <string name="codigo_copiado">Code copied</string>
+    <string name="permissao_notificacoes_negada">Without notification permission, you will not receive app notices.</string>
+    <string name="permissao_camera_negada">Without camera permission, taking photos in the app will not be possible.</string>
+    <string name="sem_turmas_duvida">No classes, not sure what to do?</string>
+    <string name="criar_primeira_turma">Create your first class</string>
+
+    <!-- Home Speed Dial and Actions -->
+    <string name="entrar_numa_turma">Join a class</string>
+    <string name="criar_na_minha_escola">Create in my school</string>
+    <string name="criar_localmente">Create locally</string>
+    <string name="fechar_menu_acoes">Close action menu</string>
+    <string name="abrir_menu_acoes">Open action menu</string>
+    <string name="horario_de_aulas">Class Schedule</string>
+    <string name="guardar_na_nuvem">Save to cloud</string>
+    <string name="sala_que_criei">Room I created</string>
+    <string name="sala_que_entrei">Room I joined</string>
+
+    <!-- Home Dialogs -->
+    <string name="processando">Processing...</string>
+    <string name="excluir">Delete</string>
+    <string name="codigo_da_sala">Room Code</string>
+    <string name="copiar_codigo">Copy Code</string>
+    <string name="fechar">Close</string>
+    <string name="nova_turma_local">New local class</string>
+    <string name="editar_turma">Edit class</string>
+    <string name="nome_da_turma_req">Class name *</string>
+    <string name="classe_req">Grade *</string>
+    <string name="ex_classe">E.g., 6th Grade</string>
+    <string name="periodo_descricao">Period / Description</string>
+    <string name="ex_manha">E.g., Morning</string>
+    <string name="director_de_turma">Class Teacher</string>
+    <string name="editar">Edit</string>
+    <string name="gerir_online">Manage Online</string>
+    <string name="apagar">Delete</string>
+    <string name="publicar_turma_online">Publishing class...</string>
+    <string name="confirma_publicar_turma">Are you sure you want to publish this class online? Colleagues will be able to access it through your school.</string>
+    <string name="publicar">Publish</string>
+    <string name="criar_sala_na_escola">Create Room in School</string>
+    <string name="nome_da_sala">Room name</string>
+    <string name="classe_ex_7">Grade (e.g., 7th Grade)</string>
+    <string name="descricao_opcional">Description (optional)</string>
+    <string name="criando">Creating...</string>
+    <string name="criar_sala">Create Room</string>
+    <string name="entrar_numa_sala">Join a Room</string>
+    <string name="codigo_da_sala_label">Room code</string>
+    <string name="entrando">Joining...</string>
+    <string name="entrar">Join</string>
+    <string name="editar_sala">Edit Room</string>
+    <string name="salvando">Saving...</string>
+    <string name="salvar">Save</string>
+    <string name="ver_codigo">View Code</string>
+    <string name="informacoes">Information</string>
+    <string name="deletar_sala">Delete Room</string>
+    <string name="sair_da_sala">Leave Room</string>
+    <string name="carregando">Loading...</string>
+    <string name="sem_descricao">No description</string>
+    <string name="criador_label">Creator: %1$s</string>
+    <string name="descricao_label">Description: %1$s</string>
+    <string name="codigo_membros_label">Code: %1$s\nMembers: %2$d</string>
+
+    <!-- Home Confirmations & Notifications -->
+    <string name="apagar_turma_titulo">Delete Class</string>
+    <string name="apagar_turma_msg">Are you sure you want to delete the class \'%1$s\'?</string>
+    <string name="turma_publicada_msg">Class published! Code: %1$s</string>
+    <string name="bem_vindo_sala_msg">Welcome to room %1$s!</string>
+    <string name="voce_saiu_da_sala">You left the room</string>
+    <string name="sala_atualizada">Room updated</string>
+    <string name="deletar_sala_msg">Are you sure you want to delete the room \'%1$s\'? This action cannot be undone.</string>
+    <string name="excluindo">Deleting...</string>
+    <string name="sala_excluida_msg">Room \'%1$s\' deleted</string>
+
+    <!-- Generic Actions -->
+    <string name="ok">OK</string>
+    <string name="limpar">Clear</string>
+    <string name="pesquisar">Search</string>
+    <string name="seguir">Follow</string>
+
+    <!-- Attendance - Messages, Errors, and Actions -->
+    <string name="presenca_sem_alunos">No students found in this class.</string>
+    <string name="presenca_pdf_sucesso">Attendance PDF generated successfully.</string>
+    <string name="presenca_pdf_erro">Error generating PDF. Please try again.</string>
+    <string name="presenca_coluna_aluno">Student</string>
+    <string name="presenca_pdf_titulo">Attendance — %1$s</string>
+    <string name="presenca_simbolo_presente">P</string>
+    <string name="presenca_simbolo_falta">A</string>
+
+    <!-- Teachers / Colleagues - Screen and Actions -->
+    <string name="professores_titulo_colegas">Colleagues</string>
+    <string name="professores_buscar_placeholder">Find your colleague</string>
+    <string name="professores_buscar_fechar">Close search</string>
+    <string name="professores_secao_ativos">Colleagues active now</string>
+    <string name="professores_secao_todos">All teachers</string>
+    <string name="professores_secao_pesquisas_recentes">Recent searches</string>
+    <string name="professores_status_online">Online</string>
+    <string name="professores_status_ativo_recentemente">Recently active</string>
+    <string name="professores_usuario_padrao">User</string>
+    <string name="professores_professor_padrao">Teacher</string>
+
+    <!-- Teachers - History and Empty States -->
+    <string name="professores_historico_instrucao">Your recent searches will appear here.</string>
+    <string name="professores_vazio_titulo">No teachers found</string>
+    <string name="professores_vazio_subtitulo">As soon as there are colleagues in school, they will appear here.</string>
+    <string name="professores_busca_vazio_disponivel">No teachers available at the moment.</string>
+    <string name="professores_busca_vazio_query">No results for \"%1$s\".</string>
+
+    <!-- Followers and Following - Tabs and Header -->
+    <string name="seguidores_aba_seguidores">Followers</string>
+    <string name="seguidores_aba_seguindo">Following</string>
+
+    <!-- Followers - Warnings and Errors -->
+    <string name="seguidores_aviso_desatualizado">Could not update. Showing saved data.</string>
+    <string name="seguidores_erro_titulo">Could not load right now</string>
+    <string name="seguidores_erro_subtitulo">Please check your connection and try again.</string>
+    <string name="seguidores_btn_tentar_novamente">Try again</string>
+
+    <!-- Followers - Empty States -->
+    <string name="seguidores_vazio_seguindo_titulo">Not following anyone yet</string>
+    <string name="seguidores_vazio_seguidores_titulo">No followers yet</string>
+    <string name="seguidores_vazio_seguindo_subtitulo">Teachers you follow will appear here.</string>
+    <string name="seguidores_vazio_seguidores_subtitulo">When someone follows you, this list comes to life.</string>
+
+    <!-- Timetable - General, Days of Week, and Formats -->
+    <string name="horario_titulo">School Schedule</string>
+    <string name="horario_sem_aulas">No classes scheduled for this day.</string>
+    <string name="horario_adicionar_aula">Add Class</string>
+    <string name="horario_editar_aula">Edit Class</string>
+    <string name="horario_excluir_aula">Delete Class</string>
+    <string name="horario_disciplina">Subject</string>
+    <string name="horario_turma">Class</string>
+    <string name="horario_sala">Room</string>
+    <string name="horario_hora_inicio">Start Time</string>
+    <string name="horario_hora_fim">End Time</string>
+    <string name="horario_dia_semana">Day of the Week</string>
+    <string name="horario_segunda">Monday</string>
+    <string name="horario_terca">Tuesday</string>
+    <string name="horario_quarta">Wednesday</string>
+    <string name="horario_quinta">Thursday</string>
+    <string name="horario_sexta">Friday</string>
+    <string name="horario_sabado">Saturday</string>
+    <string name="horario_domingo">Sunday</string>
 </resources>

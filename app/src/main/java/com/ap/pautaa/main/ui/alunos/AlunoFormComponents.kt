@@ -18,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
@@ -25,13 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.ap.pautaa.Aluno
-
-// ─────────────────────────────────────────────────────────────────────────────
-//  FORMULÁRIO DE ALUNO — tela cheia (Dialog sem largura de plataforma),
-//  no mesmo espírito de formulários nativos como "Criar um espaço": seta de
-//  voltar + título + ação principal no topo, campos simples abaixo, sem
-//  cards ou destaques desnecessários.
-// ─────────────────────────────────────────────────────────────────────────────
+import com.ap.pautaa.R
 
 @Composable
 fun AlunoFormDialog(
@@ -44,13 +39,13 @@ fun AlunoFormDialog(
         ehOrfao: Boolean, tipoOrfao: String
     ) -> Unit
 ) {
-    var nome by remember { 
-        mutableStateOf(TextFieldValue(initial?.nome ?: "", TextRange(initial?.nome?.length ?: 0))) 
+    var nome by remember {
+        mutableStateOf(TextFieldValue(initial?.nome ?: "", TextRange(initial?.nome?.length ?: 0)))
     }
     var genero by remember { mutableStateOf(initial?.genero ?: "H") }
-    var idadeText by remember { 
+    var idadeText by remember {
         val text = initial?.idade?.toString() ?: ""
-        mutableStateOf(TextFieldValue(text, TextRange(text.length))) 
+        mutableStateOf(TextFieldValue(text, TextRange(text.length)))
     }
     var ehOrfao by remember { mutableStateOf(initial?.ehOrfao ?: false) }
     var tipoOrfao by remember { mutableStateOf(initial?.tipoOrfao ?: "") }
@@ -68,7 +63,6 @@ fun AlunoFormDialog(
             color = MaterialTheme.colorScheme.background
         ) {
             Column(Modifier.fillMaxSize()) {
-                // Barra superior — só o essencial, sem elevação/sombra.
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -76,7 +70,7 @@ fun AlunoFormDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.alunos_voltar))
                     }
                     Text(
                         text = title,
@@ -95,7 +89,7 @@ fun AlunoFormDialog(
                                 ehOrfao, tipoOrfao.trim()
                             )
                         }
-                    ) { Text("Guardar") }
+                    ) { Text(stringResource(R.string.alunos_guardar)) }
                 }
 
                 Column(
@@ -108,19 +102,19 @@ fun AlunoFormDialog(
                     OutlinedTextField(
                         value = nome,
                         onValueChange = { nome = it },
-                        label = { Text("Nome do aluno") },
+                        label = { Text(stringResource(R.string.alunos_nome_label)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
 
                     OutlinedTextField(
                         value = idadeText,
-                        onValueChange = { 
+                        onValueChange = {
                             if (it.text.length <= 2 && it.text.all(Char::isDigit)) {
-                                idadeText = it 
+                                idadeText = it
                             }
                         },
-                        label = { Text("Idade") },
+                        label = { Text(stringResource(R.string.alunos_idade_label)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(0.4f)
@@ -130,9 +124,7 @@ fun AlunoFormDialog(
 
                     HorizontalDivider()
 
-                    // Linhas simples — rótulo + radio Sim/Não, sem card nem
-                    // cor de fundo, para não destacar mais do que o necessário.
-                    RadioRow("Órfão(ã)", ehOrfao) { ehOrfao = it }
+                    RadioRow(stringResource(R.string.alunos_orfao_label), ehOrfao) { ehOrfao = it }
                     AnimatedVisibility(visible = ehOrfao, enter = fadeIn(), exit = fadeOut()) {
                         OpcoesSelector(
                             opcoes = listOf("Pai", "Mãe", "Ambos"),
@@ -143,7 +135,7 @@ fun AlunoFormDialog(
 
                     HorizontalDivider()
 
-                    RadioRow("Tem deficiência", temDeficiencia) { temDeficiencia = it }
+                    RadioRow(stringResource(R.string.alunos_deficiencia_label), temDeficiencia) { temDeficiencia = it }
                     AnimatedVisibility(visible = temDeficiencia, enter = fadeIn(), exit = fadeOut()) {
                         OpcoesSelector(
                             opcoes = listOf(
@@ -179,13 +171,11 @@ fun GeneroToggle(genero: String, onChange: (String) -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(
-            "Menina",
+            stringResource(R.string.alunos_menina),
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.clickable { onChange("M") }
         )
 
-        // O ícone dentro do próprio thumb muda conforme o estado:
-        // Woman quando checked (Menina), Man quando unchecked (Menino).
         Switch(
             checked = isFeminino,
             onCheckedChange = { checked -> onChange(if (checked) "M" else "H") },
@@ -198,14 +188,14 @@ fun GeneroToggle(genero: String, onChange: (String) -> Unit) {
             thumbContent = {
                 Icon(
                     imageVector = if (isFeminino) Icons.Default.Female else Icons.Default.Male,
-                    contentDescription = if (isFeminino) "Menina" else "Menino",
+                    contentDescription = if (isFeminino) stringResource(R.string.alunos_menina) else stringResource(R.string.alunos_menino),
                     modifier = Modifier.size(SwitchDefaults.IconSize)
                 )
             }
         )
 
         Text(
-            "Menino",
+            stringResource(R.string.alunos_menino),
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.clickable { onChange("H") }
         )
@@ -237,14 +227,14 @@ fun RadioRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             RadioButton(selected = checked, onClick = { onChange(true) })
             Text(
-                "Sim",
+                stringResource(R.string.alunos_sim),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.clickable { onChange(true) }
             )
             Spacer(Modifier.width(24.dp))
             RadioButton(selected = !checked, onClick = { onChange(false) })
             Text(
-                "Não",
+                stringResource(R.string.alunos_nao),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.clickable { onChange(false) }
             )

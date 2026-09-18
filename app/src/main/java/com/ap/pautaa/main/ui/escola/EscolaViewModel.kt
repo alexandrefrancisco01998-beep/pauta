@@ -5,6 +5,7 @@ import android.content.Context
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.ap.pautaa.R
 import com.ap.pautaa.escola.escola.Escola
 import com.ap.pautaa.escola.escola.EscolaManager
 import com.google.firebase.auth.FirebaseAuth
@@ -111,8 +112,6 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
         var hasData = false
         var temConteudoDoCache = false
         runCatching {
-            // Assim que a escola sai do cache, já liberamos a tela principal (nome, cabeçalho).
-            // Não esperamos turmas/professores/papéis para isso.
             carregarEscolaDoCache()?.let { escola ->
                 _uiState.update {
                     it.copy(escolaAtual = escola, temEscola = true, carregandoEscola = false)
@@ -143,16 +142,6 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
                 }
             }
 
-            // Se turmas já vieram do cache, o shimmer de conteúdo pode sumir também;
-            // caso contrário ele continua ativo até a busca em background responder.
-            //
-            // IMPORTANTE: só desligamos "carregandoEscola" aqui quando o cache
-            // realmente tinha uma escola. Se hasData for false (ex.: instalação
-            // nova sem cache), NÃO marcamos temEscola=false ainda — isso seria
-            // concluir "não tem escola" antes da rede responder, e é o que fazia
-            // a tela mostrar "criar escola" por alguns segundos antes da escola
-            // real aparecer. Deixamos carregandoEscola=true até buscarDadosEmBackground
-            // decidir de fato.
             _uiState.update {
                 if (hasData) {
                     it.copy(
@@ -374,21 +363,26 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private fun carregarDadosUsuario() {
+        val context = getApplication<Application>().applicationContext
         val currentUser = auth.currentUser ?: run {
             userId = ""
-            _uiState.update { it.copy(userId = "", userName = "Usuário", userPhotoUrl = "") }
+            _uiState.update {
+                it.copy(
+                    userId = "",
+                    userName = context.getString(R.string.escola_usuario_padrao),
+                    userPhotoUrl = ""
+                )
+            }
             return
         }
         userId = currentUser.uid
-        val nomeInicial = currentUser.displayName ?: "Usuário"
+        val nomeInicial = currentUser.displayName ?: context.getString(R.string.escola_usuario_padrao)
         val fotoInicial = currentUser.photoUrl?.toString() ?: ""
         _uiState.update { it.copy(userId = userId, userName = nomeInicial, userPhotoUrl = fotoInicial) }
 
         viewModelScope.launch {
             runCatching {
                 val userDoc = withContext(Dispatchers.IO) {
-                    // Cache primeiro: evita esperar rede toda vez que a tela abre.
-                    // Se não houver nada em cache ainda, cai para o servidor.
                     runCatching {
                         db.collection("users").document(userId)
                             .get(com.google.firebase.firestore.Source.CACHE)
@@ -427,12 +421,13 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun adicionarProfessor(email: String, onResultado: (sucesso: Boolean, mensagem: String) -> Unit) {
+        val context = getApplication<Application>().applicationContext
         val escola = _uiState.value.escolaAtual ?: run {
-            onResultado(false, "Escola ainda a carregar...")
+            onResultado(false, context.getString(R.string.escola_erro_carregar_escola_aguarde))
             return
         }
         if (email.isBlank()) {
-            onResultado(false, "Digite um email")
+            onResultado(false, context.getString(R.string.escola_erro_digite_email))
             return
         }
 
@@ -445,13 +440,13 @@ class EscolaViewModel(application: Application) : AndroidViewModel(application) 
                         .await()
                 }
                 val response = resultado.getData() as? Map<*, *>
-                response?.get("message") as? String ?: "Professor adicionado!"
+                response?.get("message") as? String ?: context.getString(R.string.escola_msg_prof_adicionado)
             }.onSuccess { mensagem ->
                 onResultado(true, mensagem)
                 limparCache()
                 iniciarBuscaSecreta(force = true)
             }.onFailure { e ->
-                onResultado(false, e.message ?: "Erro ao adicionar professor")
+                onResultado(false, e.message ?: context.getString(R.string.escola_erro_adicionar_prof))
             }
         }
     }

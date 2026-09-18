@@ -13,6 +13,7 @@ import com.ap.pautaa.entity.Turma
 import android.content.Context
 
 import com.ap.pautaa.estado.TurmaUiState
+import com.ap.pautaa.R
 
 // Adicionados apenas para o novo método publicarOnline() — ver nota abaixo.
 import com.ap.pautaa.AlunoHelper

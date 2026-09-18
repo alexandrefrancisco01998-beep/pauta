@@ -40,9 +40,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.ap.pautaa.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -50,10 +52,8 @@ fun ExamesScreen(viewModel: ExamesViewModel) {
     val uiState by viewModel.uiState.collectAsState()
     var expanded by remember { mutableStateOf(false) }
 
-    // Estado da rolagem para controlar o encolhimento do Spinner
     val lazyListState = rememberLazyListState()
 
-    // O Spinner encolhe/recolhe quando a lista é rolada além do primeiro item
     val showSpinner by remember {
         derivedStateOf {
             lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset < 50
@@ -62,7 +62,6 @@ fun ExamesScreen(viewModel: ExamesViewModel) {
 
     Column(modifier = Modifier.fillMaxSize()) {
 
-        // ---- Spinner de Disciplinas (Com animação de encolhimento/recolhimento) ----
         AnimatedVisibility(
             visible = showSpinner,
             enter = expandVertically(),
@@ -80,7 +79,7 @@ fun ExamesScreen(viewModel: ExamesViewModel) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = uiState.disciplinaSelecionada?.nome ?: "Selecione a disciplina",
+                            text = uiState.disciplinaSelecionada?.nome ?: stringResource(R.string.selecione_a_disciplina),
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -110,7 +109,6 @@ fun ExamesScreen(viewModel: ExamesViewModel) {
             }
         }
 
-        // ---- Tabela ----
         when {
             uiState.carregandoDisciplinas || uiState.carregandoAlunos -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -120,7 +118,7 @@ fun ExamesScreen(viewModel: ExamesViewModel) {
             uiState.disciplinaSelecionada == null -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        "Nenhuma disciplina encontrada para esta turma",
+                        stringResource(R.string.nenhuma_disciplina_encontrada),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -146,7 +144,6 @@ private fun TabelaExames(
     onNotaDigitada: (AlunoExame, Int, String) -> Unit,
     onFocoPerdido: (AlunoExame, Int, String) -> Unit
 ) {
-    // Fundo do cabeçalho alterado para corresponder exatamente ao background do Spinner (surfaceVariant)
     val headerColor = MaterialTheme.colorScheme.surfaceVariant
     val headerTextColor = MaterialTheme.colorScheme.onSurfaceVariant
     val borderColor = MaterialTheme.colorScheme.outlineVariant
@@ -160,15 +157,15 @@ private fun TabelaExames(
                 .padding(vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            CelulaCabecalho("Nº", Modifier.weight(0.5f), headerTextColor)
-            CelulaCabecalho("Nome", Modifier.weight(2f), headerTextColor)
-            CelulaCabecalho("1ª Chamada", Modifier.weight(1.2f), headerTextColor)
-            CelulaCabecalho("2ª Chamada", Modifier.weight(1.2f), headerTextColor)
+            CelulaCabecalho(stringResource(R.string.numero_abrev), Modifier.weight(0.5f), headerTextColor)
+            CelulaCabecalho(stringResource(R.string.nome), Modifier.weight(2f), headerTextColor)
+            CelulaCabecalho(stringResource(R.string.primeira_chamada), Modifier.weight(1.2f), headerTextColor)
+            CelulaCabecalho(stringResource(R.string.segunda_chamada), Modifier.weight(1.2f), headerTextColor)
         }
 
         if (alunos.isEmpty()) {
             Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                Text("Nenhum aluno para exibir", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.nenhum_aluno_exibir), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             return
         }
@@ -230,7 +227,6 @@ private fun LinhaAluno(
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 2
         )
-        // 1ª Chamada
         CampoNota(
             valor = aluno.notaExame1,
             erro = aluno.erroExame1,
@@ -240,7 +236,6 @@ private fun LinhaAluno(
             onValorChanged = { onNotaDigitada(aluno, 1, it) },
             onFocoPerdido = { onFocoPerdido(aluno, 1, aluno.notaExame1) }
         )
-        // 2ª Chamada (Bloqueada se o aluno já realizou a 1ª chamada)
         CampoNota(
             valor = aluno.notaExame2,
             erro = aluno.erroExame2,
@@ -272,7 +267,7 @@ private fun CampoNota(
             enabled = enabled,
             singleLine = true,
             isError = erro != null,
-            placeholder = { Text(if (isEducacaoFisica) "Nota" else "0-20") },
+            placeholder = { Text(if (isEducacaoFisica) stringResource(R.string.placeholder_nota) else stringResource(R.string.placeholder_intervalo_nota)) },
             keyboardOptions = KeyboardOptions(
                 keyboardType = if (isEducacaoFisica) KeyboardType.Text else KeyboardType.Decimal
             ),

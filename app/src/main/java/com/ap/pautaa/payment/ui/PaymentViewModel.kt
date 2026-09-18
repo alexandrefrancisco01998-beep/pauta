@@ -1,7 +1,9 @@
 package com.ap.pautaa.payment.ui
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ap.pautaa.R
 import com.ap.pautaa.payment.firebase.FirebasePaymentRepository
 import com.ap.pautaa.payment.model.*
 import kotlinx.coroutines.Job
@@ -35,16 +37,16 @@ class PaymentViewModel : ViewModel() {
     // ─────────────────────────────────────────────────────────────
     // Processamento do Pagamento
     // ─────────────────────────────────────────────────────────────
-    fun processPayment(amount: Double, phone: String, customerName: String = "") {
+    fun processPayment(context: Context, amount: Double, phone: String, customerName: String = "") {
         val currentMethod = _selectedMethod.value
 
         // Validações locais iniciais
         if (!validatePhone(phone, currentMethod)) {
-            _uiState.value = PaymentUiState.Error("Número inválido para ${currentMethod.label}")
+            _uiState.value = PaymentUiState.Error(context.getString(R.string.payment_erro_metodo_invalido, currentMethod.label))
             return
         }
         if (amount < 10) {
-            _uiState.value = PaymentUiState.Error("Valor mínimo é 10 MZN")
+            _uiState.value = PaymentUiState.Error(context.getString(R.string.payment_erro_valor_minimo))
             return
         }
 
@@ -67,7 +69,7 @@ class PaymentViewModel : ViewModel() {
             when {
                 // Se a própria requisição inicial falhar
                 !response.success -> {
-                    _uiState.value = PaymentUiState.Error(response.error ?: "Erro desconhecido")
+                    _uiState.value = PaymentUiState.Error(response.error ?: context.getString(R.string.payment_erro_desconhecido))
                 }
 
                 // Se o pagamento for processado com sucesso imediato (raro em fluxos STK Push async)
@@ -82,12 +84,12 @@ class PaymentViewModel : ViewModel() {
                     _uiState.value = PaymentUiState.Pending(response)
 
                     // Inicia a escuta ativa e em tempo real do Firestore
-                    response.payment_id?.let { startRealtimeListener(it) }
+                    response.payment_id?.let { startRealtimeListener(context, it) }
                 }
 
                 // Qualquer outro estado inesperado devolvido pela API
                 else -> {
-                    _uiState.value = PaymentUiState.Error("Estado inesperado: ${response.status}")
+                    _uiState.value = PaymentUiState.Error(context.getString(R.string.payment_erro_estado_inesperado, response.status ?: ""))
                 }
             }
         }
@@ -96,7 +98,7 @@ class PaymentViewModel : ViewModel() {
     // ─────────────────────────────────────────────────────────────
     // Escuta em Tempo Real (Firestore Sync via Webhook)
     // ─────────────────────────────────────────────────────────────
-    private fun startRealtimeListener(paymentId: String) {
+    private fun startRealtimeListener(context: Context, paymentId: String) {
         // Cancela qualquer escuta anterior ativa para evitar vazamento de memória
         listeningJob?.cancel()
 
@@ -118,7 +120,7 @@ class PaymentViewModel : ViewModel() {
                         listeningJob?.cancel() // Pagamento concluído, encerra o listener
                     }
                     "failed" -> {
-                        _uiState.value = PaymentUiState.Error("O pagamento foi recusado ou falhou.")
+                        _uiState.value = PaymentUiState.Error(context.getString(R.string.payment_erro_recusado_falhou))
                         listeningJob?.cancel() // Encerra o listener
                     }
                     // Se o status no documento continuar "pending", o app continua no estado de pendente

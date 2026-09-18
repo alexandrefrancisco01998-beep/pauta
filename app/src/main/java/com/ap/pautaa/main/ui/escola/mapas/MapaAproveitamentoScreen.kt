@@ -40,31 +40,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import com.ap.pautaa.R
 import com.ap.pautaa.mapas.mapas.ClasseData
 import com.ap.pautaa.mapas.mapas.DisciplinaResultado
 
-/**
- * Mapa de Aproveitamento consolidado da ESCOLA — as mesmas 3 tabelas do mapa de UMA
- * turma em [com.ap.pautaa.main.ui.mapas.MapasScreen] (Aproveitamento pedagógico,
- * Resultado de avaliação, Nível de cumprimento), com o MESMO visual (CelulaGrade,
- * grupos de cabeçalho, larguras e alturas) — só que cada tabela ganha uma linha por
- * turma + uma linha "Totais" no fim, em vez de uma linha só.
- *
- * As peças visuais abaixo (CelulaGradeEscola, GrupoColunasEscola, SubGrupoEscola,
- * GRUPOS_APROVEITAMENTO_ESCOLA, larguras/alturas *_ESCOLA) são cópias fiéis das
- * equivalentes em MapasScreen.kt — MapasScreen.kt não é alterado, então as peças são
- * duplicadas aqui com sufixo "Escola"/"_ESCOLA" para não colidir de nome.
- *
- * 100% LOCAL — nunca consulta o Firestore. Os dados vêm do SQLite
- * ([MapaEscolaRepository]), alimentado automaticamente por
- * [com.ap.pautaa.main.ui.mapas.MapasOnlineScreen] sempre que o professor abre o mapa
- * de uma turma. Se uma turma da escola ainda não teve seu mapa aberto neste aparelho,
- * ela não aparece aqui até que alguém a abra.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MapaAproveitamentoScreen(
@@ -80,7 +64,6 @@ fun MapaAproveitamentoScreen(
     var turmasNivel by remember(escolaId, trimestre) { mutableStateOf<List<TurmaNivelCumprimento>>(emptyList()) }
 
     LaunchedEffect(escolaId, trimestre) {
-        // Leitura 100% local — SQLite, sem Firebase.
         turmas = MapaEscolaRepository.buscarAproveitamentoPorEscola(context, escolaId, trimestre)
         turmasDisciplinas = MapaEscolaRepository.buscarDisciplinasPorEscola(context, escolaId, trimestre)
         turmasNivel = MapaEscolaRepository.buscarNivelCumprimentoPorEscola(context, escolaId, trimestre)
@@ -90,10 +73,10 @@ fun MapaAproveitamentoScreen(
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Mapa de Aproveitamento", fontWeight = FontWeight.SemiBold) },
+                title = { Text(stringResource(R.string.mapa_de_aproveitamento), fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
                     IconButton(onClick = onVoltar) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Voltar")
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.voltar))
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors()
@@ -104,13 +87,18 @@ fun MapaAproveitamentoScreen(
             SingleChoiceSegmentedButtonRow(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
+                val trimestresRotulos = listOf(
+                    stringResource(R.string.trimestre_1),
+                    stringResource(R.string.trimestre_2),
+                    stringResource(R.string.trimestre_3)
+                )
                 listOf(1, 2, 3).forEachIndexed { index, t ->
                     SegmentedButton(
                         selected = trimestre == t,
                         onClick = { trimestre = t },
                         shape = SegmentedButtonDefaults.itemShape(index = index, count = 3)
                     ) {
-                        Text("${t}º Trimestre")
+                        Text(trimestresRotulos[index])
                     }
                 }
             }
@@ -124,17 +112,17 @@ fun MapaAproveitamentoScreen(
                 turmas.isEmpty() -> MapaAproveitamentoEscolaVazio()
                 else -> {
                     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                        SecaoTituloEscola("Aproveitamento pedagógico")
+                        SecaoTituloEscola(stringResource(R.string.aproveitamento_pedagogico))
                         TabelaAproveitamentoEscola(turmas)
 
                         Spacer(Modifier.height(28.dp))
 
-                        SecaoTituloEscola("Resultado de avaliação")
+                        SecaoTituloEscola(stringResource(R.string.resultado_de_avaliacao))
                         TabelaResultadoEscola(turmasDisciplinas)
 
                         Spacer(Modifier.height(28.dp))
 
-                        SecaoTituloEscola("Nível de cumprimento de programas")
+                        SecaoTituloEscola(stringResource(R.string.nivel_de_cumprimento_de_programas))
                         TabelaNivelCumprimentoEscola(turmasNivel)
 
                         Spacer(Modifier.height(100.dp))
@@ -161,21 +149,15 @@ private fun MapaAproveitamentoEscolaVazio() {
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(8.dp)
             )
-            Text("Nenhum mapa de turma sincronizado ainda", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.nenhum_mapa_sincronizado), style = MaterialTheme.typography.titleMedium)
             Text(
-                "Abra o mapa de cada turma pelo menos uma vez para que ela apareça aqui.",
+                stringResource(R.string.orientacao_sincronizacao),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
         }
     }
 }
-
-// =====================================================================================
-// Peças visuais — cópia fiel de MapasScreen.kt (CelulaGrade, SecaoTitulo, grupos,
-// larguras/alturas), sufixadas "Escola"/"_ESCOLA" para não colidir de nome no módulo.
-// MapasScreen.kt permanece intocado.
-// =====================================================================================
 
 @Composable
 private fun SecaoTituloEscola(texto: String) {
@@ -235,29 +217,35 @@ private data class GrupoColunasEscola(val titulo: String, val subGrupos: List<Su
 private fun grupoSimplesEscola(titulo: String, colunas: List<String>) =
     GrupoColunasEscola(titulo, listOf(SubGrupoEscola(null, colunas)))
 
-private val GRUPOS_APROVEITAMENTO_ESCOLA: List<GrupoColunasEscola> = listOf(
-    grupoSimplesEscola("Alunos Matriculados Até 03/03", listOf("M", "HM")),
-    grupoSimplesEscola("Entradas depois de 3/3", listOf("M", "HM")),
-    grupoSimplesEscola("Total", listOf("M", "HM")),
-    GrupoColunasEscola(
-        "Saídas depois de 03/03",
-        listOf(
-            SubGrupoEscola("Desistentes", listOf("M", "HM")),
-            SubGrupoEscola("Transferidos", listOf("M", "HM")),
-            SubGrupoEscola("Falecidos", listOf("M", "HM")),
-            SubGrupoEscola("Total", listOf("M", "HM")),
-            SubGrupoEscola("Avaliados no fim", listOf("M", "HM"))
-        )
-    ),
-    grupoSimplesEscola("Positivos", listOf("M", "HM")),
-    GrupoColunasEscola(
-        "Percentagem",
-        listOf(
-            SubGrupoEscola("Em Rel. 3/3", listOf("M", "HM")),
-            SubGrupoEscola("Em Relec ao fim", listOf("M", "HM"))
+@Composable
+private fun getGruposAproveitamentoEscola(): List<GrupoColunasEscola> {
+    val h = stringResource(R.string.genero_h)
+    val hm = stringResource(R.string.genero_hm)
+    val cols = listOf(h, hm)
+    return listOf(
+        grupoSimplesEscola("Alunos Matriculados Até 03/03", cols),
+        grupoSimplesEscola("Entradas depois de 3/3", cols),
+        grupoSimplesEscola(stringResource(R.string.total), cols),
+        GrupoColunasEscola(
+            "Saídas depois de 03/03",
+            listOf(
+                SubGrupoEscola("Desistentes", cols),
+                SubGrupoEscola("Transferidos", cols),
+                SubGrupoEscola("Falecidos", cols),
+                SubGrupoEscola(stringResource(R.string.total), cols),
+                SubGrupoEscola("Avaliados no fim", cols)
+            )
+        ),
+        grupoSimplesEscola("Positivos", cols),
+        GrupoColunasEscola(
+            "Percentagem",
+            listOf(
+                SubGrupoEscola("Em Rel. 3/3", cols),
+                SubGrupoEscola("Em Relec ao fim", cols)
+            )
         )
     )
-)
+}
 
 private fun valoresAproveitamentoEscola(c: ClasseData): List<String> = listOf(
     c.matM, c.matHM, c.entM, c.entHM, c.totalM, c.totalHM,
@@ -268,18 +256,18 @@ private fun valoresAproveitamentoEscola(c: ClasseData): List<String> = listOf(
     "${c.percFimM}%", "${c.percFimHM}%"
 )
 
-/** Cabeçalho idêntico ao de TabelaAproveitamento em MapasScreen.kt. */
 @Composable
 private fun CabecalhoAproveitamentoEscola() {
     val alturaTotalHeader = ALTURA_HEADER_GRUPO_ESCOLA + ALTURA_HEADER_SUB_ESCOLA + ALTURA_HEADER_SUB_ESCOLA
+    val gruposAproveitamento = getGruposAproveitamentoEscola()
     Row(
         modifier = Modifier
             .background(MaterialTheme.colorScheme.background)
             .zIndex(2f)
     ) {
-        CelulaGradeEscola("Classe", largura = LARGURA_ROTULO_ESCOLA, altura = alturaTotalHeader, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
+        CelulaGradeEscola(stringResource(R.string.classe), largura = LARGURA_ROTULO_ESCOLA, altura = alturaTotalHeader, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
 
-        GRUPOS_APROVEITAMENTO_ESCOLA.forEach { grupo ->
+        gruposAproveitamento.forEach { grupo ->
             if (grupo.subGrupos.size == 1 && grupo.subGrupos[0].titulo == null) {
                 Column {
                     CelulaGradeEscola(
@@ -361,14 +349,10 @@ private fun LinhaAproveitamentoGradeEscola(nome: String, valores: List<String>, 
     }
 }
 
-/**
- * Igual a TabelaAproveitamento(c: ClasseData) de MapasScreen.kt, mas recebe a LISTA de
- * turmas da escola: uma [LinhaAproveitamentoGradeEscola] por turma + uma linha "Totais"
- * somando todas (em vez das 2 linhas fixas turma/"Totais" da tela de 1 turma só).
- */
 @Composable
 private fun TabelaAproveitamentoEscola(turmas: List<ClasseData>) {
-    val total = remember(turmas) { turmas.somarTotalEscola("Totais") }
+    val textoTotais = stringResource(R.string.total)
+    val total = remember(turmas, textoTotais) { turmas.somarTotalEscola(textoTotais) }
     val scrollState = rememberScrollState()
 
     Column(
@@ -382,17 +366,17 @@ private fun TabelaAproveitamentoEscola(turmas: List<ClasseData>) {
         turmas.forEach { classe ->
             LinhaAproveitamentoGradeEscola(classe.nome, valoresAproveitamentoEscola(classe), negrito = false)
         }
-        LinhaAproveitamentoGradeEscola("Totais", valoresAproveitamentoEscola(total), negrito = true)
+        LinhaAproveitamentoGradeEscola(textoTotais, valoresAproveitamentoEscola(total), negrito = true)
     }
 }
-
-// --- Resultado de avaliação -----------------------------------------------------
 
 private const val LARGURA_ROTULO_TURMA_ESCOLA = 100
 private const val LARGURA_SUBCOL_ESCOLA = 46
 
 @Composable
 private fun GrupoCabecalhoResultadoEscola(titulo: String) {
+    val generoH = stringResource(R.string.genero_h)
+    val generoHM = stringResource(R.string.genero_hm)
     Column {
         CelulaGradeEscola(
             texto = titulo,
@@ -424,7 +408,7 @@ private fun GrupoCabecalhoResultadoEscola(titulo: String) {
             )
         }
         Row {
-            listOf("M", "HM", "M", "HM").forEach { sub ->
+            listOf(generoH, generoHM, generoH, generoHM).forEach { sub ->
                 CelulaGradeEscola(
                     texto = sub,
                     largura = LARGURA_SUBCOL_ESCOLA,
@@ -450,11 +434,6 @@ private fun LinhaResultadoGradeEscola(nome: String, valores: List<String>, negri
     }
 }
 
-/**
- * Igual a TabelaResultado(turmaNome, disciplinas) de MapasScreen.kt, mas com uma
- * coluna por NOME de disciplina (união de todas as turmas — mesma disciplina em
- * turmas diferentes cai na mesma coluna) e uma linha por turma + "Totais".
- */
 @Composable
 private fun TabelaResultadoEscola(turmasDisciplinas: List<TurmaDisciplinas>) {
     val nomesDisciplinas = remember(turmasDisciplinas) {
@@ -463,7 +442,7 @@ private fun TabelaResultadoEscola(turmasDisciplinas: List<TurmaDisciplinas>) {
 
     if (nomesDisciplinas.isEmpty()) {
         Text(
-            "Sem disciplinas para mostrar",
+            stringResource(R.string.sem_disciplinas_mostrar),
             fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
             modifier = Modifier.padding(horizontal = 20.dp)
@@ -510,19 +489,17 @@ private fun TabelaResultadoEscola(turmasDisciplinas: List<TurmaDisciplinas>) {
                 .background(MaterialTheme.colorScheme.background)
                 .zIndex(2f)
         ) {
-            CelulaGradeEscola("Turma", largura = LARGURA_ROTULO_TURMA_ESCOLA, altura = alturaTotalHeaderResultado, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
+            CelulaGradeEscola(stringResource(R.string.turma), largura = LARGURA_ROTULO_TURMA_ESCOLA, altura = alturaTotalHeaderResultado, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
             nomesDisciplinas.forEach { nome -> GrupoCabecalhoResultadoEscola(nome) }
-            GrupoCabecalhoResultadoEscola("Geral")
+            GrupoCabecalhoResultadoEscola(stringResource(R.string.geral))
         }
 
         porTurma.forEach { (turmaNome, porNome) ->
             LinhaResultadoGradeEscola(turmaNome, valoresLinha(porNome), negrito = false)
         }
-        LinhaResultadoGradeEscola("Totais", valoresLinha(totalPorDisciplina), negrito = true)
+        LinhaResultadoGradeEscola(stringResource(R.string.total), valoresLinha(totalPorDisciplina), negrito = true)
     }
 }
-
-// --- Nível de cumprimento de programas -------------------------------------------
 
 private const val LARGURA_ROTULO_DISCIPLINA_ESCOLA = 110
 private const val LARGURA_SUBCOL_NIVEL_ESCOLA = 40
@@ -534,11 +511,6 @@ private fun percStrEscola(n: Int, d: Int): String {
     return if (valor >= 99.95) "100" else String.format("%.1f", valor)
 }
 
-/**
- * Igual a TabelaNivelCumprimento de MapasScreen.kt, mas somente leitura (o mapa da
- * escola não edita AP/AD — isso é feito na tela da turma) e com uma linha por
- * "Turma · Disciplina" + uma linha "Total" no fim.
- */
 @Composable
 private fun TabelaNivelCumprimentoEscola(turmasNivel: List<TurmaNivelCumprimento>) {
     val linhasComTurma = remember(turmasNivel) {
@@ -547,7 +519,7 @@ private fun TabelaNivelCumprimentoEscola(turmasNivel: List<TurmaNivelCumprimento
 
     if (linhasComTurma.isEmpty()) {
         Text(
-            "Sem disciplinas para mostrar",
+            stringResource(R.string.sem_disciplinas_mostrar),
             fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
             modifier = Modifier.padding(horizontal = 20.dp)
@@ -558,7 +530,6 @@ private fun TabelaNivelCumprimentoEscola(turmasNivel: List<TurmaNivelCumprimento
     val scrollState = rememberScrollState()
     val alturaTotalHeaderNivel = ALTURA_HEADER_GRUPO_ESCOLA + ALTURA_HEADER_SUB_ESCOLA
 
-    // Totais por classe (0..5), somando AP/AD de todas as turmas/disciplinas.
     val totalApPorClasse = IntArray(6)
     val totalAdPorClasse = IntArray(6)
     linhasComTurma.forEach { (_, linha) ->
@@ -581,7 +552,7 @@ private fun TabelaNivelCumprimentoEscola(turmasNivel: List<TurmaNivelCumprimento
                 .background(MaterialTheme.colorScheme.background)
                 .zIndex(2f)
         ) {
-            CelulaGradeEscola("Turma · Classes", largura = LARGURA_ROTULO_DISCIPLINA_ESCOLA, altura = alturaTotalHeaderNivel, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
+            CelulaGradeEscola(stringResource(R.string.turma_classes), largura = LARGURA_ROTULO_DISCIPLINA_ESCOLA, altura = alturaTotalHeaderNivel, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
             NOMES_CLASSES_ESCOLA.forEach { nomeClasse ->
                 Column {
                     CelulaGradeEscola(
@@ -610,7 +581,7 @@ private fun TabelaNivelCumprimentoEscola(turmasNivel: List<TurmaNivelCumprimento
             }
             Column {
                 CelulaGradeEscola(
-                    texto = "Total",
+                    texto = stringResource(R.string.total),
                     largura = 3 * LARGURA_SUBCOL_NIVEL_ESCOLA,
                     altura = ALTURA_HEADER_GRUPO_ESCOLA,
                     negrito = true,
@@ -650,7 +621,7 @@ private fun TabelaNivelCumprimentoEscola(turmasNivel: List<TurmaNivelCumprimento
 
         Row {
             val fundoTotal = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-            CelulaGradeEscola("Total", largura = LARGURA_ROTULO_DISCIPLINA_ESCOLA, altura = ALTURA_DADOS_ESCOLA, negrito = true, fundo = fundoTotal, tamanhoFonte = 12, maxLinhas = 1)
+            CelulaGradeEscola(stringResource(R.string.total), largura = LARGURA_ROTULO_DISCIPLINA_ESCOLA, altura = ALTURA_DADOS_ESCOLA, negrito = true, fundo = fundoTotal, tamanhoFonte = 12, maxLinhas = 1)
             for (classeIndex in 0 until 6) {
                 val ap = totalApPorClasse[classeIndex]
                 val ad = totalAdPorClasse[classeIndex]
@@ -664,7 +635,7 @@ private fun TabelaNivelCumprimentoEscola(turmasNivel: List<TurmaNivelCumprimento
         }
 
         Text(
-            "AP – Aulas Planificadas · AD – Aulas Dadas · % – Percentagem Positiva",
+            stringResource(R.string.legenda_cumprimento),
             fontSize = 10.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
             modifier = Modifier.padding(top = 6.dp)

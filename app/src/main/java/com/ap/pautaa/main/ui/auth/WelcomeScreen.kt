@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -47,7 +48,6 @@ fun WelcomeScreen(
     val context = LocalContext.current
     val sistemaEscuro = isSystemInDarkTheme()
 
-    // Observa o estado reativo temaModo vindo diretamente do AppSettings
     val modoAtual = AppSettings.temaModo
     val estaEscuro = when (modoAtual) {
         ThemeMode.ESCURO -> true
@@ -90,15 +90,16 @@ fun WelcomeScreen(
                 Spacer(Modifier.height(24.dp))
 
                 Text(
-                    text = "{fata}",
+                    text = stringResource(R.string.app_name_tesouro),
                     style = MaterialTheme.typography.displaySmall,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.ExtraBold,
+                    textAlign = TextAlign.Center
                 )
 
                 Spacer(Modifier.height(16.dp))
 
                 Text(
-                    text = "Savoir faire, pouvoir faire",
+                    text = stringResource(R.string.welcome_slogan),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center
@@ -107,7 +108,7 @@ fun WelcomeScreen(
                 Spacer(Modifier.height(12.dp))
 
                 Text(
-                    text = "Affûte tes compétences techniques avec une méthode scientifiquement prouvée.",
+                    text = stringResource(R.string.welcome_description),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -139,13 +140,8 @@ fun WelcomeScreen(
                         .fillMaxWidth()
                         .height(52.dp)
                 ) {
-                    val textoBotaoIdioma = when (idiomaAtual) {
-                        "pt" -> "Mudar para Inglês"
-                        "en" -> "Passer au Français"
-                        else -> "Mudar para Português"
-                    }
                     Text(
-                        text = textoBotaoIdioma,
+                        text = stringResource(R.string.btn_mudar_idioma),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -161,7 +157,7 @@ fun WelcomeScreen(
                         .height(52.dp)
                 ) {
                     Text(
-                        text = "Continuer",
+                        text = stringResource(R.string.btn_continuar),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -177,7 +173,7 @@ fun WelcomeScreen(
             }
         }
 
-        // Botão de alternância de Tema (posicionado no canto superior direito)
+        // Alternância de Tema
         IconButton(
             onClick = {
                 val novoModo = if (estaEscuro) ThemeMode.CLARO else ThemeMode.ESCURO
@@ -189,7 +185,11 @@ fun WelcomeScreen(
         ) {
             Icon(
                 imageVector = if (estaEscuro) Icons.Filled.LightMode else Icons.Filled.DarkMode,
-                contentDescription = if (estaEscuro) "Ativar modo claro" else "Ativar modo escuro"
+                contentDescription = if (estaEscuro) {
+                    stringResource(R.string.cd_modo_claro)
+                } else {
+                    stringResource(R.string.cd_modo_escuro)
+                }
             )
         }
     }

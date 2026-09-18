@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -23,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
+import com.ap.pautaa.R
 import com.ap.pautaa.foto.DialogImportarFotoCompose
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -80,13 +82,19 @@ fun AlunosScreen(
     var editingAluno by remember { mutableStateOf<Aluno?>(null) }
     var deletingAluno by remember { mutableStateOf<Aluno?>(null) }
     var codigoAlunoUiState by remember { mutableStateOf<CodigoAlunoUiState?>(null) }
-    // Diálogo de Entrada / Saída
     var alunoEntradaSaida by remember { mutableStateOf<Aluno?>(null) }
 
     // ── Exportação de PDF ─────────────────────────────────────────────────────
     val coroutineScope = rememberCoroutineScope()
     var exportandoPdf by remember { mutableStateOf(false) }
     var filtroPdfPendente by remember { mutableStateOf<FiltroExportacao?>(null) }
+
+    val strNenhumFiltro = stringResource(R.string.alunos_nenhum_filtro)
+    val strPdfSucesso = stringResource(R.string.alunos_pdf_sucesso)
+    val strPdfErro = stringResource(R.string.alunos_pdf_erro)
+    val strMapaSucesso = stringResource(R.string.alunos_mapa_sucesso)
+    val strCodigoNaoGerado = stringResource(R.string.alunos_codigo_nao_gerado)
+    val strErroBuscarCodigo = stringResource(R.string.alunos_erro_buscar_codigo)
 
     val criarDocumentoPdfLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf")
@@ -103,20 +111,20 @@ fun AlunosScreen(
                     filtrarAlunosParaExportacao(alunoHelper.getAlunosByDisciplina(turmaId), filtro)
                 }
                 if (alunosFiltrados.isEmpty()) {
-                    Toast.makeText(context, "Nenhum aluno encontrado com esse filtro", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, strNenhumFiltro, Toast.LENGTH_SHORT).show()
                     return@launch
                 }
                 withContext(Dispatchers.IO) {
                     val arquivoTemp = File.createTempFile("temp_pdf", ".pdf", context.cacheDir)
-                    gerarPdfListaAlunos(arquivoTemp, alunosFiltrados, filtro)
+                    gerarPdfListaAlunos(context, arquivoTemp, alunosFiltrados, filtro)
                     context.contentResolver.openOutputStream(uri)?.use { out ->
                         arquivoTemp.inputStream().use { it.copyTo(out) }
                     }
                     arquivoTemp.delete()
                 }
-                Toast.makeText(context, "PDF exportado com sucesso", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, strPdfSucesso, Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
-                Toast.makeText(context, "Erro ao gerar PDF: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, String.format(strPdfErro, e.message ?: ""), Toast.LENGTH_LONG).show()
             } finally {
                 exportandoPdf = false
             }
@@ -135,17 +143,6 @@ fun AlunosScreen(
     suspend fun buscarCodigoAluno(aluno: Aluno) {
         codigoAlunoUiState = CodigoAlunoUiState.Carregando
         try {
-            // ANTES: buscava em alunos_codigo (coleção GLOBAL, sem escopo
-            // por turma) filtrando por codigoTurma + alunoNumero. Como
-            // alunoNumero não é garantidamente único dentro da turma (um
-            // aluno duplicado pode ter o mesmo número de outro), a busca
-            // podia — em tese — retornar o código de um aluno errado.
-            //
-            // AGORA: lê o código direto do próprio registro do aluno no
-            // banco local (aluno.codigoUnicoAluno), gravado ali no
-            // momento do backup (ver AlunoHelper.atualizarCodigoUnico).
-            // Não depende de nenhum campo ambíguo, não faz round-trip à
-            // nuvem, e funciona offline.
             val alunoAtual = withContext(Dispatchers.IO) {
                 AlunoHelper(context).getAlunoById(aluno.id)
             } ?: aluno
@@ -153,7 +150,7 @@ fun AlunosScreen(
             val codigo = alunoAtual.codigoUnicoAluno
             codigoAlunoUiState = if (codigo.isNullOrBlank()) {
                 CodigoAlunoUiState.Erro(
-                    "Código de ${aluno.nome} ainda não foi gerado.\n\nFaça um backup da turma para gerá-lo."
+                    String.format(strCodigoNaoGerado, aluno.nome)
                 )
             } else {
                 CodigoAlunoUiState.Sucesso(
@@ -162,7 +159,7 @@ fun AlunosScreen(
                 )
             }
         } catch (e: Exception) {
-            codigoAlunoUiState = CodigoAlunoUiState.Erro("Erro ao buscar código: ${e.message}")
+            codigoAlunoUiState = CodigoAlunoUiState.Erro(String.format(strErroBuscarCodigo, e.message ?: ""))
         }
     }
 
@@ -180,7 +177,7 @@ fun AlunosScreen(
             .collect { (indice, offset) ->
                 val rolouParaBaixo = indice > ultimoIndice ||
                         (indice == ultimoIndice && offset > ultimoOffset)
-                fabExpandido = rolouParaBaixo   // expande ↓, encolhe ↑
+                fabExpandido = rolouParaBaixo
                 ultimoIndice = indice
                 ultimoOffset = offset
             }
@@ -207,7 +204,7 @@ fun AlunosScreen(
     // ── Lista filtrada (busca + filtro de categoria) ───────────────────────────
     val filteredAlunos = remember(alunos, searchQuery, filtroLista) {
         val porBusca = if (searchQuery.isBlank()) alunos
-                       else alunos.filter { it.nome.contains(searchQuery, ignoreCase = true) }
+        else alunos.filter { it.nome.contains(searchQuery, ignoreCase = true) }
         when (filtroLista) {
             FiltroListaAlunos.DEFICIENCIA -> porBusca.filter { it.temDeficiencia }
             FiltroListaAlunos.ORFAOS      -> porBusca.filter { it.ehOrfao }
@@ -269,9 +266,9 @@ fun AlunosScreen(
                         estado = mapaTurmaEstado
                     )
                 }
-                Toast.makeText(context, "Mapa exportado com sucesso", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, strMapaSucesso, Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
-                Toast.makeText(context, "Erro ao gerar PDF: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, String.format(strPdfErro, e.message ?: ""), Toast.LENGTH_LONG).show()
             } finally {
                 exportandoMapa = false
             }
@@ -283,17 +280,12 @@ fun AlunosScreen(
         criarDocumentoMapaLauncher.launch(nomeMapaCompletoExportacao(nomeClasse, nomeTurma))
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    //  SCAFFOLD
-    // ─────────────────────────────────────────────────────────────────────────
-
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
             when (filtroLista) {
                 FiltroListaAlunos.IDADE -> {
-                    // Modo mapa — botão único de exportação
                     ExtendedFloatingActionButton(
                         onClick = { if (!exportandoMapa) baixarMapaCompleto() },
                         icon = {
@@ -306,11 +298,10 @@ fun AlunosScreen(
                                 Icon(Icons.Default.PictureAsPdf, contentDescription = null)
                             }
                         },
-                        text = { Text(if (exportandoMapa) "A gerar..." else "Baixar Mapa Completo") }
+                        text = { Text(if (exportandoMapa) stringResource(R.string.alunos_gerando) else stringResource(R.string.alunos_baixar_mapa_completo)) }
                     )
                 }
                 else -> {
-                    // Modo lista — FAB duplo com comportamento de scroll
                     Column(horizontalAlignment = Alignment.End) {
                         ExtendedFloatingActionButton(
                             onClick = { mostrarImportarFoto = true },
@@ -318,14 +309,14 @@ fun AlunosScreen(
                             containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                             contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                             icon = { Icon(Icons.Default.CameraAlt, contentDescription = null) },
-                            text = { Text("Importar foto") }
+                            text = { Text(stringResource(R.string.alunos_importar_foto)) }
                         )
                         Spacer(Modifier.height(12.dp))
                         ExtendedFloatingActionButton(
                             onClick = { showAddDialog = true },
                             expanded = fabExpandido,
-                            icon = { Icon(Icons.Default.Add, contentDescription = "Adicionar aluno") },
-                            text = { Text("Adicionar") }
+                            icon = { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.alunos_adicionar_aluno)) },
+                            text = { Text(stringResource(R.string.alunos_adicionar)) }
                         )
                     }
                 }
@@ -364,10 +355,6 @@ fun AlunosScreen(
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    //  DIÁLOGOS
-    // ─────────────────────────────────────────────────────────────────────────
-
     if (mostrarImportarFoto) {
         DialogImportarFotoCompose(
             disciplinaId = turmaId,
@@ -382,7 +369,7 @@ fun AlunosScreen(
 
     if (showAddDialog) {
         AlunoFormDialog(
-            title = "Adicionar Aluno",
+            title = stringResource(R.string.alunos_adicionar_aluno_titulo),
             initial = null,
             onDismiss = { showAddDialog = false },
             onConfirm = { nome, genero, idade, temDef, tipoDef, ehOrfao, tipoOrfao ->
@@ -407,7 +394,7 @@ fun AlunosScreen(
 
     editingAluno?.let { aluno ->
         AlunoFormDialog(
-            title = "Editar Aluno",
+            title = stringResource(R.string.alunos_editar_aluno_titulo),
             initial = aluno,
             onDismiss = { editingAluno = null },
             onConfirm = { nome, genero, idade, temDef, tipoDef, ehOrfao, tipoOrfao ->
@@ -438,17 +425,17 @@ fun AlunosScreen(
                     tint = MaterialTheme.colorScheme.error
                 )
             },
-            title = { Text("Excluir aluno") },
-            text = { Text("Deseja realmente excluir ${aluno.nome}?") },
+            title = { Text(stringResource(R.string.alunos_excluir_titulo)) },
+            text = { Text(stringResource(R.string.alunos_excluir_mensagem, aluno.nome)) },
             confirmButton = {
                 TextButton(onClick = {
                     alunoHelper.deleteAluno(aluno.id)
                     reload()
                     deletingAluno = null
-                }) { Text("Excluir", color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(R.string.alunos_excluir_btn), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
-                TextButton(onClick = { deletingAluno = null }) { Text("Cancelar") }
+                TextButton(onClick = { deletingAluno = null }) { Text(stringResource(R.string.alunos_cancelar_btn)) }
             }
         )
     }
@@ -461,28 +448,21 @@ fun AlunosScreen(
         )
     }
 
-    // ── Diálogo Entrada / Saída ───────────────────────────────────────────────
     alunoEntradaSaida?.let { aluno ->
         DialogoEntradaSaida(
             aluno = aluno,
             onDismiss = { alunoEntradaSaida = null },
             onSalvarEntrada = {
-                // Entrou transferido: marca entrada tardia, limpa saída
                 alunoHelper.updateEntradaTardia(aluno.id, entradaTardia = true)
                 reload()
             },
             onSalvarSaida = { motivo ->
-                // Saiu com motivo escolhido pelo professor
                 alunoHelper.updateStatusSaida(aluno.id, status = "saiu", motivo = motivo.label)
                 reload()
             }
         )
     }
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-//  DIÁLOGO DE CÓDIGO DO ALUNO
-// ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
 private fun DialogoCodigoAluno(
@@ -493,7 +473,7 @@ private fun DialogoCodigoAluno(
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Default.QrCode, contentDescription = null) },
-        title = { Text("Código do Aluno") },
+        title = { Text(stringResource(R.string.alunos_codigo_titulo)) },
         text = {
             when (estado) {
                 is CodigoAlunoUiState.Carregando -> {
@@ -503,7 +483,7 @@ private fun DialogoCodigoAluno(
                             strokeWidth = 2.dp
                         )
                         Spacer(Modifier.width(12.dp))
-                        Text("Buscando código...")
+                        Text(stringResource(R.string.alunos_buscando_codigo))
                     }
                 }
                 is CodigoAlunoUiState.Sucesso -> {
@@ -526,23 +506,19 @@ private fun DialogoCodigoAluno(
         confirmButton = {
             if (estado is CodigoAlunoUiState.Sucesso) {
                 TextButton(onClick = { onCopiar(estado.codigo); onDismiss() }) {
-                    Text("Copiar e Fechar")
+                    Text(stringResource(R.string.alunos_copiar_fechar))
                 }
             } else {
-                TextButton(onClick = onDismiss) { Text("OK") }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.alunos_ok)) }
             }
         },
         dismissButton = {
             if (estado is CodigoAlunoUiState.Sucesso) {
-                TextButton(onClick = onDismiss) { Text("Fechar") }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.alunos_fechar)) }
             }
         }
     )
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-//  IMPORTAÇÃO EM MASSA
-// ─────────────────────────────────────────────────────────────────────────────
 
 private fun massAddAlunos(
     alunoHelper: AlunoHelper,

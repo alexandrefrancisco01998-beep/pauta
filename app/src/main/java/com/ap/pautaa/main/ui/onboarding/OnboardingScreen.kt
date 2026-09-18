@@ -13,20 +13,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -38,22 +36,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.ap.pautaa.AlunoHelper
+import com.ap.pautaa.R
 
 /**
  * Wizard de onboarding em 3 passos: Criar Turma -> Criar Disciplina -> Criar Aluno.
- *
- * Decisão de arquitetura: um wizard de estado único (em vez de 3 rotas no
- * NavHost) porque o fluxo é linear, curto, acontece uma única vez na vida do
- * usuário e não precisa de deep-link nem back stack próprio. Isso evita
- * poluir Routes.kt/App.kt com rotas que só existem para esse momento inicial.
- *
- * O onboarding nunca bloqueia: cada passo pode ser pulado ("Agora não"),
- * e uma vez concluído (mesmo pulando tudo) nunca mais aparece — ver
- * [OnboardingPrefs].
  */
 @Composable
 fun OnboardingScreen(
@@ -106,7 +96,7 @@ private fun OnboardingHost(
                 targetState = estado.passo,
                 transitionSpec = {
                     (slideInHorizontally(tween(250)) { it / 4 } + fadeIn(tween(250))) togetherWith
-                        (slideOutHorizontally(tween(250)) { -it / 4 } + fadeOut(tween(150)))
+                            (slideOutHorizontally(tween(250)) { -it / 4 } + fadeOut(tween(150)))
                 },
                 modifier = Modifier
                     .weight(1f)
@@ -160,26 +150,22 @@ private fun OnboardingTopo(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Agora que o Onboarding é acionado pelo usuário a partir da Home
-            // (e não mais obrigatório logo após o login), sempre existe uma
-            // Home válida por trás — faz sentido poder sair a qualquer
-            // momento, não só passo a passo com "Agora não".
             IconButton(onClick = onFechar) {
                 Icon(
                     imageVector = Icons.Outlined.Close,
-                    contentDescription = "Fechar",
+                    contentDescription = stringResource(R.string.onboarding_btn_fechar),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Text(
-                text = "Passo ${passoAtual + 1} de $totalPassos",
+                text = stringResource(R.string.onboarding_passo_contador, passoAtual + 1, totalPassos),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (podePular) {
                 TextButton(onClick = onPular) {
-                    Text("Agora não")
+                    Text(stringResource(R.string.onboarding_btn_agora_nao))
                 }
             } else {
                 Spacer(Modifier.width(48.dp))

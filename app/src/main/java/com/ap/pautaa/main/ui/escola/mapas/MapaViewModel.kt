@@ -1,7 +1,9 @@
 package com.ap.pautaa.escola.mapas
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ap.pautaa.R
 import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,7 +25,7 @@ class MapaViewModel(
         MutableStateFlow<MapaUiState<MapaAproveitamentoResponse>>(MapaUiState.Carregando)
     val aproveitamento: StateFlow<MapaUiState<MapaAproveitamentoResponse>> = _aproveitamento.asStateFlow()
 
-    fun carregarMapaEstatistico(escolaId: String) {
+    fun carregarMapaEstatistico(escolaId: String, context: Context? = null) {
         viewModelScope.launch {
             _estatistico.value = MapaUiState.Carregando
             runCatching {
@@ -40,12 +42,13 @@ class MapaViewModel(
             }.onSuccess { resposta ->
                 _estatistico.value = MapaUiState.Sucesso(resposta)
             }.onFailure { e ->
-                _estatistico.value = MapaUiState.Erro(e.message ?: "Erro ao gerar mapa estatístico")
+                val msgErro = context?.getString(R.string.erro_gerar_mapa_estatistico) ?: "Erro ao gerar mapa estatístico"
+                _estatistico.value = MapaUiState.Erro(e.message ?: msgErro)
             }
         }
     }
 
-    fun carregarMapaAproveitamento(escolaId: String) {
+    fun carregarMapaAproveitamento(escolaId: String, context: Context? = null) {
         viewModelScope.launch {
             _aproveitamento.value = MapaUiState.Carregando
             runCatching {
@@ -62,7 +65,8 @@ class MapaViewModel(
             }.onSuccess { resposta ->
                 _aproveitamento.value = MapaUiState.Sucesso(resposta)
             }.onFailure { e ->
-                _aproveitamento.value = MapaUiState.Erro(e.message ?: "Erro ao gerar mapa de aproveitamento")
+                val msgErro = context?.getString(R.string.erro_gerar_mapa_aproveitamento) ?: "Erro ao gerar mapa de aproveitamento"
+                _aproveitamento.value = MapaUiState.Erro(e.message ?: msgErro)
             }
         }
     }

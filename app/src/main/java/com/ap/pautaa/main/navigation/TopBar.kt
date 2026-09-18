@@ -33,7 +33,6 @@ import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
@@ -59,6 +58,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -68,8 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
-
-private val trimestreTitulos = listOf("1º Trimestre", "2º Trimestre", "3º Trimestre")
+import com.ap.pautaa.R
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
@@ -99,6 +98,12 @@ fun AppTopBar(
     presencaActions: com.ap.pautaa.main.ui.presenca.PresencaTopBarActions = com.ap.pautaa.main.ui.presenca.PresencaTopBarActions(),
     mapaManualActions: com.ap.pautaa.main.ui.mapamanual.MapaManualTopBarActions = com.ap.pautaa.main.ui.mapamanual.MapaManualTopBarActions()
 ) {
+    val trimestreTitulos = listOf(
+        stringResource(R.string.topbar_trimestre_1),
+        stringResource(R.string.topbar_trimestre_2),
+        stringResource(R.string.topbar_trimestre_3)
+    )
+
     val isHome = currentDestination?.hasRoute<Home>() == true
     val isNotas = currentDestination?.hasRoute<Notas>() == true
     val isPerfil = currentDestination?.hasRoute<Perfil>() == true
@@ -121,13 +126,6 @@ fun AppTopBar(
             currentDestination?.hasRoute<Perfil>() == true ||
             currentDestination?.hasRoute<Notificacoes>() == true
 
-    val isConfigOuSub = currentDestination?.hasRoute<Configuracoes>() == true ||
-            currentDestination?.hasRoute<ConfigPerfilPublico>() == true ||
-            currentDestination?.hasRoute<ConfigInfoContacto>() == true ||
-            currentDestination?.hasRoute<ConfigDadosPessoais>() == true ||
-            currentDestination?.hasRoute<ConfigEscolaTrabalho>() == true ||
-            currentDestination?.hasRoute<ConfigConta>() == true
-    val isNotificacoes = currentDestination?.hasRoute<Notificacoes>() == true
     val isMapaManual = currentDestination?.hasRoute<MapaManual>() == true && mapaManualActions.ativo
 
     Column {
@@ -136,7 +134,7 @@ fun AppTopBar(
                 if (isPerfil) {
                     if (perfilPrecisaLogin) {
                         Text(
-                            text = if (perfilModoCadastro) "Criar conta" else "Login",
+                            text = if (perfilModoCadastro) stringResource(R.string.topbar_criar_conta) else stringResource(R.string.topbar_login),
                             style = MaterialTheme.typography.titleLarge
                         )
                     } else {
@@ -146,7 +144,7 @@ fun AppTopBar(
                                 enter = fadeIn(),
                                 exit = fadeOut()
                             ) {
-                                Text(text = "Perfil", style = MaterialTheme.typography.titleLarge)
+                                Text(text = stringResource(R.string.topbar_perfil), style = MaterialTheme.typography.titleLarge)
                             }
                             com.ap.pautaa.main.ui.perfil.PerfilPill(
                                 fotoUrl = perfilFotoUrl,
@@ -160,12 +158,10 @@ fun AppTopBar(
                 } else if (isHome) {
                     if (escolaNome.isBlank()) {
                         val hora = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
-                        val saudacao = remember(hora) {
-                            when (hora) {
-                                in 5..11  -> "Bom dia, professor"
-                                in 12..17 -> "Boa tarde, professor"
-                                else      -> "Boa noite, professor"
-                            }
+                        val saudacao = when (hora) {
+                            in 5..11  -> stringResource(R.string.topbar_saudacao_bom_dia)
+                            in 12..17 -> stringResource(R.string.topbar_saudacao_boa_tarde)
+                            else      -> stringResource(R.string.topbar_saudacao_boa_noite)
                         }
                         Text(
                             text = saudacao,
@@ -177,7 +173,7 @@ fun AppTopBar(
                     } else {
                         Column {
                             Text(
-                                text = "ESCOLA",
+                                text = stringResource(R.string.topbar_label_escola),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -192,7 +188,7 @@ fun AppTopBar(
                     }
                 } else if (isNotas && notasActions.disciplinaNome.isNotBlank()) {
                     Text(
-                        text = "Notas — ${notasActions.disciplinaNome}",
+                        text = stringResource(R.string.topbar_titulo_notas, notasActions.disciplinaNome),
                         style = MaterialTheme.typography.titleLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -202,9 +198,9 @@ fun AppTopBar(
                         text = if (pautaActions.ativo) {
                             pautaActions.titulo
                         } else if (pautaActions.nomeTurma.isNotBlank()) {
-                            "Pauta de ${pautaActions.nomeTurma}"
+                            stringResource(R.string.topbar_titulo_pauta_turma, pautaActions.nomeTurma)
                         } else {
-                            "Pauta"
+                            stringResource(R.string.topbar_titulo_pauta)
                         },
                         style = MaterialTheme.typography.titleLarge,
                         maxLines = 1,
@@ -240,7 +236,7 @@ fun AppTopBar(
                 } else if (isEscola && escolaActions.ativo) {
                     if (!escolaActions.temEscola) {
                         Text(
-                            text = "Criar Minha Escola",
+                            text = stringResource(R.string.topbar_criar_minha_escola),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -249,12 +245,12 @@ fun AppTopBar(
                     } else {
                         Column {
                             Text(
-                                text = "ESCOLA",
+                                text = stringResource(R.string.topbar_label_escola),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = escolaActions.escolaNome.ifBlank { "Minha Escola" }
+                                text = escolaActions.escolaNome.ifBlank { stringResource(R.string.topbar_minha_escola) }
                                     .let { com.ap.pautaa.escola.abreviarNomeEscola(it) },
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.ExtraBold,
@@ -265,21 +261,26 @@ fun AppTopBar(
                     }
                 } else if (isMapaComTrimestre) {
                     var menuTrimestreAberto by remember { mutableStateOf(false) }
+                    val trimestreNome = trimestreTitulos.getOrElse(mapasActions.trimestreAtual - 1) { stringResource(R.string.topbar_trimestre_1) }
+                    val textoTitulo = if (mapasActions.turmaNome.isNotBlank()) {
+                        stringResource(R.string.topbar_titulo_mapas_trimestre, trimestreNome, mapasActions.turmaNome)
+                    } else {
+                        stringResource(R.string.topbar_titulo_mapas_trimestre_simples, trimestreNome)
+                    }
                     Box {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.clickable { menuTrimestreAberto = true }
                         ) {
                             Text(
-                                text = "Mapas · ${trimestreTitulos.getOrElse(mapasActions.trimestreAtual - 1) { "1º Trimestre" }}" +
-                                        if (mapasActions.turmaNome.isNotBlank()) " — ${mapasActions.turmaNome}" else "",
+                                text = textoTitulo,
                                 style = MaterialTheme.typography.titleLarge,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Icon(
                                 Icons.Default.ArrowDropDown,
-                                contentDescription = "Trocar trimestre",
+                                contentDescription = null,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -314,7 +315,7 @@ fun AppTopBar(
                     )
                 } else if (isMapaManual) {
                     Text(
-                        text = "Cria Mapa",
+                        text = stringResource(R.string.topbar_titulo_cria_mapa),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
@@ -322,7 +323,7 @@ fun AppTopBar(
                     )
                 } else if (isRoot) {
                     Text(
-                        text = "Escola",
+                        text = stringResource(R.string.topbar_escola_generico),
                         style = MaterialTheme.typography.titleLarge
                     )
                 } else {
@@ -335,7 +336,7 @@ fun AppTopBar(
             navigationIcon = {
                 if (isPauta && pautaActions.ativo) {
                     IconButton(onClick = pautaActions.onFechar) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
                     }
                 } else if (isAlunos && alunosActions.ativo && alunosActions.mostrarBuscaEPdf && alunosActions.buscaAtiva) {
                     IconButton(onClick = {
@@ -345,45 +346,45 @@ fun AppTopBar(
                         alunosActions.onSearchChange("")
                         alunosActions.onBuscaAtivaChange(false)
                     }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Fechar pesquisa")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
                     }
                 } else if (isAlunos && alunosActions.onVoltarSubTela != null) {
                     IconButton(onClick = alunosActions.onVoltarSubTela) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
                     }
                 } else if (!isRoot && navController.previousBackStackEntry != null) {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
                     }
                 }
             },
             actions = {
                 if (isPauta && pautaActions.ativo) {
                     IconButton(onClick = pautaActions.onGerarPdf) {
-                        Icon(Icons.Outlined.FileDownload, contentDescription = "Baixar PDF")
+                        Icon(Icons.Outlined.FileDownload, contentDescription = null)
                     }
                     IconButton(onClick = pautaActions.onResetar) {
-                        Icon(Icons.Outlined.Close, contentDescription = "Resetar")
+                        Icon(Icons.Outlined.Close, contentDescription = null)
                     }
                 } else if (isPerfil && !perfilPrecisaLogin) {
                     IconButton(onClick = onAbrirConfiguracoes) {
-                        Icon(Icons.Outlined.Settings, contentDescription = "Configurações")
+                        Icon(Icons.Outlined.Settings, contentDescription = null)
                     }
                 } else if (isHome) {
                     IconButton(onClick = onAbrirApoioTecnico) {
-                        Icon(Icons.Outlined.HelpOutline, contentDescription = "Apoio Técnico")
+                        Icon(Icons.Outlined.HelpOutline, contentDescription = null)
                     }
                     IconButton(onClick = onRestaurarTurmas) {
-                        Icon(Icons.Outlined.Sync, contentDescription = "Restaurar turmas")
+                        Icon(Icons.Outlined.Sync, contentDescription = null)
                     }
                     IconButton(onClick = onAbrirNotificacoes) {
-                        Icon(Icons.Outlined.Notifications, contentDescription = "Notificações")
+                        Icon(Icons.Outlined.Notifications, contentDescription = null)
                     }
                 } else if (isNotas && notasActions.ativo) {
                     IconButton(onClick = notasActions.onToggleModoRapido) {
                         Icon(
                             Icons.Outlined.Bolt,
-                            contentDescription = "Lançamento rápido",
+                            contentDescription = null,
                             tint = if (notasActions.modoRapido) {
                                 MaterialTheme.colorScheme.primary
                             } else {
@@ -393,22 +394,22 @@ fun AppTopBar(
                     }
                     var menuExportarAberto by remember { mutableStateOf(false) }
                     IconButton(onClick = { menuExportarAberto = true }) {
-                        Icon(Icons.Outlined.FileDownload, contentDescription = "Exportar")
+                        Icon(Icons.Outlined.FileDownload, contentDescription = null)
                     }
                     DropdownMenu(
                         expanded = menuExportarAberto,
                         onDismissRequest = { menuExportarAberto = false }
                     ) {
                         DropdownMenuItem(
-                            text = { Text("Exportar PDF") },
+                            text = { Text(stringResource(R.string.topbar_exportar_pdf)) },
                             onClick = { menuExportarAberto = false; notasActions.onExportarPdf() }
                         )
                         DropdownMenuItem(
-                            text = { Text("Exportar Word") },
+                            text = { Text(stringResource(R.string.topbar_exportar_word)) },
                             onClick = { menuExportarAberto = false; notasActions.onExportarWord() }
                         )
                         DropdownMenuItem(
-                            text = { Text("Exportar Excel") },
+                            text = { Text(stringResource(R.string.topbar_exportar_excel)) },
                             onClick = { menuExportarAberto = false; notasActions.onExportarExcel() }
                         )
                     }
@@ -425,14 +426,14 @@ fun AppTopBar(
                         ) {
                             Icon(
                                 Icons.Outlined.BarChart,
-                                contentDescription = "Mapa da Turma",
+                                contentDescription = null,
                                 tint = if (mapaAtivo) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
 
                         IconButton(onClick = { alunosActions.onBuscaAtivaChange(true) }) {
-                            Icon(Icons.Outlined.Search, contentDescription = "Pesquisar aluno")
+                            Icon(Icons.Outlined.Search, contentDescription = null)
                         }
 
                         var menuPdfAberto by remember { mutableStateOf(false) }
@@ -447,7 +448,7 @@ fun AppTopBar(
                                         strokeWidth = 2.dp
                                     )
                                 } else {
-                                    Icon(Icons.Outlined.PictureAsPdf, contentDescription = "Exportar PDF")
+                                    Icon(Icons.Outlined.PictureAsPdf, contentDescription = null)
                                 }
                             }
                             DropdownMenu(
@@ -455,21 +456,21 @@ fun AppTopBar(
                                 onDismissRequest = { menuPdfAberto = false }
                             ) {
                                 DropdownMenuItem(
-                                    text = { Text("Todos") },
+                                    text = { Text(stringResource(R.string.topbar_filtro_todos)) },
                                     onClick = {
                                         menuPdfAberto = false
                                         alunosActions.onExportarPdf(com.ap.pautaa.main.ui.alunos.FiltroExportacao.TODOS)
                                     }
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Homens") },
+                                    text = { Text(stringResource(R.string.topbar_filtro_homens)) },
                                     onClick = {
                                         menuPdfAberto = false
                                         alunosActions.onExportarPdf(com.ap.pautaa.main.ui.alunos.FiltroExportacao.MASCULINO)
                                     }
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Mulheres") },
+                                    text = { Text(stringResource(R.string.topbar_filtro_mulheres)) },
                                     onClick = {
                                         menuPdfAberto = false
                                         alunosActions.onExportarPdf(com.ap.pautaa.main.ui.alunos.FiltroExportacao.FEMININO)
@@ -482,11 +483,7 @@ fun AppTopBar(
                     IconButton(onClick = escolaActions.onAbrirStories) {
                         Icon(
                             Icons.Outlined.Groups,
-                            contentDescription = if (escolaActions.mostrarStories) {
-                                "Esconder stories dos professores"
-                            } else {
-                                "Ver stories dos professores"
-                            },
+                            contentDescription = null,
                             tint = if (escolaActions.mostrarStories) {
                                 MaterialTheme.colorScheme.primary
                             } else {
@@ -494,21 +491,17 @@ fun AppTopBar(
                             }
                         )
                     }
-                } else if (isMapaComTrimestre) {
+                } else if (isMapaComTrimestre || isMapa) {
                     IconButton(onClick = mapasActions.onAbrirRegras) {
-                        Icon(Icons.Outlined.Tune, contentDescription = "Regras de avaliação")
-                    }
-                } else if (isMapa) {
-                    IconButton(onClick = mapasActions.onAbrirRegras) {
-                        Icon(Icons.Outlined.Tune, contentDescription = "Regras de avaliação")
+                        Icon(Icons.Outlined.Tune, contentDescription = null)
                     }
                 } else if (isMapaManual) {
                     IconButton(onClick = mapaManualActions.onCriarMapa) {
-                        Icon(Icons.Outlined.Tune, contentDescription = "Configurar mapa")
+                        Icon(Icons.Outlined.Tune, contentDescription = null)
                     }
                 } else if (isPresenca) {
                     IconButton(onClick = presencaActions.onEscolherDia) {
-                        Icon(Icons.Outlined.CalendarMonth, contentDescription = "Escolher mês")
+                        Icon(Icons.Outlined.CalendarMonth, contentDescription = null)
                     }
                     IconButton(
                         onClick = presencaActions.onBaixarPdf,
@@ -520,7 +513,7 @@ fun AppTopBar(
                                 strokeWidth = 2.dp
                             )
                         } else {
-                            Icon(Icons.Outlined.Download, contentDescription = "Baixar PDF")
+                            Icon(Icons.Outlined.Download, contentDescription = null)
                         }
                     }
                 }
@@ -547,22 +540,22 @@ fun AppTopBar(
             ) {
                 EscolaAtalhoIcone(
                     icone = Icons.Outlined.Add,
-                    label = "Adicionar",
+                    label = stringResource(R.string.topbar_atalho_adicionar),
                     onClick = escolaActions.onAdicionar
                 )
                 EscolaAtalhoIcone(
                     icone = Icons.Outlined.Groups,
-                    label = "Professores",
+                    label = stringResource(R.string.topbar_atalho_professores),
                     onClick = escolaActions.onAbrirProfessores
                 )
                 EscolaAtalhoIcone(
                     icone = Icons.Outlined.Map,
-                    label = "Mapas",
+                    label = stringResource(R.string.topbar_atalho_mapas),
                     onClick = escolaActions.onAbrirMapaFimDeAno
                 )
                 EscolaAtalhoIcone(
                     icone = Icons.Outlined.BarChart,
-                    label = "Estatísticas",
+                    label = stringResource(R.string.topbar_atalho_estatisticas),
                     onClick = escolaActions.onAbrirEstatisticas
                 )
             }
@@ -607,32 +600,37 @@ private fun EscolaAtalhoIcone(
     }
 }
 
+@Composable
 private fun childTitle(destination: NavDestination?): String = when {
-    destination?.hasRoute<Disciplinas>() == true -> "Disciplinas"
-    destination?.hasRoute<Pauta>() == true -> "Pauta"
-    destination?.hasRoute<Notas>() == true -> "Notas"
-    destination?.hasRoute<Horario>() == true -> "Horário"
-    destination?.hasRoute<Presenca>() == true -> "Presença"
-    destination?.hasRoute<Exames>() == true -> "Exames"
-    destination?.hasRoute<MapaTurma>() == true -> "Mapas"
-    destination?.hasRoute<MapaEstatistico>() == true -> "Mapa Estatístico"
-    destination?.hasRoute<MapaAproveitamento>() == true -> "Mapa de Aproveitamento"
-    destination?.hasRoute<AlunosDaTurma>() == true -> "Alunos"
-    destination?.hasRoute<Configuracoes>() == true -> "Configurações"
-    destination?.hasRoute<ConfigPerfilPublico>() == true -> "Perfil Público"
-    destination?.hasRoute<ConfigInfoContacto>() == true -> "Informações de Contacto"
-    destination?.hasRoute<ConfigDadosPessoais>() == true -> "Dados Pessoais"
-    destination?.hasRoute<ConfigEscolaTrabalho>() == true -> "Escola e Trabalho"
-    destination?.hasRoute<ConfigConta>() == true -> "Conta"
-    destination?.hasRoute<Notificacoes>() == true -> "Notificações"
-    destination?.hasRoute<PerfilProfessor>() == true -> "Perfil"
-    destination?.hasRoute<Payment>() == true -> "Torne Super Professor"
-    else -> "Escola"
+    destination?.hasRoute<Disciplinas>() == true -> stringResource(R.string.topbar_rota_disciplinas)
+    destination?.hasRoute<Pauta>() == true -> stringResource(R.string.topbar_titulo_pauta)
+    destination?.hasRoute<Notas>() == true -> stringResource(R.string.topbar_titulo_notas, "")
+    destination?.hasRoute<Horario>() == true -> stringResource(R.string.topbar_rota_horario)
+    destination?.hasRoute<Presenca>() == true -> stringResource(R.string.topbar_rota_presenca)
+    destination?.hasRoute<Exames>() == true -> stringResource(R.string.topbar_rota_exames)
+    destination?.hasRoute<MapaTurma>() == true -> stringResource(R.string.bottom_nav_mapas)
+    destination?.hasRoute<MapaEstatistico>() == true -> stringResource(R.string.topbar_rota_mapa_estatistico)
+    destination?.hasRoute<MapaAproveitamento>() == true -> stringResource(R.string.topbar_rota_mapa_aproveitamento)
+    destination?.hasRoute<AlunosDaTurma>() == true -> stringResource(R.string.topbar_rota_alunos)
+    destination?.hasRoute<Configuracoes>() == true -> stringResource(R.string.topbar_rota_configuracoes)
+    destination?.hasRoute<ConfigPerfilPublico>() == true -> stringResource(R.string.topbar_rota_perfil_publico)
+    destination?.hasRoute<ConfigInfoContacto>() == true -> stringResource(R.string.topbar_rota_info_contacto)
+    destination?.hasRoute<ConfigDadosPessoais>() == true -> stringResource(R.string.topbar_rota_dados_pessoais)
+    destination?.hasRoute<ConfigEscolaTrabalho>() == true -> stringResource(R.string.topbar_rota_escola_trabalho)
+    destination?.hasRoute<ConfigConta>() == true -> stringResource(R.string.topbar_rota_conta)
+    destination?.hasRoute<Notificacoes>() == true -> stringResource(R.string.topbar_rota_notificacoes)
+    destination?.hasRoute<PerfilProfessor>() == true -> stringResource(R.string.topbar_perfil)
+    destination?.hasRoute<Payment>() == true -> stringResource(R.string.topbar_rota_torne_super)
+    else -> stringResource(R.string.topbar_escola_generico)
 }
 
 @Composable
 private fun AlunosTituloComContadores(alunosActions: com.ap.pautaa.main.ui.alunos.AlunosTopBarActions) {
     var menuAberto by remember { mutableStateOf(false) }
+    val defTxt = if (alunosActions.deficientes > 0) " · " + stringResource(R.string.topbar_alunos_deficientes, alunosActions.deficientes) else ""
+    val orfTxt = if (alunosActions.orfaos > 0) " · " + stringResource(R.string.topbar_alunos_orfaos, alunosActions.orfaos) else ""
+    val tituloCompleto = "${alunosActions.titulo ?: stringResource(R.string.topbar_rota_alunos)} ${alunosActions.total}$defTxt$orfTxt"
+
     Box {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -641,12 +639,7 @@ private fun AlunosTituloComContadores(alunosActions: com.ap.pautaa.main.ui.aluno
                 .padding(vertical = 4.dp)
         ) {
             Text(
-                text = buildString {
-                    append(alunosActions.titulo ?: "Alunos")
-                    append(" ${alunosActions.total}")
-                    if (alunosActions.deficientes > 0) append(" · Def. ${alunosActions.deficientes}")
-                    if (alunosActions.orfaos > 0) append(" · Órfãos ${alunosActions.orfaos}")
-                },
+                text = tituloCompleto,
                 style = MaterialTheme.typography.titleLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -654,7 +647,7 @@ private fun AlunosTituloComContadores(alunosActions: com.ap.pautaa.main.ui.aluno
             )
             Icon(
                 Icons.Default.ArrowDropDown,
-                contentDescription = "Mais filtros",
+                contentDescription = null,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -663,7 +656,7 @@ private fun AlunosTituloComContadores(alunosActions: com.ap.pautaa.main.ui.aluno
             onDismissRequest = { menuAberto = false }
         ) {
             DropdownMenuItem(
-                text = { Text("Todos os alunos (${alunosActions.total})") },
+                text = { Text(stringResource(R.string.topbar_dropdown_todos_alunos, alunosActions.total)) },
                 leadingIcon = if (alunosActions.filtroLista == com.ap.pautaa.main.ui.alunos.FiltroListaAlunos.TODOS) {
                     { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
                 } else null,
@@ -673,7 +666,7 @@ private fun AlunosTituloComContadores(alunosActions: com.ap.pautaa.main.ui.aluno
                 }
             )
             DropdownMenuItem(
-                text = { Text("Deficientes (${alunosActions.deficientes})") },
+                text = { Text(stringResource(R.string.topbar_dropdown_deficientes, alunosActions.deficientes)) },
                 leadingIcon = if (alunosActions.filtroLista == com.ap.pautaa.main.ui.alunos.FiltroListaAlunos.DEFICIENCIA) {
                     { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
                 } else null,
@@ -687,7 +680,7 @@ private fun AlunosTituloComContadores(alunosActions: com.ap.pautaa.main.ui.aluno
                 }
             )
             DropdownMenuItem(
-                text = { Text("Órfãos (${alunosActions.orfaos})") },
+                text = { Text(stringResource(R.string.topbar_dropdown_orfaos, alunosActions.orfaos)) },
                 leadingIcon = if (alunosActions.filtroLista == com.ap.pautaa.main.ui.alunos.FiltroListaAlunos.ORFAOS) {
                     { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
                 } else null,
@@ -751,7 +744,7 @@ private fun AlunosSearchField(value: String, onChange: (String) -> Unit, onFecha
             decorationBox = { inner ->
                 if (textFieldValue.text.isEmpty()) {
                     Text(
-                        "Pesquisar aluno...",
+                        stringResource(R.string.topbar_placeholder_pesquisar_aluno),
                         style = MaterialTheme.typography.titleMedium,
                         color = cor.copy(alpha = 0.5f)
                     )
@@ -763,7 +756,7 @@ private fun AlunosSearchField(value: String, onChange: (String) -> Unit, onFecha
             onClick = { if (value.isNotEmpty()) onChange("") else onFechar() },
             modifier = Modifier.size(28.dp)
         ) {
-            Icon(Icons.Outlined.Close, contentDescription = if (value.isNotEmpty()) "Limpar" else "Fechar pesquisa", tint = cor, modifier = Modifier.size(16.dp))
+            Icon(Icons.Outlined.Close, contentDescription = null, tint = cor, modifier = Modifier.size(16.dp))
         }
     }
     LaunchedEffect(Unit) {

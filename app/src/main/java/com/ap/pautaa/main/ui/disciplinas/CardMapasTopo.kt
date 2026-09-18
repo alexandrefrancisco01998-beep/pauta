@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -36,28 +35,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ap.pautaa.R
 
-/**
- * Card no topo da lista de disciplinas que convida o professor
- * a criar o mapa trimestral da turma automaticamente.
- *
- * Alterações:
- * - Botão "×" no canto superior direito para ocultar o card
- *   temporariamente (visível enquanto o utilizador estiver nesta
- *   tela; volta a aparecer na próxima abertura).
- * - Círculo com ícone de mapa substituído por uma imagem
- *   (R.drawable.ic_mapa_trimestral) com o mesmo tamanho 56×56 dp,
- *   mantendo os cantos arredondados e o clip do container original.
- */
 @Composable
 fun CardMapasTopo(
     onCriarAgora: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Estado local — volta ao visível quando o utilizador sair e reentrar
     var visivel by rememberSaveable { mutableStateOf(true) }
 
     AnimatedVisibility(
@@ -75,7 +62,6 @@ fun CardMapasTopo(
         ) {
             Column(modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 16.dp)) {
 
-                // Linha com botão de fechar alinhado à direita
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
@@ -86,25 +72,21 @@ fun CardMapasTopo(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Fechar sugestão",
+                            contentDescription = stringResource(R.string.disciplinas_fechar_sugestao),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
                         )
                     }
                 }
 
-                // Cabeçalho: imagem + título e descrição
                 Row(
                     verticalAlignment = Alignment.Top,
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     modifier = Modifier.padding(end = 12.dp)
                 ) {
-                    // Imagem substituindo o círculo com ícone
-                    // Troca R.drawable.ic_mapa_trimestral pela imagem real do seu projeto.
-                    // A imagem fica clipada em cantos arredondados (mesmo estilo do círculo anterior).
                     Image(
                         painter = painterResource(id = R.drawable.ic_mapa_trimestral),
-                        contentDescription = "Mapa trimestral",
+                        contentDescription = stringResource(R.string.disciplinas_mapa_trimestral),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .size(56.dp)
@@ -113,14 +95,14 @@ fun CardMapasTopo(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Mapa trimestral",
+                            text = stringResource(R.string.disciplinas_mapa_trimestral),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "Crie o mapa trimestral da turma automaticamente",
+                            text = stringResource(R.string.disciplinas_crie_mapa_auto),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -129,7 +111,6 @@ fun CardMapasTopo(
 
                 Spacer(Modifier.height(16.dp))
 
-                // Botão "Criar agora"
                 Surface(
                     onClick = onCriarAgora,
                     shape = RoundedCornerShape(50),
@@ -151,7 +132,7 @@ fun CardMapasTopo(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "Criar agora",
+                            text = stringResource(R.string.disciplinas_criar_agora),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface

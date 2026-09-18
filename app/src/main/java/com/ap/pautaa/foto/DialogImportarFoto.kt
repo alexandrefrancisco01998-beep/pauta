@@ -23,10 +23,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ap.pautaa.R
 import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -51,7 +53,7 @@ fun DialogImportarFotoCompose(
         ActivityResultContracts.TakePicture()
     ) { success ->
         if (success) fotoUri?.let { viewModel.processarFoto(context, it) }
-        else viewModel.resetarParaInicio()
+        else viewModel.resetarParaInicio(context)
     }
 
     val galleryLauncher = rememberLauncherForActivityResult(
@@ -61,7 +63,7 @@ fun DialogImportarFotoCompose(
             fotoUri = uri
             viewModel.processarFoto(context, uri)
         } else {
-            viewModel.resetarParaInicio()
+            viewModel.resetarParaInicio(context)
         }
     }
 
@@ -206,7 +208,7 @@ private fun PainelCaptura(
         ) {
             Icon(Icons.Default.CameraAlt, contentDescription = null)
             Spacer(Modifier.width(10.dp))
-            Text("Digitalizar com a Câmara", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.btn_digitalizar_camara), style = MaterialTheme.typography.titleMedium)
         }
 
         OutlinedButton(
@@ -218,7 +220,7 @@ private fun PainelCaptura(
         ) {
             Icon(Icons.Default.PhotoLibrary, contentDescription = null)
             Spacer(Modifier.width(10.dp))
-            Text("Escolher da Galeria", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.btn_escolher_galeria), style = MaterialTheme.typography.titleMedium)
         }
     }
 }
@@ -263,7 +265,7 @@ private fun PainelResultado(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "$selecionadosCount de ${nomes.size} selecionados",
+                text = stringResource(R.string.label_selecionados_count, selecionadosCount, nomes.size),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary
             )
@@ -331,7 +333,7 @@ private fun PainelResultado(
         ) {
             Icon(Icons.Default.CheckCircle, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text("Importar $selecionadosCount Estudante(s)")
+            Text(stringResource(R.string.btn_importar_estudantes, selecionadosCount))
         }
     }
 }
@@ -368,13 +370,13 @@ private fun DialogoPro(
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-        title = { Text("Funcionalidade PRO") },
-        text = { Text("A digitalização inteligente de listas por foto requer uma subscrição PRO ativa.") },
+        title = { Text(stringResource(R.string.dialogo_pro_titulo)) },
+        text = { Text(stringResource(R.string.dialogo_pro_texto)) },
         confirmButton = {
-            Button(onClick = onUpgrade) { Text("Obter PRO") }
+            Button(onClick = onUpgrade) { Text(stringResource(R.string.btn_obter_pro)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.btn_cancelar)) }
         }
     )
 }

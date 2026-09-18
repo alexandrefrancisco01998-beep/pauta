@@ -5,12 +5,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
+import com.ap.pautaa.R
 
-/**
- * Factory simples para o RestaurarBackupViewModel, já que ele recebe
- * dependências (Context, AppDatabase, AlunoHelper) que o
- * ViewModelProvider padrão não sabe montar sozinho.
- */
 class RestaurarBackupViewModelFactory(
     private val context: Context,
     private val appDatabase: AppDatabase,
@@ -25,6 +21,8 @@ class RestaurarBackupViewModelFactory(
                 alunoHelper = alunoHelper
             ) as T
         }
-        throw IllegalArgumentException("ViewModel desconhecido: ${modelClass.name}")
+        throw IllegalArgumentException(
+            context.getString(R.string.backup_factory_viewmodel_desconhecido, modelClass.name)
+        )
     }
 }

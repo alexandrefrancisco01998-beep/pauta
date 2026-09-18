@@ -37,22 +37,22 @@ class MyApp : Application() {
         // ── CANAIS DE NOTIFICAÇÃO ─────────────────────────────────────────────
         criarCanalNotificacao(
             id = "seguidores_channel",
-            nome = "Seguidores",
+            nome = getString(R.string.channel_seguidores_name),
             importancia = NotificationManager.IMPORTANCE_HIGH
         )
 
         criarCanalNotificacao(
             id = "permuta_channel",
-            nome = "Permutas",
+            nome = getString(R.string.channel_permuta_name),
             importancia = NotificationManager.IMPORTANCE_HIGH,
-            descricao = "Avisos de troca de lugar"
+            descricao = getString(R.string.channel_permuta_desc)
         )
 
         criarCanalNotificacao(
             id = "pautaa_aulas",
-            nome = "Lembretes de Aulas",
+            nome = getString(R.string.channel_aulas_name),
             importancia = NotificationManager.IMPORTANCE_HIGH,
-            descricao = "Notificações de entrada e saída de aulas"
+            descricao = getString(R.string.channel_aulas_desc)
         )
     }
 

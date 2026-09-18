@@ -53,11 +53,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ap.pautaa.R
 import com.ap.pautaa.payment.model.PaymentMethod
 import com.ap.pautaa.payment.model.PaymentUiState
 import com.google.firebase.auth.FirebaseAuth
@@ -68,40 +71,44 @@ import kotlinx.coroutines.launch
  * ════════════════════════════════════════════════════════════════════════ */
 
 data class PlanoSubscricao(
-    val nome: String,
+    val id: String,
+    val nomeResId: Int,
     val preco: Double,
-    val features: List<String>,
-    val badgePadrao: String? = null
+    val featureResIds: List<Int>,
+    val badgePadraoResId: Int? = null
 )
 
 private val PlanosDisponiveis = listOf(
     PlanoSubscricao(
-        nome = "Individual",
+        id = "Individual",
+        nomeResId = R.string.plano_individual_nome,
         preco = 46.76,
-        features = listOf(
-            "PDFs de turmas individuais",
-            "Mapas Trimestrais",
-            "Backup automático na nuvem"
+        featureResIds = listOf(
+            R.string.plano_feature_pdfs_individuais,
+            R.string.plano_feature_mapas_trimestrais,
+            R.string.plano_feature_backup_nuvem
         )
     ),
     PlanoSubscricao(
-        nome = "Super Turma",
+        id = "Super Turma",
+        nomeResId = R.string.plano_super_turma_nome,
         preco = 197.00,
-        features = listOf(
-            "Tudo do plano Individual",
-            "Salas colaborativas ilimitadas",
-            "Até 5 professores",
-            "Economize até 40% face ao Individual"
+        featureResIds = listOf(
+            R.string.plano_feature_tudo_individual,
+            R.string.plano_feature_salas_colaborativas,
+            R.string.plano_feature_ate_5_professores,
+            R.string.plano_feature_economize_40
         ),
-        badgePadrao = "RECOMENDADO"
+        badgePadraoResId = R.string.badge_recomendado
     ),
     PlanoSubscricao(
-        nome = "Super Escola",
+        id = "Super Escola",
+        nomeResId = R.string.plano_super_escola_nome,
         preco = 546.76,
-        features = listOf(
-            "Tudo do plano Super Turma",
-            "Professores ilimitados",
-            "Painel administrativo da escola"
+        featureResIds = listOf(
+            R.string.plano_feature_tudo_super_turma,
+            R.string.plano_feature_professores_ilimitados,
+            R.string.plano_feature_painel_admin
         )
     )
 )
@@ -112,19 +119,19 @@ private val PlanosDisponiveis = listOf(
 
 @Composable
 fun PaymentScreen(onBack: () -> Unit) {
-    var planoParaPagar by rememberSaveable { mutableStateOf<String?>(null) }
-    val plano = PlanosDisponiveis.find { it.nome == planoParaPagar }
+    var planoParaPagarId by rememberSaveable { mutableStateOf<String?>(null) }
+    val plano = PlanosDisponiveis.find { it.id == planoParaPagarId }
 
     if (plano == null) {
         PlanosScreen(
             planos = PlanosDisponiveis,
-            onIrParaPagamento = { planoParaPagar = it.nome }
+            onIrParaPagamento = { planoParaPagarId = it.id }
         )
     } else {
         PagamentoScreen(
-            planoNome = plano.nome,
+            planoNome = stringResource(plano.nomeResId),
             planoValor = plano.preco,
-            onVoltarPlanos = { planoParaPagar = null }
+            onVoltarPlanos = { planoParaPagarId = null }
         )
     }
 }
@@ -139,8 +146,8 @@ private fun PlanosScreen(
     planos: List<PlanoSubscricao>,
     onIrParaPagamento: (PlanoSubscricao) -> Unit
 ) {
-    var nomeSelecionado by rememberSaveable { mutableStateOf(planos[1].nome) }
-    val selecionado = planos.find { it.nome == nomeSelecionado } ?: planos[1]
+    var idSelecionado by rememberSaveable { mutableStateOf(planos[1].id) }
+    val selecionado = planos.find { it.id == idSelecionado } ?: planos[1]
 
     Scaffold { padding ->
         Column(
@@ -151,12 +158,12 @@ private fun PlanosScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(
-                text = "Assinatura",
+                text = stringResource(R.string.payment_titulo_assinatura),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "COMPARE OS PLANOS",
+                text = stringResource(R.string.payment_subtitulo_compare),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 letterSpacing = 1.sp
@@ -164,20 +171,20 @@ private fun PlanosScreen(
             Spacer(Modifier.height(4.dp))
 
             planos.forEach { plano ->
-                val isSelecionado = plano.nome == selecionado.nome
+                val isSelecionado = plano.id == selecionado.id
 
-                val badge: String? = when {
-                    plano.badgePadrao != null && selecionado.nome == "Super Turma" -> plano.badgePadrao
-                    plano.nome == "Individual" && selecionado.nome == "Individual" -> "ECONÓMICO"
-                    plano.nome == "Super Escola" && selecionado.nome == "Super Escola" -> "COLABORATIVO"
+                val badgeResId: Int? = when {
+                    plano.badgePadraoResId != null && selecionado.id == "Super Turma" -> plano.badgePadraoResId
+                    plano.id == "Individual" && selecionado.id == "Individual" -> R.string.badge_economico
+                    plano.id == "Super Escola" && selecionado.id == "Super Escola" -> R.string.badge_colaborativo
                     else -> null
                 }
 
                 CartaoPlano(
                     plano = plano,
                     selecionado = isSelecionado,
-                    badge = badge,
-                    onSelecionar = { nomeSelecionado = plano.nome },
+                    badge = badgeResId?.let { stringResource(it) },
+                    onSelecionar = { idSelecionado = plano.id },
                     onObter = { onIrParaPagamento(plano) }
                 )
             }
@@ -200,6 +207,8 @@ private fun CartaoPlano(
     }
     val borderWidth = if (selecionado) 2.dp else 0.5.dp
 
+    val nomePlanoString = stringResource(plano.nomeResId)
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -212,13 +221,13 @@ private fun CartaoPlano(
     ) {
         if (badge != null) {
             val badgeColor = when (badge) {
-                "RECOMENDADO" -> Brush.horizontalGradient(
+                stringResource(R.string.badge_recomendado) -> Brush.horizontalGradient(
                     listOf(Color(0xFF9C27B0), Color(0xFFE040FB))
                 )
-                "ECONÓMICO" -> Brush.horizontalGradient(
+                stringResource(R.string.badge_economico) -> Brush.horizontalGradient(
                     listOf(Color(0xFF1565C0), Color(0xFF1976D2))
                 )
-                "COLABORATIVO" -> Brush.horizontalGradient(
+                stringResource(R.string.badge_colaborativo) -> Brush.horizontalGradient(
                     listOf(Color(0xFF2E7D32), Color(0xFF388E3C))
                 )
                 else -> Brush.horizontalGradient(listOf(Color.Gray, Color.DarkGray))
@@ -246,18 +255,18 @@ private fun CartaoPlano(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
-                text = plano.nome,
+                text = nomePlanoString,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
-                text = "%.2f MT / mês".format(plano.preco),
+                text = stringResource(R.string.payment_preco_formato, plano.preco),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary
             )
 
-            plano.features.forEach { feature ->
+            plano.featureResIds.forEach { featureResId ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -269,14 +278,14 @@ private fun CartaoPlano(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = feature,
+                        text = stringResource(featureResId),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
-            val labelBotao = "OBTER ${plano.nome.uppercase()}"
+            val labelBotao = stringResource(R.string.payment_btn_obter, nomePlanoString.uppercase())
             if (selecionado) {
                 Button(
                     onClick = onObter,
@@ -310,6 +319,7 @@ private fun PagamentoScreen(
     onVoltarPlanos: () -> Unit,
     viewModel: PaymentViewModel = viewModel()
 ) {
+    val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
     val metodoSelecionado by viewModel.selectedMethod.collectAsState()
 
@@ -320,11 +330,13 @@ private fun PagamentoScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
+    val timeoutStr = stringResource(R.string.payment_timeout_msg)
+
     LaunchedEffect(uiState) {
         when (val state = uiState) {
             is PaymentUiState.Error -> scope.launch { snackbarHostState.showSnackbar(state.message) }
             is PaymentUiState.Timeout -> scope.launch {
-                snackbarHostState.showSnackbar("Tempo esgotado. Tente novamente.")
+                snackbarHostState.showSnackbar(timeoutStr)
             }
             else -> Unit
         }
@@ -343,7 +355,7 @@ private fun PagamentoScreen(
             ) {
                 item {
                     Text(
-                        text = "Método de pagamento",
+                        text = stringResource(R.string.payment_metodo_titulo),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -363,7 +375,7 @@ private fun PagamentoScreen(
                 }
                 item {
                     Text(
-                        text = "Número ${metodoSelecionado.label}",
+                        text = stringResource(R.string.payment_numero_metodo, metodoSelecionado.label),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -377,8 +389,8 @@ private fun PagamentoScreen(
                         placeholder = {
                             Text(
                                 when (metodoSelecionado) {
-                                    PaymentMethod.MPESA -> "84/85 XXX XXXX"
-                                    PaymentMethod.EMOLA -> "86/87 XXX XXXX"
+                                    PaymentMethod.MPESA -> stringResource(R.string.payment_placeholder_mpesa)
+                                    PaymentMethod.EMOLA -> stringResource(R.string.payment_placeholder_emola)
                                 }
                             )
                         },
@@ -394,8 +406,8 @@ private fun PagamentoScreen(
                         onValueChange = {},
                         modifier = Modifier.fillMaxWidth(),
                         enabled = false,
-                        label = { Text("Valor") },
-                        supportingText = { Text("Plano $planoNome") }
+                        label = { Text(stringResource(R.string.payment_label_valor)) },
+                        supportingText = { Text(stringResource(R.string.payment_supporting_plano, planoNome)) }
                     )
                 }
                 if (nomeUsuario.isNotEmpty()) {
@@ -405,7 +417,7 @@ private fun PagamentoScreen(
                             onValueChange = {},
                             modifier = Modifier.fillMaxWidth(),
                             enabled = false,
-                            label = { Text("Nome") }
+                            label = { Text(stringResource(R.string.payment_label_nome)) }
                         )
                     }
                 }
@@ -413,9 +425,9 @@ private fun PagamentoScreen(
                 item {
                     when (val state = uiState) {
                         is PaymentUiState.Success -> ResultadoPagamento(
-                            titulo = "Pagamento confirmado!",
-                            referencia = "Ref: ${state.response.reference ?: state.response.transactionId ?: "-"}",
-                            estado = "Estado: Pago"
+                            titulo = stringResource(R.string.payment_sucesso_titulo),
+                            referencia = stringResource(R.string.payment_ref_formato, state.response.reference ?: state.response.transactionId ?: "-"),
+                            estado = stringResource(R.string.payment_estado_pago)
                         )
                         is PaymentUiState.Pending -> ResultadoPendente()
                         else -> Unit
@@ -425,6 +437,7 @@ private fun PagamentoScreen(
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (uiState !is PaymentUiState.Success) {
+                            val erroInvalido = stringResource(R.string.payment_erro_numero_invalido, metodoSelecionado.label)
                             Button(
                                 onClick = {
                                     erroTelefone = null
@@ -438,9 +451,10 @@ private fun PagamentoScreen(
                                     }
 
                                     if (!eValido) {
-                                        erroTelefone = "Número de ${metodoSelecionado.label} inválido"
+                                        erroTelefone = erroInvalido
                                     } else {
                                         viewModel.processPayment(
+                                            context = context,
                                             amount = planoValor,
                                             phone = telefoneLimpo,
                                             customerName = nomeUsuario
@@ -451,7 +465,7 @@ private fun PagamentoScreen(
                                 modifier = Modifier.fillMaxWidth().height(50.dp),
                                 shape = RoundedCornerShape(14.dp)
                             ) {
-                                Text(if (uiState is PaymentUiState.Loading) "A processar…" else "Pagar")
+                                Text(if (uiState is PaymentUiState.Loading) stringResource(R.string.payment_btn_processando) else stringResource(R.string.payment_btn_pagar))
                             }
                         }
 
@@ -464,7 +478,7 @@ private fun PagamentoScreen(
                                 modifier = Modifier.fillMaxWidth().height(50.dp),
                                 shape = RoundedCornerShape(14.dp)
                             ) {
-                                Text("Nova tentativa")
+                                Text(stringResource(R.string.payment_btn_nova_tentativa))
                             }
                         }
 
@@ -473,7 +487,7 @@ private fun PagamentoScreen(
                             modifier = Modifier.fillMaxWidth().height(50.dp),
                             shape = RoundedCornerShape(14.dp)
                         ) {
-                            Text("Alterar plano")
+                            Text(stringResource(R.string.payment_btn_alterar_plano))
                         }
                     }
                 }
@@ -485,7 +499,7 @@ private fun PagamentoScreen(
                 exit = fadeOut(),
                 modifier = Modifier.fillMaxSize()
             ) {
-                OverlayProgresso(mensagem = "A processar pagamento…")
+                OverlayProgresso(mensagem = stringResource(R.string.payment_overlay_processando))
             }
         }
     }
@@ -602,7 +616,7 @@ private fun ResultadoPendente() {
             )
             Spacer(Modifier.width(12.dp))
             Text(
-                "Confirma o pagamento no teu telemóvel para continuar.",
+                stringResource(R.string.payment_pendente_msg),
                 style = MaterialTheme.typography.bodyMedium
             )
         }

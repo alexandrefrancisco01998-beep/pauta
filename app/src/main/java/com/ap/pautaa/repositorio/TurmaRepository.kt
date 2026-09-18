@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
+import com.ap.pautaa.R
 import com.ap.pautaa.entity.Turma
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -56,7 +57,7 @@ class TurmaRepository(private val context: Context) {
         return withContext(Dispatchers.IO) {
             try {
                 if (nome.isBlank()) {
-                    throw IllegalArgumentException("Nome da turma não pode estar vazio")
+                    throw IllegalArgumentException(context.getString(R.string.erro_nome_turma_vazio))
                 }
 
                 val nomeTrim = nome.trim()
@@ -72,7 +73,7 @@ class TurmaRepository(private val context: Context) {
                     .getTurmasSemCodigoPorNomeEClasse(nomeTrim, classeTrim)
                     .isNotEmpty()
                 if (jaExiste) {
-                    throw IllegalStateException("Já existe uma turma \"$nomeTrim\" ($classeTrim) neste aparelho")
+                    throw IllegalStateException(context.getString(R.string.erro_turma_duplicada_local, nomeTrim, classeTrim))
                 }
 
                 val turma = Turma(
@@ -96,7 +97,7 @@ class TurmaRepository(private val context: Context) {
         withContext(Dispatchers.IO) {
             try {
                 if (turma.nome.isBlank()) {
-                    throw IllegalArgumentException("Nome da turma não pode estar vazio")
+                    throw IllegalArgumentException(context.getString(R.string.erro_nome_turma_vazio))
                 }
 
                 val updatedTurma = turma.copy(
@@ -160,7 +161,7 @@ class TurmaRepository(private val context: Context) {
         return withContext(Dispatchers.IO) {
             try {
                 val turmas = turmaDao.searchTurmas(query.trim())
-                Log.d(TAG, "Busca por '${query}' retornou ${turmas.size} turmas")
+                Log.d(TAG, "Busca por '${query}' retornou${turmas.size} turmas")
                 turmas
             } catch (e: Exception) {
                 Log.e(TAG, "Erro ao buscar turmas", e)
@@ -223,7 +224,7 @@ class TurmaRepository(private val context: Context) {
                             Log.d(
                                 TAG,
                                 "Turma '${turma.nome}' (id=${turma.id}): " +
-                                    "$corrigidos aluno(s) recolocado(s) (vinham de disciplina.id=${disciplina.id})"
+                                        "$corrigidos aluno(s) recolocado(s) (vinham de disciplina.id=${disciplina.id})"
                             )
                         }
                         totalCorrigidos += corrigidos
@@ -259,4 +260,3 @@ class TurmaRepository(private val context: Context) {
         }
     }
 }
-

@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -49,6 +50,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.ap.pautaa.R
 import com.ap.pautaa.entity.Turma as TurmaEntity
 import com.ap.pautaa.sala.SalaRef
 
@@ -56,9 +58,9 @@ import com.ap.pautaa.sala.SalaRef
 fun DialogoConfirmacaoDestrutiva(
     titulo: String,
     mensagem: String,
-    textoConfirmar: String = "Excluir",
+    textoConfirmar: String = stringResource(R.string.excluir),
     carregando: Boolean = false,
-    textoCarregando: String = "Processando...",
+    textoCarregando: String = stringResource(R.string.processando),
     onConfirmar: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -86,7 +88,7 @@ fun DialogoConfirmacaoDestrutiva(
             }
         },
         dismissButton = {
-            TextButton(enabled = !carregando, onClick = onDismiss) { Text("Cancelar") }
+            TextButton(enabled = !carregando, onClick = onDismiss) { Text(stringResource(R.string.cancelar)) }
         }
     )
 }
@@ -99,21 +101,23 @@ fun DialogoCodigoAcesso(
     onCopiar: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val lblClasse = stringResource(R.string.classe)
+    val lblCodigo = stringResource(R.string.codigo_da_sala_label)
     val corpo = buildString {
         append(nome)
-        if (!classe.isNullOrBlank()) append("\nClasse: $classe")
-        append("\n\nCódigo de acesso:\n\n$codigo")
+        if (!classe.isNullOrBlank()) append("\n$lblClasse: $classe")
+        append("\n\n$lblCodigo:\n\n$codigo")
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Código da Sala", fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.codigo_da_sala), fontWeight = FontWeight.Bold) },
         text = { Text(corpo) },
         confirmButton = {
             Button(onClick = onCopiar, shape = RoundedCornerShape(8.dp)) {
-                Text("Copiar Código")
+                Text(stringResource(R.string.copiar_codigo))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Fechar") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.fechar)) } }
     )
 }
 
@@ -144,7 +148,7 @@ fun DialogoCriarTurma(
     onDismiss: () -> Unit
 ) {
     TurmaFormDialog(
-        title = "Nova turma local",
+        title = stringResource(R.string.nova_turma_local),
         initial = null,
         onDismiss = onDismiss,
         onConfirm = onConfirmar
@@ -158,7 +162,7 @@ fun DialogoEditarTurma(
     onDismiss: () -> Unit
 ) {
     TurmaFormDialog(
-        title = "Editar turma",
+        title = stringResource(R.string.editar_turma),
         initial = turma,
         onDismiss = onDismiss,
         onConfirm = onConfirmar
@@ -203,7 +207,7 @@ private fun TurmaFormDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.voltar))
                     }
                     Text(
                         text = title,
@@ -225,7 +229,7 @@ private fun TurmaFormDialog(
                             )
                         }
                     ) {
-                        Text("Guardar")
+                        Text(stringResource(R.string.guardar))
                     }
                 }
 
@@ -239,7 +243,7 @@ private fun TurmaFormDialog(
                     OutlinedTextField(
                         value = nome,
                         onValueChange = { nome = it },
-                        label = { Text("Nome da turma *") },
+                        label = { Text(stringResource(R.string.nome_da_turma_req)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                         modifier = Modifier.fillMaxWidth()
@@ -248,8 +252,8 @@ private fun TurmaFormDialog(
                     OutlinedTextField(
                         value = classe,
                         onValueChange = { classe = it },
-                        label = { Text("Classe *") },
-                        placeholder = { Text("Ex: 6ª Classe") },
+                        label = { Text(stringResource(R.string.classe_req)) },
+                        placeholder = { Text(stringResource(R.string.ex_classe)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                         modifier = Modifier.fillMaxWidth()
@@ -258,8 +262,8 @@ private fun TurmaFormDialog(
                     OutlinedTextField(
                         value = descricao,
                         onValueChange = { descricao = it },
-                        label = { Text("Período / Descrição") },
-                        placeholder = { Text("Ex: Manhã") },
+                        label = { Text(stringResource(R.string.periodo_descricao)) },
+                        placeholder = { Text(stringResource(R.string.ex_manha)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         modifier = Modifier.fillMaxWidth()
@@ -268,7 +272,7 @@ private fun TurmaFormDialog(
                     OutlinedTextField(
                         value = diretor,
                         onValueChange = { diretor = it },
-                        label = { Text("Director de turma") },
+                        label = { Text(stringResource(R.string.director_de_turma)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                         modifier = Modifier.fillMaxWidth()
@@ -294,18 +298,18 @@ fun DialogoOpcoesTurma(
         title = { Text(nomeTurma, fontWeight = FontWeight.Bold) },
         text = {
             Column {
-                OpcaoItem(Icons.Outlined.Edit, "Editar", onClick = onEditar)
-                OpcaoItem(Icons.Outlined.CloudUpload, "Gerir Online", onClick = onGerirOnline)
+                OpcaoItem(Icons.Outlined.Edit, stringResource(R.string.editar), onClick = onEditar)
+                OpcaoItem(Icons.Outlined.CloudUpload, stringResource(R.string.gerir_online), onClick = onGerirOnline)
                 OpcaoItem(
                     Icons.Outlined.Delete,
-                    "Apagar",
+                    stringResource(R.string.apagar),
                     corTexto = MaterialTheme.colorScheme.error,
                     onClick = onApagar
                 )
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancelar)) } }
     )
 }
 
@@ -317,25 +321,25 @@ fun DialogoGerirOnline(
 ) {
     AlertDialog(
         onDismissRequest = { if (!carregando) onDismiss() },
-        title = { Text("Gerir Online", fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.gerir_online), fontWeight = FontWeight.Bold) },
         text = {
             if (carregando) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                     Spacer(modifier = Modifier.width(12.dp))
-                    Text("Publicando turma...")
+                    Text(stringResource(R.string.publicar_turma_online))
                 }
             } else {
-                Text("Tem certeza que deseja publicar esta turma online? Os colegas poderão acessá-la através da sua escola.")
+                Text(stringResource(R.string.confirma_publicar_turma))
             }
         },
         confirmButton = {
             Button(enabled = !carregando, onClick = onPublicar, shape = RoundedCornerShape(8.dp)) {
-                Text("Publicar")
+                Text(stringResource(R.string.publicar))
             }
         },
         dismissButton = {
-            TextButton(enabled = !carregando, onClick = onDismiss) { Text("Cancelar") }
+            TextButton(enabled = !carregando, onClick = onDismiss) { Text(stringResource(R.string.cancelar)) }
         }
     )
 }
@@ -352,20 +356,20 @@ fun DialogoCriarSala(
 
     AlertDialog(
         onDismissRequest = { if (!carregando) onDismiss() },
-        title = { Text("Criar Sala na Escola", fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.criar_sala_na_escola), fontWeight = FontWeight.Bold) },
         text = {
             Column {
-                OutlinedTextField(nome, { nome = it }, label = { Text("Nome da sala") }, singleLine = true, enabled = !carregando, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(nome, { nome = it }, label = { Text(stringResource(R.string.nome_da_sala)) }, singleLine = true, enabled = !carregando, modifier = Modifier.fillMaxWidth())
                 Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(classe, { classe = it }, label = { Text("Classe (ex: 7ª classe)") }, singleLine = true, enabled = !carregando, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(classe, { classe = it }, label = { Text(stringResource(R.string.classe_ex_7)) }, singleLine = true, enabled = !carregando, modifier = Modifier.fillMaxWidth())
                 Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(descricao, { descricao = it }, label = { Text("Descrição (opcional)") }, singleLine = true, enabled = !carregando, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(descricao, { descricao = it }, label = { Text(stringResource(R.string.descricao_opcional)) }, singleLine = true, enabled = !carregando, modifier = Modifier.fillMaxWidth())
                 if (carregando) {
                     Spacer(modifier = Modifier.height(12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text("Criando...")
+                        Text(stringResource(R.string.criando))
                     }
                 }
             }
@@ -378,9 +382,9 @@ fun DialogoCriarSala(
                     if (nome.text.isBlank() || classe.text.isBlank()) return@Button
                     onConfirmar(nome.text.trim(), classe.text.trim(), descricao.text.trim())
                 }
-            ) { Text("Criar Sala") }
+            ) { Text(stringResource(R.string.criar_sala)) }
         },
-        dismissButton = { TextButton(enabled = !carregando, onClick = onDismiss) { Text("Cancelar") } }
+        dismissButton = { TextButton(enabled = !carregando, onClick = onDismiss) { Text(stringResource(R.string.cancelar)) } }
     )
 }
 
@@ -394,7 +398,7 @@ fun DialogoEntrarSala(
 
     AlertDialog(
         onDismissRequest = { if (!carregando) onDismiss() },
-        title = { Text("Entrar numa Sala", fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.entrar_numa_sala), fontWeight = FontWeight.Bold) },
         text = {
             Column {
                 OutlinedTextField(
@@ -403,7 +407,7 @@ fun DialogoEntrarSala(
                         val upper = newValue.text.uppercase()
                         codigo = if (upper != newValue.text) newValue.copy(text = upper) else newValue
                     },
-                    label = { Text("Código da sala") },
+                    label = { Text(stringResource(R.string.codigo_da_sala_label)) },
                     singleLine = true,
                     enabled = !carregando,
                     modifier = Modifier.fillMaxWidth()
@@ -413,7 +417,7 @@ fun DialogoEntrarSala(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text("Entrando...")
+                        Text(stringResource(R.string.entrando))
                     }
                 }
             }
@@ -423,9 +427,9 @@ fun DialogoEntrarSala(
                 enabled = !carregando,
                 shape = RoundedCornerShape(8.dp),
                 onClick = { if (codigo.text.isNotBlank()) onConfirmar(codigo.text.trim()) }
-            ) { Text("Entrar") }
+            ) { Text(stringResource(R.string.entrar)) }
         },
-        dismissButton = { TextButton(enabled = !carregando, onClick = onDismiss) { Text("Cancelar") } }
+        dismissButton = { TextButton(enabled = !carregando, onClick = onDismiss) { Text(stringResource(R.string.cancelar)) } }
     )
 }
 
@@ -442,20 +446,20 @@ fun DialogoEditarSala(
 
     AlertDialog(
         onDismissRequest = { if (!carregando) onDismiss() },
-        title = { Text("Editar Sala", fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.editar_sala), fontWeight = FontWeight.Bold) },
         text = {
             Column {
-                OutlinedTextField(nome, { nome = it }, label = { Text("Nome da sala") }, singleLine = true, enabled = !carregando, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(nome, { nome = it }, label = { Text(stringResource(R.string.nome_da_sala)) }, singleLine = true, enabled = !carregando, modifier = Modifier.fillMaxWidth())
                 Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(classe, { classe = it }, label = { Text("Classe") }, singleLine = true, enabled = !carregando, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(classe, { classe = it }, label = { Text(stringResource(R.string.classe)) }, singleLine = true, enabled = !carregando, modifier = Modifier.fillMaxWidth())
                 Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(descricao, { descricao = it }, label = { Text("Descrição (opcional)") }, singleLine = true, enabled = !carregando, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(descricao, { descricao = it }, label = { Text(stringResource(R.string.descricao_opcional)) }, singleLine = true, enabled = !carregando, modifier = Modifier.fillMaxWidth())
                 if (carregando) {
                     Spacer(modifier = Modifier.height(12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text("Salvando...")
+                        Text(stringResource(R.string.salvando))
                     }
                 }
             }
@@ -468,9 +472,9 @@ fun DialogoEditarSala(
                     if (nome.text.isBlank() || classe.text.isBlank()) return@Button
                     onConfirmar(nome.text.trim(), classe.text.trim(), descricao.text.trim())
                 }
-            ) { Text("Salvar") }
+            ) { Text(stringResource(R.string.salvar)) }
         },
-        dismissButton = { TextButton(enabled = !carregando, onClick = onDismiss) { Text("Cancelar") } }
+        dismissButton = { TextButton(enabled = !carregando, onClick = onDismiss) { Text(stringResource(R.string.cancelar)) } }
     )
 }
 
@@ -490,20 +494,20 @@ fun DialogoOpcoesSala(
         title = { Text("${sala.nome} - ${sala.classe}", fontWeight = FontWeight.Bold) },
         text = {
             Column {
-                OpcaoItem(Icons.Outlined.Info, "Ver Código", onClick = onVerCodigo)
-                OpcaoItem(Icons.Outlined.Info, "Informações", onClick = onInformacoes)
+                OpcaoItem(Icons.Outlined.Info, stringResource(R.string.ver_codigo), onClick = onVerCodigo)
+                OpcaoItem(Icons.Outlined.Info, stringResource(R.string.informacoes), onClick = onInformacoes)
                 if (souCriador) {
-                    OpcaoItem(Icons.Outlined.Edit, "Editar Sala", onClick = onEditar)
+                    OpcaoItem(Icons.Outlined.Edit, stringResource(R.string.editar_sala), onClick = onEditar)
                     OpcaoItem(
                         Icons.Outlined.Delete,
-                        "Deletar Sala",
+                        stringResource(R.string.deletar_sala),
                         corTexto = MaterialTheme.colorScheme.error,
                         onClick = onApagar
                     )
                 } else {
                     OpcaoItem(
                         Icons.AutoMirrored.Filled.Logout,
-                        "Sair da Sala",
+                        stringResource(R.string.sair_da_sala),
                         corTexto = MaterialTheme.colorScheme.error,
                         onClick = onSair
                     )
@@ -511,7 +515,7 @@ fun DialogoOpcoesSala(
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Fechar") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.fechar)) } }
     )
 }
 
@@ -526,6 +530,11 @@ fun DialogoInfoSala(
     onCopiarCodigo: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val semDescricaoStr = stringResource(R.string.sem_descricao)
+    val criadorStr = stringResource(R.string.criador_label, criadorNome.orEmpty())
+    val descStr = stringResource(R.string.descricao_label, descricao?.ifBlank { semDescricaoStr } ?: semDescricaoStr)
+    val codMembrosStr = stringResource(R.string.codigo_membros_label, codigo.orEmpty(), totalMembros ?: 0)
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(nome, fontWeight = FontWeight.Bold) },
@@ -534,21 +543,17 @@ fun DialogoInfoSala(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                     Spacer(modifier = Modifier.width(12.dp))
-                    Text("Carregando...")
+                    Text(stringResource(R.string.carregando))
                 }
             } else {
-                Text(
-                    "Criador: ${criadorNome.orEmpty()}\n\n" +
-                            "Descrição: ${descricao?.ifBlank { "Sem descrição" } ?: "Sem descrição"}\n\n" +
-                            "Código: $codigo\nMembros: ${totalMembros ?: 0}"
-                )
+                Text("$criadorStr\n\n$descStr\n\n$codMembrosStr")
             }
         },
         confirmButton = {
             Button(enabled = codigo != null, onClick = onCopiarCodigo, shape = RoundedCornerShape(8.dp)) {
-                Text("Copiar Código")
+                Text(stringResource(R.string.copiar_codigo))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Fechar") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.fechar)) } }
     )
 }

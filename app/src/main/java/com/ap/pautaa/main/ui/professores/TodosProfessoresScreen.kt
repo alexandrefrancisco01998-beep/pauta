@@ -40,7 +40,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.History
@@ -78,6 +77,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -87,6 +87,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import com.ap.pautaa.R
 import com.google.firebase.auth.FirebaseAuth
 
 private fun fotoKey(id: String) = "foto_professor_$id"
@@ -193,7 +194,7 @@ fun TodosProfessoresScreen(
                 TopAppBar(
                     navigationIcon = {
                         IconButton(onClick = { fecharBusca() }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Fechar pesquisa")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.professores_buscar_fechar))
                         }
                     },
                     title = {
@@ -212,19 +213,19 @@ fun TodosProfessoresScreen(
                 CenterAlignedTopAppBar(
                     navigationIcon = {
                         IconButton(onClick = onVoltar) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.voltar))
                         }
                     },
                     title = {
                         Text(
-                            text = "Colegas",
+                            text = stringResource(R.string.professores_titulo_colegas),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
                     },
                     actions = {
                         IconButton(onClick = { buscaAtiva = true }) {
-                            Icon(Icons.Default.Search, contentDescription = "Pesquisar")
+                            Icon(Icons.Default.Search, contentDescription = stringResource(R.string.pesquisar))
                         }
                     },
                     colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -266,7 +267,7 @@ fun TodosProfessoresScreen(
                         if (query.isBlank() && ativos.isNotEmpty()) {
                             item {
                                 CabecalhoSecao(
-                                    texto = "Colegas ativos agora",
+                                    texto = stringResource(R.string.professores_secao_ativos),
                                     modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 10.dp)
                                 )
                                 CarrosselAtivos(
@@ -278,7 +279,7 @@ fun TodosProfessoresScreen(
                                 )
                                 Spacer(Modifier.height(20.dp))
                                 CabecalhoSecao(
-                                    texto = "Todos os professores",
+                                    texto = stringResource(R.string.professores_secao_todos),
                                     modifier = Modifier.padding(start = 16.dp, bottom = 6.dp)
                                 )
                             }
@@ -565,7 +566,7 @@ private fun CardAtivo(
                 animatedContentScope = animatedContentScope
             )
             Text(
-                text = if (professor.isOnline) "Online" else "Ativo recentemente",
+                text = if (professor.isOnline) stringResource(R.string.professores_status_online) else stringResource(R.string.professores_status_ativo_recentemente),
                 style = MaterialTheme.typography.labelSmall,
                 color = if (professor.isOnline) CorOnline else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1
@@ -674,7 +675,7 @@ private fun BotaoSeguir(seguindo: Boolean, onClick: () -> Unit) {
     ) {
         Icon(
             imageVector = Icons.Default.PersonAdd,
-            contentDescription = "Seguir",
+            contentDescription = stringResource(R.string.seguir),
             tint = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier
                 .padding(10.dp)
@@ -757,7 +758,6 @@ private fun FotoCircular(
     ehUsuarioAtual: Boolean = false,
     ehPro: Boolean = false
 ) {
-    // Sempre cantos arredondados, nunca círculo — inclusive no carrossel de ativados.
     val formato = RoundedCornerShape(tamanho * 0.22f)
     var modifier = Modifier
         .size(tamanho)
@@ -855,7 +855,7 @@ private fun CampoBuscaColegas(
         modifier = Modifier
             .fillMaxWidth()
             .focusRequester(focusRequester),
-        placeholder = { Text("Encontre seu colega") },
+        placeholder = { Text(stringResource(R.string.professores_buscar_placeholder)) },
         singleLine = true,
         shape = MaterialTheme.shapes.extraLarge,
         leadingIcon = {
@@ -868,7 +868,7 @@ private fun CampoBuscaColegas(
         trailingIcon = {
             AnimatedVisibility(visible = value.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) {
                 IconButton(onClick = { onChange("") }) {
-                    Icon(Icons.Default.Close, contentDescription = "Limpar")
+                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.limpar))
                 }
             }
         },
@@ -897,7 +897,7 @@ private fun HistoricoBuscaColegas(
     if (itens.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
             Text(
-                text = "As suas pesquisas recentes aparecem aqui.",
+                text = stringResource(R.string.professores_historico_instrucao),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -913,9 +913,9 @@ private fun HistoricoBuscaColegas(
                 .fillMaxWidth()
                 .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)
         ) {
-            CabecalhoSecao(texto = "Pesquisas recentes", modifier = Modifier.weight(1f))
+            CabecalhoSecao(texto = stringResource(R.string.professores_secao_pesquisas_recentes), modifier = Modifier.weight(1f))
             Text(
-                text = "Limpar",
+                text = stringResource(R.string.limpar),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
@@ -971,14 +971,14 @@ private fun EstadoVazioProfessores() {
                 }
             }
             Text(
-                text = "Nenhum professor encontrado",
+                text = stringResource(R.string.professores_vazio_titulo),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 20.dp)
             )
             Text(
-                text = "Assim que houver colegas na escola, eles aparecem aqui.",
+                text = stringResource(R.string.professores_vazio_subtitulo),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -992,8 +992,11 @@ private fun EstadoVazioProfessores() {
 private fun EstadoVazioBusca(query: String) {
     Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
         Text(
-            text = if (query.isBlank()) "Nenhum professor disponível no momento."
-            else "Nenhum resultado para \"$query\".",
+            text = if (query.isBlank()) {
+                stringResource(R.string.professores_busca_vazio_disponivel)
+            } else {
+                stringResource(R.string.professores_busca_vazio_query, query)
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center

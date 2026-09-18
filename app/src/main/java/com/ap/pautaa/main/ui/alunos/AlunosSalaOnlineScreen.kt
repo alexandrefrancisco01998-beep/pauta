@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -45,10 +44,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ap.pautaa.Aluno
+import com.ap.pautaa.R
 import com.ap.pautaa.escola.mapas.EstatisticaHelper
 import com.ap.pautaa.foto.DialogImportarFotoCompose
 import com.google.firebase.Timestamp
@@ -93,13 +94,18 @@ fun AlunosSalaOnlineScreen(
     var codigoAlunoSelecionado by remember { mutableStateOf<Pair<String, String>?>(null) }
     var filtroLista by remember { mutableStateOf(FiltroListaAlunos.TODOS) }
 
-    // ── Escuta em tempo real do Firestore + Sincronização SQLite Local ──────
+    val strErroCarregar = stringResource(R.string.alunos_online_erro_carregar)
+    val strAdicionadoSucesso = stringResource(R.string.alunos_online_adicionado_sucesso)
+    val strAddSucesso = stringResource(R.string.alunos_online_add_sucesso)
+    val strAddErro = stringResource(R.string.alunos_online_add_erro)
+    val strUpdateSucesso = stringResource(R.string.alunos_online_update_sucesso)
+    val strUpdateErro = stringResource(R.string.alunos_online_update_erro)
+    val strRemovidoSucesso = stringResource(R.string.alunos_online_removido_sucesso)
+    val strRemovidoErro = stringResource(R.string.alunos_online_removido_erro)
+
     DisposableEffect(salaId) {
         carregando = true
 
-        // Metadados da sala (escolaId real, nome, classe) — lidos uma única vez
-        // por composição desta tela, não a cada emissão do listener de alunos
-        // abaixo, para evitar uma leitura de rede repetida a cada mudança.
         var salaEscolaId: String? = null
         var salaNome = ""
         var salaClasse = ""
@@ -118,7 +124,7 @@ fun AlunosSalaOnlineScreen(
             .addSnapshotListener { snapshot, error ->
                 carregando = false
                 if (error != null) {
-                    Toast.makeText(context, "Erro ao carregar alunos online", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, strErroCarregar, Toast.LENGTH_SHORT).show()
                     return@addSnapshotListener
                 }
 
@@ -136,9 +142,6 @@ fun AlunosSalaOnlineScreen(
                             tipoDeficiencia = doc.getString("tipoDeficiencia") ?: "",
                             ehOrfao = doc.getBoolean("ehOrfao") ?: false,
                             tipoOrfao = doc.getString("tipoOrfao") ?: "",
-                            // Situação na turma — usada pelo Mapa de Aproveitamento Pedagógico.
-                            // Só existe no Firestore a partir desta versão; salas antigas sem
-                            // estes campos caem nos defaults (matriculado normal, sem saída).
                             entradaTardia = doc.getBoolean("entradaTardia") ?: false,
                             statusSaida = doc.getString("statusSaida") ?: "",
                             motivoSaida = doc.getString("motivoSaida") ?: ""
@@ -148,14 +151,6 @@ fun AlunosSalaOnlineScreen(
                     alunos = lista
                     onTotalChange(lista.size)
 
-                    // Persiste a lista atualizada no SQLite para consulta dos Mapas da Escola.
-                    // O escolaId usado aqui tem de ser o MESMO usado por MapaEstatisticoScreen
-                    // (o id do documento em "escolas"), nunca o nome da escola — por isso vem
-                    // do próprio documento da sala (campo "escolaId"), não de EscolaHelper (que
-                    // guarda o nome, não o id, e causaria os dados nunca baterem entre as duas
-                    // telas). A turma também é gravada via salvarTurma: a consulta que monta o
-                    // mapa estatístico parte da tabela de turmas com um JOIN para os alunos,
-                    // então sem essa linha os alunos gravados aqui nunca apareceriam lá.
                     coroutineScope.launch(Dispatchers.IO) {
                         metadadosSalaProntos.join()
                         val escolaIdReal = salaEscolaId
@@ -233,12 +228,12 @@ fun AlunosSalaOnlineScreen(
                         containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                         icon = { Icon(Icons.Default.CameraAlt, contentDescription = null) },
-                        text = { Text("Importar foto") }
+                        text = { Text(stringResource(R.string.alunos_importar_foto)) }
                     )
                     Spacer(Modifier.height(12.dp))
                     FloatingActionButton(
                         onClick = { showAddDialog = true }
-                    ) { Icon(Icons.Default.Add, contentDescription = "Adicionar aluno online") }
+                    ) { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.alunos_online_adicionar_aluno)) }
                 }
             }
         }
@@ -278,7 +273,6 @@ fun AlunosSalaOnlineScreen(
         }
     }
 
-    // ── Importar fotos em lote no Firestore ─────────────────────────────────
     if (mostrarImportarFoto) {
         DialogImportarFotoCompose(
             disciplinaId = salaId.hashCode().toLong(),
@@ -312,7 +306,7 @@ fun AlunosSalaOnlineScreen(
                     }
 
                     batch.commit().await()
-                    Toast.makeText(context, "$contadorNovos aluno(s) adicionado(s)", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, String.format(strAdicionadoSucesso, contadorNovos), Toast.LENGTH_SHORT).show()
                 }
             },
             onAbrirLogin = onAbrirLogin,
@@ -320,10 +314,9 @@ fun AlunosSalaOnlineScreen(
         )
     }
 
-    // ── Adicionar um único aluno no Firestore ────────────────────────────────
     if (showAddDialog) {
         AlunoFormDialog(
-            title = "Adicionar Aluno (Online)",
+            title = stringResource(R.string.alunos_online_add_titulo),
             initial = null,
             onDismiss = { showAddDialog = false },
             onConfirm = { nome, genero, idade, temDef, tipoDef, ehOrfao, tipoOrfao ->
@@ -353,9 +346,9 @@ fun AlunosSalaOnlineScreen(
                             .update("totalAlunos", FieldValue.increment(1))
                             .await()
 
-                        Toast.makeText(context, "Aluno adicionado com sucesso!", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, strAddSucesso, Toast.LENGTH_SHORT).show()
                     } catch (e: Exception) {
-                        Toast.makeText(context, "Erro ao salvar aluno: ${e.message}", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, String.format(strAddErro, e.message ?: ""), Toast.LENGTH_SHORT).show()
                     }
                 }
                 showAddDialog = false
@@ -363,10 +356,9 @@ fun AlunosSalaOnlineScreen(
         )
     }
 
-    // ── Editar aluno existente no Firestore ──────────────────────────────────
     editingAluno?.let { aluno ->
         AlunoFormDialog(
-            title = "Editar Aluno (Online)",
+            title = stringResource(R.string.alunos_online_edit_titulo),
             initial = aluno,
             onDismiss = { editingAluno = null },
             onConfirm = { nome, genero, idade, temDef, tipoDef, ehOrfao, tipoOrfao ->
@@ -386,9 +378,9 @@ fun AlunosSalaOnlineScreen(
                                 "tipoOrfao" to tipoOrfao
                             )
                         )?.await()
-                        Toast.makeText(context, "Aluno atualizado!", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, strUpdateSucesso, Toast.LENGTH_SHORT).show()
                     } catch (e: Exception) {
-                        Toast.makeText(context, "Erro ao atualizar: ${e.message}", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, String.format(strUpdateErro, e.message ?: ""), Toast.LENGTH_SHORT).show()
                     }
                 }
                 editingAluno = null
@@ -396,13 +388,12 @@ fun AlunosSalaOnlineScreen(
         )
     }
 
-    // ── Remover aluno no Firestore ───────────────────────────────────────────
     deletingAluno?.let { aluno ->
         AlertDialog(
             onDismissRequest = { deletingAluno = null },
             icon = { Icon(Icons.Default.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-            title = { Text("Excluir aluno online") },
-            text = { Text("Deseja realmente remover ${aluno.nome} desta sala?") },
+            title = { Text(stringResource(R.string.alunos_online_excluir_titulo)) },
+            text = { Text(stringResource(R.string.alunos_online_excluir_msg, aluno.nome)) },
             confirmButton = {
                 TextButton(onClick = {
                     coroutineScope.launch {
@@ -417,15 +408,15 @@ fun AlunosSalaOnlineScreen(
                                 .update("totalAlunos", FieldValue.increment(-1))
                                 .await()
 
-                            Toast.makeText(context, "Aluno removido!", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, strRemovidoSucesso, Toast.LENGTH_SHORT).show()
                         } catch (e: Exception) {
-                            Toast.makeText(context, "Erro ao excluir: ${e.message}", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, String.format(strRemovidoErro, e.message ?: ""), Toast.LENGTH_SHORT).show()
                         }
                     }
                     deletingAluno = null
-                }) { Text("Excluir", color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(R.string.alunos_excluir_btn), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { deletingAluno = null }) { Text("Cancelar") } }
+            dismissButton = { TextButton(onClick = { deletingAluno = null }) { Text(stringResource(R.string.alunos_cancelar_btn)) } }
         )
     }
 
@@ -433,7 +424,7 @@ fun AlunosSalaOnlineScreen(
         AlertDialog(
             onDismissRequest = { codigoAlunoSelecionado = null },
             icon = { Icon(Icons.Default.QrCode, contentDescription = null) },
-            title = { Text("Código do Aluno") },
+            title = { Text(stringResource(R.string.alunos_codigo_titulo)) },
             text = {
                 Column {
                     Text(nome, fontWeight = FontWeight.SemiBold)
@@ -441,14 +432,10 @@ fun AlunosSalaOnlineScreen(
                     Text(codigo, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 }
             },
-            confirmButton = { TextButton(onClick = { codigoAlunoSelecionado = null }) { Text("OK") } }
+            confirmButton = { TextButton(onClick = { codigoAlunoSelecionado = null }) { Text(stringResource(R.string.alunos_ok)) } }
         )
     }
 
-    // ── Situação do aluno na turma (entrada tardia / saída) no Firestore ─────
-    // Usado pelo Mapa de Aproveitamento Pedagógico (100% Firebase). Fica fora
-    // do AlunoFormDialog (partilhado com a tela local) para não alterar a sua
-    // assinatura.
     alunoParaSituacao?.let { aluno ->
         SituacaoNaTurmaDialog(
             aluno = aluno,
@@ -466,9 +453,9 @@ fun AlunosSalaOnlineScreen(
                                 "motivoSaida" to motivoSaida
                             )
                         )?.await()
-                        Toast.makeText(context, "Situação do aluno atualizada!", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, strUpdateSucesso, Toast.LENGTH_SHORT).show()
                     } catch (e: Exception) {
-                        Toast.makeText(context, "Erro ao atualizar situação: ${e.message}", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, String.format(strUpdateErro, e.message ?: ""), Toast.LENGTH_SHORT).show()
                     }
                 }
                 alunoParaSituacao = null
@@ -477,11 +464,6 @@ fun AlunosSalaOnlineScreen(
     }
 }
 
-/**
- * Dialog simples para editar a situação do aluno na turma — usado apenas pelo
- * cálculo do Mapa de Aproveitamento Pedagógico (matrículas/entradas/saídas).
- * Não faz parte do AlunoFormDialog partilhado com a tela local.
- */
 @Composable
 private fun SituacaoNaTurmaDialog(
     aluno: Aluno,
@@ -495,11 +477,11 @@ private fun SituacaoNaTurmaDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Situação de ${aluno.nome}") },
+        title = { Text(stringResource(R.string.alunos_online_situacao_titulo, aluno.nome)) },
         text = {
             Column(Modifier.fillMaxWidth()) {
                 Text(
-                    "Usado no Mapa de Aproveitamento Pedagógico (matrículas, entradas e saídas).",
+                    stringResource(R.string.alunos_online_situacao_sub),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -552,10 +534,10 @@ private fun SituacaoNaTurmaDialog(
                     if (saiuDaTurma) "saiu" else "",
                     if (saiuDaTurma) motivoSaida else ""
                 )
-            }) { Text("Guardar") }
+            }) { Text(stringResource(R.string.alunos_guardar)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.alunos_cancelar_btn)) }
         }
     )
 }

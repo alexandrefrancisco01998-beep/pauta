@@ -2,6 +2,7 @@ package com.ap.pautaa.main.ui.onboarding
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -25,15 +27,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.ap.pautaa.R
 
 /* ════════════════════════════════════════════════════════════════════════
  *  PASSO 1 — CRIAR TURMA
- *  Mesmos 4 campos do DialogoCriarTurma existente (nome, classe, descrição,
- *  diretor), só que como tela cheia em vez de dialog.
  * ════════════════════════════════════════════════════════════════════════ */
 
 @Composable
@@ -50,10 +51,10 @@ internal fun PassoCriarTurma(
     val podeContinuar = nome.isNotBlank() && classe.isNotBlank() && !carregando
 
     PassoScaffold(
-        titulo = "Crie a sua primeira turma",
-        subtitulo = "É a partir dela que você organiza disciplinas, alunos e pautas.",
+        titulo = stringResource(R.string.onboarding_turma_titulo),
+        subtitulo = stringResource(R.string.onboarding_turma_subtitulo),
         erro = erro,
-        botaoTexto = "Continuar",
+        botaoTexto = stringResource(R.string.onboarding_btn_continuar),
         botaoHabilitado = podeContinuar,
         carregando = carregando,
         onBotaoClick = { onConfirmar(nome, classe, descricao, diretor) }
@@ -61,8 +62,8 @@ internal fun PassoCriarTurma(
         OutlinedTextField(
             value = nome,
             onValueChange = { nome = it },
-            label = { Text("Nome da turma") },
-            placeholder = { Text("Ex: 10ª Classe A") },
+            label = { Text(stringResource(R.string.onboarding_turma_label_nome)) },
+            placeholder = { Text(stringResource(R.string.onboarding_turma_placeholder_nome)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -70,8 +71,8 @@ internal fun PassoCriarTurma(
         OutlinedTextField(
             value = classe,
             onValueChange = { classe = it },
-            label = { Text("Classe") },
-            placeholder = { Text("Ex: 10ª") },
+            label = { Text(stringResource(R.string.onboarding_turma_label_classe)) },
+            placeholder = { Text(stringResource(R.string.onboarding_turma_placeholder_classe)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -79,7 +80,7 @@ internal fun PassoCriarTurma(
         OutlinedTextField(
             value = diretor,
             onValueChange = { diretor = it },
-            label = { Text("Diretor(a) de turma (opcional)") },
+            label = { Text(stringResource(R.string.onboarding_turma_label_diretor)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -87,7 +88,7 @@ internal fun PassoCriarTurma(
         OutlinedTextField(
             value = descricao,
             onValueChange = { descricao = it },
-            label = { Text("Descrição (opcional)") },
+            label = { Text(stringResource(R.string.onboarding_turma_label_descricao)) },
             modifier = Modifier.fillMaxWidth()
         )
     }
@@ -112,14 +113,14 @@ internal fun PassoCriarDisciplina(
     val podeContinuar = nome.isNotBlank() && !carregando
 
     PassoScaffold(
-        titulo = "Adicione uma disciplina",
+        titulo = stringResource(R.string.onboarding_disciplina_titulo),
         subtitulo = if (nomeTurma.isNotBlank()) {
-            "Primeira disciplina de \"$nomeTurma\"."
+            stringResource(R.string.onboarding_disciplina_subtitulo_com_turma, nomeTurma)
         } else {
-            "Toda turma precisa de ao menos uma disciplina."
+            stringResource(R.string.onboarding_disciplina_subtitulo_sem_turma)
         },
         erro = erro,
-        botaoTexto = "Continuar",
+        botaoTexto = stringResource(R.string.onboarding_btn_continuar),
         botaoHabilitado = podeContinuar,
         carregando = carregando,
         onBotaoClick = { onConfirmar(nome, professor, cargaHoraria, detalhes) }
@@ -127,8 +128,8 @@ internal fun PassoCriarDisciplina(
         OutlinedTextField(
             value = nome,
             onValueChange = { nome = it },
-            label = { Text("Nome da disciplina") },
-            placeholder = { Text("Ex: Matemática") },
+            label = { Text(stringResource(R.string.onboarding_disciplina_label_nome)) },
+            placeholder = { Text(stringResource(R.string.onboarding_disciplina_placeholder_nome)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -136,7 +137,7 @@ internal fun PassoCriarDisciplina(
         OutlinedTextField(
             value = professor,
             onValueChange = { professor = it },
-            label = { Text("Professor (opcional)") },
+            label = { Text(stringResource(R.string.onboarding_disciplina_label_professor)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -144,7 +145,7 @@ internal fun PassoCriarDisciplina(
         OutlinedTextField(
             value = cargaHoraria,
             onValueChange = { cargaHoraria = it },
-            label = { Text("Carga horária (opcional)") },
+            label = { Text(stringResource(R.string.onboarding_disciplina_label_carga_horaria)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -152,7 +153,7 @@ internal fun PassoCriarDisciplina(
         OutlinedTextField(
             value = detalhes,
             onValueChange = { detalhes = it },
-            label = { Text("Detalhes (opcional)") },
+            label = { Text(stringResource(R.string.onboarding_disciplina_label_detalhes)) },
             modifier = Modifier.fillMaxWidth()
         )
     }
@@ -177,14 +178,14 @@ internal fun PassoCriarAluno(
     val podeContinuar = nome.isNotBlank() && idade != null && !carregando
 
     PassoScaffold(
-        titulo = "Adicione o primeiro aluno",
+        titulo = stringResource(R.string.onboarding_aluno_titulo),
         subtitulo = if (nomeTurma.isNotBlank()) {
-            "Quem estuda em \"$nomeTurma\"?"
+            stringResource(R.string.onboarding_aluno_subtitulo_com_turma, nomeTurma)
         } else {
-            "Você pode adicionar o resto da turma depois."
+            stringResource(R.string.onboarding_aluno_subtitulo_sem_turma)
         },
         erro = erro,
-        botaoTexto = "Concluir",
+        botaoTexto = stringResource(R.string.onboarding_btn_concluir),
         botaoHabilitado = podeContinuar,
         carregando = carregando,
         onBotaoClick = { onConfirmar(nome, genero, idade ?: 0) }
@@ -192,7 +193,7 @@ internal fun PassoCriarAluno(
         OutlinedTextField(
             value = nome,
             onValueChange = { nome = it },
-            label = { Text("Nome do aluno") },
+            label = { Text(stringResource(R.string.onboarding_aluno_label_nome)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -200,7 +201,7 @@ internal fun PassoCriarAluno(
         OutlinedTextField(
             value = idadeText,
             onValueChange = { texto -> if (texto.all { it.isDigit() }) idadeText = texto },
-            label = { Text("Idade") },
+            label = { Text(stringResource(R.string.onboarding_aluno_label_idade)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
@@ -213,16 +214,19 @@ internal fun PassoCriarAluno(
 private fun SeletorGenero(generoSelecionado: String, onGeneroChange: (String) -> Unit) {
     Column {
         Text(
-            text = "Gênero",
+            text = stringResource(R.string.onboarding_aluno_label_genero),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(8.dp))
-        androidx.compose.foundation.layout.Row(
+        Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            listOf("H" to "Masculino", "M" to "Feminino").forEach { (valor, rotulo) ->
-                androidx.compose.material3.FilterChip(
+            listOf(
+                "H" to stringResource(R.string.onboarding_aluno_genero_masculino),
+                "M" to stringResource(R.string.onboarding_aluno_genero_feminino)
+            ).forEach { (valor, rotulo) ->
+                FilterChip(
                     selected = generoSelecionado == valor,
                     onClick = { onGeneroChange(valor) },
                     label = { Text(rotulo) }
@@ -258,17 +262,25 @@ internal fun PassoConcluido(
         )
         Spacer(Modifier.height(24.dp))
         Text(
-            text = if (nomeTurma.isNotBlank()) "Tudo pronto! 🎉" else "Vamos começar!",
+            text = if (nomeTurma.isNotBlank()) {
+                stringResource(R.string.onboarding_concluido_titulo_sucesso)
+            } else {
+                stringResource(R.string.onboarding_concluido_titulo_inicio)
+            },
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(12.dp))
 
+        val resumoTurmaStr = stringResource(R.string.onboarding_concluido_resumo_turma, nomeTurma)
+        val resumoDisciplinaStr = stringResource(R.string.onboarding_concluido_resumo_disciplina, nomeDisciplina ?: "")
+        val resumoAlunoStr = stringResource(R.string.onboarding_concluido_resumo_aluno, nomeAluno ?: "")
+
         val resumo = buildList {
-            if (nomeTurma.isNotBlank()) add("Turma \"$nomeTurma\" criada")
-            if (nomeDisciplina != null) add("Disciplina \"$nomeDisciplina\" adicionada")
-            if (nomeAluno != null) add("Aluno \"$nomeAluno\" adicionado")
+            if (nomeTurma.isNotBlank()) add(resumoTurmaStr)
+            if (nomeDisciplina != null) add(resumoDisciplinaStr)
+            if (nomeAluno != null) add(resumoAlunoStr)
         }
 
         if (resumo.isNotEmpty()) {
@@ -280,7 +292,7 @@ internal fun PassoConcluido(
             )
         } else {
             Text(
-                text = "Você pode criar sua turma, disciplinas e alunos quando quiser, a partir do Início.",
+                text = stringResource(R.string.onboarding_concluido_texto_vazio),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -296,7 +308,7 @@ internal fun PassoConcluido(
                 .fillMaxWidth()
                 .height(52.dp)
         ) {
-            Text("Ir para o Início", fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.onboarding_btn_inicio), fontWeight = FontWeight.SemiBold)
         }
     }
 }

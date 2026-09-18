@@ -31,15 +31,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ap.pautaa.R
 
 private const val TOTAL_LINHAS_MIN = 8
-private val DIAS_SEMANA = listOf("Hora", "2ª Feira", "3ª Feira", "4ª Feira", "5ª Feira", "6ª Feira", "Sábado")
 
 @Composable
 fun HorarioScreen(
@@ -103,6 +104,16 @@ private fun GradeHorario(
     onEditarHora: (linha: Int) -> Unit,
     onEditarDisciplina: (linha: Int, dia: Int) -> Unit
 ) {
+    val diasSemana = listOf(
+        stringResource(R.string.horario_coluna_hora),
+        stringResource(R.string.horario_dia_segunda),
+        stringResource(R.string.horario_dia_terca),
+        stringResource(R.string.horario_dia_quarta),
+        stringResource(R.string.horario_dia_quinta),
+        stringResource(R.string.horario_dia_sexta),
+        stringResource(R.string.horario_dia_sabado)
+    )
+
     val diaAtual = remember { HorarioViewModel.obterDiaAtual() }
 
     val totalLinhas =
@@ -154,7 +165,7 @@ private fun GradeHorario(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Hora",
+                    text = stringResource(R.string.horario_coluna_hora),
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.bodySmall
@@ -167,7 +178,7 @@ private fun GradeHorario(
                     .weight(1f)
                     .horizontalScroll(horizontalScrollState)
             ) {
-                DIAS_SEMANA.drop(1).forEachIndexed { index, dia ->
+                diasSemana.drop(1).forEachIndexed { index, dia ->
 
                     val numeroDia = index + 1
                     val eDiaAtual = numeroDia == diaAtual
@@ -383,11 +394,11 @@ private fun SeletorHoraEntradaSaida(
 
     AlertDialog(
         onDismissRequest = onCancelar,
-        title = { Text("Definir Horário da Aula") },
+        title = { Text(stringResource(R.string.horario_dialog_titulo)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "Escreva as horas no formato 08:00",
+                    text = stringResource(R.string.horario_dialog_instrucao),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -398,7 +409,7 @@ private fun SeletorHoraEntradaSaida(
                         horaEntrada = it
                         erroValidacao = false
                     },
-                    label = { Text("Hora de Entrada (ex: 07:30)") },
+                    label = { Text(stringResource(R.string.horario_label_hora_entrada)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     isError = erroValidacao,
@@ -411,7 +422,7 @@ private fun SeletorHoraEntradaSaida(
                         horaSaida = it
                         erroValidacao = false
                     },
-                    label = { Text("Hora de Saída (ex: 08:15)") },
+                    label = { Text(stringResource(R.string.horario_label_hora_saida)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     isError = erroValidacao,
@@ -420,7 +431,7 @@ private fun SeletorHoraEntradaSaida(
 
                 if (erroValidacao) {
                     Text(
-                        text = "Por favor, introduza horas válidas (ex: 08:00 e 09:30).",
+                        text = stringResource(R.string.horario_erro_validacao),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -440,12 +451,12 @@ private fun SeletorHoraEntradaSaida(
                     }
                 }
             ) {
-                Text("Guardar", fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.guardar), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onCancelar) {
-                Text("Cancelar")
+                Text(stringResource(R.string.cancelar))
             }
         }
     )
@@ -461,7 +472,7 @@ private fun EdicaoDisciplinaDialog(
 
     AlertDialog(
         onDismissRequest = onCancelar,
-        title = { Text("Nome da Disciplina") },
+        title = { Text(stringResource(R.string.horario_dialog_disciplina_titulo)) },
         text = {
             OutlinedTextField(
                 value = texto,
@@ -472,12 +483,12 @@ private fun EdicaoDisciplinaDialog(
         },
         confirmButton = {
             TextButton(onClick = { onConfirmar(texto) }) {
-                Text("Guardar", fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.guardar), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onCancelar) {
-                Text("Cancelar")
+                Text(stringResource(R.string.cancelar))
             }
         }
     )

@@ -20,12 +20,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ap.pautaa.Aluno
+import com.ap.pautaa.R
 import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
@@ -38,7 +40,12 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.tasks.await
 
-private val abasMapaEscola = listOf("Estatísticas", "Órfãos", "Deficientes")
+@Composable
+private fun getAbasMapaEscola(): List<String> = listOf(
+    stringResource(R.string.estatisticas),
+    stringResource(R.string.orfaos),
+    stringResource(R.string.deficientes)
+)
 
 data class TurmaDadosLocal(
     val turmaId: String,
@@ -99,7 +106,12 @@ fun MapaEstatisticoScreen(
     var estadoEscola by remember { mutableStateOf(MapaEscolaState()) }
     var tentativa by remember { mutableIntStateOf(0) }
 
-    // ── Exportação PDF (delegada para MapaEstatisticoPdf.kt) ───────────────────
+    val msgSucessoPdf = stringResource(R.string.mapa_exportado_sucesso)
+    val msgErroGuardar = stringResource(R.string.erro_guardar_ficheiro)
+    val msgErroPdfTemplate = stringResource(R.string.erro_gerar_pdf)
+    val msgErroDadosEscola = stringResource(R.string.erro_carregar_dados_escola)
+    val msgErroTurmasEscola = stringResource(R.string.erro_carregar_turmas_escola)
+
     var exportandoMapa by remember { mutableStateOf(false) }
 
     val criarDocumentoMapaLauncher = rememberLauncherForActivityResult(
@@ -115,12 +127,12 @@ fun MapaEstatisticoScreen(
                     exportarMapaEscolaCompleto(context = context, uri = uri, estado = estadoEscola)
                 }
                 if (sucesso) {
-                    Toast.makeText(context, "Mapa exportado com sucesso", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, msgSucessoPdf, Toast.LENGTH_LONG).show()
                 } else {
-                    Toast.makeText(context, "Erro ao guardar o ficheiro", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, msgErroGuardar, Toast.LENGTH_LONG).show()
                 }
             } catch (e: Exception) {
-                Toast.makeText(context, "Erro ao gerar PDF: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, String.format(msgErroPdfTemplate, e.message ?: ""), Toast.LENGTH_LONG).show()
             } finally {
                 exportandoMapa = false
             }
@@ -136,7 +148,6 @@ fun MapaEstatisticoScreen(
             .ifBlank { "escola" }
         criarDocumentoMapaLauncher.launch("Mapa_${slug}.pdf")
     }
-    // ─────────────────────────────────────────────────────────────────────────
 
     DisposableEffect(escolaId, tentativa) {
         val listenersAlunos = mutableListOf<ListenerRegistration>()
@@ -151,7 +162,7 @@ fun MapaEstatisticoScreen(
             val escolaSnap = runCatching {
                 firestore.collection("escolas").document(escolaId).get().await()
             }.getOrElse { e ->
-                erroCarregamento = e.message ?: "Erro ao carregar dados da escola"
+                erroCarregamento = e.message ?: msgErroDadosEscola
                 carregando = false
                 return@launch
             }
@@ -180,7 +191,7 @@ fun MapaEstatisticoScreen(
                         }
                 }
             }.getOrElse { e ->
-                erroCarregamento = e.message ?: "Erro ao carregar turmas da escola"
+                erroCarregamento = e.message ?: msgErroTurmasEscola
                 carregando = false
                 return@launch
             }
@@ -223,6 +234,7 @@ fun MapaEstatisticoScreen(
         }
     }
 
+    val abasMapaEscola = getAbasMapaEscola()
     val pagerState = rememberPagerState(pageCount = { abasMapaEscola.size })
 
     Scaffold(
@@ -238,7 +250,7 @@ fun MapaEstatisticoScreen(
                             Icon(Icons.Default.PictureAsPdf, contentDescription = null)
                         }
                     },
-                    text = { Text(if (exportandoMapa) "A gerar..." else "Baixar Mapa Completo") }
+                    text = { Text(if (exportandoMapa) stringResource(R.string.a_gerar) else stringResource(R.string.baixar_mapa_completo)) }
                 )
             }
         }
@@ -276,8 +288,6 @@ fun MapaEstatisticoScreen(
 
 /* ── TIPOS DE ÓRFÃO ─────────────────────────────────────────────────────── */
 
-private val TIPOS_ORFAO = listOf("Pai", "Mãe", "Ambos")
-
 private fun tipoOrfaoNormalizado(aluno: Aluno): String =
     when (aluno.tipoOrfao.trim().lowercase()) {
         "pai" -> "Pai"
@@ -304,7 +314,7 @@ private fun AbaEstatisticasEscola(turmas: List<TurmaDadosLocal>) {
         turmas.flatMap { t -> t.alunos.map { it.idade } }.distinct().sorted()
     }
 
-    if (idades.isEmpty()) { EstadoVazioMapa("Sem dados de idade nesta escola"); return }
+    if (idades.isEmpty()) { EstadoVazioMapa(stringResource(R.string.sem_dados_idade)); return }
 
     val totalGeral  = remember(turmas) { turmas.sumOf { it.alunos.size } }
     val vertScroll  = rememberScrollState()
@@ -315,11 +325,11 @@ private fun AbaEstatisticasEscola(turmas: List<TurmaDadosLocal>) {
     Box(Modifier.fillMaxSize()) {
         Column(modifier = Modifier.verticalScroll(vertScroll).horizontalScroll(horizScroll)) {
             Row {
-                CelulaMapa("CLASSE", TAB_LABEL_W, alturaCabecalho, fundoCabecalho1, corTexto, true)
+                CelulaMapa(stringResource(R.string.classe).uppercase(), TAB_LABEL_W, alturaCabecalho, fundoCabecalho1, corTexto, true)
                 Column {
-                    Row { for (idade in idades) CelulaMapa(if (idade <= 9) "0$idade anos" else "$idade anos", TAB_COL_W * 2, TAB_ROW_H, fundoCabecalho1, corTexto, true) }
-                    Row { for (i in idades.indices) { CelulaMapa("H", TAB_COL_W, TAB_ROW_H, fundoCabecalho2, corTexto, true); CelulaMapa("M", TAB_COL_W, TAB_ROW_H, fundoCabecalho2, corTexto, true) } }
-                    Row { for (i in idades.indices) CelulaMapa("HM", TAB_COL_W * 2, TAB_ROW_H, fundoCabecalho3, corTexto, true) }
+                    Row { for (idade in idades) CelulaMapa(stringResource(R.string.anos_formato, idade), TAB_COL_W * 2, TAB_ROW_H, fundoCabecalho1, corTexto, true) }
+                    Row { for (i in idades.indices) { CelulaMapa(stringResource(R.string.genero_h), TAB_COL_W, TAB_ROW_H, fundoCabecalho2, corTexto, true); CelulaMapa(stringResource(R.string.genero_m), TAB_COL_W, TAB_ROW_H, fundoCabecalho2, corTexto, true) } }
+                    Row { for (i in idades.indices) CelulaMapa(stringResource(R.string.genero_hm), TAB_COL_W * 2, TAB_ROW_H, fundoCabecalho3, corTexto, true) }
                 }
             }
             for (turma in turmas) {
@@ -334,17 +344,14 @@ private fun AbaEstatisticasEscola(turmas: List<TurmaDadosLocal>) {
                 }
             }
             Row {
-                CelulaMapa("TOTAL GERAL", TAB_LABEL_W, TAB_ROW_H, fundoCabecalho1, corTexto, true)
+                CelulaMapa(stringResource(R.string.total_geral), TAB_LABEL_W, TAB_ROW_H, fundoCabecalho1, corTexto, true)
                 CelulaMapa(totalGeral.toString(), TAB_COL_W * idades.size * 2, TAB_ROW_H, fundoCabecalho1, corTexto, true)
             }
         }
     }
 }
 
-/* ── ABA 2: ÓRFÃOS DA ESCOLA ───────────────────────────────────────────────
- * Cabeçalho único e fixo: Turma | Pai (H,M,HM) | Mãe (H,M,HM) | Ambos (H,M,HM) | Total (H,M,HM)
- * Cada turma ocupa UMA linha (não repete o cabeçalho por turma).
- * ────────────────────────────────────────────────────────────────────────── */
+/* ── ABA 2: ÓRFÃOS DA ESCOLA ─────────────────────────────────────────────── */
 
 private val ORF_ROW_H   = 40.dp
 private val ORF_LABEL_W = 90.dp
@@ -357,22 +364,28 @@ private fun AbaOrfaosEscola(turmas: List<TurmaDadosLocal>) {
     val fundoCabecalho2 = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
     val fundoDados      = Color.Transparent
 
-    // Só turmas que têm pelo menos 1 órfão, na tabela; mas se nenhuma tiver, mostra vazio
+    val tiposOrfao = listOf(
+        stringResource(R.string.orfao_pai),
+        stringResource(R.string.orfao_mae),
+        stringResource(R.string.orfao_ambos)
+    )
+
     val turmasComOrfaos = remember(turmas) {
         turmas.filter { t -> t.alunos.any { it.ehOrfao } }
     }
 
     if (turmasComOrfaos.isEmpty()) {
-        EstadoVazioMapa("Nenhum aluno órfão registrado nesta escola"); return
+        EstadoVazioMapa(stringResource(R.string.nenhum_aluno_orfao)); return
     }
 
     val vertScroll  = rememberScrollState()
     val horizScroll = rememberScrollState()
     val alturaCabecalho = ORF_ROW_H * 2
 
-    // Totais gerais por tipo × género
+    val tiposChaveOriginal = listOf("Pai", "Mãe", "Ambos")
+
     val totais = remember(turmasComOrfaos) {
-        TIPOS_ORFAO.associateWith { tipo ->
+        tiposChaveOriginal.associateWith { tipo ->
             var h = 0; var m = 0
             turmasComOrfaos.forEach { t ->
                 t.alunos.filter { it.ehOrfao && tipoOrfaoNormalizado(it) == tipo }.forEach { a ->
@@ -387,28 +400,26 @@ private fun AbaOrfaosEscola(turmas: List<TurmaDadosLocal>) {
 
     Box(Modifier.fillMaxSize()) {
         Column(modifier = Modifier.verticalScroll(vertScroll).horizontalScroll(horizScroll)) {
-            // Cabeçalho fixo, uma única vez
             Row {
-                CelulaMapa("TURMA", ORF_LABEL_W, alturaCabecalho, fundoCabecalho1, corTexto, true)
+                CelulaMapa(stringResource(R.string.turma).uppercase(), ORF_LABEL_W, alturaCabecalho, fundoCabecalho1, corTexto, true)
                 Column {
                     Row {
-                        for (tipo in TIPOS_ORFAO) CelulaMapa(tipo, ORF_COL_W * 3, ORF_ROW_H, fundoCabecalho1, corTexto, true)
-                        CelulaMapa("TOTAL", ORF_COL_W * 3, ORF_ROW_H, fundoCabecalho1, corTexto, true)
+                        for (tipo in tiposOrfao) CelulaMapa(tipo, ORF_COL_W * 3, ORF_ROW_H, fundoCabecalho1, corTexto, true)
+                        CelulaMapa(stringResource(R.string.total).uppercase(), ORF_COL_W * 3, ORF_ROW_H, fundoCabecalho1, corTexto, true)
                     }
                     Row {
-                        repeat(TIPOS_ORFAO.size + 1) {
-                            CelulaMapa("H",  ORF_COL_W, ORF_ROW_H, fundoCabecalho2, corTexto, true)
-                            CelulaMapa("M",  ORF_COL_W, ORF_ROW_H, fundoCabecalho2, corTexto, true)
-                            CelulaMapa("HM", ORF_COL_W, ORF_ROW_H, fundoCabecalho2, corTexto, true)
+                        repeat(tiposOrfao.size + 1) {
+                            CelulaMapa(stringResource(R.string.genero_h),  ORF_COL_W, ORF_ROW_H, fundoCabecalho2, corTexto, true)
+                            CelulaMapa(stringResource(R.string.genero_m),  ORF_COL_W, ORF_ROW_H, fundoCabecalho2, corTexto, true)
+                            CelulaMapa(stringResource(R.string.genero_hm), ORF_COL_W, ORF_ROW_H, fundoCabecalho2, corTexto, true)
                         }
                     }
                 }
             }
-            // Uma linha por turma — sem repetir cabeçalho
             for (turma in turmasComOrfaos) {
                 val rotulo = turma.classe.ifBlank { turma.turmaNome }
                 val orfaosDaTurma = turma.alunos.filter { it.ehOrfao }
-                val porTipo = TIPOS_ORFAO.associateWith { tipo ->
+                val porTipo = tiposChaveOriginal.associateWith { tipo ->
                     val lista = orfaosDaTurma.filter { tipoOrfaoNormalizado(it) == tipo }
                     val h = lista.count { it.genero.equals("H", true) }
                     val m = lista.count { it.genero.equals("M", true) }
@@ -418,7 +429,7 @@ private fun AbaOrfaosEscola(turmas: List<TurmaDadosLocal>) {
                 val turmaTotalM = porTipo.values.sumOf { it.second }
                 Row {
                     CelulaMapa(rotulo, ORF_LABEL_W, ORF_ROW_H, fundoDados, corTexto, true)
-                    for (tipo in TIPOS_ORFAO) {
+                    for (tipo in tiposChaveOriginal) {
                         val (h, m) = porTipo[tipo] ?: (0 to 0)
                         CelulaMapa(h.toString(), ORF_COL_W, ORF_ROW_H, fundoDados, corTexto)
                         CelulaMapa(m.toString(), ORF_COL_W, ORF_ROW_H, fundoDados, corTexto)
@@ -429,10 +440,9 @@ private fun AbaOrfaosEscola(turmas: List<TurmaDadosLocal>) {
                     CelulaMapa((turmaTotalH + turmaTotalM).toString(), ORF_COL_W, ORF_ROW_H, fundoDados, corTexto, true)
                 }
             }
-            // Linha de total geral
             Row {
-                CelulaMapa("TOTAL", ORF_LABEL_W, ORF_ROW_H, fundoCabecalho1, corTexto, true)
-                for (tipo in TIPOS_ORFAO) {
+                CelulaMapa(stringResource(R.string.total).uppercase(), ORF_LABEL_W, ORF_ROW_H, fundoCabecalho1, corTexto, true)
+                for (tipo in tiposChaveOriginal) {
                     val (h, m) = totais[tipo] ?: (0 to 0)
                     CelulaMapa(h.toString(), ORF_COL_W, ORF_ROW_H, fundoCabecalho1, corTexto, true)
                     CelulaMapa(m.toString(), ORF_COL_W, ORF_ROW_H, fundoCabecalho1, corTexto, true)
@@ -450,10 +460,11 @@ private fun AbaOrfaosEscola(turmas: List<TurmaDadosLocal>) {
 
 @Composable
 private fun AbaDeficientesEscola(alunos: List<Aluno>) {
-    if (alunos.isEmpty()) { EstadoVazioMapa("Nenhum aluno com deficiência registrado nesta escola"); return }
+    if (alunos.isEmpty()) { EstadoVazioMapa(stringResource(R.string.nenhum_aluno_deficiencia)); return }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Text("Total de Alunos com Deficiência: ${alunos.size}", fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
-        TabelaAlunosEscola(alunos) { it.tipoDeficiencia.ifEmpty { "Não especificado" } }
+        Text(stringResource(R.string.total_alunos_deficiencia, alunos.size), fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+        val textoNaoEspecificado = stringResource(R.string.nao_especificado)
+        TabelaAlunosEscola(alunos) { it.tipoDeficiencia.ifEmpty { textoNaoEspecificado } }
     }
 }
 
@@ -467,10 +478,10 @@ private fun TabelaAlunosEscola(alunos: List<Aluno>, observacao: (Aluno) -> Strin
     val corBorda       = corTexto.copy(alpha = 0.15f)
     Column {
         Row(Modifier.fillMaxWidth().background(fundoCabecalho).border(0.75.dp, corBorda)) {
-            Text("Nº",    Modifier.weight(0.1f).padding(8.dp),  color = corTexto, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-            Text("Nome",  Modifier.weight(0.4f).padding(8.dp),  color = corTexto, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-            Text("Idade", Modifier.weight(0.15f).padding(8.dp), color = corTexto, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-            Text("Tipo",  Modifier.weight(0.35f).padding(8.dp), color = corTexto, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            Text(stringResource(R.string.numero_abrev), Modifier.weight(0.1f).padding(8.dp),  color = corTexto, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            Text(stringResource(R.string.nome), Modifier.weight(0.4f).padding(8.dp),  color = corTexto, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            Text(stringResource(R.string.idade), Modifier.weight(0.15f).padding(8.dp), color = corTexto, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            Text(stringResource(R.string.tipo), Modifier.weight(0.35f).padding(8.dp), color = corTexto, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
         }
         alunos.forEachIndexed { index, aluno ->
             Row(Modifier.fillMaxWidth().background(if (index % 2 == 0) Color.Transparent else fundoZebra).border(0.75.dp, corBorda)) {
@@ -500,14 +511,14 @@ private fun EstadoVazioMapa(mensagem: String) {
 @Composable
 private fun ErroMapa(mensagem: String, onTentarNovamente: () -> Unit, onVoltar: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text("Não foi possível carregar o mapa estatístico", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(stringResource(R.string.erro_carregar_mapa_estatistico), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
         Text(mensagem, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         Spacer(Modifier.height(20.dp))
         Row {
-            OutlinedButton(onClick = onVoltar) { Text("Voltar") }
+            OutlinedButton(onClick = onVoltar) { Text(stringResource(R.string.voltar)) }
             Spacer(Modifier.width(12.dp))
-            Button(onClick = onTentarNovamente) { Text("Tentar novamente") }
+            Button(onClick = onTentarNovamente) { Text(stringResource(R.string.tentar_novamente)) }
         }
     }
 }
@@ -517,6 +528,6 @@ private fun CarregandoMapa() {
     Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         CircularProgressIndicator(strokeWidth = 3.dp, modifier = Modifier.size(36.dp))
         Spacer(modifier = Modifier.height(12.dp))
-        Text("Carregando mapa da escola...", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.carregando_mapa_da_escola), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

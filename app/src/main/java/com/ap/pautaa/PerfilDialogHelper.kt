@@ -71,13 +71,15 @@ class PerfilDialogHelper(
                             auth.signOut()
                             onContaApagada()
                         } else {
-                            Toast.makeText(context, "Erro ao deletar conta: ${deleteTask.exception?.message}", Toast.LENGTH_LONG).show()
+                            val erroMsg = deleteTask.exception?.message ?: ""
+                            Toast.makeText(context, context.getString(R.string.erro_ao_deletar_conta_param, erroMsg), Toast.LENGTH_LONG).show()
                         }
                     }
             }
             .addOnFailureListener { e ->
                 progressDialog.dismiss()
-                Toast.makeText(context, "Erro ao apagar dados: ${e.message}", Toast.LENGTH_LONG).show()
+                val erroMsg = e.message ?: ""
+                Toast.makeText(context, context.getString(R.string.erro_ao_apagar_dados_param, erroMsg), Toast.LENGTH_LONG).show()
             }
     }
 }

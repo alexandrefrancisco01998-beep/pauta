@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.ap.pautaa.R
 import com.ap.pautaa.pro.ProStatusChecker
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.DataSnapshot
@@ -153,7 +154,6 @@ class SeguidoresViewModel(application: Application) : AndroidViewModel(applicati
                             return@launch
                         }
 
-                        // Busca paralela: lista de quem o usuário logado segue
                         val meuFollowingDeferred = async {
                             if (currentUserId != null) {
                                 try {
@@ -167,7 +167,6 @@ class SeguidoresViewModel(application: Application) : AndroidViewModel(applicati
                             }
                         }
 
-                        // Otimização: Consulta o Firestore em lotes de 30 (Batch Queries com whereIn)
                         val lotesDeIds = ids.chunked(30)
                         val consultasLoteDeferred = lotesDeIds.map { lote ->
                             async {
@@ -184,13 +183,14 @@ class SeguidoresViewModel(application: Application) : AndroidViewModel(applicati
                         val todosDocumentos = consultasLoteDeferred.awaitAll().flatten()
                         val meuFollowingIds = meuFollowingDeferred.await()
 
-                        // Mapeia os documentos preservando a ordem original dos IDs
                         val documentoPorId = todosDocumentos.associateBy { it.id }
+                        val nomePadrao = getApplication<Application>().getString(R.string.professores_usuario_padrao)
+
                         val lista = ids.mapNotNull { id ->
                             val doc = documentoPorId[id] ?: return@mapNotNull null
                             SeguidorItem(
                                 id = id,
-                                name = doc.getString("name") ?: "Usuário",
+                                name = doc.getString("name") ?: nomePadrao,
                                 specialty = doc.getString("specialty") ?: "",
                                 photoUrl = doc.getString("photoUrl") ?: "",
                                 followersCount = doc.getLong("followersCount")?.toInt() ?: 0,
@@ -249,8 +249,7 @@ class SeguidoresViewModel(application: Application) : AndroidViewModel(applicati
         _uiState.update {
             val novosSeguidores = aplicarEm(it.seguidores)
             val novosSeguindo = aplicarEm(it.seguindo)
-            
-            // Atualiza a cache imediatamente com a mudança otimista
+
             userIdCarregado?.let { targetId ->
                 salvarCache(targetId, "followers", novosSeguidores)
                 salvarCache(targetId, "following", novosSeguindo)
@@ -276,7 +275,6 @@ class SeguidoresViewModel(application: Application) : AndroidViewModel(applicati
                 }
                 atualizarContador(seguidor.id, if (novoEstado) 1L else -1L)
             } catch (e: Exception) {
-                // Em caso de erro na rede, reverte o estado na memória e na cache
                 fun reverter(lista: List<SeguidorItem>) = lista.map {
                     if (it.id == seguidor.id) it.copy(isFollowing = !novoEstado) else it
                 }
@@ -301,13 +299,10 @@ class SeguidoresViewModel(application: Application) : AndroidViewModel(applicati
     private suspend fun atualizarContador(userId: String, delta: Long) {
         try {
             withTimeout(TIMEOUT_MS) {
-                // Atualização atômica para evitar condição de corrida (Race Condition)
                 firestore.collection("users").document(userId)
                     .update("followersCount", FieldValue.increment(delta)).await()
             }
-        } catch (_: Exception) {
-            // Falha silenciosa: a contagem é um dado informativo no perfil
-        }
+        } catch (_: Exception) { }
     }
 
     private fun chaveCache(userId: String, tipo: String) = "lista_${tipo}_$userId"
@@ -327,20 +322,20 @@ class SeguidoresViewModel(application: Application) : AndroidViewModel(applicati
                 array.put(obj)
             }
             prefs.edit().putString(chaveCache(userId, tipo), array.toString()).apply()
-        } catch (_: Exception) {
-            // Ignora exceções de escrita na cache
-        }
+        } catch (_: Exception) { }
     }
 
     private fun lerCache(userId: String, tipo: String): List<SeguidorItem>? {
         val json = prefs.getString(chaveCache(userId, tipo), null) ?: return null
+        val nomePadrao = getApplication<Application>().getString(R.string.professores_usuario_padrao)
+
         return try {
             val array = JSONArray(json)
             (0 until array.length()).map { i ->
                 val obj = array.getJSONObject(i)
                 SeguidorItem(
                     id = obj.getString("id"),
-                    name = obj.optString("name", "Usuário"),
+                    name = obj.optString("name", nomePadrao),
                     specialty = obj.optString("specialty", ""),
                     photoUrl = obj.optString("photoUrl", ""),
                     followersCount = obj.optInt("followersCount", 0),
@@ -374,5 +369,3 @@ class SeguidoresViewModel(application: Application) : AndroidViewModel(applicati
             }
     }
 }
-
-

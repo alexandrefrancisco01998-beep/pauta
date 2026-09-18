@@ -1,7 +1,9 @@
 package com.ap.pautaa.main.ui.disciplinas
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ap.pautaa.R
 import com.ap.pautaa.data.repository.DisciplinaRepository
 import com.ap.pautaa.domain.model.DisciplinaModel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -15,7 +17,8 @@ import kotlinx.coroutines.launch
 
 class DisciplinasViewModel(
     private val repository: DisciplinaRepository,
-    private val parentId: String
+    private val parentId: String,
+    private val context: Context
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<DisciplinasUiState>(DisciplinasUiState.Loading)
@@ -32,7 +35,9 @@ class DisciplinasViewModel(
         viewModelScope.launch {
             repository.getDisciplinas(parentId)
                 .catch { throwable ->
-                    _uiState.value = DisciplinasUiState.Error(throwable.message ?: "Erro ao carregar dados")
+                    _uiState.value = DisciplinasUiState.Error(
+                        throwable.message ?: context.getString(R.string.disciplinas_erro_carregar)
+                    )
                 }
                 .collect { lista ->
                     _uiState.value = DisciplinasUiState.Success(lista)
@@ -49,7 +54,9 @@ class DisciplinasViewModel(
                 detalhes = detalhes
             )
             repository.adicionarDisciplina(parentId, nova)
-                .onFailure { _mensagensErro.emit("Erro ao adicionar disciplina") }
+                .onFailure {
+                    _mensagensErro.emit(context.getString(R.string.disciplinas_erro_adicionar))
+                }
         }
     }
 
@@ -63,14 +70,18 @@ class DisciplinasViewModel(
                 detalhes = detalhes
             )
             repository.atualizarDisciplina(parentId, editada)
-                .onFailure { _mensagensErro.emit("Erro ao atualizar disciplina") }
+                .onFailure {
+                    _mensagensErro.emit(context.getString(R.string.disciplinas_erro_atualizar))
+                }
         }
     }
 
     fun deletarDisciplina(disciplina: DisciplinaModel) {
         viewModelScope.launch {
             repository.deletarDisciplina(parentId, disciplina)
-                .onFailure { _mensagensErro.emit("Erro ao apagar disciplina") }
+                .onFailure {
+                    _mensagensErro.emit(context.getString(R.string.disciplinas_erro_deletar))
+                }
         }
     }
 }

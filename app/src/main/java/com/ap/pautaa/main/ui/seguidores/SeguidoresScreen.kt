@@ -56,18 +56,16 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import com.ap.pautaa.R
 import com.google.firebase.auth.FirebaseAuth
 
-/** Verde de marca do Google (em vez do verde genérico do Material) para o
- *  indicador de presença — um detalhe pequeno, mas é o tipo de escolha que
- *  faz a tela parecer menos "Compose default" e mais com o resto das apps
- *  do ecossistema Google. */
 private val CorOnline = Color(0xFF34A853)
 
 private val CoresAvatarSemFoto = listOf(
@@ -96,37 +94,14 @@ private val GradienteBordaPro = Brush.linearGradient(
     colors = listOf(Color(0xFF7C3AED), Color(0xFFDB2777), Color(0xFFF59E0B))
 )
 
-/** Mesmo padrão de key usado em TodosProfessoresScreen/PerfilProfessorScreen
- *  — é o que faz a foto e o nome "voarem" de um ecrã para o outro em vez de
- *  simplesmente trocar de tela. */
 private fun fotoKey(id: String) = "foto_professor_$id"
 private fun nomeKey(id: String) = "nome_professor_$id"
 
-/**
- * Ações/estado publicados pela SeguidoresScreen para a AppTopBar global
- * desenhar o título e o toggle Seguidores/Seguindo — o mesmo padrão usado
- * por AlunosTopBarActions, NotasTopBarActions etc. Esta tela deixou de ter
- * TopAppBar própria: título e botão de voltar agora vêm todos da AppTopBar
- * única em TopBar.kt, como em qualquer outra rota do app.
- */
 data class SeguidoresTopBarActions(
     val ativo: Boolean = false,
-    val titulo: String = "Seguidores"
+    val titulo: String = ""
 )
 
-/**
- * Ecrã de Seguidores / Seguindo (rota Seguidores), aberto ao tocar nos
- * contadores "Seguidores" ou "Seguindo" no cabeçalho do Perfil. O
- * parâmetro `aba` (0 = Seguidores, 1 = Seguindo) decide qual lista abre
- * primeiro.
- *
- * Ao tocar num seguidor, foto e nome fazem a mesma transição de elemento
- * partilhado usada em TodosProfessoresScreen — mesma key
- * ("foto_professor_<id>" / "nome_professor_<id>") — até o cabeçalho do
- * perfil dele (PerfilProfessorScreen), e voltam exatamente à mesma lista,
- * na mesma aba e posição de scroll, porque o SeguidoresViewModel é
- * escopado à rota (sobrevive enquanto ela ficar no back stack).
- */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
 @Composable
 fun SeguidoresScreen(
@@ -144,9 +119,7 @@ fun SeguidoresScreen(
     )
     val uiState by viewModel.uiState.collectAsState()
     val currentUserId = remember { FirebaseAuth.getInstance().currentUser?.uid }
-    // "me" é o valor usado pelo Perfil ao navegar a partir do próprio
-    // cabeçalho (App.kt: Seguidores(userId = "me", aba = aba)); resolve
-    // para o uid real antes de consultar o Realtime Database.
+
     val userIdResolvido = remember(userId, currentUserId) {
         if (userId == "me") currentUserId ?: userId else userId
     }
@@ -154,12 +127,12 @@ fun SeguidoresScreen(
     LaunchedEffect(userIdResolvido) { viewModel.carregarSeNecessario(userIdResolvido) }
 
     var abaSelecionada by remember { mutableIntStateOf(aba) }
-    val titulos = listOf("Seguidores", "Seguindo")
+    val titulos = listOf(
+        stringResource(R.string.seguidores_aba_seguidores),
+        stringResource(R.string.seguidores_aba_seguindo)
+    )
 
-    // Publica o título atual para a AppTopBar — substitui a TopAppBar
-    // própria que esta tela tinha antes. Ao sair da rota (ou trocar de
-    // aba), a AppTopBar acompanha automaticamente.
-    LaunchedEffect(abaSelecionada) {
+    LaunchedEffect(abaSelecionada, titulos) {
         onTopBarActionsChange(SeguidoresTopBarActions(ativo = true, titulo = titulos[abaSelecionada]))
     }
     DisposableEffect(Unit) {
@@ -187,10 +160,6 @@ fun SeguidoresScreen(
         val comErro = if (abaSelecionada == 0) uiState.erroSeguidores else uiState.erroSeguindo
 
         when {
-            // Só mostra o spinner de tela cheia quando ainda não há nada
-            // para exibir (nem cache, nem busca anterior). Se já existe
-            // uma lista — mesmo vinda só da cache local — ela aparece na
-            // hora e a atualização acontece em segundo plano.
             carregando && lista.isEmpty() -> {
                 ListaSeguidoresSkeleton()
             }
@@ -230,9 +199,6 @@ fun SeguidoresScreen(
     }
 }
 
-/** Alpha animado em loop, usado nos blocos cinzas do skeleton — o mesmo
- *  princípio do "shimmer" que Gmail/YouTube usam no lugar de um spinner
- *  central: dá a sensação de conteúdo "quase pronto" em vez de app parado. */
 @Composable
 private fun rememberShimmerAlpha(): Float {
     val transicao = rememberInfiniteTransition(label = "shimmer")
@@ -300,10 +266,6 @@ private fun LinhaSeguidorSkeleton(alpha: Float) {
     }
 }
 
-/** Faixa discreta acima da lista quando a busca mais recente falhou, mas
- *  ainda há dados (da cache ou de uma busca anterior) para mostrar —
- *  deixa claro que a lista pode estar desatualizada, sem esconder o que
- *  já se sabe. */
 @Composable
 private fun AvisoDadosDesatualizados(onTentarNovamente: () -> Unit) {
     Surface(
@@ -325,14 +287,14 @@ private fun AvisoDadosDesatualizados(onTentarNovamente: () -> Unit) {
             )
             Spacer(Modifier.width(10.dp))
             Text(
-                text = "Não foi possível atualizar. Mostrando dados salvos.",
+                text = stringResource(R.string.seguidores_aviso_desatualizado),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier.weight(1f)
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                text = "Tentar de novo",
+                text = stringResource(R.string.tentar_novamente),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onErrorContainer,
@@ -361,14 +323,14 @@ private fun EstadoErroSeguidores(onTentarNovamente: () -> Unit) {
                 }
             }
             Text(
-                text = "Não foi possível carregar agora",
+                text = stringResource(R.string.seguidores_erro_titulo),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 20.dp)
             )
             Text(
-                text = "Verifique a sua ligação e tente novamente.",
+                text = stringResource(R.string.seguidores_erro_subtitulo),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -379,7 +341,7 @@ private fun EstadoErroSeguidores(onTentarNovamente: () -> Unit) {
                 shape = MaterialTheme.shapes.large,
                 modifier = Modifier.padding(top = 20.dp)
             ) {
-                Text("Tentar novamente")
+                Text(stringResource(R.string.seguidores_btn_tentar_novamente))
             }
         }
     }
@@ -438,7 +400,7 @@ private fun LinhaSeguidor(
                 animatedContentScope = animatedContentScope
             )
             Text(
-                text = seguidor.specialty.ifEmpty { "Professor" },
+                text = seguidor.specialty.ifEmpty { stringResource(R.string.professores_professor_padrao) },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -460,10 +422,6 @@ private fun LinhaSeguidor(
     }
 }
 
-/** Mesma implementação de BotaoSeguir usada em TodosProfessoresScreen —
- *  quadrado com radius e ícone PersonAdd, sem texto. Quando já se segue,
- *  o botão dá lugar à seta de navegação (ver LinhaSeguidor), então este
- *  composable só cobre o estado "não seguindo". */
 private val FormatoBotaoSeguir = RoundedCornerShape(10.dp)
 
 @Composable
@@ -475,7 +433,7 @@ private fun BadgeSeguir(seguindo: Boolean, onClick: () -> Unit) {
     ) {
         Icon(
             imageVector = Icons.Default.PersonAdd,
-            contentDescription = "Seguir",
+            contentDescription = stringResource(R.string.seguir),
             tint = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier
                 .padding(10.dp)
@@ -484,11 +442,6 @@ private fun BadgeSeguir(seguindo: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** Mesma implementação de FotoRetangular usada em TodosProfessoresScreen —
- *  quadrado com cantos arredondados (16.dp), borda dourada/gradiente para
- *  professores Pro, inicial do nome quando não há foto. Quando os escopos
- *  de shared transition são fornecidos, marca a foto como sharedElement
- *  com a key indicada. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun FotoRetangular(
@@ -549,9 +502,6 @@ private fun FotoRetangular(
     }
 }
 
-/** Mesma implementação de NomeComTransicao usada em TodosProfessoresScreen
- *  (sharedBounds, não sharedElement — o estilo do texto muda de tamanho
- *  entre a lista e o cabeçalho do perfil). */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun NomeComTransicao(
@@ -601,7 +551,11 @@ private fun EstadoVazioSeguidores(seguindo: Boolean) {
                 }
             }
             Text(
-                text = if (seguindo) "Ainda não segue ninguém" else "Ainda sem seguidores",
+                text = if (seguindo) {
+                    stringResource(R.string.seguidores_vazio_seguindo_titulo)
+                } else {
+                    stringResource(R.string.seguidores_vazio_seguidores_titulo)
+                },
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
@@ -609,9 +563,9 @@ private fun EstadoVazioSeguidores(seguindo: Boolean) {
             )
             Text(
                 text = if (seguindo) {
-                    "Os professores que você seguir aparecem aqui."
+                    stringResource(R.string.seguidores_vazio_seguindo_subtitulo)
                 } else {
-                    "Quando alguém seguir você, essa lista ganha vida."
+                    stringResource(R.string.seguidores_vazio_seguidores_subtitulo)
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

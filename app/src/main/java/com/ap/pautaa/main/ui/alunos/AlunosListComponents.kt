@@ -1,7 +1,6 @@
 package com.ap.pautaa.main.ui.alunos
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
@@ -30,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,17 +39,9 @@ import androidx.compose.ui.window.Dialog
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.R
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  ÍCONES DE GÉNERO  (símbolo ♂ / ♀ via ImageVector embutido)
-// ─────────────────────────────────────────────────────────────────────────────
-
 @Composable
 private fun iconeGenero(genero: String): ImageVector =
     if (genero == "H") Icons.Default.Male else Icons.Default.Female
-
-// ─────────────────────────────────────────────────────────────────────────────
-//  LISTA PRINCIPAL
-// ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
 fun ListaAlunosContent(
@@ -58,9 +50,7 @@ fun ListaAlunosContent(
     onDeleteAluno: (Aluno) -> Unit,
     onVerCodigoAluno: (Aluno) -> Unit,
     onImprimirAluno: (Aluno) -> Unit,
-    // Null = item não aparece no menu; passado pela AlunosScreen
     onEditarSituacao: ((Aluno) -> Unit)? = null,
-    // Card de presença no topo — null = não exibe
     onMarcarPresenca: (() -> Unit)? = null,
     listState: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState()
 ) {
@@ -96,16 +86,11 @@ fun ListaAlunosContent(
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  CARD DE PRESENÇA
-// ─────────────────────────────────────────────────────────────────────────────
-
 @Composable
 fun CardPresencaTopo(
     onMarcarPresenca: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Ocultar temporariamente — volta ao reabrir a tela
     var visivel by rememberSaveable { mutableStateOf(true) }
 
     AnimatedVisibility(
@@ -120,8 +105,6 @@ fun CardPresencaTopo(
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
             Column(modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 16.dp)) {
-
-                // Botão × no canto superior direito
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
@@ -132,23 +115,21 @@ fun CardPresencaTopo(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Fechar sugestão",
+                            contentDescription = stringResource(R.string.alunos_fechar_sugestao),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
                         )
                     }
                 }
 
-                // Cabeçalho: imagem + título e descrição
                 Row(
                     verticalAlignment = Alignment.Top,
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     modifier = Modifier.padding(end = 12.dp)
                 ) {
-                    // Substitui R.drawable.ic_presenca pelo drawable real do projeto
                     Image(
                         painter = painterResource(id = R.drawable.ic_presenca),
-                        contentDescription = "Marcar presença",
+                        contentDescription = stringResource(R.string.alunos_marcar_presenca_titulo),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .size(56.dp)
@@ -157,14 +138,14 @@ fun CardPresencaTopo(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Marcar presença",
+                            text = stringResource(R.string.alunos_marcar_presenca_titulo),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "Se precisar marcar presença",
+                            text = stringResource(R.string.alunos_marcar_presenca_sub),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -194,7 +175,7 @@ fun CardPresencaTopo(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "Começar marcar presença",
+                            text = stringResource(R.string.alunos_comecar_marcar_presenca),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -205,10 +186,6 @@ fun CardPresencaTopo(
         }
     }
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-//  CARD DE ALUNO
-// ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
 fun AlunoCard(
@@ -250,17 +227,15 @@ fun AlunoCard(
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // ── Ícone ♂ / ♀ ──────────────────────────────────────────────
             Icon(
                 imageVector = iconeGenero(aluno.genero),
-                contentDescription = if (aluno.genero == "H") "Masculino" else "Feminino",
+                contentDescription = if (aluno.genero == "H") stringResource(R.string.pdf_homens) else stringResource(R.string.pdf_mulheres),
                 tint = corGenero,
                 modifier = Modifier.size(26.dp)
             )
 
             Spacer(Modifier.width(12.dp))
 
-            // ── Informação ───────────────────────────────────────────────
             Column(Modifier.weight(1f)) {
                 Text(
                     text = "${index + 1}. ${aluno.nome}",
@@ -275,34 +250,34 @@ fun AlunoCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "${aluno.idade} anos · ${if (aluno.genero == "H") "M" else "F"}",
+                        text = stringResource(R.string.alunos_anos_genero, aluno.idade, if (aluno.genero == "H") "M" else "F"),
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (aluno.ehOrfao) {
                         AlunoTagBadge(
-                            texto = "Órfão",
+                            texto = stringResource(R.string.alunos_tag_orfao),
                             containerColor = Color(0xFFF3D9A4),
                             contentColor = Color(0xFF8A5A00)
                         )
                     }
                     if (aluno.temDeficiencia) {
                         AlunoTagBadge(
-                            texto = "NEE",
+                            texto = stringResource(R.string.alunos_tag_nee),
                             containerColor = Color(0xFFE0D4EA),
                             contentColor = Color(0xFF5B3A75)
                         )
                     }
                     if (aluno.statusSaida == "saiu") {
                         AlunoTagBadge(
-                            texto = aluno.motivoSaida.ifBlank { "Saiu" },
+                            texto = aluno.motivoSaida.ifBlank { stringResource(R.string.alunos_tag_saiu) },
                             containerColor = MaterialTheme.colorScheme.errorContainer,
                             contentColor = MaterialTheme.colorScheme.onErrorContainer
                         )
                     }
                     if (aluno.entradaTardia) {
                         AlunoTagBadge(
-                            texto = "Entrou",
+                            texto = stringResource(R.string.alunos_tag_entrou),
                             containerColor = Color(0xFFD4EDDA),
                             contentColor = Color(0xFF1A6B35)
                         )
@@ -310,39 +285,38 @@ fun AlunoCard(
                 }
             }
 
-            // ── Menu ─────────────────────────────────────────────────────
             Box {
                 IconButton(onClick = { menuAberto = true }) {
-                    Icon(Icons.Default.MoreVert, contentDescription = "Mais opções")
+                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.alunos_mais_opcoes))
                 }
                 DropdownMenu(
                     expanded = menuAberto,
                     onDismissRequest = { menuAberto = false }
                 ) {
                     DropdownMenuItem(
-                        text = { Text("Ver código") },
+                        text = { Text(stringResource(R.string.alunos_ver_codigo)) },
                         leadingIcon = { Icon(Icons.Default.QrCode, contentDescription = null) },
                         onClick = { menuAberto = false; onVerCodigo() }
                     )
                     DropdownMenuItem(
-                        text = { Text("Editar") },
+                        text = { Text(stringResource(R.string.alunos_editar)) },
                         leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
                         onClick = { menuAberto = false; onEdit() }
                     )
                     if (onEditarSituacao != null) {
                         DropdownMenuItem(
-                            text = { Text("Entrada/Saída") },
+                            text = { Text(stringResource(R.string.alunos_entrada_saida)) },
                             leadingIcon = { Icon(Icons.Default.EventNote, contentDescription = null) },
                             onClick = { menuAberto = false; onEditarSituacao() }
                         )
                     }
                     DropdownMenuItem(
-                        text = { Text("Imprimir ficha") },
+                        text = { Text(stringResource(R.string.alunos_imprimir_ficha)) },
                         leadingIcon = { Icon(Icons.Default.PictureAsPdf, contentDescription = null) },
                         onClick = { menuAberto = false; onImprimir() }
                     )
                     DropdownMenuItem(
-                        text = { Text("Excluir") },
+                        text = { Text(stringResource(R.string.alunos_excluir)) },
                         leadingIcon = {
                             Icon(
                                 Icons.Default.Delete,
@@ -357,10 +331,6 @@ fun AlunoCard(
         }
     }
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-//  BADGE DE TAG
-// ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
 fun AlunoTagBadge(
@@ -383,10 +353,6 @@ fun AlunoTagBadge(
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  ESTADO VAZIO
-// ─────────────────────────────────────────────────────────────────────────────
-
 @Composable
 fun EmptyState(isSearching: Boolean) {
     Column(
@@ -401,18 +367,14 @@ fun EmptyState(isSearching: Boolean) {
         )
         Spacer(Modifier.height(12.dp))
         Text(
-            text = if (isSearching) "Nenhum aluno encontrado"
-                   else "Ainda não há alunos nesta turma",
+            text = if (isSearching) stringResource(R.string.alunos_nenhum_encontrado)
+            else stringResource(R.string.alunos_ainda_nao_ha),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             fontSize = 15.sp
         )
     }
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-//  PÍLULAS DE FILTRO
-// ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
 fun AlunosFiltroPilulas(
@@ -433,7 +395,7 @@ fun AlunosFiltroPilulas(
         FilterChip(
             selected = filtroSelecionado == FiltroListaAlunos.TODOS,
             onClick = { onFiltroChange(FiltroListaAlunos.TODOS) },
-            label = { Text("Alunos $total", fontSize = 12.sp) },
+            label = { Text(stringResource(R.string.alunos_pilula_alunos, total), fontSize = 12.sp) },
             leadingIcon = if (filtroSelecionado == FiltroListaAlunos.TODOS) {
                 { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
             } else null
@@ -441,7 +403,7 @@ fun AlunosFiltroPilulas(
         FilterChip(
             selected = filtroSelecionado == FiltroListaAlunos.IDADE,
             onClick = { onFiltroChange(FiltroListaAlunos.IDADE) },
-            label = { Text("Idade", fontSize = 12.sp) }
+            label = { Text(stringResource(R.string.alunos_pilula_idade), fontSize = 12.sp) }
         )
         FilterChip(
             selected = filtroSelecionado == FiltroListaAlunos.DEFICIENCIA,
@@ -451,7 +413,7 @@ fun AlunosFiltroPilulas(
                     else FiltroListaAlunos.DEFICIENCIA
                 )
             },
-            label = { Text("Def. $deficientes", fontSize = 12.sp) }
+            label = { Text(stringResource(R.string.alunos_pilula_def, deficientes), fontSize = 12.sp) }
         )
         FilterChip(
             selected = filtroSelecionado == FiltroListaAlunos.ORFAOS,
@@ -461,7 +423,7 @@ fun AlunosFiltroPilulas(
                     else FiltroListaAlunos.ORFAOS
                 )
             },
-            label = { Text("Órfãos $orfaos", fontSize = 12.sp) }
+            label = { Text(stringResource(R.string.alunos_pilula_orfaos, orfaos), fontSize = 12.sp) }
         )
         FilterChip(
             selected = filtroSelecionado == FiltroListaAlunos.SAIDAS,
@@ -471,31 +433,20 @@ fun AlunosFiltroPilulas(
                     else FiltroListaAlunos.SAIDAS
                 )
             },
-            label = { Text("Saídas $saidas", fontSize = 12.sp) }
+            label = { Text(stringResource(R.string.alunos_pilula_saidas, saidas), fontSize = 12.sp) }
         )
     }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  DIÁLOGO DE ENTRADA / SAÍDA — três barras empilhadas, cada uma um
-//  acordeão independente (nome do aluno, "Esse aluno saiu?", "Esse aluno
-//  entrou?"). Fechada = 1 barra totalmente arredondada (pill). Aberta =
-//  expande mostrando as opções internas com divisórias, topo arredondado,
-//  meio retangular, base arredondada. Cada opção é uma linha com um ícone
-//  emoji à esquerda — não um RadioButton.
-// ─────────────────────────────────────────────────────────────────────────────
-
-// Qual das três barras está expandida no momento. Nenhuma → todas fechadas.
 private enum class BarraEntradaSaida { ALUNO, SAIU, ENTROU }
 
 @Composable
 fun DialogoEntradaSaida(
     aluno: Aluno,
     onDismiss: () -> Unit,
-    onSalvarEntrada: () -> Unit,           // entrou transferido — salva sem perguntas
-    onSalvarSaida: (MotivoSaida) -> Unit   // saiu — precisa de motivo
+    onSalvarEntrada: () -> Unit,
+    onSalvarSaida: (MotivoSaida) -> Unit
 ) {
-    // Barra atualmente aberta — independente entre as três.
     var barraAberta by remember { mutableStateOf<BarraEntradaSaida?>(null) }
 
     Dialog(onDismissRequest = onDismiss) {
@@ -505,7 +456,6 @@ fun DialogoEntradaSaida(
                 .padding(horizontal = 4.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            // ── Barra 1: nome do aluno (sempre fechada, só identificação) ──
             BarraAcordeao(
                 expandido = false,
                 onClickHeader = {},
@@ -524,16 +474,15 @@ fun DialogoEntradaSaida(
                 }
             ) {}
 
-            // ── Barra 2: "Esse aluno saiu?" ─────────────────────────────────
             BarraAcordeao(
                 expandido = barraAberta == BarraEntradaSaida.SAIU,
                 onClickHeader = {
                     barraAberta = if (barraAberta == BarraEntradaSaida.SAIU) null
-                                  else BarraEntradaSaida.SAIU
+                    else BarraEntradaSaida.SAIU
                 },
                 header = {
                     Text(
-                        text = "Esse aluno saiu?",
+                        text = stringResource(R.string.alunos_esse_aluno_saiu),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -543,7 +492,7 @@ fun DialogoEntradaSaida(
             ) {
                 OpcaoEntradaSaida(
                     emoji = "🕊️",
-                    texto = "Faleceu",
+                    texto = stringResource(R.string.alunos_motivo_faleceu),
                     onClick = {
                         onSalvarSaida(MotivoSaida.FALECIDO)
                         onDismiss()
@@ -552,7 +501,7 @@ fun DialogoEntradaSaida(
                 DivisoriaOpcao()
                 OpcaoEntradaSaida(
                     emoji = "🚪",
-                    texto = "Desistiu",
+                    texto = stringResource(R.string.alunos_motivo_desistiu),
                     onClick = {
                         onSalvarSaida(MotivoSaida.DESISTENTE)
                         onDismiss()
@@ -561,7 +510,7 @@ fun DialogoEntradaSaida(
                 DivisoriaOpcao()
                 OpcaoEntradaSaida(
                     emoji = "🔄",
-                    texto = "Transferiu",
+                    texto = stringResource(R.string.alunos_motivo_transferiu),
                     onClick = {
                         onSalvarSaida(MotivoSaida.TRANSFERIDO)
                         onDismiss()
@@ -569,16 +518,15 @@ fun DialogoEntradaSaida(
                 )
             }
 
-            // ── Barra 3: "Esse aluno entrou?" ───────────────────────────────
             BarraAcordeao(
                 expandido = barraAberta == BarraEntradaSaida.ENTROU,
                 onClickHeader = {
                     barraAberta = if (barraAberta == BarraEntradaSaida.ENTROU) null
-                                  else BarraEntradaSaida.ENTROU
+                    else BarraEntradaSaida.ENTROU
                 },
                 header = {
                     Text(
-                        text = "Esse aluno entrou?",
+                        text = stringResource(R.string.alunos_esse_aluno_entrou),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -588,7 +536,7 @@ fun DialogoEntradaSaida(
             ) {
                 OpcaoEntradaSaida(
                     emoji = "✅",
-                    texto = "Sim, entrou",
+                    texto = stringResource(R.string.alunos_sim_entrou),
                     corFundoIcone = Color(0xFFDCF5E1),
                     onClick = {
                         onSalvarEntrada()
@@ -598,22 +546,14 @@ fun DialogoEntradaSaida(
                 DivisoriaOpcao()
                 OpcaoEntradaSaida(
                     emoji = "❌",
-                    texto = "Não entrou",
+                    texto = stringResource(R.string.alunos_nao_entrou),
                     corFundoIcone = Color(0xFFFCE3E1),
-                    // "Não entrou" fecha o diálogo direto, sem salvar nada.
                     onClick = onDismiss
                 )
             }
         }
     }
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-//  BARRA-ACORDEÃO — bloco reutilizável para as três barras do diálogo.
-//  Fechado: cantos totalmente arredondados (pill). Aberto: cantos
-//  arredondados só no topo (o conteúdo, com cantos arredondados só na
-//  base, fecha visualmente o "pill" por baixo).
-// ─────────────────────────────────────────────────────────────────────────────
 
 @Composable
 private fun BarraAcordeao(
@@ -626,7 +566,6 @@ private fun BarraAcordeao(
     val raioPill = 28.dp
 
     Column {
-        // ── Topo: sempre arredondado ────────────────────────────────────
         Surface(
             color = corFundo,
             shape = if (expandido)
@@ -643,13 +582,12 @@ private fun BarraAcordeao(
                 header()
                 Icon(
                     imageVector = if (expandido) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = if (expandido) "Recolher" else "Expandir",
+                    contentDescription = if (expandido) stringResource(R.string.alunos_recolher) else stringResource(R.string.alunos_expandir),
                     tint = MaterialTheme.colorScheme.onSurface
                 )
             }
         }
 
-        // ── Corpo: meio retangular, base arredondada ────────────────────
         AnimatedVisibility(visible = expandido) {
             Surface(
                 color = corFundo,
@@ -662,7 +600,6 @@ private fun BarraAcordeao(
     }
 }
 
-// Círculo pequeno à esquerda da barra do nome (ícone neutro de identificação).
 @Composable
 private fun IconeCirculoLinha(icone: ImageVector) {
     Icon(
@@ -673,9 +610,6 @@ private fun IconeCirculoLinha(icone: ImageVector) {
     )
 }
 
-// Uma linha de opção dentro de uma barra expandida — círculo com emoji à
-// esquerda + texto, sem RadioButton. Toda a linha é clicável e cada
-// escolha aplica e fecha o diálogo imediatamente (não há botão Guardar).
 @Composable
 private fun OpcaoEntradaSaida(
     emoji: String,
@@ -708,7 +642,6 @@ private fun OpcaoEntradaSaida(
     }
 }
 
-// Divisória fina e sutil entre as opções de uma mesma barra expandida.
 @Composable
 private fun DivisoriaOpcao() {
     HorizontalDivider(

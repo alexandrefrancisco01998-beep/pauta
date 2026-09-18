@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -30,6 +31,7 @@ import androidx.compose.ui.zIndex
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
 import com.ap.pautaa.DisciplinaHelper
+import com.ap.pautaa.R
 import com.ap.pautaa.mapas.mapas.*
 import com.ap.pautaa.repositorio.NotaRepository
 import com.itextpdf.text.*
@@ -231,7 +233,7 @@ fun MapasScreen(
                     scope.launch(Dispatchers.IO) {
                         RegrasAvaliacaoRepository.salvar(context, turmaIdLong, novasRegras)
                         withContext(Dispatchers.Main) {
-                            Toast.makeText(context, "Regras guardadas.", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.mapas_toast_regras_guardadas), Toast.LENGTH_SHORT).show()
                         }
                         val nome = turmaNome.orEmpty()
                         for (t in 1..3) carregarTrimestreInternal(t, nome, novasRegras)
@@ -263,9 +265,9 @@ fun MapasEstadoVazio() {
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(8.dp)
             )
-            Text("Mapas", style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.mapas_titulo), style = MaterialTheme.typography.headlineSmall)
             Text(
-                "Selecione uma turma para ver os mapas pedagógicos.",
+                stringResource(R.string.mapas_vazio_instrucao),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -293,18 +295,15 @@ fun gerarPdf(
                 document.open()
 
                 val anoAtual = Calendar.getInstance().get(Calendar.YEAR)
-                val nomeTrimestre = when (trimestre) {
-                    1 -> "1º Trimestre"; 2 -> "2º Trimestre"
-                    3 -> "3º Trimestre"; else -> "Avaliação Final"
-                }
+                val nomeTrimestre = context.getString(R.string.mapa_trimestre_ordinal, trimestre)
                 val fTitulo = Font(Font.FontFamily.HELVETICA, 14f, Font.BOLD, BaseColor.BLACK)
                 val fSub = Font(Font.FontFamily.HELVETICA, 10f, Font.NORMAL, BaseColor.BLACK)
 
-                Paragraph("MAPA DE APROVEITAMENTO PEDAGÓGICO", fTitulo).apply {
+                Paragraph(context.getString(R.string.pdf_mapa_titulo_aproveitamento), fTitulo).apply {
                     alignment = Element.ALIGN_CENTER; spacingAfter = 4f
                     document.add(this)
                 }
-                Paragraph("Turma: $turmaNome   |   Ano Lectivo $anoAtual   |   $nomeTrimestre", fSub).apply {
+                Paragraph(context.getString(R.string.pdf_mapa_subtitulo, turmaNome, anoAtual, nomeTrimestre), fSub).apply {
                     alignment = Element.ALIGN_CENTER; spacingAfter = 10f
                     document.add(this)
                 }
@@ -321,18 +320,18 @@ fun gerarPdf(
                         )
                     )
                 }
-                adicionarCabecalhoAproveitamentoPDF(tbl1)
+                adicionarCabecalhoAproveitamentoPDF(context, tbl1)
                 adicionarLinhaAproveitamentoPDF(tbl1, c, false)
-                adicionarLinhaAproveitamentoPDF(tbl1, c.copy(nome = "TOTAIS"), true)
+                adicionarLinhaAproveitamentoPDF(tbl1, c.copy(nome = context.getString(R.string.pdf_totais_caps)), true)
                 document.add(tbl1)
 
                 document.add(Paragraph("\n"))
 
-                Paragraph("RESULTADO DE AVALIAÇÃO", fTitulo).apply {
+                Paragraph(context.getString(R.string.pdf_mapa_titulo_resultado), fTitulo).apply {
                     alignment = Element.ALIGN_CENTER; spacingAfter = 4f
                     document.add(this)
                 }
-                Paragraph("Turma: $turmaNome   |   Ano Lectivo $anoAtual   |   $nomeTrimestre", fSub).apply {
+                Paragraph(context.getString(R.string.pdf_mapa_subtitulo, turmaNome, anoAtual, nomeTrimestre), fSub).apply {
                     alignment = Element.ALIGN_CENTER; spacingAfter = 10f
                     document.add(this)
                 }
@@ -345,19 +344,19 @@ fun gerarPdf(
                     for (i in 1 until numCols2) w[i] = 2.5f
                     setWidths(w)
                 }
-                adicionarCabecalhoResultadoPDF(tbl2, discs)
+                adicionarCabecalhoResultadoPDF(context, tbl2, discs)
                 adicionarLinhaResultadoPDF(tbl2, turmaNome, discs, false)
-                adicionarLinhaResultadoPDF(tbl2, "TOTAIS", discs, true)
+                adicionarLinhaResultadoPDF(tbl2, context.getString(R.string.pdf_totais_caps), discs, true)
                 document.add(tbl2)
 
                 if (nivel != null && nivel.linhas.isNotEmpty()) {
                     document.add(Paragraph("\n"))
 
-                    Paragraph("NÍVEL DE CUMPRIMENTO DE PROGRAMAS DE ENSINO", fTitulo).apply {
+                    Paragraph(context.getString(R.string.pdf_mapa_titulo_nivel), fTitulo).apply {
                         alignment = Element.ALIGN_CENTER; spacingAfter = 4f
                         document.add(this)
                     }
-                    Paragraph("Turma: $turmaNome   |   Ano Lectivo $anoAtual   |   $nomeTrimestre", fSub).apply {
+                    Paragraph(context.getString(R.string.pdf_mapa_subtitulo, turmaNome, anoAtual, nomeTrimestre), fSub).apply {
                         alignment = Element.ALIGN_CENTER; spacingAfter = 10f
                         document.add(this)
                     }
@@ -370,12 +369,12 @@ fun gerarPdf(
                         for (i in 1 until numCols3) w[i] = 4f
                         setWidths(w)
                     }
-                    adicionarCabecalhoNivelCumprimentoPDF(tbl3)
+                    adicionarCabecalhoNivelCumprimentoPDF(context, tbl3)
                     nivel.linhas.forEach { linha -> adicionarLinhaNivelCumprimentoPDF(tbl3, linha, false) }
-                    adicionarLinhaTotalNivelCumprimentoPDF(tbl3, nivel)
+                    adicionarLinhaTotalNivelCumprimentoPDF(context, tbl3, nivel)
                     document.add(tbl3)
 
-                    Paragraph("AP - Aulas Planificadas;  AD - Aulas Dadas;  % - Percentagem Positiva.", fSub).apply {
+                    Paragraph(context.getString(R.string.pdf_mapa_legenda_nivel), fSub).apply {
                         spacingBefore = 6f
                         document.add(this)
                     }
@@ -384,36 +383,36 @@ fun gerarPdf(
                 document.close()
             }
             withContext(Dispatchers.Main) {
-                Toast.makeText(context, "PDF gerado com sucesso.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, context.getString(R.string.pdf_sucesso), Toast.LENGTH_SHORT).show()
             }
         } catch (e: Exception) {
             withContext(Dispatchers.Main) {
-                Toast.makeText(context, "Erro ao gerar PDF: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, context.getString(R.string.pdf_erro_gerar, e.message ?: ""), Toast.LENGTH_LONG).show()
             }
         }
     }
 }
 
-fun adicionarCabecalhoAproveitamentoPDF(table: PdfPTable) {
+fun adicionarCabecalhoAproveitamentoPDF(context: android.content.Context, table: PdfPTable) {
     val fH = Font(Font.FontFamily.HELVETICA, 7f, Font.BOLD, BaseColor.BLACK)
     val fM = Font(Font.FontFamily.HELVETICA, 6.5f, Font.BOLD, BaseColor.BLACK)
     val fS = Font(Font.FontFamily.HELVETICA, 6f, Font.BOLD, BaseColor.BLACK)
 
-    table.addCell(celulaPdf("CLASSE", fH, colspan = 1, rowspan = 3))
-    table.addCell(celulaPdf("ALUNOS\nMATRICULADOS\nAté 03/03", fH, colspan = 2, rowspan = 2))
-    table.addCell(celulaPdf("ENTRADAS\ndepois de 3/3", fH, colspan = 2, rowspan = 2))
-    table.addCell(celulaPdf("TOTAL", fH, colspan = 2, rowspan = 2))
-    table.addCell(celulaPdf("SAÍDAS depois de 03/03", fH, colspan = 10))
-    table.addCell(celulaPdf("POSITIVOS", fH, colspan = 2, rowspan = 2))
-    table.addCell(celulaPdf("PERCENTAGEM", fH, colspan = 4))
+    table.addCell(celulaPdf(context.getString(R.string.pdf_mapa_col_classe), fH, colspan = 1, rowspan = 3))
+    table.addCell(celulaPdf(context.getString(R.string.pdf_mapa_col_matriculados), fH, colspan = 2, rowspan = 2))
+    table.addCell(celulaPdf(context.getString(R.string.pdf_mapa_col_entradas), fH, colspan = 2, rowspan = 2))
+    table.addCell(celulaPdf(context.getString(R.string.mapa_col_total).uppercase(), fH, colspan = 2, rowspan = 2))
+    table.addCell(celulaPdf(context.getString(R.string.pdf_mapa_col_saidas), fH, colspan = 10))
+    table.addCell(celulaPdf(context.getString(R.string.pdf_mapa_col_positivos), fH, colspan = 2, rowspan = 2))
+    table.addCell(celulaPdf(context.getString(R.string.pdf_mapa_col_percentagem), fH, colspan = 4))
 
-    table.addCell(celulaPdf("Desistentes", fM, colspan = 2))
-    table.addCell(celulaPdf("Transferidos", fM, colspan = 2))
-    table.addCell(celulaPdf("Falecidos", fM, colspan = 2))
-    table.addCell(celulaPdf("Total", fM, colspan = 2))
-    table.addCell(celulaPdf("Avaliados no fim", fM, colspan = 2))
-    table.addCell(celulaPdf("Em Rel. 3/3", fM, colspan = 2))
-    table.addCell(celulaPdf("Em Relec ao fim", fM, colspan = 2))
+    table.addCell(celulaPdf(context.getString(R.string.mapa_sub_desistentes), fM, colspan = 2))
+    table.addCell(celulaPdf(context.getString(R.string.mapa_sub_transferidos), fM, colspan = 2))
+    table.addCell(celulaPdf(context.getString(R.string.mapas_sub_falecidos), fM, colspan = 2))
+    table.addCell(celulaPdf(context.getString(R.string.mapa_col_total), fM, colspan = 2))
+    table.addCell(celulaPdf(context.getString(R.string.mapa_sub_avaliados_fim), fM, colspan = 2))
+    table.addCell(celulaPdf(context.getString(R.string.mapa_sub_perc_rel), fM, colspan = 2))
+    table.addCell(celulaPdf(context.getString(R.string.mapa_sub_perc_fim), fM, colspan = 2))
 
     listOf(
         "M", "HM", "M", "HM", "M", "HM",
@@ -439,17 +438,17 @@ fun adicionarLinhaAproveitamentoPDF(table: PdfPTable, c: ClasseData, bold: Boole
     ).forEach { table.addCell(celulaPdf(it, f)) }
 }
 
-fun adicionarCabecalhoResultadoPDF(table: PdfPTable, discs: List<DisciplinaResultado>) {
+fun adicionarCabecalhoResultadoPDF(context: android.content.Context, table: PdfPTable, discs: List<DisciplinaResultado>) {
     val fH = Font(Font.FontFamily.HELVETICA, 7f, Font.BOLD, BaseColor.BLACK)
     val fS = Font(Font.FontFamily.HELVETICA, 6f, Font.BOLD, BaseColor.BLACK)
 
-    table.addCell(celulaPdf("TURMA", fH, rowspan = 3))
+    table.addCell(celulaPdf(context.getString(R.string.pdf_mapa_col_turma), fH, rowspan = 3))
     discs.forEach { d -> table.addCell(celulaPdf(d.nome.uppercase(), fH, colspan = 4)) }
-    table.addCell(celulaPdf("GERAL", fH, colspan = 4))
+    table.addCell(celulaPdf(context.getString(R.string.pdf_mapa_col_geral), fH, colspan = 4))
 
     repeat(discs.size + 1) {
-        table.addCell(celulaPdf("Avaliados", fH, colspan = 2))
-        table.addCell(celulaPdf("N° de Positivas", fH, colspan = 2))
+        table.addCell(celulaPdf(context.getString(R.string.mapa_sub_avaliados), fH, colspan = 2))
+        table.addCell(celulaPdf(context.getString(R.string.mapa_sub_num_positivas), fH, colspan = 2))
     }
     repeat(discs.size + 1) {
         listOf("M", "HM", "M", "HM").forEach { table.addCell(celulaPdf(it, fS)) }
@@ -475,13 +474,22 @@ fun adicionarLinhaResultadoPDF(
     table.addCell(celulaPdf(discs.sumOf { it.posHM }.toString(), f))
 }
 
-fun adicionarCabecalhoNivelCumprimentoPDF(table: PdfPTable) {
+fun adicionarCabecalhoNivelCumprimentoPDF(context: android.content.Context, table: PdfPTable) {
     val fH = Font(Font.FontFamily.HELVETICA, 7f, Font.BOLD, BaseColor.BLACK)
     val fS = Font(Font.FontFamily.HELVETICA, 6f, Font.BOLD, BaseColor.BLACK)
 
-    table.addCell(celulaPdf("CLASSES", fH, colspan = 1, rowspan = 2))
-    NOMES_CLASSES.forEach { nome -> table.addCell(celulaPdf(nome.uppercase(), fH, colspan = 3)) }
-    table.addCell(celulaPdf("TOTAL", fH, colspan = 3))
+    val nomesClassesTraduzidas = listOf(
+        String.format(context.getString(R.string.mapa_dialog_padrao_classe), 1),
+        String.format(context.getString(R.string.mapa_dialog_padrao_classe), 2),
+        String.format(context.getString(R.string.mapa_dialog_padrao_classe), 3),
+        String.format(context.getString(R.string.mapa_dialog_padrao_classe), 4),
+        String.format(context.getString(R.string.mapa_dialog_padrao_classe), 5),
+        String.format(context.getString(R.string.mapa_dialog_padrao_classe), 6)
+    )
+
+    table.addCell(celulaPdf(context.getString(R.string.pdf_mapa_col_classes), fH, colspan = 1, rowspan = 2))
+    nomesClassesTraduzidas.forEach { nome -> table.addCell(celulaPdf(nome.uppercase(), fH, colspan = 3)) }
+    table.addCell(celulaPdf(context.getString(R.string.pdf_mapa_col_total), fH, colspan = 3))
 
     repeat(7) {
         listOf("AP", "AD", "%").forEach { sub -> table.addCell(celulaPdf(sub, fS)) }
@@ -502,9 +510,9 @@ fun adicionarLinhaNivelCumprimentoPDF(table: PdfPTable, linha: LinhaNivelCumprim
     table.addCell(celulaPdf("${linha.totalPercentual()}%", f))
 }
 
-fun adicionarLinhaTotalNivelCumprimentoPDF(table: PdfPTable, nivel: NivelCumprimento) {
+fun adicionarLinhaTotalNivelCumprimentoPDF(context: android.content.Context, table: PdfPTable, nivel: NivelCumprimento) {
     val f = Font(Font.FontFamily.HELVETICA, 7f, Font.BOLD, BaseColor.BLACK)
-    table.addCell(celulaPdf("Total", f, alinhamento = Element.ALIGN_LEFT))
+    table.addCell(celulaPdf(context.getString(R.string.mapa_totais), f, alinhamento = Element.ALIGN_LEFT))
     for (classeIndex in 0 until 6) {
         table.addCell(celulaPdf(nivel.totalColunaAp(classeIndex).toString(), f))
         table.addCell(celulaPdf(nivel.totalColunaAd(classeIndex).toString(), f))
@@ -578,7 +586,7 @@ fun MapaConteudoComFab(
         ExtendedFloatingActionButton(
             onClick = { if (pronto) onExportarPdf() },
             icon = { Icon(Icons.Filled.FileDownload, contentDescription = null) },
-            text = { Text("Exportar PDF") },
+            text = { Text(stringResource(R.string.mapa_btn_exportar_pdf)) },
             containerColor = if (pronto) MaterialTheme.colorScheme.primary
             else MaterialTheme.colorScheme.surfaceVariant,
             contentColor = if (pronto) MaterialTheme.colorScheme.onPrimary
@@ -622,7 +630,7 @@ private fun TrimestreConteudo(
 
     if (classe == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Sem dados para este trimestre", color = corTexto.copy(alpha = 0.6f), fontSize = 14.sp)
+            Text(stringResource(R.string.mapas_vazio_trimestre), color = corTexto.copy(alpha = 0.6f), fontSize = 14.sp)
         }
         return
     }
@@ -635,17 +643,17 @@ private fun TrimestreConteudo(
             .verticalScroll(rememberScrollState())
             .padding(top = 4.dp)
     ) {
-        SecaoTitulo("Aproveitamento pedagógico")
+        SecaoTitulo(stringResource(R.string.mapa_secao_aproveitamento))
         TabelaAproveitamento(classe!!)
 
         Spacer(Modifier.height(28.dp))
 
-        SecaoTitulo("Resultado de avaliação")
+        SecaoTitulo(stringResource(R.string.mapa_secao_resultado))
         TabelaResultado(classe!!.nome, disciplinas)
 
         Spacer(Modifier.height(28.dp))
 
-        SecaoTitulo("Nível de cumprimento de programas")
+        SecaoTitulo(stringResource(R.string.mapa_secao_nivel_cumprimento))
         if (nivelCumprimento != null) {
             TabelaNivelCumprimento(
                 dados = nivelCumprimento!!,
@@ -716,31 +724,30 @@ data class GrupoColunas(val titulo: String, val subGrupos: List<SubGrupo>) {
 fun grupoSimples(titulo: String, colunas: List<String>) =
     GrupoColunas(titulo, listOf(SubGrupo(null, colunas)))
 
+@Composable
 fun gruposAproveitamento(): List<GrupoColunas> = listOf(
-    grupoSimples("Alunos Matriculados Até 03/03", listOf("M", "HM")),
-    grupoSimples("Entradas depois de 3/3", listOf("M", "HM")),
-    grupoSimples("Total", listOf("M", "HM")),
+    grupoSimples(stringResource(R.string.mapas_grupo_matriculados), listOf("M", "HM")),
+    grupoSimples(stringResource(R.string.mapas_grupo_entradas), listOf("M", "HM")),
+    grupoSimples(stringResource(R.string.mapa_col_total), listOf("M", "HM")),
     GrupoColunas(
-        "Saídas depois de 03/03",
+        stringResource(R.string.mapas_grupo_saidas),
         listOf(
-            SubGrupo("Desistentes", listOf("M", "HM")),
-            SubGrupo("Transferidos", listOf("M", "HM")),
-            SubGrupo("Falecidos", listOf("M", "HM")),
-            SubGrupo("Total", listOf("M", "HM")),
-            SubGrupo("Avaliados no fim", listOf("M", "HM"))
+            SubGrupo(stringResource(R.string.mapa_sub_desistentes), listOf("M", "HM")),
+            SubGrupo(stringResource(R.string.mapa_sub_transferidos), listOf("M", "HM")),
+            SubGrupo(stringResource(R.string.mapas_sub_falecidos), listOf("M", "HM")),
+            SubGrupo(stringResource(R.string.mapa_col_total), listOf("M", "HM")),
+            SubGrupo(stringResource(R.string.mapa_sub_avaliados_fim), listOf("M", "HM"))
         )
     ),
-    grupoSimples("Positivos", listOf("M", "HM")),
+    grupoSimples(stringResource(R.string.mapa_col_positivos), listOf("M", "HM")),
     GrupoColunas(
-        "Percentagem",
+        stringResource(R.string.mapa_col_percentagem),
         listOf(
-            SubGrupo("Em Rel. 3/3", listOf("M", "HM")),
-            SubGrupo("Em Relec ao fim", listOf("M", "HM"))
+            SubGrupo(stringResource(R.string.mapa_sub_perc_rel), listOf("M", "HM")),
+            SubGrupo(stringResource(R.string.mapa_sub_perc_fim), listOf("M", "HM"))
         )
     )
 )
-
-val GRUPOS_APROVEITAMENTO = gruposAproveitamento()
 
 fun valoresAproveitamento(c: ClasseData): List<String> = listOf(
     c.matM, c.matHM, c.entM, c.entHM, c.totalM, c.totalHM,
@@ -754,6 +761,7 @@ fun valoresAproveitamento(c: ClasseData): List<String> = listOf(
 @Composable
 fun TabelaAproveitamento(c: ClasseData) {
     val valores = remember(c) { valoresAproveitamento(c) }
+    val gruposAprov = gruposAproveitamento()
     val scrollState = rememberScrollState()
     val alturaTotalHeader = ALTURA_HEADER_GRUPO + ALTURA_HEADER_SUB + ALTURA_HEADER_SUB
 
@@ -768,9 +776,9 @@ fun TabelaAproveitamento(c: ClasseData) {
                 .background(MaterialTheme.colorScheme.background)
                 .zIndex(2f)
         ) {
-            CelulaGrade("Classe", largura = LARGURA_ROTULO, altura = alturaTotalHeader, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
+            CelulaGrade(stringResource(R.string.mapa_col_classe), largura = LARGURA_ROTULO, altura = alturaTotalHeader, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
 
-            GRUPOS_APROVEITAMENTO.forEach { grupo ->
+            gruposAprov.forEach { grupo ->
                 if (grupo.subGrupos.size == 1 && grupo.subGrupos[0].titulo == null) {
                     Column {
                         CelulaGrade(
@@ -841,7 +849,7 @@ fun TabelaAproveitamento(c: ClasseData) {
         }
 
         LinhaAproveitamentoGrade(c.nome, valores, negrito = false)
-        LinhaAproveitamentoGrade("Totais", valores, negrito = true)
+        LinhaAproveitamentoGrade(stringResource(R.string.mapa_totais), valores, negrito = true)
     }
 }
 
@@ -863,7 +871,7 @@ const val LARGURA_SUBCOL = 46
 fun TabelaResultado(turmaNome: String, disciplinas: List<DisciplinaResultado>) {
     if (disciplinas.isEmpty()) {
         Text(
-            "Sem disciplinas para mostrar",
+            stringResource(R.string.mapas_sem_disciplinas),
             fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
             modifier = Modifier.padding(horizontal = 20.dp)
@@ -890,9 +898,9 @@ fun TabelaResultado(turmaNome: String, disciplinas: List<DisciplinaResultado>) {
                 .background(MaterialTheme.colorScheme.background)
                 .zIndex(2f)
         ) {
-            CelulaGrade("Turma", largura = LARGURA_ROTULO_TURMA, altura = alturaTotalHeaderResultado, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
+            CelulaGrade(stringResource(R.string.mapa_col_turma), largura = LARGURA_ROTULO_TURMA, altura = alturaTotalHeaderResultado, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
             disciplinas.forEach { d -> GrupoCabecalhoResultado(d.nome) }
-            GrupoCabecalhoResultado("Geral")
+            GrupoCabecalhoResultado(stringResource(R.string.mapa_col_geral))
         }
 
         val valoresLinha = disciplinas.flatMap { listOf(it.avalM, it.avalHM, it.posM, it.posHM) } +
@@ -900,7 +908,7 @@ fun TabelaResultado(turmaNome: String, disciplinas: List<DisciplinaResultado>) {
         val valoresTexto = valoresLinha.map { it.toString() }
 
         LinhaResultadoGrade(turmaNome, valoresTexto, negrito = false)
-        LinhaResultadoGrade("Totais", valoresTexto, negrito = true)
+        LinhaResultadoGrade(stringResource(R.string.mapa_totais), valoresTexto, negrito = true)
     }
 }
 
@@ -918,7 +926,7 @@ fun GrupoCabecalhoResultado(titulo: String) {
         )
         Row {
             CelulaGrade(
-                texto = "Avaliados",
+                texto = stringResource(R.string.mapa_sub_avaliados),
                 largura = 2 * LARGURA_SUBCOL,
                 altura = ALTURA_HEADER_SUB,
                 negrito = true,
@@ -927,7 +935,7 @@ fun GrupoCabecalhoResultado(titulo: String) {
                 maxLinhas = 1
             )
             CelulaGrade(
-                texto = "N° de Positivas",
+                texto = stringResource(R.string.mapa_sub_num_positivas),
                 largura = 2 * LARGURA_SUBCOL,
                 altura = ALTURA_HEADER_SUB,
                 negrito = true,
@@ -965,7 +973,6 @@ fun LinhaResultadoGrade(nome: String, valores: List<String>, negrito: Boolean) {
 
 const val LARGURA_ROTULO_DISCIPLINA = 110
 const val LARGURA_SUBCOL_NIVEL = 40
-val NOMES_CLASSES = listOf("1ª Classe", "2ª Classe", "3ª Classe", "4ª Classe", "5ª Classe", "6ª Classe")
 
 @Composable
 fun TabelaNivelCumprimento(
@@ -975,13 +982,22 @@ fun TabelaNivelCumprimento(
 ) {
     if (dados.linhas.isEmpty()) {
         Text(
-            "Sem disciplinas para mostrar",
+            stringResource(R.string.mapas_sem_disciplinas),
             fontSize = 13.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
             modifier = Modifier.padding(horizontal = 20.dp)
         )
         return
     }
+
+    val nomesClassesTraduzidas = listOf(
+        stringResource(R.string.mapa_dialog_padrao_classe, 1),
+        stringResource(R.string.mapa_dialog_padrao_classe, 2),
+        stringResource(R.string.mapa_dialog_padrao_classe, 3),
+        stringResource(R.string.mapa_dialog_padrao_classe, 4),
+        stringResource(R.string.mapa_dialog_padrao_classe, 5),
+        stringResource(R.string.mapa_dialog_padrao_classe, 6)
+    )
 
     val scrollState = rememberScrollState()
     val alturaTotalHeaderNivel = ALTURA_HEADER_GRUPO + ALTURA_HEADER_SUB
@@ -1003,7 +1019,7 @@ fun TabelaNivelCumprimento(
     ) {
         if (classeEditavelIndex == null) {
             Text(
-                "Não foi possível identificar a classe desta turma pelo nome — todas as colunas ficaram editáveis.",
+                stringResource(R.string.mapas_aviso_classe_nao_identificada),
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                 modifier = Modifier.padding(bottom = 6.dp, end = 8.dp)
@@ -1015,8 +1031,8 @@ fun TabelaNivelCumprimento(
                 .background(MaterialTheme.colorScheme.background)
                 .zIndex(2f)
         ) {
-            CelulaGrade("Classes", largura = LARGURA_ROTULO_DISCIPLINA, altura = alturaTotalHeaderNivel, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
-            NOMES_CLASSES.forEach { nomeClasse ->
+            CelulaGrade(stringResource(R.string.pdf_mapa_col_classes), largura = LARGURA_ROTULO_DISCIPLINA, altura = alturaTotalHeaderNivel, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
+            nomesClassesTraduzidas.forEach { nomeClasse ->
                 Column {
                     CelulaGrade(
                         texto = nomeClasse,
@@ -1044,7 +1060,7 @@ fun TabelaNivelCumprimento(
             }
             Column {
                 CelulaGrade(
-                    texto = "Total",
+                    texto = stringResource(R.string.mapa_col_total),
                     largura = 3 * LARGURA_SUBCOL_NIVEL,
                     altura = ALTURA_HEADER_GRUPO,
                     negrito = true,
@@ -1084,7 +1100,7 @@ fun TabelaNivelCumprimento(
         }
 
         Row {
-            CelulaGrade("Total", largura = LARGURA_ROTULO_DISCIPLINA, altura = ALTURA_DADOS, negrito = true, fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f), tamanhoFonte = 12, maxLinhas = 1)
+            CelulaGrade(stringResource(R.string.mapa_totais), largura = LARGURA_ROTULO_DISCIPLINA, altura = ALTURA_DADOS, negrito = true, fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f), tamanhoFonte = 12, maxLinhas = 1)
             for (classeIndex in 0 until 6) {
                 val fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
                 CelulaGrade(dados.totalColunaAp(classeIndex).toString(), largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, fundo = fundo, tamanhoFonte = 12, maxLinhas = 1)
@@ -1098,7 +1114,7 @@ fun TabelaNivelCumprimento(
         }
 
         Text(
-            "AP – Aulas Planificadas · AD – Aulas Dadas · % – Percentagem Positiva",
+            stringResource(R.string.mapa_legenda_nivel),
             fontSize = 10.sp,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
             modifier = Modifier.padding(top = 6.dp)
@@ -1166,7 +1182,7 @@ fun DialogRegrasAvaliacao(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Regras de avaliação da turma",
+                text = stringResource(R.string.regras_dialog_titulo),
                 color = corTexto,
                 fontWeight = FontWeight.SemiBold
             )
@@ -1177,12 +1193,12 @@ fun DialogRegrasAvaliacao(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
             ) {
-                RotuloSecao("Quando o aluno está avaliado")
+                RotuloSecao(stringResource(R.string.regras_secao_quando_avaliado))
 
                 SeletorOpcao(
                     opcoes = listOf(
-                        CriterioAvaliado.APENAS_AT to "Só com nota AT lançada",
-                        CriterioAvaliado.QUALQUER_NOTA_LANCADA to "Qualquer nota lançada no trimestre"
+                        CriterioAvaliado.APENAS_AT to stringResource(R.string.regras_opcao_so_at),
+                        CriterioAvaliado.QUALQUER_NOTA_LANCADA to stringResource(R.string.regras_opcao_qualquer_nota)
                     ),
                     selecionado = criterioAvaliado,
                     onSelecionar = { criterioAvaliado = it }
@@ -1190,19 +1206,19 @@ fun DialogRegrasAvaliacao(
 
                 Spacer(Modifier.height(16.dp))
 
-                RotuloSecao("Nota mínima para positiva")
+                RotuloSecao(stringResource(R.string.regras_secao_nota_minima_positiva))
 
                 CampoNumero(valor = notaMinimaPositiva, onValor = { notaMinimaPositiva = it })
 
                 Spacer(Modifier.height(16.dp))
 
-                RotuloSecao("Critério de aprovação")
+                RotuloSecao(stringResource(R.string.regras_secao_criterio_aprovacao))
 
                 SeletorOpcao(
                     opcoes = listOf(
-                        CriterioAprovacao.MEDIA_GERAL to "Média geral mínima",
-                        CriterioAprovacao.MAX_DISCIPLINAS_NEGATIVAS to "Nº máximo de disciplinas negativas",
-                        CriterioAprovacao.TODAS_POSITIVAS to "Todas as disciplinas positivas"
+                        CriterioAprovacao.MEDIA_GERAL to stringResource(R.string.regras_opcao_media_geral),
+                        CriterioAprovacao.MAX_DISCIPLINAS_NEGATIVAS to stringResource(R.string.regras_opcao_max_negativas),
+                        CriterioAprovacao.TODAS_POSITIVAS to stringResource(R.string.regras_opcao_todas_positivas)
                     ),
                     selecionado = criterioAprovacao,
                     onSelecionar = { criterioAprovacao = it }
@@ -1212,16 +1228,16 @@ fun DialogRegrasAvaliacao(
 
                 when (criterioAprovacao) {
                     CriterioAprovacao.MEDIA_GERAL -> {
-                        RotuloSecao("Média geral mínima")
+                        RotuloSecao(stringResource(R.string.regras_secao_media_geral_minima))
                         CampoNumero(valor = mediaMinimaAprovacao, onValor = { mediaMinimaAprovacao = it })
                     }
                     CriterioAprovacao.MAX_DISCIPLINAS_NEGATIVAS -> {
-                        RotuloSecao("Nº máximo de disciplinas negativas")
+                        RotuloSecao(stringResource(R.string.regras_secao_max_negativas))
                         CampoNumero(valor = maxDisciplinasNegativas, onValor = { maxDisciplinasNegativas = it })
                     }
                     CriterioAprovacao.TODAS_POSITIVAS -> {
                         Text(
-                            text = "Usa a nota mínima para positiva definida acima.",
+                            text = stringResource(R.string.regras_explicacao_todas_positivas),
                             color = corTexto.copy(alpha = 0.6f),
                             fontSize = 12.sp
                         )
@@ -1242,12 +1258,12 @@ fun DialogRegrasAvaliacao(
                     onSalvar(regras)
                 }
             ) {
-                Text(text = "Guardar", color = corTexto, fontWeight = FontWeight.SemiBold)
+                Text(text = stringResource(R.string.guardar), color = corTexto, fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(text = "Cancelar", color = corTexto.copy(alpha = 0.6f))
+                Text(text = stringResource(R.string.cancelar), color = corTexto.copy(alpha = 0.6f))
             }
         }
     )

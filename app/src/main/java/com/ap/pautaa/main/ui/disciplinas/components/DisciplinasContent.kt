@@ -9,7 +9,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.ap.pautaa.R
 import com.ap.pautaa.domain.model.DisciplinaModel
 import com.ap.pautaa.main.ui.disciplinas.DisciplinasUiState
 
@@ -35,7 +37,7 @@ fun DisciplinasContent(
             }
             is DisciplinasUiState.Error -> {
                 EmptyDisciplinasState(
-                    titulo = "Erro ao carregar dados",
+                    titulo = stringResource(R.string.disciplinas_erro_carregar_titulo),
                     subtitulo = uiState.mensagem,
                     modifier = Modifier.align(Alignment.Center)
                 )
@@ -82,14 +84,17 @@ fun DisciplinasContent(
                 .align(Alignment.BottomEnd)
                 .padding(end = 16.dp, bottom = 16.dp)
         ) {
-            Icon(imageVector = Icons.Default.Add, contentDescription = "Adicionar disciplina")
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = stringResource(R.string.disciplinas_cd_adicionar)
+            )
         }
     }
 
     if (sheetAberto) {
         DisciplinaFormSheet(
-            titulo = "Adicionar disciplina",
-            textoBotao = "Adicionar",
+            titulo = stringResource(R.string.disciplinas_adicionar_titulo),
+            textoBotao = stringResource(R.string.disciplinas_btn_adicionar),
             onDismiss = { sheetAberto = false },
             onConfirmar = { nova ->
                 sheetAberto = false
@@ -100,8 +105,8 @@ fun DisciplinasContent(
 
     disciplinaParaEditar?.let { item ->
         DisciplinaFormSheet(
-            titulo = "Editar disciplina",
-            textoBotao = "Salvar alterações",
+            titulo = stringResource(R.string.disciplinas_editar_titulo),
+            textoBotao = stringResource(R.string.disciplinas_btn_salvar),
             dadosIniciais = FormularioDisciplinaData(
                 nome = item.nome,
                 professor = item.professor,
@@ -119,8 +124,8 @@ fun DisciplinasContent(
     disciplinaParaApagar?.let { item ->
         AlertDialog(
             onDismissRequest = { disciplinaParaApagar = null },
-            title = { Text("Apagar disciplina") },
-            text = { Text("Tem certeza que deseja apagar \"${item.nome}\"?") },
+            title = { Text(stringResource(R.string.disciplinas_apagar_titulo)) },
+            text = { Text(stringResource(R.string.disciplinas_apagar_confirmacao, item.nome)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -128,12 +133,15 @@ fun DisciplinasContent(
                         onApagar(item)
                     }
                 ) {
-                    Text("Apagar", color = MaterialTheme.colorScheme.error)
+                    Text(
+                        text = stringResource(R.string.disciplinas_btn_apagar),
+                        color = MaterialTheme.colorScheme.error
+                    )
                 }
             },
             dismissButton = {
                 TextButton(onClick = { disciplinaParaApagar = null }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.disciplinas_btn_cancelar))
                 }
             }
         )

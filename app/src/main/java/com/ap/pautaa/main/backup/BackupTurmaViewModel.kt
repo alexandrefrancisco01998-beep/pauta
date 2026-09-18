@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
+import com.ap.pautaa.R
 import com.ap.pautaa.entity.Turma
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.Dispatchers
@@ -15,27 +16,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/**
- * BackupTurmaViewModel — APP DO PROFESSOR.
- *
- * Equivalente ao RestaurarBackupViewModel, mas para o sentido
- * inverso: enviar uma turma (com disciplinas, alunos e notas) para a
- * nuvem. Sem nada de Android View (sem ProgressDialog/AlertDialog) —
- * o estado sai por [estado] e quem desenha é o BackupTurmaScreen
- * (Compose).
- *
- * O trabalho de fato (montar o pacote e chamar o servidor) mora em
- * [BackupTurmaEnviador], compartilhado com o BackupWorker (backup
- * automático em segundo plano) — este ViewModel só cuida do estado
- * de tela em cima desse motor comum.
- *
- * Mensagens em linguagem simples: "guardar na nuvem" em vez de
- * "backup", sem citar Firestore/Cloud Function ao usuário.
- *
- * Cada instância cuida de UMA turma por vez — se o app precisar
- * disparar o backup de outra turma, basta chamar [pedirConfirmacao]
- * de novo com a nova turma.
- */
 class BackupTurmaViewModel(
     private val context: Context,
     private val appDatabase: AppDatabase,
@@ -45,32 +25,28 @@ class BackupTurmaViewModel(
     private val _estado = MutableStateFlow<EstadoBackupTurma>(EstadoBackupTurma.Ocioso)
     val estado: StateFlow<EstadoBackupTurma> = _estado.asStateFlow()
 
-    /** Chamado quando o usuário toca no ícone de guardar/backup do card da turma. */
     fun pedirConfirmacao(turma: Turma) {
         val logado = FirebaseAuth.getInstance().currentUser != null
         if (!logado) {
             _estado.value = EstadoBackupTurma.Erro(
-                titulo = "Não foi possível continuar",
-                mensagem = "Entre na sua conta para guardar esta turma na nuvem."
+                titulo = context.getString(R.string.backup_erro_titulo_nao_continuar),
+                mensagem = context.getString(R.string.backup_enviador_msg_conta_guardar)
             )
             return
         }
         _estado.value = EstadoBackupTurma.ConfirmarBackup(turma)
     }
 
-    /** Usuário cancelou no diálogo de confirmação. */
     fun cancelar() {
         _estado.value = EstadoBackupTurma.Ocioso
     }
 
-    /** Fecha o resultado (sucesso ou erro) e volta ao estado inicial. */
     fun fechar() {
         _estado.value = EstadoBackupTurma.Ocioso
     }
 
-    /** Usuário confirmou — inicia o envio da turma para a nuvem. */
     fun confirmarBackup(turma: Turma) {
-        _estado.value = EstadoBackupTurma.EmProgresso("Preparando os dados da turma...")
+        _estado.value = EstadoBackupTurma.EmProgresso(context.getString(R.string.backup_enviador_progresso_preparando))
 
         viewModelScope.launch(Dispatchers.IO) {
             val resultado = BackupTurmaEnviador.enviar(
@@ -92,7 +68,7 @@ class BackupTurmaViewModel(
                         totalNotas = resultado.totalNotas
                     )
                     is BackupTurmaEnviador.Resultado.Falha -> EstadoBackupTurma.Erro(
-                        titulo = "Não foi possível guardar",
+                        titulo = context.getString(R.string.online_erro_criar_sala, "").removeSuffix(": "),
                         mensagem = resultado.mensagemAmigavel
                     )
                 }
@@ -114,12 +90,13 @@ class BackupTurmaViewModel(
                     alunoHelper = alunoHelper
                 ) as T
             }
-            throw IllegalArgumentException("ViewModel desconhecido: ${modelClass.name}")
+            throw IllegalArgumentException(
+                context.getString(R.string.backup_factory_viewmodel_desconhecido, modelClass.name)
+            )
         }
     }
 }
 
-/** Estado da tela de guardar uma turma na nuvem, em linguagem simples. */
 sealed class EstadoBackupTurma {
     data object Ocioso : EstadoBackupTurma()
     data class ConfirmarBackup(val turma: Turma) : EstadoBackupTurma()

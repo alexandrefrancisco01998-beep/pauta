@@ -1,6 +1,7 @@
 package com.ap.pautaa.escola.escola
 
 import android.content.Context
+import com.ap.pautaa.R
 import com.ap.pautaa.escola.ProfessorStory
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.functions.FirebaseFunctions
@@ -26,10 +27,10 @@ class EscolaManager(private val context: Context) {
 
             @Suppress("UNCHECKED_CAST")
             val data = resultado.getData() as? Map<String, Any>
-                ?: return Result.failure(IllegalStateException("Resposta inválida da Function criarEscola"))
+                ?: return Result.failure(IllegalStateException(context.getString(R.string.erro_resposta_invalida_criar_escola)))
 
             val escolaId = data["escolaId"] as? String
-                ?: return Result.failure(IllegalStateException("escolaId ausente na resposta"))
+                ?: return Result.failure(IllegalStateException(context.getString(R.string.erro_escola_id_ausente)))
 
             Result.success(escolaId)
         } catch (e: Exception) {
@@ -46,7 +47,7 @@ class EscolaManager(private val context: Context) {
 
             @Suppress("UNCHECKED_CAST")
             val data = resultado.getData() as? Map<String, Any>
-                ?: return Result.failure(IllegalStateException("Resposta inválida"))
+                ?: return Result.failure(IllegalStateException(context.getString(R.string.erro_resposta_invalida)))
 
             val isPedagogico = data["isPedagogico"] as? Boolean ?: false
             if (!isPedagogico) return Result.success(null)
@@ -94,7 +95,7 @@ class EscolaManager(private val context: Context) {
 
             @Suppress("UNCHECKED_CAST")
             val data = resultado.getData() as? Map<String, Any>
-                ?: return Result.failure(IllegalStateException("Resposta inválida"))
+                ?: return Result.failure(IllegalStateException(context.getString(R.string.erro_resposta_invalida)))
 
             val raw = data["professores"] as? List<Map<String, Any>> ?: return Result.success(emptyList())
 

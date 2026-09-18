@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.AppDatabase
+import com.ap.pautaa.R
 import com.ap.pautaa.dao.TurmaViewModel
 import com.ap.pautaa.dao.AddTurmaResultado
 import com.ap.pautaa.data.repository.LocalDisciplinaRepository
@@ -60,19 +61,12 @@ class OnboardingViewModel(
 
     fun criarTurma(nome: String, classe: String, descricao: String, diretor: String) {
         if (nome.isBlank() || classe.isBlank()) {
-            _uiState.value = _uiState.value.copy(erro = "Preencha ao menos nome e classe da turma")
+            _uiState.value = _uiState.value.copy(erro = context.getString(R.string.onboarding_erro_turma_invalida))
             return
         }
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(carregando = true, erro = null)
 
-            // Antes: ficava fazendo collect em turmaViewModel.uiState à espera
-            // de uma emissão cuja turma batesse por nome+classe. Se addTurma
-            // falhasse (ex.: turma duplicada, capturado como IllegalStateException
-            // e só refletido em errorMessage) essa emissão nunca chegava e o
-            // collect ficava bloqueado para sempre — carregando nunca voltava a
-            // false, travando a tela em "processando". addTurmaEAguardar()
-            // devolve o resultado diretamente, sem depender do Flow.
             when (val resultado = turmaViewModel.addTurmaEAguardar(nome, descricao, classe, diretor)) {
                 is AddTurmaResultado.Sucesso -> {
                     disciplinasViewModel = DisciplinasViewModel(
@@ -97,7 +91,7 @@ class OnboardingViewModel(
 
     fun criarDisciplina(nome: String, professor: String, cargaHoraria: String, detalhes: String) {
         if (nome.isBlank()) {
-            _uiState.value = _uiState.value.copy(erro = "Dê um nome à disciplina")
+            _uiState.value = _uiState.value.copy(erro = context.getString(R.string.onboarding_erro_disciplina_sem_nome))
             return
         }
         val vm = disciplinasViewModel ?: return
@@ -111,7 +105,7 @@ class OnboardingViewModel(
 
     fun criarAluno(nome: String, genero: String, idade: Int) {
         if (nome.isBlank()) {
-            _uiState.value = _uiState.value.copy(erro = "Dê um nome ao aluno")
+            _uiState.value = _uiState.value.copy(erro = context.getString(R.string.onboarding_erro_aluno_sem_nome))
             return
         }
         val turmaId = _uiState.value.turmaCriada?.id ?: return

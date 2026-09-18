@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
+import com.ap.pautaa.R
 import com.ap.pautaa.entity.Disciplina
 import com.ap.pautaa.entity.Turma
 import com.ap.pautaa.repositorio.NotaRepository
@@ -24,30 +25,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
-/**
- * RestaurarBackupViewModel — APP DO PROFESSOR.
- *
- * Contém toda a lógica de restaurar as turmas guardadas na nuvem para
- * o dispositivo. Não depende de nada de Android View (sem
- * ProgressDialog/AlertDialog) — o estado é exposto via [estado] e a
- * tela (RestaurarBackupScreen, em Compose) apenas observa e desenha.
- *
- * Todas as mensagens em [EstadoRestaurar] são pensadas para quem NÃO
- * é técnico: falamos em "turmas", "alunos" e "nuvem", nunca em
- * "backup", "Firestore", "Realtime Database", "payload" etc.
- *
- * Regra importante ao restaurar: cada turma recriada recebe um ID
- * NOVO gerado localmente (Room/SQLite) — nunca reaproveitamos o ID
- * antigo vindo da nuvem. Isso evita duas fontes de "vazamento":
- *   1) duas turmas diferentes apontando pro mesmo ID local;
- *   2) alunos/notas órfãos, presos a uma disciplina que não existe
- *      mais (ou que pertence a outra turma).
- * Cada disciplina e cada aluno também recebem ID novo, e todo o
- * encadeamento (aluno -> disciplina -> turma) é remontado a partir
- * desses IDs novos, na ordem em que os dados chegam da nuvem — o que
- * garante que a "numeração" (índice) de cada turma restaurada fica
- * correta e sequencial, sem buracos nem repetição.
- */
 class RestaurarBackupViewModel(
     private val context: Context,
     private val appDatabase: AppDatabase,
@@ -63,61 +40,52 @@ class RestaurarBackupViewModel(
     private val _estado = MutableStateFlow<EstadoRestaurar>(EstadoRestaurar.Ocioso)
     val estado: StateFlow<EstadoRestaurar> = _estado.asStateFlow()
 
-    /** Chamado quando o usuário toca em "Trazer minhas turmas de volta". */
     fun pedirConfirmacao() {
         val logado = FirebaseAuth.getInstance().currentUser != null
         if (!logado) {
             _estado.value = EstadoRestaurar.Erro(
-                titulo = "Não foi possível continuar",
-                mensagem = "Entre na sua conta para trazer suas turmas de volta."
+                titulo = context.getString(R.string.backup_erro_titulo_nao_continuar),
+                mensagem = context.getString(R.string.backup_erro_msg_entre_conta)
             )
             return
         }
         _estado.value = EstadoRestaurar.ConfirmarRestauracao
     }
 
-    /** Usuário cancelou no diálogo de confirmação. */
     fun cancelar() {
         _estado.value = EstadoRestaurar.Ocioso
     }
 
-    /** Fecha o resultado (sucesso ou erro) e volta ao estado inicial. */
     fun fechar() {
         _estado.value = EstadoRestaurar.Ocioso
     }
 
-    /** Usuário confirmou — inicia a restauração. */
     fun confirmarRestauracao() {
-        _estado.value = EstadoRestaurar.EmProgresso("Vendo o que já está aqui...")
+        _estado.value = EstadoRestaurar.EmProgresso(context.getString(R.string.backup_progresso_vendo_aqui))
 
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                // FASE 0 — migração de um formato antigo de armazenamento.
-                // Se houver turmas guardadas nesse formato antigo, elas são
-                // trazidas primeiro (são as mais antigas) e o espaço antigo
-                // é limpo em seguida.
                 val restauradoDoFormatoAntigo = tentarRestaurarFormatoAntigo()
                 if (restauradoDoFormatoAntigo) return@launch
 
-                atualizarProgresso("Buscando suas turmas na nuvem...")
+                atualizarProgresso(context.getString(R.string.backup_progresso_buscando_nuvem))
 
                 val usuario = FirebaseAuth.getInstance().currentUser
                 if (usuario == null) {
                     _estado.value = EstadoRestaurar.Erro(
-                        "Não foi possível continuar",
-                        "Entre na sua conta para trazer suas turmas de volta."
+                        context.getString(R.string.backup_erro_titulo_nao_continuar),
+                        context.getString(R.string.backup_erro_msg_entre_conta)
                     )
                     return@launch
                 }
 
-                // Garante um token válido antes de chamar o servidor.
                 try {
                     usuario.getIdToken(true).await()
                 } catch (e: Exception) {
                     Log.e(TAG, "Erro ao renovar sessão", e)
                     _estado.value = EstadoRestaurar.Erro(
-                        "Não foi possível continuar",
-                        "Entre na sua conta para trazer suas turmas de volta."
+                        context.getString(R.string.backup_erro_titulo_nao_continuar),
+                        context.getString(R.string.backup_erro_msg_entre_conta)
                     )
                     return@launch
                 }
@@ -129,28 +97,28 @@ class RestaurarBackupViewModel(
 
                 @Suppress("UNCHECKED_CAST")
                 val resposta = resultado.getData() as? Map<String, Any>
-                    ?: throw Exception("Resposta inesperada do servidor")
+                    ?: throw Exception(context.getString(R.string.backup_erro_resposta_inesperada))
 
                 @Suppress("UNCHECKED_CAST")
                 val turmasRaw = resposta["turmas"] as? List<Map<String, Any>> ?: emptyList()
 
                 if (turmasRaw.isEmpty()) {
                     _estado.value = EstadoRestaurar.Erro(
-                        "Nada para trazer de volta",
-                        "Ainda não encontramos nenhuma turma salva na nuvem."
+                        context.getString(R.string.backup_erro_titulo_nada_trazer),
+                        context.getString(R.string.backup_erro_msg_nada_encontrado)
                     )
                     return@launch
                 }
 
-                atualizarProgresso("Recriando ${turmasRaw.size} turma(s)...")
+                atualizarProgresso(context.getString(R.string.backup_progresso_recriando_turmas, turmasRaw.size))
 
                 val resumo = restaurarTurmasLocalmente(turmasRaw)
                 val totalRestauradas = turmasRaw.size - resumo.turmasPuladas
 
                 _estado.value = if (totalRestauradas == 0) {
                     EstadoRestaurar.Erro(
-                        "Nada novo para trazer",
-                        "As turmas salvas na nuvem já estão todas neste aparelho."
+                        context.getString(R.string.backup_erro_titulo_nada_novo),
+                        context.getString(R.string.backup_erro_msg_ja_no_aparelho)
                     )
                 } else {
                     EstadoRestaurar.Concluido(
@@ -164,7 +132,7 @@ class RestaurarBackupViewModel(
             } catch (e: Exception) {
                 Log.e(TAG, "Erro ao trazer as turmas de volta", e)
                 _estado.value = EstadoRestaurar.Erro(
-                    "Algo deu errado",
+                    context.getString(R.string.backup_erro_titulo_algo_errado),
                     mensagemAmigavel(e)
                 )
             }
@@ -175,13 +143,6 @@ class RestaurarBackupViewModel(
         _estado.value = EstadoRestaurar.EmProgresso(mensagem)
     }
 
-    /**
-     * Verifica se existem turmas guardadas no formato antigo. Se
-     * existirem, restaura a partir delas e limpa o espaço antigo em
-     * seguida. Retorna true se encontrou e já tratou tudo (sucesso ou
-     * erro já publicados em [estado]); false se não havia nada e o
-     * fluxo normal deve continuar.
-     */
     private suspend fun tentarRestaurarFormatoAntigo(): Boolean {
         val userId = FirebaseAuth.getInstance().currentUser?.uid ?: return false
 
@@ -202,7 +163,7 @@ class RestaurarBackupViewModel(
         }
 
         Log.d(TAG, "Dados antigos encontrados (${snapshot.childrenCount} turma(s)). Trazendo de volta...")
-        atualizarProgresso("Recuperando turmas que encontramos por aqui...")
+        atualizarProgresso(context.getString(R.string.backup_progresso_recuperando_encontradas))
 
         val turmasRaw = mutableListOf<Map<String, Any>>()
         for (turmaSnapshot in snapshot.children) {
@@ -221,24 +182,23 @@ class RestaurarBackupViewModel(
         }
 
         if (turmasRaw.isEmpty()) {
-            // O espaço existe mas não tinha nada útil; limpa mesmo assim
-            // para não checarmos de novo da próxima vez.
             apagarDadosAntigos(referenciaAntiga)
             return false
         }
 
-        atualizarProgresso("Recriando ${turmasRaw.size} turma(s)...")
+        atualizarProgresso(context.getString(R.string.backup_progresso_recriando_turmas, turmasRaw.size))
 
         val resumo = try {
             restaurarTurmasLocalmente(turmasRaw)
         } catch (e: Exception) {
             Log.e(TAG, "Erro ao recriar turmas antigas", e)
-            _estado.value = EstadoRestaurar.Erro("Algo deu errado", mensagemAmigavel(e))
+            _estado.value = EstadoRestaurar.Erro(
+                context.getString(R.string.backup_erro_titulo_algo_errado),
+                mensagemAmigavel(e)
+            )
             return true
         }
 
-        // Só limpa o espaço antigo depois de confirmar que tudo foi
-        // recriado sem erro — assim nada se perde se algo falhar.
         apagarDadosAntigos(referenciaAntiga)
 
         _estado.value = EstadoRestaurar.Concluido(
@@ -255,34 +215,10 @@ class RestaurarBackupViewModel(
             referencia.removeValue().await()
             Log.d(TAG, "Espaço antigo limpo após trazer os dados de volta.")
         } catch (e: Exception) {
-            // Não interrompe o fluxo — os dados já foram recriados
-            // localmente; a limpeza pode ser tentada de novo na
-            // próxima vez.
             Log.e(TAG, "Falha ao limpar espaço antigo", e)
         }
     }
 
-    /**
-     * Recria localmente (Room/SQLite) a lista de turmas vinda da nuvem.
-     *
-     * Cada turma, disciplina e aluno recebe um ID NOVO gerado pelo
-     * banco local — nunca reaproveita o ID que veio de fora. Isso
-     * garante duas coisas ao mesmo tempo:
-     *  - "índice bom": a numeração de cada turma/disciplina/aluno sai
-     *    sequencial e correta, como se tivesse acabado de ser criada
-     *    na hora, sem depender de nenhum número antigo;
-     *  - "sem vazamento": não sobra nenhum aluno ou nota apontando
-     *    para uma disciplina ou turma que não existe (porque o
-     *    vínculo é sempre remontado a partir do ID novo, na mesma
-     *    hierarquia turma -> disciplina -> aluno -> notas).
-     *
-     * ANTI-DUPLICAÇÃO: antes de recriar uma turma, verificamos se já
-     * existe localmente uma turma com o mesmo `codigoUnico` vindo da
-     * nuvem (getTurmaByCodigo). Se existir, pulamos essa turma inteira
-     * — ela já está no dispositivo, não faz sentido criar outra cópia.
-     * Sem essa checagem, restaurar duas vezes (ou restaurar uma turma
-     * que nunca saiu do aparelho) duplicava tudo.
-     */
     private suspend fun restaurarTurmasLocalmente(
         turmasRaw: List<Map<String, Any>>
     ): ResumoRestauracao {
@@ -307,21 +243,13 @@ class RestaurarBackupViewModel(
                     continue
                 }
             } else if (nomeNuvem.isNotBlank()) {
-                // FALLBACK — cobre turmas enviadas ao backup antes de o
-                // código único voltar a ser gravado na entidade local
-                // (ver correção em BackupTurmaEnviador). Sem código para
-                // comparar, a melhor aproximação é nome + classe: se já
-                // existe localmente uma turma sem código com o mesmo
-                // nome e classe, tratamos como a mesma turma e pulamos,
-                // em vez de criar uma cópia.
                 val possiveisDuplicatas = appDatabase.turmaDao()
                     .getTurmasSemCodigoPorNomeEClasse(nomeNuvem, classeNuvem)
                 if (possiveisDuplicatas.isNotEmpty()) {
                     turmasPuladas++
                     Log.d(
                         TAG,
-                        "Turma '$nomeNuvem' ($classeNuvem) sem código, mas já existe " +
-                            "localmente com o mesmo nome/classe — pulando para evitar duplicata."
+                        "Turma '$nomeNuvem' ($classeNuvem) sem código, mas já existe localmente com o mesmo nome/classe — pulando para evitar duplicata."
                     )
                     continue
                 }
@@ -335,7 +263,6 @@ class RestaurarBackupViewModel(
                 cor = turmaMap["cor"]?.toString()?.takeIf { it.isNotBlank() } ?: "#2196F3",
                 codigo_unico = turmaMap["codigoUnico"]?.toString()
             )
-            // ID novo, gerado agora pelo Room — nunca o ID vindo da nuvem.
             val novaTurmaId = appDatabase.turmaDao().insertTurma(novaTurma)
 
             @Suppress("UNCHECKED_CAST")
@@ -345,15 +272,6 @@ class RestaurarBackupViewModel(
                 val codigoUnicoDiscNuvem = discMap["codigoUnico"]?.toString()?.takeIf { it.isNotBlank() }
                 val nomeDiscNuvem = textoOuVazio(discMap["nome"])
 
-                // Mesma lógica de duplicata usada em turma: código é a
-                // chave preferida; sem ele, cai no fallback por nome
-                // (aqui, nome dentro da turma recém-criada — como a
-                // turma é sempre nova nesta restauração, não existe
-                // ainda nenhuma disciplina local pra essa turma além
-                // das que este mesmo loop está inserindo, então o
-                // fallback aqui serve principalmente para não duplicar
-                // entre disciplinas do próprio payload, caso a nuvem
-                // devolva a mesma disciplina mais de uma vez).
                 var disciplinaJaExistia = false
                 if (codigoUnicoDiscNuvem != null) {
                     disciplinaJaExistia =
@@ -373,7 +291,7 @@ class RestaurarBackupViewModel(
                     prof = textoOuVazio(discMap["professorNome"]),
                     nomecarga = textoOuVazio(discMap["nomecarga"]),
                     descricao = textoOuVazio(discMap["descricao"]),
-                    turmaId = novaTurmaId, // vínculo remontado com o ID novo da turma
+                    turmaId = novaTurmaId,
                     codigo_unico = codigoUnicoDiscNuvem
                 )
                 val novaDisciplinaId = appDatabase.disciplinaDao().inserir(novaDisciplina)
@@ -386,11 +304,6 @@ class RestaurarBackupViewModel(
                     val codigoUnicoAlunoNuvem = alunoMap["codigoUnico"]?.toString()?.takeIf { it.isNotBlank() }
                     val nomeAlunoNuvem = textoOuVazio(alunoMap["nome"])
 
-                    // Checagem por turma (não por disciplina Room) — ver
-                    // comentário abaixo sobre disciplinaId = novaTurmaId:
-                    // é assim que o app trata aluno.disciplina_id em todo
-                    // o resto do código, então a checagem de duplicata
-                    // precisa usar a mesma chave para ser consistente.
                     var alunoJaExistia = false
                     if (codigoUnicoAlunoNuvem != null) {
                         alunoJaExistia =
@@ -405,19 +318,11 @@ class RestaurarBackupViewModel(
                     }
 
                     val novoAluno = Aluno(
-                        id = 0L, // deixa o SQLite gerar um ID novo
+                        id = 0L,
                         nome = nomeAlunoNuvem,
                         genero = textoOuVazio(alunoMap["genero"]),
                         idade = numeroParaInt(alunoMap["idade"]),
-                        // AlunoHelper (SQLite legado) usa disciplina_id como
-                        // sinônimo de turmaId em todo o app — ver
-                        // getAlunosByTurma() e deleteAlunosByTurma(), que
-                        // filtram aluno.disciplina_id diretamente pelo id da
-                        // turma, sem passar pela tabela `disciplinas` (Room).
-                        // Por isso aqui também precisa ser novaTurmaId, e
-                        // não novaDisciplinaId, ou o aluno restaurado fica
-                        // invisível em AlunosScreen.
-                        disciplinaId = novaTurmaId, // vínculo remontado
+                        disciplinaId = novaTurmaId,
                         numero = numeroParaInt(alunoMap["numero"]),
                         temDeficiencia = alunoMap["temDeficiencia"] as? Boolean ?: false,
                         tipoDeficiencia = textoOuVazio(alunoMap["tipoDeficiencia"]),
@@ -435,7 +340,6 @@ class RestaurarBackupViewModel(
                     val notasRaw = alunoMap["notas"] as? Map<String, Any?> ?: emptyMap()
 
                     for ((campoChave, valorBruto) in notasRaw) {
-                        // campoChave vem como "campo_0", "campo_1", etc.
                         val campoIndice = campoChave.removePrefix("campo_").toIntOrNull() ?: continue
                         val valor = valorBruto?.toString() ?: continue
                         notaRepository.saveNota(
@@ -463,17 +367,16 @@ class RestaurarBackupViewModel(
         else -> 0
     }
 
-    /** Traduz erros técnicos em mensagens que qualquer pessoa entende. */
     private fun mensagemAmigavel(e: Exception): String {
         if (e is FirebaseFunctionsException) {
             return when (e.code) {
                 FirebaseFunctionsException.Code.UNAUTHENTICATED ->
-                    "Entre na sua conta para continuar."
+                    context.getString(R.string.backup_erro_funcao_unauthenticated)
                 else ->
-                    "Não conseguimos trazer suas turmas agora. Tente novamente em instantes."
+                    context.getString(R.string.backup_erro_restaurar_generico)
             }
         }
-        return "Não conseguimos trazer suas turmas agora. Tente novamente em instantes."
+        return context.getString(R.string.backup_erro_restaurar_generico)
     }
 }
 
@@ -484,7 +387,6 @@ private data class ResumoRestauracao(
     val turmasPuladas: Int = 0
 )
 
-/** Estado da tela de trazer turmas de volta, em linguagem simples. */
 sealed class EstadoRestaurar {
     data object Ocioso : EstadoRestaurar()
     data object ConfirmarRestauracao : EstadoRestaurar()

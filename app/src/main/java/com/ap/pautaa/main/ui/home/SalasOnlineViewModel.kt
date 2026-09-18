@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.ap.pautaa.R
 import com.ap.pautaa.sala.Sala
 import com.ap.pautaa.sala.SalaManager
 import com.ap.pautaa.sala.SalaRef
@@ -40,11 +41,12 @@ class SalasOnlineViewModel(
     private val _infoSala = MutableStateFlow<Sala?>(null)
     val infoSala: StateFlow<Sala?> = _infoSala.asStateFlow()
 
-    fun carregarMinhasSalas() {
+    fun carregarMinhasSalas(context: Context? = null) {
         viewModelScope.launch {
             val uid = auth.currentUser?.uid
             if (uid == null) {
-                _salasUiState.value = SalasUiState.Erro("Utilizador não autenticado")
+                val msgErro = context?.getString(R.string.erro_carregar_dados_escola) ?: "Utilizador não autenticado"
+                _salasUiState.value = SalasUiState.Erro(msgErro)
                 return@launch
             }
 

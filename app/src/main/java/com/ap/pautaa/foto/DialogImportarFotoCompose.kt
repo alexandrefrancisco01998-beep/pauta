@@ -9,6 +9,7 @@ import android.net.Uri
 import android.util.Base64
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ap.pautaa.R
 import com.ap.pautaa.pro.ProStatusChecker
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.functions.FirebaseFunctionsException
@@ -46,54 +47,54 @@ data class NomeDetectado(
 
 data class ImportarFotoUiState(
     val fase: FaseImportacao = FaseImportacao.Antecipacao,
-    val tituloFase: String = Fase.ANTECIPACAO_TITULO,
-    val subtituloFase: String = Fase.ANTECIPACAO_SUBTITULO,
+    val tituloFase: String = "",
+    val subtituloFase: String = "",
     val statusTexto: String = "",
     val mostrarProgresso: Boolean = false,
     val mostrarDialogoPro: Boolean = false
 )
 
-// Textos por fase
+// Textos por fase via Context
 object Fase {
-    const val ANTECIPACAO_TITULO    = "Reconhecimento inteligente"
-    const val ANTECIPACAO_SUBTITULO = "Extrai a identidade da tua turma a partir de uma foto"
+    fun antecipacaoTitulo(context: Context): String = context.getString(R.string.fase_antecipacao_titulo)
+    fun antecipacaoSubtitulo(context: Context): String = context.getString(R.string.fase_antecipacao_subtitulo)
 
-    const val ACAO_TITULO    = "A Foto que escolheu"
-    const val ACAO_SUBTITULO = "Seleciona o motor de extracção mais adequado"
+    fun acaoTitulo(context: Context): String = context.getString(R.string.fase_acao_titulo)
+    fun acaoSubtitulo(context: Context): String = context.getString(R.string.fase_acao_subtitulo)
 
-    const val IA_TITULO    = "Inteligência ativada…"
-    const val IA_SUBTITULO = "A processar os padrões da imagem"
+    fun iaTitulo(context: Context): String = context.getString(R.string.fase_ia_titulo)
+    fun iaSubtitulo(context: Context): String = context.getString(R.string.fase_ia_subtitulo)
 
-    val IA_ESTADOS = listOf(
-        "Enviando imagem para análise…",
-        "Reconhecendo padrões manuscritos…",
-        "Inferindo identidades linguísticas…",
-        "Identificando género dos nomes…",
-        "Consolidando resultados…"
+    fun iaEstados(context: Context): List<String> = listOf(
+        context.getString(R.string.ia_estado_enviando),
+        context.getString(R.string.ia_estado_manuscritos),
+        context.getString(R.string.ia_estado_linguisticas),
+        context.getString(R.string.ia_estado_genero),
+        context.getString(R.string.ia_estado_consolidando)
     )
 
-    fun recompensaTitulo(total: Int): String = when {
-        total == 1  -> "1 identidade reconhecida"
-        total <= 5  -> "$total identidades reconhecidas"
-        total <= 15 -> "$total nomes prontos para integrar"
-        else        -> "$total alunos identificados"
+    fun recompensaTitulo(context: Context, total: Int): String = when {
+        total == 1  -> context.getString(R.string.recompensa_titulo_1)
+        total <= 5  -> context.getString(R.string.recompensa_titulo_poucos, total)
+        total <= 15 -> context.getString(R.string.recompensa_titulo_medios, total)
+        else        -> context.getString(R.string.recompensa_titulo_muitos, total)
     }
 
-    fun recompensaSubtitulo(total: Int): String = when {
-        total == 1  -> "Confirma e adiciona à tua turma"
-        total <= 5  -> "Revê a lista e seleciona quem integrar"
-        total <= 15 -> "Lista completa — seleciona e integra"
-        else        -> "Turma completa detetada — revê antes de confirmar"
+    fun recompensaSubtitulo(context: Context, total: Int): String = when {
+        total == 1  -> context.getString(R.string.recompensa_subtitulo_1)
+        total <= 5  -> context.getString(R.string.recompensa_subtitulo_poucos)
+        total <= 15 -> context.getString(R.string.recompensa_subtitulo_medios)
+        else        -> context.getString(R.string.recompensa_subtitulo_muitos)
     }
 
-    const val BTN_CONSOLIDAR = "Integrar à Turma"
+    fun btnConsolidar(context: Context): String = context.getString(R.string.btn_consolidar)
 
-    const val ERRO_TITULO    = "Reconhecimento inteligente"
-    const val ERRO_SUBTITULO = "Extrai a identidade da tua turma a partir de uma foto"
-    const val ERRO_AGENTE    = "O nosso agente está sobrecarregado. Tenta novamente em instantes."
-    const val ERRO_LIMITE    = "Atingiste o limite de análises por dia. Volta amanhã."
-    const val ERRO_INTERNET  = "Esta funcionalidade requer ligação à internet."
-    const val ERRO_VAZIO     = "Nenhuma identidade detetada. Verifica a qualidade da foto."
+    fun erroTitulo(context: Context): String = context.getString(R.string.erro_titulo)
+    fun erroSubtitulo(context: Context): String = context.getString(R.string.erro_subtitulo)
+    fun erroAgente(context: Context): String = context.getString(R.string.erro_agente)
+    fun erroLimite(context: Context): String = context.getString(R.string.erro_limite)
+    fun erroInternet(context: Context): String = context.getString(R.string.erro_internet)
+    fun erroVazio(context: Context): String = context.getString(R.string.erro_vazio)
 }
 
 class ImportarFotoViewModel : ViewModel() {
@@ -133,23 +134,23 @@ class ImportarFotoViewModel : ViewModel() {
         }
     }
 
-    fun resetarParaInicio() {
+    fun resetarParaInicio(context: Context) {
         nomesDetectados = emptyList()
         _uiState.update {
             ImportarFotoUiState(
                 fase = FaseImportacao.Antecipacao,
-                tituloFase = Fase.ANTECIPACAO_TITULO,
-                subtituloFase = Fase.ANTECIPACAO_SUBTITULO
+                tituloFase = Fase.antecipacaoTitulo(context),
+                subtituloFase = Fase.antecipacaoSubtitulo(context)
             )
         }
     }
 
-    fun mostrarMetodos() {
+    fun mostrarMetodos(context: Context) {
         _uiState.update {
             it.copy(
                 fase = FaseImportacao.Metodos,
-                tituloFase = Fase.ACAO_TITULO,
-                subtituloFase = Fase.ACAO_SUBTITULO
+                tituloFase = Fase.acaoTitulo(context),
+                subtituloFase = Fase.acaoSubtitulo(context)
             )
         }
     }
@@ -157,11 +158,11 @@ class ImportarFotoViewModel : ViewModel() {
     fun processarFoto(context: Context, uri: Uri) {
         val appContext = context.applicationContext
         if (!temInternet(appContext)) {
-            mostrarErro(Fase.ERRO_INTERNET)
+            mostrarErro(appContext, Fase.erroInternet(appContext))
             return
         }
         if (!podeUsar(appContext)) {
-            mostrarErro(Fase.ERRO_LIMITE)
+            mostrarErro(appContext, Fase.erroLimite(appContext))
             return
         }
         registarUso(appContext)
@@ -208,18 +209,19 @@ class ImportarFotoViewModel : ViewModel() {
     }
 
     private fun executarProcessamento(context: Context, uri: Uri) {
+        val estados = Fase.iaEstados(context)
         _uiState.update {
             it.copy(
                 fase = FaseImportacao.Processando,
-                tituloFase = Fase.IA_TITULO,
-                subtituloFase = Fase.IA_SUBTITULO,
+                tituloFase = Fase.iaTitulo(context),
+                subtituloFase = Fase.iaSubtitulo(context),
                 mostrarProgresso = true,
-                statusTexto = Fase.IA_ESTADOS.first()
+                statusTexto = estados.first()
             )
         }
 
         viewModelScope.launch {
-            val cicloJob = launch { ciclarEstados() }
+            val cicloJob = launch { ciclarEstados(context) }
             try {
                 // Execução totalmente isolada na Thread de IO para evitar congelamentos na UI
                 val base64 = uriParaBase64(context, uri)
@@ -229,7 +231,7 @@ class ImportarFotoViewModel : ViewModel() {
                 cicloJob.cancel()
 
                 if (nomes.isEmpty()) {
-                    mostrarErro(Fase.ERRO_VAZIO)
+                    mostrarErro(context, Fase.erroVazio(context))
                     return@launch
                 }
 
@@ -237,35 +239,36 @@ class ImportarFotoViewModel : ViewModel() {
                 _uiState.update {
                     it.copy(
                         fase = FaseImportacao.Recompensa(nomes),
-                        tituloFase = Fase.recompensaTitulo(nomes.size),
-                        subtituloFase = Fase.recompensaSubtitulo(nomes.size),
+                        tituloFase = Fase.recompensaTitulo(context, nomes.size),
+                        subtituloFase = Fase.recompensaSubtitulo(context, nomes.size),
                         mostrarProgresso = false,
                         statusTexto = ""
                     )
                 }
             } catch (e: Exception) {
                 cicloJob.cancel()
-                mostrarErro(traduzirErro(e))
+                mostrarErro(context, traduzirErro(context, e))
             }
         }
     }
 
-    private suspend fun ciclarEstados() {
+    private suspend fun ciclarEstados(context: Context) {
+        val estados = Fase.iaEstados(context)
         var index = 0
         while (true) {
-            _uiState.update { it.copy(statusTexto = Fase.IA_ESTADOS[index % Fase.IA_ESTADOS.size]) }
+            _uiState.update { it.copy(statusTexto = estados[index % estados.size]) }
             index++
             delay(1800)
         }
     }
 
-    private fun mostrarErro(mensagem: String) {
+    private fun mostrarErro(context: Context, mensagem: String) {
         nomesDetectados = emptyList()
         _uiState.update {
             it.copy(
                 fase = FaseImportacao.Erro(mensagem),
-                tituloFase = Fase.ERRO_TITULO,
-                subtituloFase = Fase.ERRO_SUBTITULO,
+                tituloFase = Fase.erroTitulo(context),
+                subtituloFase = Fase.erroSubtitulo(context),
                 statusTexto = mensagem,
                 mostrarProgresso = false
             )
@@ -334,24 +337,24 @@ class ImportarFotoViewModel : ViewModel() {
         return palavras.isNotEmpty() && comMaiuscula >= 1
     }
 
-    private fun traduzirErro(e: Exception): String {
+    private fun traduzirErro(context: Context, e: Exception): String {
         val msg = e.message ?: ""
         return when {
             msg.contains("503") || msg.contains("UNAVAILABLE") ||
                     msg.contains("high demand") || msg.contains("overloaded") ->
-                Fase.ERRO_AGENTE
+                Fase.erroAgente(context)
             msg.contains("429") || msg.contains("RESOURCE_EXHAUSTED") ->
-                Fase.ERRO_AGENTE
+                Fase.erroAgente(context)
             msg.contains("401") || msg.contains("403") ||
                     msg.contains("API_KEY") ->
-                Fase.ERRO_AGENTE
+                Fase.erroAgente(context)
             msg.contains("timeout") || msg.contains("SocketTimeout") ||
                     msg.contains("connect") ->
-                "Sem resposta do servidor. Verifica a tua ligação e tenta novamente."
+                context.getString(R.string.erro_sem_resposta)
             msg.contains("Resposta vazia") ->
-                Fase.ERRO_AGENTE
+                Fase.erroAgente(context)
             else ->
-                Fase.ERRO_AGENTE
+                Fase.erroAgente(context)
         }
     }
 
@@ -391,7 +394,7 @@ class ImportarFotoViewModel : ViewModel() {
 
         val bitmap = appContext.contentResolver.openInputStream(uri)?.use { stream ->
             BitmapFactory.decodeStream(stream, null, decodeOptions)
-        } ?: throw Exception("Não foi possível processar a imagem.")
+        } ?: throw Exception(appContext.getString(R.string.erro_imagem_processamento))
 
         // 4. Redimensionar para tamanho exato se ainda ultrapassar
         val reduzido = if (bitmap.width > maxWidth) {

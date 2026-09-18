@@ -17,7 +17,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.ap.pautaa.R
 import com.ap.pautaa.escola.mapas.MapaEscolaRepository
 import com.ap.pautaa.mapas.mapas.*
 import com.google.firebase.firestore.FirebaseFirestore
@@ -32,16 +34,6 @@ import java.util.Locale
 
 /**
  * Tela "Mapas do trimestre" — versão 100% Firebase, para SALAS ONLINE.
- *
- * Equivalente a [MapasScreen], mas nenhuma fonte de dados é local: alunos,
- * disciplinas e notas vêm de [MapasOnlineDataSource] (Firestore em
- * salas/{salaId}/...), as regras de avaliação vêm de
- * [RegrasAvaliacaoOnlineRepository] e o nível de cumprimento de
- * [NivelCumprimentoOnlineRepository] — ambos também Firestore.
- *
- * Reaproveita toda a UI de tabelas/diálogos de MapasScreen.kt (mesmo pacote):
- * TrimestreState, MapasTopBarActions, TabelaAproveitamento, TabelaResultado,
- * TabelaNivelCumprimento, DialogRegrasAvaliacao e gerarPdf.
  */
 @Composable
 fun MapasOnlineScreen(
@@ -59,9 +51,6 @@ fun MapasOnlineScreen(
     var turmaNome by remember(salaId) { mutableStateOf(salaNome) }
     var salaNaoEncontrada by remember(salaId) { mutableStateOf(false) }
     var pronto by remember(salaId) { mutableStateOf(false) }
-    // Necessário só para gravar o mapa da turma no SQLite já vinculado à escola certa —
-    // o mapa consolidado da escola (MapaAproveitamentoScreen) depois lê só do SQLite,
-    // sem tocar o Firestore.
     var escolaId by remember(salaId) { mutableStateOf("") }
 
     val estados = remember(salaId) {
@@ -106,8 +95,6 @@ fun MapasOnlineScreen(
                 firestore, salaId, trimestreAlvo, nomesDisciplinas
             )
 
-            // Grava automaticamente os 3 blocos deste trimestre/turma no SQLite local —
-            // é o que alimenta as 3 tabelas do mapa consolidado da escola, sem Firebase.
             if (escolaIdAtual.isNotBlank()) {
                 MapaEscolaRepository.salvar(
                     context, salaId, escolaIdAtual, trimestreAlvo,
@@ -150,9 +137,6 @@ fun MapasOnlineScreen(
             return@LaunchedEffect
         }
 
-        // Busca o doc da sala sempre (mesmo com nome já vindo por navegação), pois
-        // também é dele que lemos o escolaId — necessário para gravar o mapa no SQLite
-        // já vinculado à escola certa.
         val salaDoc = withContext(Dispatchers.IO) {
             runCatching { firestore.collection("salas").document(salaId).get().await() }.getOrNull()
         }
@@ -230,7 +214,7 @@ fun MapasOnlineScreen(
                     scope.launch(Dispatchers.IO) {
                         RegrasAvaliacaoOnlineRepository.salvar(firestore, salaId, novasRegras)
                         withContext(Dispatchers.Main) {
-                            Toast.makeText(context, "Regras guardadas.", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.mapas_toast_regras_guardadas), Toast.LENGTH_SHORT).show()
                         }
                         val alunos = MapasOnlineDataSource.buscarAlunos(firestore, salaId)
                         val disciplinas = MapasOnlineDataSource.buscarDisciplinas(firestore, salaId)

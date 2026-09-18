@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -63,7 +64,6 @@ fun HomeScreen(
     onPauta: (TurmaEntity) -> Unit,
     onExames: (TurmaEntity) -> Unit,
     onHorario: (TurmaEntity) -> Unit,
-    // Callbacks para navegação em Salas Online
     onDisciplinaSala: (salaId: String) -> Unit = {},
     onAlunosSala: (salaId: String) -> Unit = {},
     onPautaSala: (salaId: String) -> Unit = {},
@@ -72,15 +72,14 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
 
+    val msgPermNotificacao = stringResource(R.string.permissao_notificacoes_negada)
+    val msgPermCamera = stringResource(R.string.permissao_camera_negada)
+
     val permissaoNotificacaoLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { concedida ->
         if (!concedida) {
-            Toast.makeText(
-                context,
-                "Sem permissão de notificações, você não receberá avisos do app.",
-                Toast.LENGTH_LONG
-            ).show()
+            Toast.makeText(context, msgPermNotificacao, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -88,11 +87,7 @@ fun HomeScreen(
         contract = ActivityResultContracts.RequestPermission()
     ) { concedida ->
         if (!concedida) {
-            Toast.makeText(
-                context,
-                "Sem permissão de câmera, não será possível tirar fotos no app.",
-                Toast.LENGTH_LONG
-            ).show()
+            Toast.makeText(context, msgPermCamera, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -121,13 +116,6 @@ fun HomeScreen(
     val turmaViewModel: TurmaViewModel = viewModel(factory = TurmaViewModel.Factory(context))
     val turmaUiState by turmaViewModel.uiState.collectAsState()
 
-    // O diálogo de "trazer turmas de volta" (RestaurarBackupHost) é
-    // montado no App.kt, fora desta tela, com seu próprio ViewModel — por
-    // isso a restauração não recarrega turmaUiState sozinha. App.kt
-    // incrementa turmasRestauradasVersion quando a restauração conclui;
-    // reagimos aqui recarregando a lista local. skip(1) porque a
-    // primeira composição já não precisa recarregar (o ViewModel acabou
-    // de carregar no init{}).
     LaunchedEffect(turmasRestauradasVersion) {
         if (turmasRestauradasVersion > 0) {
             turmaViewModel.loadTurmas()
@@ -248,9 +236,6 @@ fun HomeScreen(
             }
         }
 
-        // Sem turmas/salas ainda não faz sentido oferecer o menu de ações
-        // rápidas (o FAB): o caminho único para começar é o botão "Começar"
-        // do estado vazio, que leva ao Onboarding.
         if (!semConteudo) {
             if (speedDialExpandido) {
                 Box(
@@ -295,8 +280,6 @@ fun HomeScreen(
         context = context
     )
 
-    // Guardar turma na nuvem agora roda em Compose (BackupTurmaViewModel +
-    // BackupTurmaHost), no lugar do antigo backupManager.fazerBackupTurma(...).
     BackupTurmaHost(viewModel = backupTurmaViewModel)
 }
 
@@ -312,6 +295,17 @@ private fun HomeDialogsHost(
     context: Context
 ) {
     fun fechar() = onDialogoChange(DialogoHome.Nenhum)
+
+    val msgBemVindo = context.getString(R.string.bem_vindo_sala_msg)
+    val msgTurmaPublicada = context.getString(R.string.turma_publicada_msg)
+    val msgVoceSaiu = context.getString(R.string.voce_saiu_da_sala)
+    val msgSalaAtualizada = context.getString(R.string.sala_atualizada)
+    val msgExcluindo = context.getString(R.string.excluindo)
+    val msgSalaExcluida = context.getString(R.string.sala_excluida_msg)
+    val msgApagarTurmaTitulo = context.getString(R.string.apagar_turma_titulo)
+    val msgApagarTurmaMsg = context.getString(R.string.apagar_turma_msg)
+    val msgDeletarSalaTitulo = context.getString(R.string.deletar_sala)
+    val msgDeletarSalaMsg = context.getString(R.string.deletar_sala_msg)
 
     when (val d = dialogo) {
         DialogoHome.Nenhum -> Unit
@@ -343,7 +337,7 @@ private fun HomeDialogsHost(
             carregando = operacaoEmProgresso,
             onConfirmar = { codigo ->
                 salasViewModel.entrarNaSala(codigo) { nomeSala ->
-                    Toast.makeText(context, "Bem-vindo à sala $nomeSala!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, String.format(msgBemVindo, nomeSala), Toast.LENGTH_SHORT).show()
                     fechar()
                 }
             },
@@ -370,8 +364,8 @@ private fun HomeDialogsHost(
         )
 
         is DialogoHome.ApagarTurma -> DialogoConfirmacaoDestrutiva(
-            titulo = "Apagar Turma",
-            mensagem = "Deseja realmente excluir a turma '${d.turma.nome}'?",
+            titulo = msgApagarTurmaTitulo,
+            mensagem = String.format(msgApagarTurmaMsg, d.turma.nome),
             onConfirmar = {
                 turmaViewModel.deleteTurma(d.turma.id)
                 fechar()
@@ -386,7 +380,7 @@ private fun HomeDialogsHost(
                     turma = d.turma,
                     onSucesso = { codigoSala ->
                         fechar()
-                        Toast.makeText(context, "Turma publicada! Código: $codigoSala", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, String.format(msgTurmaPublicada, codigoSala), Toast.LENGTH_LONG).show()
                     },
                     onErro = { mensagem ->
                         fechar()
@@ -413,7 +407,7 @@ private fun HomeDialogsHost(
                 salasViewModel.sairDaSala(
                     salaId = d.sala.salaId,
                     onSucesso = {
-                        Toast.makeText(context, "Você saiu da sala", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, msgVoceSaiu, Toast.LENGTH_SHORT).show()
                         fechar()
                     },
                     onErro = { mensagem -> Toast.makeText(context, "Erro: $mensagem", Toast.LENGTH_LONG).show() }
@@ -427,7 +421,7 @@ private fun HomeDialogsHost(
             carregando = operacaoEmProgresso,
             onConfirmar = { nome, classe, descricao ->
                 salasViewModel.editarSala(d.sala.salaId, nome, classe, descricao) {
-                    Toast.makeText(context, "Sala atualizada", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, msgSalaAtualizada, Toast.LENGTH_SHORT).show()
                     fechar()
                 }
             },
@@ -435,13 +429,13 @@ private fun HomeDialogsHost(
         )
 
         is DialogoHome.ApagarSala -> DialogoConfirmacaoDestrutiva(
-            titulo = "Deletar Sala",
-            mensagem = "Deseja realmente excluir a sala '${d.sala.nome}'? Esta ação não pode ser desfeita.",
+            titulo = msgDeletarSalaTitulo,
+            mensagem = String.format(msgDeletarSalaMsg, d.sala.nome),
             carregando = operacaoEmProgresso,
-            textoCarregando = "Excluindo...",
+            textoCarregando = msgExcluindo,
             onConfirmar = {
                 salasViewModel.deletarSala(d.sala.salaId) {
-                    Toast.makeText(context, "Sala '${d.sala.nome}' excluída", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, String.format(msgSalaExcluida, d.sala.nome), Toast.LENGTH_SHORT).show()
                     fechar()
                 }
             },
@@ -488,7 +482,7 @@ private fun EstadoVazioHome(
             modifier = Modifier.size(240.dp)
         )
         Text(
-            text = "Sem turmas, não sabe o que fazer?",
+            text = stringResource(R.string.sem_turmas_duvida),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -498,7 +492,7 @@ private fun EstadoVazioHome(
             onClick = onComecar,
             modifier = Modifier.padding(top = 20.dp)
         ) {
-            Text(text = "Cria sua primeira turma")
+            Text(text = stringResource(R.string.criar_primeira_turma))
         }
     }
 }

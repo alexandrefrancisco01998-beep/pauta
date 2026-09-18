@@ -1,5 +1,7 @@
 package com.ap.pautaa.payment.firebase
 
+import android.content.Context
+import com.ap.pautaa.R
 import com.ap.pautaa.payment.model.PaymentRecord
 import com.ap.pautaa.payment.model.PaymentResponse
 import com.google.firebase.firestore.FirebaseFirestore
@@ -71,6 +73,7 @@ class FirebasePaymentRepository {
     //  guarda em Firestore e devolve o resultado ao app)
     // ─────────────────────────────────────────────────────────────────
     suspend fun processPaymentViaFunction(
+        context: Context? = null,
         method: String,         // "mpesa" | "emola"
         merchantId: String,
         walletCode: String,
@@ -113,14 +116,16 @@ class FirebasePaymentRepository {
                 error = map["error"] as? String
             )
         } catch (e: Exception) {
-            PaymentResponse(success = false, error = e.message ?: "Erro na Cloud Function")
+            val erroMsg = context?.getString(R.string.payment_erro_cloud_function, e.message ?: "")
+                ?: (e.message ?: "Erro na Cloud Function")
+            PaymentResponse(success = false, error = erroMsg)
         }
     }
 
     // ─────────────────────────────────────────────────────────────────
     // FIREBASE FUNCTIONS — Verificar estado via Cloud Function
     // ─────────────────────────────────────────────────────────────────
-    suspend fun checkStatusViaFunction(paymentId: String): PaymentResponse {
+    suspend fun checkStatusViaFunction(context: Context? = null, paymentId: String): PaymentResponse {
         return try {
             val result = functions
                 .getHttpsCallable("checkDebitoPayStatus")
@@ -139,7 +144,9 @@ class FirebasePaymentRepository {
                 error = map["error"] as? String
             )
         } catch (e: Exception) {
-            PaymentResponse(success = false, error = e.message ?: "Erro ao verificar estado")
+            val erroMsg = context?.getString(R.string.payment_erro_verificar_estado, e.message ?: "")
+                ?: (e.message ?: "Erro ao verificar estado")
+            PaymentResponse(success = false, error = erroMsg)
         }
     }
 }

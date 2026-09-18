@@ -9,6 +9,7 @@ import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
 import com.ap.pautaa.ExameHelper
 import com.ap.pautaa.MTHelper
+import com.ap.pautaa.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -161,8 +162,8 @@ class ExamesViewModel(
     private fun validarTexto(texto: String): String? {
         val t = texto.trim()
         if (t.isEmpty() || isEducacaoFisica()) return null
-        val nota = t.toFloatOrNull() ?: return "Número inválido"
-        if (nota < 0 || nota > 20) return "Nota entre 0 e 20"
+        val nota = t.toFloatOrNull() ?: return getApplication<Application>().getString(R.string.erro_numero_invalido)
+        if (nota < 0 || nota > 20) return getApplication<Application>().getString(R.string.erro_nota_intervalo)
         return null
     }
 
@@ -193,9 +194,10 @@ class ExamesViewModel(
         val alunoAtual = _uiState.value.alunos.find { it.alunoId == alunoId } ?: return
 
         if (chamada == 2 && !alunoAtual.podeRealizarExame2) {
+            val erroChamada = getApplication<Application>().getString(R.string.erro_primeira_chamada_realizada)
             _uiState.update { estado ->
                 val alunosNovos = estado.alunos.map { a ->
-                    if (a.alunoId == alunoId) a.copy(erroExame2 = "1ª chamada realizada") else a
+                    if (a.alunoId == alunoId) a.copy(erroExame2 = erroChamada) else a
                 }
                 estado.copy(alunos = alunosNovos)
             }

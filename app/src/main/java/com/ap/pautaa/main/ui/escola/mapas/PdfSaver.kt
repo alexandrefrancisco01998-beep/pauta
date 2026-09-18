@@ -6,6 +6,7 @@ import android.net.Uri
 import android.util.Base64
 import android.widget.Toast
 import androidx.core.content.FileProvider
+import com.ap.pautaa.R
 import java.io.File
 import java.io.FileOutputStream
 
@@ -46,7 +47,8 @@ object PdfSaver {
             }
             context.startActivity(intent)
         }.onFailure {
-            Toast.makeText(context, "Erro ao abrir arquivo: ${it.message}", Toast.LENGTH_LONG).show()
+            val msgErro = context.getString(R.string.erro_abrir_arquivo, it.message ?: "")
+            Toast.makeText(context, msgErro, Toast.LENGTH_LONG).show()
         }
     }
 }

@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.outlined.Add
@@ -55,9 +54,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.ap.pautaa.R
 import com.ap.pautaa.entity.Turma as TurmaEntity
 import com.ap.pautaa.sala.SalaRef
 
@@ -85,7 +86,7 @@ fun CardTurmaOuSala(
         modifier = modifier
             .fillMaxWidth()
             .combinedClickable(
-                onClick = {}, // Considere mapear para o clique primário da turma/sala se aplicável
+                onClick = {},
                 onLongClick = onLongClick
             ),
         shape = RoundedCornerShape(16.dp),
@@ -93,7 +94,6 @@ fun CardTurmaOuSala(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            // Cabeçalho do Card
             Row(
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -138,10 +138,6 @@ fun CardTurmaOuSala(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Row com peso igual: os atalhos dividem toda a largura do card
-            // (Lei de Fitts — alvos maiores são mais fáceis de acertar;
-            // Refactoring UI — elementos relacionados devem preencher o
-            // espaço disponível em vez de deixar sobra à direita)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -154,7 +150,6 @@ fun CardTurmaOuSala(
                 }
             }
 
-            // Ação de Horário
             onHorarioClick?.let { onClick ->
                 Spacer(modifier = Modifier.height(12.dp))
 
@@ -178,7 +173,7 @@ fun CardTurmaOuSala(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Horário de Aulas",
+                            text = stringResource(R.string.horario_de_aulas),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -208,6 +203,10 @@ fun CardTurma(
     onBackup: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val rotuloDisciplinas = stringResource(R.string.sem_disciplinas_mostrar)
+    val rotuloAlunos = stringResource(R.string.nome)
+    val rotuloPauta = stringResource(R.string.aproveitamento_pedagogico)
+
     val atalhos = remember(turma.id, onDisciplina, onAlunos, onPauta) {
         listOf(
             AtalhoTurma("Disciplinas", Icons.Outlined.MenuBook, onDisciplina),
@@ -222,7 +221,7 @@ fun CardTurma(
             subtitulo = turma.classe,
             descricaoExtra = turma.descricao,
             iconeTopo = Icons.Outlined.Cloud,
-            descricaoIconeTopo = "Guardar na nuvem",
+            descricaoIconeTopo = stringResource(R.string.guardar_na_nuvem),
             onIconeTopoClick = onBackup
         ),
         atalhos = atalhos,
@@ -255,7 +254,7 @@ fun CardSala(
             titulo = salaRef.nome,
             subtitulo = salaRef.classe,
             iconeTopo = if (ehCriador) Icons.Outlined.WorkspacePremium else Icons.AutoMirrored.Filled.Login,
-            descricaoIconeTopo = if (ehCriador) "Sala que criei" else "Sala que entrei"
+            descricaoIconeTopo = if (ehCriador) stringResource(R.string.sala_que_criei) else stringResource(R.string.sala_que_entrei)
         ),
         atalhos = atalhos,
         onHorarioClick = null,
@@ -309,16 +308,18 @@ fun HomeSpeedDial(
     onCriarLocalmente: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val opcoes = remember(onEntrarNaTurma, onCriarNaEscola, onCriarLocalmente) {
+    val lblEntrarTurma = stringResource(R.string.entrar_numa_turma)
+    val lblCriarEscola = stringResource(R.string.criar_na_minha_escola)
+    val lblCriarLocal = stringResource(R.string.criar_localmente)
+
+    val opcoes = remember(onEntrarNaTurma, onCriarNaEscola, onCriarLocalmente, lblEntrarTurma, lblCriarEscola, lblCriarLocal) {
         listOf(
-            SpeedDialOpcao("Entrar numa turma", Icons.AutoMirrored.Filled.Login, onEntrarNaTurma),
-            SpeedDialOpcao("Criar na minha escola", Icons.Outlined.School, onCriarNaEscola),
-            SpeedDialOpcao("Criar localmente", Icons.Outlined.Smartphone, onCriarLocalmente)
+            SpeedDialOpcao(lblEntrarTurma, Icons.AutoMirrored.Filled.Login, onEntrarNaTurma),
+            SpeedDialOpcao(lblCriarEscola, Icons.Outlined.School, onCriarNaEscola),
+            SpeedDialOpcao(lblCriarLocal, Icons.Outlined.Smartphone, onCriarLocalmente)
         )
     }
 
-    // Forma do FAB principal: quadrado com cantos arredondados quando fechado,
-    // círculo perfeito (estilo Google Drive/WhatsApp) quando expandido
     val cantoArredondadoFab by animateFloatAsState(
         targetValue = if (expandido) 50f else 18f,
         animationSpec = tween(durationMillis = 200),
@@ -385,13 +386,13 @@ fun HomeSpeedDial(
             if (expandido) {
                 Icon(
                     imageVector = Icons.Outlined.Close,
-                    contentDescription = "Fechar menu de ações",
+                    contentDescription = stringResource(R.string.fechar_menu_acoes),
                     modifier = Modifier.size(28.dp)
                 )
             } else {
                 Icon(
                     imageVector = Icons.Outlined.Add,
-                    contentDescription = "Abrir menu de ações",
+                    contentDescription = stringResource(R.string.abrir_menu_acoes),
                     modifier = Modifier.size(28.dp)
                 )
             }

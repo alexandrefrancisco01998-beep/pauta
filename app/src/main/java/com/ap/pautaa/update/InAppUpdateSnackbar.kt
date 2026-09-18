@@ -73,7 +73,7 @@ fun InAppUpdateSnackbar(
                 )
 
                 Text(
-                    text = "Atualização pronta. Reinicie para aplicar.",
+                    text = stringResource(R.string.update_snackbar_texto),
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -87,7 +87,7 @@ fun InAppUpdateSnackbar(
                         onReiniciar()
                     }
                 ) {
-                    Text(text = "Reiniciar")
+                    Text(text = stringResource(R.string.update_snackbar_btn_reiniciar))
                 }
             }
         }

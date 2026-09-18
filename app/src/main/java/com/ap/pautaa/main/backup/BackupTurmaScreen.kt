@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -31,26 +32,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
+import com.ap.pautaa.R
 
-/**
- * BackupTurmaHost — APP DO PROFESSOR.
- *
- * Equivalente ao RestaurarBackupHost, mas para guardar UMA turma na
- * nuvem. Observa o [BackupTurmaViewModel] e desenha o diálogo certo
- * para cada estado. Usa o AppTheme do app — nenhuma cor ou formato é
- * definida na mão aqui.
- *
- * Uso típico, a partir de onde hoje se chama
- * backupManager.fazerBackupTurma(turma, ...) no HomeScreen:
- *
- *     val backupTurmaViewModel: BackupTurmaViewModel = viewModel(
- *         factory = BackupTurmaViewModel.Factory(context, appDatabase, alunoHelper)
- *     )
- *     // no card da turma:
- *     onBackup = { backupTurmaViewModel.pedirConfirmacao(turma) }
- *     // em algum ponto fixo da árvore Compose:
- *     BackupTurmaHost(viewModel = backupTurmaViewModel)
- */
 @Composable
 fun BackupTurmaHost(
     appDatabase: AppDatabase? = null,
@@ -74,7 +57,7 @@ fun BackupTurmaHost(
 
         is EstadoBackupTurma.ConfirmarBackup -> {
             DialogoConfirmarBackup(
-                nomeTurma = atual.turma.nome ?: "Turma",
+                nomeTurma = atual.turma.nome ?: stringResource(R.string.online_turma_sem_nome),
                 onConfirmar = { viewModel.confirmarBackup(atual.turma) },
                 onCancelar = viewModel::cancelar
             )
@@ -113,39 +96,35 @@ private fun DialogoConfirmarBackup(
                 tint = MaterialTheme.colorScheme.primary
             )
         },
-        title = { Text("Guardar \"$nomeTurma\" na nuvem?") },
+        title = { Text(stringResource(R.string.backup_ui_confirmar_guardar_titulo, nomeTurma)) },
         text = {
-            Text(
-                "Vamos guardar a turma com suas disciplinas, alunos e notas, " +
-                    "para você poder trazê-la de volta em outro momento."
-            )
+            Text(stringResource(R.string.backup_ui_confirmar_guardar_msg))
         },
         confirmButton = {
-            TextButton(onClick = onConfirmar) { Text("Sim, guardar") }
+            TextButton(onClick = onConfirmar) { Text(stringResource(R.string.backup_ui_btn_sim_guardar)) }
         },
         dismissButton = {
-            TextButton(onClick = onCancelar) { Text("Agora não") }
+            TextButton(onClick = onCancelar) { Text(stringResource(R.string.backup_ui_btn_agora_nao)) }
         }
     )
 }
 
 @Composable
 private fun DialogoProgressoBackup(mensagem: String) {
+    val semanticsLabel = stringResource(R.string.backup_ui_carregando_semantics, mensagem)
     AlertDialog(
-        onDismissRequest = { /* não pode ser fechado durante o progresso */ },
+        onDismissRequest = { },
         confirmButton = { },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Indeterminado de propósito: não há percentual real,
-                // só a etapa atual (texto abaixo).
                 CircularProgressIndicator(
                     modifier = Modifier
                         .size(40.dp)
                         .semantics {
-                            contentDescription = "Carregando: $mensagem"
+                            contentDescription = semanticsLabel
                         },
                     color = MaterialTheme.colorScheme.primary,
                     strokeWidth = 4.dp,
@@ -176,19 +155,19 @@ private fun DialogoBackupConcluido(
                 tint = MaterialTheme.colorScheme.primary
             )
         },
-        title = { Text("Turma guardada!") },
+        title = { Text(stringResource(R.string.backup_ui_guardada_titulo)) },
         text = {
             Column {
-                Text("Já está tudo salvo na nuvem, com tudo dentro.")
+                Text(stringResource(R.string.backup_ui_guardada_msg))
                 Spacer(modifier = Modifier.height(16.dp))
-                LinhaResumoBackup(rotulo = "Código da turma", valor = estado.codigoTurma)
-                LinhaResumoBackup(rotulo = "Disciplinas", valor = estado.totalDisciplinas.toString())
-                LinhaResumoBackup(rotulo = "Alunos", valor = estado.totalAlunos.toString())
-                LinhaResumoBackup(rotulo = "Notas", valor = estado.totalNotas.toString())
+                LinhaResumoBackup(rotulo = stringResource(R.string.backup_ui_rotulo_codigo_turma), valor = estado.codigoTurma)
+                LinhaResumoBackup(rotulo = stringResource(R.string.backup_ui_rotulo_disciplinas), valor = estado.totalDisciplinas.toString())
+                LinhaResumoBackup(rotulo = stringResource(R.string.backup_ui_rotulo_alunos), valor = estado.totalAlunos.toString())
+                LinhaResumoBackup(rotulo = stringResource(R.string.backup_ui_rotulo_notas), valor = estado.totalNotas.toString())
             }
         },
         confirmButton = {
-            TextButton(onClick = onFechar) { Text("Show") }
+            TextButton(onClick = onFechar) { Text(stringResource(R.string.backup_ui_btn_show)) }
         }
     )
 }
@@ -226,7 +205,7 @@ private fun DialogoBackupErro(
         title = { Text(titulo) },
         text = { Text(mensagem) },
         confirmButton = {
-            TextButton(onClick = onFechar) { Text("Entendi") }
+            TextButton(onClick = onFechar) { Text(stringResource(R.string.backup_ui_btn_entendi)) }
         }
     )
 }

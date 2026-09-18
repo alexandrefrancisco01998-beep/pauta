@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -45,10 +46,6 @@ private val AlturaIcone = 78.dp
 private val LarguraIcone = 64.dp
 private val CorteDobra = 18.dp
 
-// Shape do corpo do cartão: canto superior-esquerdo cortado na diagonal,
-// canto superior-direito arredondado, base totalmente reta (sem radius).
-// É pura geometria de path (calculada 1x por composição/tamanho) — nada de
-// Canvas nem de desenho em cada frame, então é bem mais leve que o gradiente antigo.
 private val FormatoCartaoDobrado = GenericShape { size, _ ->
     val corte = with(androidx.compose.ui.unit.Density(1f)) { CorteDobra.toPx() }
     val raio = size.height * 0.16f
@@ -62,7 +59,6 @@ private val FormatoCartaoDobrado = GenericShape { size, _ ->
     close()
 }
 
-// Triângulo da "dobra", no canto superior-esquerdo, sobreposto ao corpo.
 private val FormatoDobra = GenericShape { size, _ ->
     moveTo(0f, 0f)
     lineTo(size.width, 0f)
@@ -73,7 +69,6 @@ private val FormatoDobra = GenericShape { size, _ ->
 @Composable
 fun IconeDisciplina(inicial: String, modifier: Modifier = Modifier) {
     Box(modifier = modifier) {
-        // Corpo do cartão
         Box(
             modifier = Modifier
                 .matchParentSize()
@@ -89,7 +84,6 @@ fun IconeDisciplina(inicial: String, modifier: Modifier = Modifier) {
             )
         }
 
-        // Dobra: pequeno triângulo sólido no canto cortado
         Box(
             modifier = Modifier
                 .align(Alignment.TopStart)
@@ -165,7 +159,7 @@ fun DisciplinaCard(
             onDismissRequest = { menuExpandido = false }
         ) {
             DropdownMenuItem(
-                text = { Text("Editar") },
+                text = { Text(stringResource(R.string.disciplinas_menu_editar)) },
                 leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
                 onClick = {
                     menuExpandido = false
@@ -173,7 +167,7 @@ fun DisciplinaCard(
                 }
             )
             DropdownMenuItem(
-                text = { Text("Apagar", color = MaterialTheme.colorScheme.error) },
+                text = { Text(stringResource(R.string.disciplinas_menu_apagar), color = MaterialTheme.colorScheme.error) },
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Default.Delete,
@@ -229,7 +223,10 @@ fun DisciplinaFormSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.disciplinas_cd_voltar)
+                        )
                     }
                     Text(
                         text = titulo,
@@ -265,7 +262,7 @@ fun DisciplinaFormSheet(
                         value = nome,
                         onValueChange = { nome = it },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Nome da disciplina *") },
+                        label = { Text(stringResource(R.string.disciplinas_label_nome)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
                     )
@@ -274,7 +271,7 @@ fun DisciplinaFormSheet(
                         value = professor,
                         onValueChange = { professor = it },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Professor") },
+                        label = { Text(stringResource(R.string.disciplinas_label_professor)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words)
                     )
@@ -283,8 +280,8 @@ fun DisciplinaFormSheet(
                         value = cargaHoraria,
                         onValueChange = { cargaHoraria = it },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Carga horária") },
-                        placeholder = { Text("Ex.: 4 horas/semana") },
+                        label = { Text(stringResource(R.string.disciplinas_label_carga_horaria)) },
+                        placeholder = { Text(stringResource(R.string.disciplinas_placeholder_carga_horaria)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text)
                     )
@@ -293,7 +290,7 @@ fun DisciplinaFormSheet(
                         value = detalhes,
                         onValueChange = { detalhes = it },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Detalhes") },
+                        label = { Text(stringResource(R.string.disciplinas_label_detalhes)) },
                         minLines = 3
                     )
 

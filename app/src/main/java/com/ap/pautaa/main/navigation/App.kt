@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination
@@ -64,9 +65,8 @@ import coil.request.CachePolicy
 import coil.request.ImageRequest
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
+import com.ap.pautaa.R
 import com.ap.pautaa.escola.EscolaScreen
-import com.ap.pautaa.main.ui.auth.WelcomeScreen
-import com.ap.pautaa.main.ui.perfil.LoginScreen
 import com.ap.pautaa.escola.mapas.MapaAproveitamentoScreen
 import com.ap.pautaa.escola.mapas.MapaEstatisticoScreen
 import com.ap.pautaa.main.backup.RestaurarBackupHost
@@ -78,13 +78,14 @@ import com.ap.pautaa.main.theme.TemaPrefs
 import com.ap.pautaa.main.theme.ThemeMode
 import com.ap.pautaa.main.ui.alunos.AlunosScreen
 import com.ap.pautaa.main.ui.alunos.AlunosSalaOnlineScreen
+import com.ap.pautaa.main.ui.auth.WelcomeScreen
 import com.ap.pautaa.main.ui.configuracoes.ConfiguracoesScreen
 import com.ap.pautaa.main.ui.configuracoes.ContaScreen
 import com.ap.pautaa.main.ui.configuracoes.DadosPessoaisScreen
 import com.ap.pautaa.main.ui.configuracoes.EscolaTrabalhoScreen
 import com.ap.pautaa.main.ui.configuracoes.InfoContactoScreen
-import com.ap.pautaa.main.ui.configuracoes.carregarPerfilDoFirestore
 import com.ap.pautaa.main.ui.configuracoes.PerfilPublicoScreen
+import com.ap.pautaa.main.ui.configuracoes.carregarPerfilDoFirestore
 import com.ap.pautaa.main.ui.disciplinas.DisciplinasScreen
 import com.ap.pautaa.main.ui.disciplinas.DisciplinasSalaOnlineScreen
 import com.ap.pautaa.main.ui.exames.ExamesScreen
@@ -99,6 +100,7 @@ import com.ap.pautaa.main.ui.notas.NotasScreen
 import com.ap.pautaa.main.ui.notificacoes.NotificacoesScreen
 import com.ap.pautaa.main.ui.onboarding.OnboardingScreen
 import com.ap.pautaa.main.ui.pauta.PautaScreen
+import com.ap.pautaa.main.ui.perfil.LoginScreen
 import com.ap.pautaa.main.ui.perfil.PerfilScreen
 import com.ap.pautaa.main.ui.presenca.PresencaScreen
 import com.ap.pautaa.main.ui.professores.PerfilProfessorScreen
@@ -147,12 +149,6 @@ fun App(
     val context = LocalContext.current
     AppSettings.inicializar(context)
 
-    // Destino inicial: decide se o app abre em Início (utilizador já
-    // autenticado) ou no fluxo obrigatório de login (Welcome). Calculado
-    // UMA VEZ, no arranque a frio — não reage a login/logout durante a
-    // sessão, porque o NavHost recria o grafo (e reseta a pilha) sempre que
-    // startDestination muda. As transições depois do arranque são feitas
-    // exclusivamente via navController.navigate(...), nunca por aqui.
     val startDestination = remember {
         if (FirebaseAuth.getInstance().currentUser != null) Home else Welcome
     }
@@ -196,9 +192,6 @@ fun App(
         mutableStateOf(com.ap.pautaa.EscolaHelper(context).getNomeEscola().orEmpty())
     }
 
-    // Busca o nome da escola no Firestore assim que a app abre, sem depender
-    // do professor visitar a tela "Escola e Trabalho" primeiro. Mantém o
-    // EscolaHelper (cache local) sincronizado para as próximas aberturas.
     LaunchedEffect(Unit) {
         carregarPerfilDoFirestore { doc ->
             val novaEscola = doc.getString("nomeEscola") ?: escolaNome
@@ -210,13 +203,6 @@ fun App(
     }
 
     var apoioTecnicoAberto by remember { mutableStateOf(false) }
-
-    // Incrementado toda vez que uma restauração de turmas termina com
-    // sucesso. HomeScreen observa esse valor (via parâmetro) e chama
-    // turmaViewModel.loadTurmas() quando ele muda — sem isso, as turmas
-    // restauradas só aparecem depois de sair e voltar da tela, porque o
-    // TurmaViewModel de dentro do HomeScreen não tem como saber que o
-    // Room mudou.
     var turmasRestauradasVersion by remember { mutableStateOf(0) }
 
     val restaurarBackupViewModel: RestaurarBackupViewModel = viewModel(
@@ -308,10 +294,6 @@ fun App(
                                     viewModel = loginViewModel,
                                     onVoltar = { navController.popBackStack() },
                                     onAutenticado = { _ ->
-                                        // O Onboarding não abre mais automaticamente após o
-                                        // login. Ele passa a ser acionado pelo próprio usuário,
-                                        // a partir do botão "Começar" no estado vazio da Home
-                                        // (ver HomeScreen -> EstadoVazioHome).
                                         navController.navigate(Home) {
                                             popUpTo(0) { inclusive = true }
                                         }
@@ -672,7 +654,7 @@ fun App(
                 ModalBottomSheet(onDismissRequest = { apoioTecnicoAberto = false }) {
                     Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
                         Text(
-                            text = "Apoio técnico",
+                            text = stringResource(R.string.apoio_tecnico_titulo),
                             style = MaterialTheme.typography.titleLarge,
                             modifier = Modifier.padding(bottom = 16.dp)
                         )
@@ -684,7 +666,7 @@ fun App(
                                 .clickable {
                                     val intent = android.content.Intent(
                                         android.content.Intent.ACTION_DIAL,
-                                        android.net.Uri.parse("tel:849431020")
+                                        android.net.Uri.parse("tel:${context.getString(R.string.apoio_tecnico_num_ligar)}")
                                     )
                                     context.startActivity(intent)
                                 }
@@ -694,9 +676,9 @@ fun App(
                             Icon(Icons.Outlined.Call, contentDescription = null)
                             Spacer(Modifier.width(12.dp))
                             Column {
-                                Text("Ligar", style = MaterialTheme.typography.titleSmall)
+                                Text(stringResource(R.string.apoio_tecnico_ligar), style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    "849431020",
+                                    stringResource(R.string.apoio_tecnico_num_ligar),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -711,7 +693,7 @@ fun App(
                                 .clickable {
                                     val intent = android.content.Intent(
                                         android.content.Intent.ACTION_VIEW,
-                                        android.net.Uri.parse("https://wa.me/258879431020")
+                                        android.net.Uri.parse("https://wa.me/258${context.getString(R.string.apoio_tecnico_num_whatsapp)}")
                                     )
                                     context.startActivity(intent)
                                 }
@@ -721,9 +703,9 @@ fun App(
                             Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null)
                             Spacer(Modifier.width(12.dp))
                             Column {
-                                Text("WhatsApp", style = MaterialTheme.typography.titleSmall)
+                                Text(stringResource(R.string.apoio_tecnico_whatsapp), style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    "879431020",
+                                    stringResource(R.string.apoio_tecnico_num_whatsapp),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -763,6 +745,7 @@ private fun AppBottomBar(
                 it.hasRoute(item.routeClass)
             } == true
             val ehPerfil = item.routeClass == Perfil::class
+            val itemLabel = stringResource(item.labelResId)
 
             NavigationBarItem(
                 selected = selected,
@@ -783,7 +766,7 @@ private fun AppBottomBar(
                                 .diskCachePolicy(CachePolicy.ENABLED)
                                 .memoryCachePolicy(CachePolicy.ENABLED)
                                 .build(),
-                            contentDescription = item.label,
+                            contentDescription = itemLabel,
                             contentScale = ContentScale.Crop,
                             error = rememberVectorPainter(item.icon),
                             modifier = Modifier
@@ -800,10 +783,10 @@ private fun AppBottomBar(
                                 )
                         )
                     } else {
-                        Icon(item.icon, contentDescription = item.label)
+                        Icon(item.icon, contentDescription = itemLabel)
                     }
                 },
-                label = { Text(item.label) },
+                label = { Text(itemLabel) },
                 colors = NavigationBarItemDefaults.colors(
                     indicatorColor = MaterialTheme.colorScheme.background,
                     selectedIconColor = MaterialTheme.colorScheme.onSurface,
@@ -816,7 +799,10 @@ private fun AppBottomBar(
     }
 }
 
-private object PerfilFotoPrefs {
+/**
+ * Objeto público de leitura e escrita da foto de perfil.
+ */
+object PerfilFotoPrefs {
     private const val PREFS = "perfil_foto_prefs"
     private const val CHAVE_URL = "perfil_foto_url"
 

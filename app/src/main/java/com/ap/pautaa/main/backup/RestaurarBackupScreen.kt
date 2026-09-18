@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -29,29 +30,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ap.pautaa.R
 
-/**
- * RestaurarBackupScreen — APP DO PROFESSOR.
- *
- * Ponto de entrada Compose para "trazer as turmas de volta". Observa
- * o [RestaurarBackupViewModel] e desenha o diálogo certo para cada
- * estado (confirmar, progresso, concluído, erro). Usa o AppTheme do
- * app — nenhuma cor ou formato é definido na mão aqui.
- *
- * Uso típico, a partir de onde hoje se chama o antigo
- * BackupManager.mostrarDialogoRestaurar(...):
- *
- *     RestaurarBackupHost(
- *         appDatabase = appDatabase,
- *         alunoHelper = alunoHelper,
- *         onConcluido = { /* atualizar lista de turmas na tela */ }
- *     )
- *
- * O composable fica "invisível" enquanto o estado for Ocioso — quem
- * dispara o fluxo é a chamada a viewModel.pedirConfirmacao(), feita
- * a partir do botão/menu que hoje abre a restauração (ex.: menu do
- * avatar no HomeFragment/HomeScreen).
- */
 @Composable
 fun RestaurarBackupHost(
     appDatabase: com.ap.pautaa.AppDatabase? = null,
@@ -83,17 +63,6 @@ fun RestaurarBackupHost(
     )
 }
 
-/**
- * Chame a partir de um clique de menu/botão para abrir o fluxo:
- *
- *     var pedirRestauracao by remember { mutableStateOf(false) }
- *     if (pedirRestauracao) {
- *         RestaurarBackupHost(appDatabase, alunoHelper) { pedirRestauracao = false }
- *     }
- *
- * Ou, mais simples, mantenha o host sempre montado na tela e chame
- * viewModel.pedirConfirmacao() a partir de onde precisar.
- */
 @Composable
 private fun RestaurarBackupDialogs(
     estado: EstadoRestaurar,
@@ -145,42 +114,35 @@ private fun DialogoConfirmarRestauracao(
                 tint = MaterialTheme.colorScheme.primary
             )
         },
-        title = { Text("Trazer suas turmas de volta?") },
+        title = { Text(stringResource(R.string.backup_ui_restaurar_titulo)) },
         text = {
-            Text(
-                "Vamos recriar neste aparelho todas as turmas que você já " +
-                    "guardou na nuvem, com seus alunos e notas.\n\n" +
-                    "Se alguma dessas turmas já existir aqui, ela pode " +
-                    "aparecer duas vezes."
-            )
+            Text(stringResource(R.string.backup_ui_restaurar_msg))
         },
         confirmButton = {
-            TextButton(onClick = onConfirmar) { Text("Sim, trazer de volta") }
+            TextButton(onClick = onConfirmar) { Text(stringResource(R.string.backup_ui_btn_sim_trazer)) }
         },
         dismissButton = {
-            TextButton(onClick = onCancelar) { Text("Agora não") }
+            TextButton(onClick = onCancelar) { Text(stringResource(R.string.backup_ui_btn_agora_nao)) }
         }
     )
 }
 
 @Composable
 private fun DialogoProgresso(mensagem: String) {
+    val semanticsLabel = stringResource(R.string.backup_ui_carregando_semantics, mensagem)
     AlertDialog(
-        onDismissRequest = { /* não pode ser fechado durante o progresso */ },
+        onDismissRequest = { },
         confirmButton = { },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Indeterminado de propósito: não sabemos a % concluída,
-                // só a etapa atual (texto abaixo) — por isso a versão
-                // do M3 sem "progress", que gira sem valor fixo.
                 CircularProgressIndicator(
                     modifier = Modifier
                         .size(40.dp)
                         .semantics {
-                            contentDescription = "Carregando: $mensagem"
+                            contentDescription = semanticsLabel
                         },
                     color = MaterialTheme.colorScheme.primary,
                     strokeWidth = 4.dp,
@@ -211,24 +173,24 @@ private fun DialogoConcluido(
                 tint = MaterialTheme.colorScheme.primary
             )
         },
-        title = { Text("Prontinho!") },
+        title = { Text(stringResource(R.string.backup_ui_prontinho_titulo)) },
         text = {
             Column {
                 Text(
                     if (estado.totalTurmas == 1)
-                        "Sua turma está de volta, com tudo dentro."
+                        stringResource(R.string.backup_ui_sucesso_uma_turma)
                     else
-                        "Suas turmas estão de volta, com tudo dentro."
+                        stringResource(R.string.backup_ui_sucesso_varias_turmas)
                 )
                 Spacer(modifier = Modifier.height(16.dp))
-                LinhaResumo(rotulo = "Turmas", valor = estado.totalTurmas)
-                LinhaResumo(rotulo = "Disciplinas", valor = estado.totalDisciplinas)
-                LinhaResumo(rotulo = "Alunos", valor = estado.totalAlunos)
-                LinhaResumo(rotulo = "Notas", valor = estado.totalNotas)
+                LinhaResumo(rotulo = stringResource(R.string.backup_ui_rotulo_turmas), valor = estado.totalTurmas)
+                LinhaResumo(rotulo = stringResource(R.string.backup_ui_rotulo_disciplinas), valor = estado.totalDisciplinas)
+                LinhaResumo(rotulo = stringResource(R.string.backup_ui_rotulo_alunos), valor = estado.totalAlunos)
+                LinhaResumo(rotulo = stringResource(R.string.backup_ui_rotulo_notas), valor = estado.totalNotas)
             }
         },
         confirmButton = {
-            TextButton(onClick = onFechar) { Text("Show") }
+            TextButton(onClick = onFechar) { Text(stringResource(R.string.backup_ui_btn_show)) }
         }
     )
 }
@@ -266,7 +228,7 @@ private fun DialogoErro(
         title = { Text(titulo) },
         text = { Text(mensagem) },
         confirmButton = {
-            TextButton(onClick = onFechar) { Text("Entendi") }
+            TextButton(onClick = onFechar) { Text(stringResource(R.string.backup_ui_btn_entendi)) }
         }
     )
 }
