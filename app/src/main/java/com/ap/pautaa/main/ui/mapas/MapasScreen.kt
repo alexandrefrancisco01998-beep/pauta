@@ -45,7 +45,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Tela "Mapas do trimestre" — 100% Compose
+ * Tela "Mapas do trimestre" — 100% Compos
  */
 @Composable
 fun MapasScreen(
