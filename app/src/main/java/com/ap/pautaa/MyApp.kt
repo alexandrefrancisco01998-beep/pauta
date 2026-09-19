@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
 import com.ap.pautaa.backupautmatico.BackupAgendador
+import com.ap.pautaa.main.theme.AppSettings
 import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
@@ -16,6 +17,9 @@ class MyApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+
+        // ── DEFINIÇÕES DA APLICAÇÃO ───────────────────────────────────────────
+        AppSettings.inicializar(this)
 
         // ── FIREBASE ──────────────────────────────────────────────────────────
         FirebaseApp.initializeApp(this)

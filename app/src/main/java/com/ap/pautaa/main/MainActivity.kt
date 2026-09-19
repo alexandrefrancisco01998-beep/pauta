@@ -2,7 +2,7 @@ package com.ap.pautaa.main
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
@@ -11,7 +11,7 @@ import androidx.compose.runtime.setValue
 import com.ap.pautaa.main.navigation.App
 import com.ap.pautaa.update.InAppUpdateManager
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
 
     // Guarda o professorId vindo da notificação de "novo seguidor" para
     // App() navegar assim que o NavHost estiver pronto. Usa mutableStateOf
