@@ -954,6 +954,53 @@
         <!-- Diálogo de Disciplina -->
         <string name="horario_dialog_disciplina_titulo">Nome da Disciplina</string>
 
+        <!-- Mapas - Tela Vazia e Ações -->
+        <string name="mapas_titulo">Mapas</string>
+        <string name="mapas_vazio_instrucao">Selecione uma turma para ver os mapas pedagógicos.</string>
+        <string name="mapas_vazio_trimestre">Sem dados para este trimestre</string>
+        <string name="mapas_sem_disciplinas">Sem disciplinas para mostrar</string>
+        <string name="mapas_aviso_classe_nao_identificada">Não foi possível identificar a classe desta turma pelo nome — todas as colunas ficaram editáveis.</string>
+        <string name="mapas_toast_regras_guardadas">Regras guardadas.</string>
+
+        <!-- Diálogo: Regras de Avaliação -->
+        <string name="regras_dialog_titulo">Regras de avaliação da turma</string>
+        <string name="regras_secao_quando_avaliado">Quando o aluno está avaliado</string>
+        <string name="regras_opcao_so_at">Só com nota AT lançada</string>
+        <string name="regras_opcao_qualquer_nota">Qualquer nota lançada no trimestre</string>
+        <string name="regras_secao_nota_minima_positiva">Nota mínima para positiva</string>
+        <string name="regras_secao_criterio_aprovacao">Critério de aprovação</string>
+        <string name="regras_opcao_media_geral">Média geral mínima</string>
+        <string name="regras_opcao_max_negativas">Nº máximo de disciplinas negativas</string>
+        <string name="regras_opcao_todas_positivas">Todas as disciplinas positivas</string>
+        <string name="regras_secao_media_geral_minima">Média geral mínima</string>
+        <string name="regras_secao_max_negativas">Nº máximo de disciplinas negativas</string>
+        <string name="regras_explicacao_todas_positivas">Usa a nota mínima para positiva definida acima.</string>
+
+        <!-- Cabeçalhos e Colunas da Tabela de Aproveitamento Pedagógico -->
+        <string name="mapas_grupo_matriculados">Alunos Matriculados Até 03/03</string>
+        <string name="mapas_grupo_entradas">Entradas depois de 3/3</string>
+        <string name="mapas_grupo_saidas">Saídas depois de 03/03</string>
+        <string name="mapas_sub_falecidos">Falecidos</string>
+
+        <!-- Cabeçalhos e Colunas do PDF de Mapas -->
+        <string name="pdf_mapa_titulo_aproveitamento">MAPA DE APROVEITAMENTO PEDAGÓGICO</string>
+        <string name="pdf_mapa_subtitulo">Turma: %1$s   |   Ano Lectivo %2$d   |   %3$s</string>
+        <string name="pdf_mapa_titulo_resultado">RESULTADO DE AVALIAÇÃO</string>
+        <string name="pdf_mapa_titulo_nivel">NÍVEL DE CUMPRIMENTO DE PROGRAMAS DE ENSINO</string>
+        <string name="pdf_mapa_col_classe">CLASSE</string>
+        <string name="pdf_mapa_col_matriculados">ALUNOS\nMATRICULADOS\nAté 03/03</string>
+        <string name="pdf_mapa_col_entradas">ENTRADAS\ndepois de 3/3</string>
+        <string name="pdf_mapa_col_saidas">SAÍDAS depois de 03/03</string>
+        <string name="pdf_mapa_col_positivos">POSITIVOS</string>
+        <string name="pdf_mapa_col_percentagem">PERCENTAGEM</string>
+        <string name="pdf_mapa_col_turma">TURMA</string>
+
+        <string name="pdf_mapa_col_geral">GERAL</string>
+        <string name="pdf_mapa_col_classes">CLASSES</string>
+        <string name="pdf_mapa_col_total">TOTAL</string>
+        <string name="pdf_mapa_legenda_nivel">AP - Aulas Planificadas;  AD - Aulas Dadas;  % - Percentagem Positiva.</string>
+        <string name="pdf_erro_gerar">Erro ao gerar PDF: %1$s</string>
+
     <!-- Trimestres e Filtros -->
         <string name="mapa_trimestre_chip">%1$dº Trim.</string>
         <string name="mapa_trimestre_simples">%1$dº</string>
