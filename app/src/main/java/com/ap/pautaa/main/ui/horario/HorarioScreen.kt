@@ -56,7 +56,7 @@ fun HorarioScreen(
     var linhaEditandoHora by remember { mutableStateOf<Int?>(null) }
     var celulaEditandoDisciplina by remember { mutableStateOf<Pair<Int, Int>?>(null) }
 
-    Scaffold { padding ->
+    Scaffold {
         Column(
             modifier = Modifier
                 .fillMaxSize()

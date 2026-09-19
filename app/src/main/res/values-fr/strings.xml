@@ -992,4 +992,210 @@
     <string name="horario_sexta">Vendredi</string>
     <string name="horario_sabado">Samedi</string>
     <string name="horario_domingo">Dimanche</string>
+
+    <!-- Emploi du temps - En-têtes et Jours de la semaine -->
+    <string name="horario_coluna_hora">Heure</string>
+    <string name="horario_dia_segunda">Lundi</string>
+    <string name="horario_dia_terca">Mardi</string>
+    <string name="horario_dia_quarta">Mercredi</string>
+    <string name="horario_dia_quinta">Jeudi</string>
+    <string name="horario_dia_sexta">Vendredi</string>
+    <string name="horario_dia_sabado">Samedi</string>
+
+    <!-- Dialogue d'horaire -->
+    <string name="horario_dialog_titulo">Définir l\'horaire du cours</string>
+    <string name="horario_dialog_instrucao">Entrez les heures au format 08:00</string>
+    <string name="horario_label_hora_entrada">Heure de début (ex: 07:30)</string>
+    <string name="horario_label_hora_saida">Heure de fin (ex: 08:15)</string>
+    <string name="horario_erro_validacao">Veuillez entrer des heures valides (ex: 08:00 et 09:30).</string>
+
+    <!-- Rapports - État Vide et Actions -->
+        <string name="mapas_titulo">Rapports</string>
+        <string name="mapas_vazio_instrucao">Sélectionnez une classe pour consulter les rapports pédagogiques.</string>
+        <string name="mapas_vazio_trimestre">Aucune donnée disponible pour ce trimestre</string>
+        <string name="mapas_sem_disciplinas">Aucune matière à afficher</string>
+        <string name="mapas_aviso_classe_nao_identificada">Impossible d\'identifier le niveau à partir du nom de la classe — toutes les colonnes sont modifiables.</string>
+        <string name="mapas_toast_regras_guardadas">Règles enregistrées avec succès.</string>
+
+        <!-- Dialogue: Règles d'Évaluation -->
+        <string name="regras_dialog_titulo">Règles d\'évaluation de la classe</string>
+        <string name="regras_secao_quando_avaliado">Lorsque l\'élève est considéré comme évalué</string>
+        <string name="regras_opcao_so_at">Uniquement avec la note de l\'examen trimestriel (AT) saisie</string>
+        <string name="regras_opcao_qualquer_nota">Toute note saisie au cours du trimestre</string>
+        <string name="regras_secao_nota_minima_positiva">Note minimale de passage</string>
+        <string name="regras_secao_criterio_aprovacao">Critère de réussite</string>
+        <string name="regras_opcao_media_geral">Moyenne générale minimale</string>
+        <string name="regras_opcao_max_negativas">Nombre maximum de matières échouées</string>
+        <string name="regras_opcao_todas_positivas">Toutes les matières réussies</string>
+        <string name="regras_secao_media_geral_minima">Moyenne générale minimale</string>
+        <string name="regras_secao_max_negativas">Nombre maximum de matières échouées</string>
+        <string name="regras_explicacao_todas_positivas">Utilise la note minimale de passage définie ci-dessus.</string>
+
+        <!-- En-têtes et Colonnes du Tableau -->
+        <string name="mapas_grupo_matriculados">Élèves Inscrits Jusqu\'au 03/03</string>
+        <string name="mapas_grupo_entradas">Admissions Tardives Après le 03/03</string>
+        <string name="mapas_grupo_saidas">Sorties Après le 03/03</string>
+        <string name="mapas_sub_falecidos">Décédés</string>
+
+        <!-- En-têtes et Colonnes du PDF -->
+        <string name="pdf_mapa_titulo_aproveitamento">RAPPORT DE RENDEMENT PÉDAGOGIQUE</string>
+        <string name="pdf_mapa_subtitulo">Classe: %1$s   |   Année Scolaire %2$d   |   %3$s</string>
+        <string name="pdf_mapa_titulo_resultado">RÉSULTATS D\'ÉVALUATION</string>
+        <string name="pdf_mapa_titulo_nivel">TAUX D\'EXÉCUTION DES PROGRAMMES D\'ENSEIGNEMENT</string>
+        <string name="pdf_mapa_col_classe">CLASSE</string>
+        <string name="pdf_mapa_col_matriculados">ÉLÈVES\nINSCRITS\nJusqu\'au 03/03</string>
+        <string name="pdf_mapa_col_entradas">ENTRÉES\naprès o 03/03</string>
+        <string name="pdf_mapa_col_saidas">SORTIES après le 03/03</string>
+        <string name="pdf_mapa_col_positivos">ADMIS</string>
+        <string name="pdf_mapa_col_percentagem">POURCENTAGE</string>
+        <string name="pdf_mapa_col_turma">CLASSE</string>
+        <string name="pdf_mapa_col_geral">GÉNÉRAL</string>
+        <string name="pdf_mapa_col_classes">NIVEAUX</string>
+        <string name="pdf_mapa_col_total">TOTAL</string>
+        <string name="pdf_mapa_legenda_nivel">CP - Cours Planifiés;  CD - Cours Donnés;  % - Pourcentage Admis.</string>
+        <string name="pdf_erro_gerar">Erreur lors de la génération du PDF: %1$s</string>
+
+        <!-- Trimestres et Filtres -->
+        <string name="mapa_trimestre_chip">%1$der Trim.</string>
+        <string name="mapa_trimestre_simples">T%1$d</string>
+
+        <string name="mapa_trimestre_ordinal">%1$der Trimestre</string>
+
+        <!-- État Vide -->
+        <string name="mapa_titulo_vazio">Rapport du %1$der Trimestre</string>
+        <string name="mapa_instrucao_vazio">Appuyez sur + dans la barre supérieure pour créer le rapport et saisir les données manuellement.</string>
+
+        <string name="mapa_btn_criar">Créer le rapport</string>
+        <string name="mapa_btn_exportar_pdf">Exporter en PDF</string>
+
+        <!-- Dialogue "Créer le rapport" -->
+        <string name="mapa_dialog_titulo_criar">Créer le rapport</string>
+        <string name="mapa_dialog_label_turma">Nom de la classe</string>
+
+        <string name="mapa_dialog_label_trimestre">Trimestre</string>
+
+        <string name="mapa_dialog_label_num_disciplinas">Nombre de matières</string>
+        <string name="mapa_dialog_suporte_num_disciplinas">Maximum de %1$d matières</string>
+        <string name="mapa_dialog_label_num_classes">Nombre de niveaux</string>
+
+        <string name="mapa_dialog_padrao_turma">Classe</string>
+        <string name="mapa_dialog_padrao_disciplina">Matière %1$d</string>
+        <string name="mapa_dialog_padrao_classe">%1$de Année</string>
+
+        <!-- Titres des sections -->
+        <string name="mapa_secao_aproveitamento">Rendimento Pédagogique</string>
+
+        <string name="mapa_secao_resultado">Résultats d\'Évaluation</string>
+        <string name="mapa_secao_nivel_cumprimento">Taux d\'Exécution des Programmes</string>
+
+        <!-- Tableau 1: Rendement Pédagogique -->
+        <string name="mapa_col_classe">Classe</string>
+
+        <string name="mapa_col_matriculados">Élèves Inscrits Jusqu\'au 03/03</string>
+
+        <string name="mapa_col_entradas">Admissions Après le 03/03</string>
+        <string name="mapa_col_total">Total</string>
+        <string name="mapa_col_saidas">Sorties Après le 03/03</string>
+
+        <string name="mapa_sub_desistentes">Abandonnés</string>
+
+        <string name="mapa_sub_transferidos">Transférés</string>
+        <string name="mapa_sub_outros">Autres cas</string>
+        <string name="mapa_sub_avaliados_fim">Évalués à la fin</string>
+
+        <string name="mapa_col_positivos">Admis</string>
+        <string name="mapa_col_percentagem">Pourcentage</string>
+
+        <string name="mapa_sub_perc_rel">Par Rap. au 03/03</string>
+        <string name="mapa_sub_perc_fim">Par Rap. à la fin</string>
+        <string name="mapa_totais">Totaux</string>
+
+        <!-- Tableau 2: Résultats d'Évaluation -->
+        <string name="mapa_col_turma">Classe</string>
+
+        <string name="mapa_col_geral">Général</string>
+
+        <string name="mapa_sub_avaliados">Évalués</string>
+        <string name="mapa_sub_num_positivas">Notes Positives</string>
+
+        <!-- Tableau 3: Niveau d'Exécution -->
+        <string name="mapa_col_disciplina">Matière</string>
+        <string name="mapa_legenda_nivel">CP – Cours Planifiés · CD – Cours Donnés · % – Pourcentage Admis</string>
+
+        <!-- Génération de PDF -->
+        <string name="pdf_titulo_aproveitamento">RAPPORT DE RENDEMENT PÉDAGOGIQUE</string>
+        <string name="pdf_subtitulo_info">Classe: %1$s | Année Scolaire %2$d | %3$s</string>
+
+        <string name="pdf_totais_caps">TOTAUX</string>
+        <string name="pdf_titulo_resultado">RÉSULTATS D\'ÉVALUATION</string>
+
+        <string name="pdf_titulo_nivel">TAUX D\'EXÉCUTION DES PROGRAMMES D\'ENSEIGNEMENT</string>
+        <string name="pdf_col_disciplinas_caps">MATIÈRES</string>
+
+        <string name="pdf_col_total_caps">TOTAL</string>
+        <string name="pdf_col_turma_caps">CLASSE</string>
+
+        <string name="pdf_col_geral_caps">GÉNÉRAL</string>
+        <string name="pdf_legenda_nivel">CP - Cours Planifiés; CD - Cours Donnés; % - Pourcentage Admis.</string>
+
+        <string name="pdf_sucesso">PDF généré avec succès.</string>
+
+        <string name="pdf_erro">Erreur: %1$s</string>
+
+        <!-- Placeholders -->
+        <string name="placeholder_disciplina">Matière</string>
+
+        <!-- Actions et Accessibilité -->
+        <string name="btn_voltar">Retour</string>
+        <string name="btn_criar">Créer</string>
+
+        <!-- Onboarding: Barre Supérieure et Navigation -->
+        <string name="onboarding_passo_contador">Étape %1$d sur %2$d</string>
+        <string name="onboarding_btn_agora_nao">Pas maintenant</string>
+        <string name="onboarding_btn_fechar">Fermer</string>
+        <string name="onboarding_btn_continuar">Continuer</string>
+        <string name="onboarding_btn_concluir">Terminer</string>
+        <string name="onboarding_btn_inicio">Aller à l\'Accueil</string>
+
+        <!-- Onboarding: Étape 1 (Créer une Classe) -->
+        <string name="onboarding_turma_titulo">Créez votre première classe</string>
+        <string name="onboarding_turma_subtitulo">C\'est à partir d\'elle que vous organisez les matières, les élèves et les bulletins.</string>
+        <string name="onboarding_turma_label_nome">Nom de la classe</string>
+        <string name="onboarding_turma_placeholder_nome">Ex: 10ème Année A</string>
+        <string name="onboarding_turma_label_classe">Niveau</string>
+        <string name="onboarding_turma_placeholder_classe">Ex: 10ème</string>
+        <string name="onboarding_turma_label_diretor">Professeur principal (optionnel)</string>
+        <string name="onboarding_turma_label_descricao">Description (optionnelle)</string>
+        <string name="onboarding_erro_turma_invalida">Veuillez remplir au moins le nom et le niveau de la classe</string>
+
+        <!-- Onboarding: Étape 2 (Créer une Matière) -->
+        <string name="onboarding_disciplina_titulo">Ajoutez une matière</string>
+        <string name="onboarding_disciplina_subtitulo_com_turma">Première matière pour \"%1$s\".</string>
+        <string name="onboarding_disciplina_subtitulo_sem_turma">Chaque classe a besoin d\'au moins une matière.</string>
+        <string name="onboarding_disciplina_label_nome">Nom de la matière</string>
+        <string name="onboarding_disciplina_placeholder_nome">Ex: Mathématiques</string>
+        <string name="onboarding_disciplina_label_professor">Enseignant (optionnel)</string>
+        <string name="onboarding_disciplina_label_carga_horaria">Volume horaire (optionnel)</string>
+        <string name="onboarding_disciplina_label_detalhes">Détails (optionnels)</string>
+        <string name="onboarding_erro_disciplina_sem_nome">Veuillez donner un nom à la matière</string>
+
+        <!-- Onboarding: Étape 3 (Créer un Élève) -->
+        <string name="onboarding_aluno_titulo">Ajoutez le premier élève</string>
+        <string name="onboarding_aluno_subtitulo_com_turma">Qui étudie dans \"%1$s\"?</string>
+        <string name="onboarding_aluno_subtitulo_sem_turma">Vous pourrez ajouter le reste de la classe plus tard.</string>
+        <string name="onboarding_aluno_label_nome">Nom de l\'élève</string>
+        <string name="onboarding_aluno_label_idade">Âge</string>
+        <string name="onboarding_aluno_label_genero">Genre</string>
+        <string name="onboarding_aluno_genero_masculino">Masculin</string>
+        <string name="onboarding_aluno_genero_feminino">Féminin</string>
+        <string name="onboarding_erro_aluno_sem_nome">Veuillez donner un nom à l\'élève</string>
+
+        <!-- Onboarding: Étape Finale -->
+        <string name="onboarding_concluido_titulo_sucesso">Tout est prêt! 🎉</string>
+        <string name="onboarding_concluido_titulo_inicio">C\'est parti!</string>
+        <string name="onboarding_concluido_resumo_turma">Classe \"%1$s\" créée</string>
+        <string name="onboarding_concluido_resumo_disciplina">Matière \"%1$s\" ajoutée</string>
+        <string name="onboarding_concluido_resumo_aluno">Élève \"%1$s\" ajouté</string>
+        <string name="onboarding_concluido_texto_vazio">Vous pouvez créer vos classes, matières et élèves à tout moment depuis l\'Accueil.</string>
+
 </resources>

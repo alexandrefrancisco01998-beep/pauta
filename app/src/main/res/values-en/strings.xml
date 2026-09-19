@@ -933,4 +933,207 @@
     <string name="horario_sexta">Friday</string>
     <string name="horario_sabado">Saturday</string>
     <string name="horario_domingo">Sunday</string>
+
+    <!-- Schedule - Headers and Days of the Week -->
+    <string name="horario_coluna_hora">Time</string>
+    <string name="horario_dia_segunda">Monday</string>
+    <string name="horario_dia_terca">Tuesday</string>
+    <string name="horario_dia_quarta">Wednesday</string>
+    <string name="horario_dia_quinta">Thursday</string>
+    <string name="horario_dia_sexta">Friday</string>
+    <string name="horario_dia_sabado">Saturday</string>
+
+    <!-- Time Dialog -->
+    <string name="horario_dialog_titulo">Set Class Time</string>
+    <string name="horario_dialog_instrucao">Enter times in 08:00 format</string>
+    <string name="horario_label_hora_entrada">Start Time (e.g., 07:30)</string>
+    <string name="horario_label_hora_saida">End Time (e.g., 08:15)</string>
+    <string name="horario_erro_validacao">Please enter valid times (e.g., 08:00 and 09:30).</string>
+
+    <!-- Subject Dialog -->
+    <string name="horario_dialog_disciplina_titulo">Subject Name</string>
+
+    <!-- Trimesters and Filters -->
+        <string name="mapa_trimestre_chip">Term %1$d</string>
+        <string name="mapa_trimestre_simples">T%1$d</string>
+
+        <string name="mapa_trimestre_ordinal">Term %1$d</string>
+
+        <!-- Empty State -->
+        <string name="mapa_titulo_vazio">Term %1$d Report</string>
+
+        <string name="mapa_instrucao_vazio">Tap + in the top bar to create the report and enter data manually.</string>
+        <string name="mapa_btn_criar">Create Report</string>
+        <string name="mapa_btn_exportar_pdf">Export PDF</string>
+
+        <!-- "Create Report" Dialog -->
+        <string name="mapa_dialog_titulo_criar">Create Report</string>
+
+        <string name="mapa_dialog_label_turma">Class name</string>
+        <string name="mapa_dialog_label_trimestre">Term</string>
+        <string name="mapa_dialog_label_num_disciplinas">Number of subjects</string>
+
+        <string name="mapa_dialog_suporte_num_disciplinas">Maximum of %1$d subjects</string>
+        <string name="mapa_dialog_label_num_classes">Number of grades</string>
+
+        <string name="mapa_dialog_padrao_turma">Class</string>
+        <string name="mapa_dialog_padrao_disciplina">Subject %1$d</string>
+        <string name="mapa_dialog_padrao_classe">Grade %1$d</string>
+
+        <!-- Table Section Titles -->
+        <string name="mapa_secao_aproveitamento">Academic Achievement</string>
+
+        <string name="mapa_secao_resultado">Assessment Results</string>
+        <string name="mapa_secao_nivel_cumprimento">Curriculum Completion Rate</string>
+
+        <!-- Table 1: Academic Achievement -->
+        <string name="mapa_col_classe">Grade</string>
+        <string name="mapa_col_matriculados">Enrolled Students Until 03/03</string>
+
+        <string name="mapa_col_entradas">Late Admissions After 03/03</string>
+
+        <string name="mapa_col_total">Total</string>
+
+        <string name="mapa_col_saidas">Withdrawals After 03/03</string>
+
+        <string name="mapa_sub_desistentes">Dropouts</string>
+        <string name="mapa_sub_transferidos">Transferred</string>
+        <string name="mapa_sub_outros">Other cases</string>
+        <string name="mapa_sub_avaliados_fim">Assessed at end</string>
+
+        <string name="mapa_col_positivos">Passed</string>
+        <string name="mapa_col_percentagem">Percentage</string>
+        <string name="mapa_sub_perc_rel">Rel. to 03/03</string>
+        <string name="mapa_sub_perc_fim">Rel. to end</string>
+        <string name="mapa_totais">Totals</string>
+
+        <!-- Table 2: Assessment Results -->
+        <string name="mapa_col_turma">Class</string>
+        <string name="mapa_col_geral">Overall</string>
+
+        <string name="mapa_sub_avaliados">Assessed</string>
+        <string name="mapa_sub_num_positivas">Passing Grades</string>
+
+        <!-- Table 3: Completion Level -->
+        <string name="mapa_col_disciplina">Subject</string>
+        <string name="mapa_legenda_nivel">PL – Planned Lessons · TL – Taught Lessons · % – Passing Rate</string>
+
+        <!-- PDF Generation -->
+        <string name="pdf_titulo_aproveitamento">ACADEMIC ACHIEVEMENT REPORT</string>
+
+        <string name="pdf_subtitulo_info">Class: %1$s | Academic Year %2$d | %3$s</string>
+        <string name="pdf_totais_caps">TOTALS</string>
+        <string name="pdf_titulo_resultado">ASSESSMENT RESULTS REPORT</string>
+
+        <string name="pdf_titulo_nivel">CURRICULUM COMPLETION RATE REPORT</string>
+        <string name="pdf_col_disciplinas_caps">SUBJECTS</string>
+
+        <string name="pdf_col_total_caps">TOTAL</string>
+        <string name="pdf_col_turma_caps">CLASS</string>
+        <string name="pdf_col_geral_caps">OVERALL</string>
+        <string name="pdf_legenda_nivel">PL - Planned Lessons; TL - Taught Lessons; % - Passing Rate.</string>
+
+        <string name="pdf_sucesso">PDF generated successfully.</string>
+        <string name="pdf_erro">Error: %1$s</string>
+
+        <!-- Placeholders -->
+        <string name="placeholder_disciplina">Subject</string>
+
+        <!-- Actions and Accessibility -->
+        <string name="btn_voltar">Back</string>
+        <string name="btn_criar">Create</string>
+    <!-- Reports - Empty State and Actions -->
+    <string name="mapas_titulo">Reports</string>
+    <string name="mapas_vazio_instrucao">Select a class to view pedagogical reports.</string>
+    <string name="mapas_vazio_trimestre">No data available for this term</string>
+    <string name="mapas_sem_disciplinas">No subjects to display</string>
+    <string name="mapas_aviso_classe_nao_identificada">Could not identify the grade from the class name — all columns are set to editable.</string>
+    <string name="mapas_toast_regras_guardadas">Rules saved successfully.</string>
+
+    <!-- Dialog: Evaluation Rules -->
+    <string name="regras_dialog_titulo">Class Evaluation Rules</string>
+    <string name="regras_secao_quando_avaliado">When student is considered assessed</string>
+    <string name="regras_opcao_so_at">Only with Term Exam (AT) recorded</string>
+    <string name="regras_opcao_qualquer_nota">Any grade recorded in the term</string>
+    <string name="regras_secao_nota_minima_positiva">Minimum passing grade</string>
+    <string name="regras_secao_criterio_aprovacao">Passing criteria</string>
+    <string name="regras_opcao_media_geral">Minimum overall average</string>
+    <string name="regras_opcao_max_negativas">Maximum failing subjects allowed</string>
+    <string name="regras_opcao_todas_positivas">All subjects passing</string>
+    <string name="regras_secao_media_geral_minima">Minimum overall average</string>
+    <string name="regras_secao_max_negativas">Maximum failing subjects allowed</string>
+    <string name="regras_explicacao_todas_positivas">Uses the minimum passing grade defined above.</string>
+
+    <!-- Table Headers & Columns -->
+    <string name="mapas_grupo_matriculados">Students Enrolled Until 03/03</string>
+    <string name="mapas_grupo_entradas">Late Admissions After 03/03</string>
+    <string name="mapas_grupo_saidas">Withdrawals After 03/03</string>
+    <string name="mapas_sub_falecidos">Deceased</string>
+
+    <!-- PDF Report Headers & Columns -->
+    <string name="pdf_mapa_titulo_aproveitamento">ACADEMIC ACHIEVEMENT REPORT</string>
+    <string name="pdf_mapa_subtitulo">Class: %1$s   |   Academic Year %2$d   |   %3$s</string>
+    <string name="pdf_mapa_titulo_resultado">ASSESSMENT RESULTS REPORT</string>
+    <string name="pdf_mapa_titulo_nivel">CURRICULUM COMPLETION RATE REPORT</string>
+    <string name="pdf_mapa_col_classe">GRADE</string>
+    <string name="pdf_mapa_col_matriculados">ENROLLED\nSTUDENTS\nUntil 03/03</string>
+    <string name="pdf_mapa_col_entradas">ADMISSIONS\nafter 03/03</string>
+    <string name="pdf_mapa_col_saidas">WITHDRAWALS after 03/03</string>
+    <string name="pdf_mapa_col_positivos">PASSED</string>
+    <string name="pdf_mapa_col_percentagem">PERCENTAGE</string>
+    <string name="pdf_mapa_col_turma">CLASS</string>
+    <string name="pdf_mapa_col_geral">OVERALL</string>
+    <string name="pdf_mapa_col_classes">GRADES</string>
+    <string name="pdf_mapa_col_total">TOTAL</string>
+    <string name="pdf_mapa_legenda_nivel">PL - Planned Lessons;  TL - Taught Lessons;  % - Passing Rate.</string>
+    <string name="pdf_erro_gerar">Error generating PDF: %1$s</string>
+
+    <!-- Onboarding: Top Bar and Navigation -->
+    <string name="onboarding_passo_contador">Step %1$d of %2$d</string>
+    <string name="onboarding_btn_agora_nao">Not now</string>
+    <string name="onboarding_btn_fechar">Close</string>
+    <string name="onboarding_btn_continuar">Continue</string>
+    <string name="onboarding_btn_concluir">Finish</string>
+    <string name="onboarding_btn_inicio">Go to Home</string>
+
+    <!-- Onboarding: Step 1 (Create Class) -->
+    <string name="onboarding_turma_titulo">Create your first class</string>
+    <string name="onboarding_turma_subtitulo">This is where you organize subjects, students, and gradebooks.</string>
+    <string name="onboarding_turma_label_nome">Class name</string>
+    <string name="onboarding_turma_placeholder_nome">E.g., 10th Grade A</string>
+    <string name="onboarding_turma_label_classe">Grade</string>
+    <string name="onboarding_turma_placeholder_classe">E.g., 10th Grade</string>
+    <string name="onboarding_turma_label_diretor">Class teacher/homeroom (optional)</string>
+    <string name="onboarding_turma_label_descricao">Description (optional)</string>
+    <string name="onboarding_erro_turma_invalida">Please fill in at least the name and grade level</string>
+
+    <!-- Onboarding: Step 2 (Create Subject) -->
+    <string name="onboarding_disciplina_titulo">Add a subject</string>
+    <string name="onboarding_disciplina_subtitulo_com_turma">First subject for \"%1$s\".</string>
+    <string name="onboarding_disciplina_subtitulo_sem_turma">Every class needs at least one subject.</string>
+    <string name="onboarding_disciplina_label_nome">Subject name</string>
+    <string name="onboarding_disciplina_placeholder_nome">E.g., Mathematics</string>
+    <string name="onboarding_disciplina_label_professor">Teacher (optional)</string>
+    <string name="onboarding_disciplina_label_carga_horaria">Weekly hours (optional)</string>
+    <string name="onboarding_disciplina_label_detalhes">Details (optional)</string>
+    <string name="onboarding_erro_disciplina_sem_nome">Please give a name to the subject</string>
+
+    <!-- Onboarding: Step 3 (Create Student) -->
+    <string name="onboarding_aluno_titulo">Add the first student</string>
+    <string name="onboarding_aluno_subtitulo_com_turma">Who studies in \"%1$s\"?</string>
+    <string name="onboarding_aluno_subtitulo_sem_turma">You can add the rest of the class later.</string>
+    <string name="onboarding_aluno_label_nome">Student name</string>
+    <string name="onboarding_aluno_label_idade">Age</string>
+    <string name="onboarding_aluno_label_genero">Gender</string>
+    <string name="onboarding_aluno_genero_masculino">Male</string>
+    <string name="onboarding_aluno_genero_feminino">Female</string>
+    <string name="onboarding_erro_aluno_sem_nome">Please give a name to the student</string>
+
+    <!-- Onboarding: Final Step -->
+    <string name="onboarding_concluido_titulo_sucesso">All set! 🎉</string>
+    <string name="onboarding_concluido_titulo_inicio">Let\'s get started!</string>
+    <string name="onboarding_concluido_resumo_turma">Class \"%1$s\" created</string>
+    <string name="onboarding_concluido_resumo_disciplina">Subject \"%1$s\" added</string>
+    <string name="onboarding_concluido_resumo_aluno">Student \"%1$s\" added</string>
+    <string name="onboarding_concluido_texto_vazio">You can create classes, subjects, and students whenever you want from the Home screen.</string>
 </resources>
