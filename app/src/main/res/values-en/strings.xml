@@ -1234,4 +1234,40 @@
     <!-- Report Card / Others -->
     <string name="escolha_o_formato_do_boletim">Choose report card format</string>
     <string name="escolher_estilo">Choose Style</string>
+
+    <!-- Evaluation / Report Card Labels -->
+    <string name="media_label">Average: %1$s</string>
+    <string name="media_com_acento_label">Average: %1$s</string>
+    <string name="resultado_aprovado">PASSED</string>
+    <string name="resultado_reprovado">FAILED</string>
+
+    <!-- Subject Abbreviations -->
+    <string name="disc_matematica">Mathematics</string>
+    <string name="disc_matematica_abrev">MATH</string>
+    <string name="disc_portugues">Portuguese</string>
+    <string name="disc_portugues_abrev">PORT</string>
+    <string name="disc_historia">History</string>
+    <string name="disc_historia_abrev">HIST</string>
+    <string name="disc_geografia">Geography</string>
+    <string name="disc_geografia_abrev">GEO</string>
+    <string name="disc_ciencias">Science</string>
+    <string name="disc_ciencias_abrev">SCI</string>
+    <string name="disc_educacao_fisica">Physical Education</string>
+    <string name="disc_educacao_fisica_abrev">P.E.</string>
+    <string name="disc_ingles">English</string>
+    <string name="disc_ingles_abrev">ENG</string>
+    <string name="disc_artes">Arts</string>
+    <string name="disc_artes_abrev">ART</string>
+    <string name="disc_filosofia">Philosophy</string>
+    <string name="disc_filosofia_abrev">PHIL</string>
+    <string name="disc_sociologia">Sociology</string>
+    <string name="disc_sociologia_abrev">SOC</string>
+    <string name="disc_quimica">Chemistry</string>
+    <string name="disc_quimica_abrev">CHEM</string>
+    <string name="disc_fisica">Physics</string>
+    <string name="disc_fisica_abrev">PHYS</string>
+    <string name="disc_biologia">Biology</string>
+    <string name="disc_biologia_abrev">BIO</string>
+    <string name="disc_literatura">Literature</string>
+    <string name="disc_literatura_abrev">LIT</string>
 </resources>

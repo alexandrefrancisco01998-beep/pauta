@@ -1,7 +1,9 @@
 package com.ap.pautaa.main.ui.pauta.estilos
 
+import android.content.Context
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.MTData
+import com.ap.pautaa.R
 import com.ap.pautaa.entity.Disciplina
 import com.itextpdf.text.BaseColor
 import com.itextpdf.text.Element
@@ -10,18 +12,15 @@ import com.itextpdf.text.pdf.PdfContentByte
 
 /**
  * Estilo 3 — Nota com Fita Adesiva
- * Fundo creme/off-white, borda terracota fina, fita adesiva bege centrada no topo,
- * linhas horizontais finas, sem checkboxes.
- * Referência: imagem notas estilo kraft com fita adesiva.
  */
 object Estilo3FitaAdesiva {
 
-    private val COR_FUNDO       = BaseColor(252, 248, 242)   // creme
-    private val COR_FUNDO_EXT   = BaseColor(245, 238, 228)   // fundo externo levemente mais escuro
-    private val COR_BORDA       = BaseColor(180, 120,  80)   // terracota
-    private val COR_FITA        = BaseColor(195, 163, 120)   // bege médio
+    private val COR_FUNDO       = BaseColor(252, 248, 242)
+    private val COR_FUNDO_EXT   = BaseColor(245, 238, 228)
+    private val COR_BORDA       = BaseColor(180, 120,  80)
+    private val COR_FITA        = BaseColor(195, 163, 120)
     private val COR_FITA_BORDA  = BaseColor(160, 125,  85)
-    private val COR_LINHA       = BaseColor(200, 165, 130)   // linhas terracota claro
+    private val COR_LINHA       = BaseColor(200, 165, 130)
     private val COR_TEXTO       = BaseColor(60,  40,  20)
     private val COR_SUBTEXTO    = BaseColor(120,  90,  60)
     private val COR_APROVADO    = BaseColor(0,   120,   0)
@@ -38,19 +37,18 @@ object Estilo3FitaAdesiva {
         classeNumer: String,
         nomeTurma: String,
         calcularNota: (MTData?) -> Float?,
-        arredondar: (Float) -> String
+        arredondar: (Float) -> String,
+        context: Context? = null
     ) {
         val bf     = BaseFont.createFont(BaseFont.HELVETICA,      BaseFont.CP1252, BaseFont.NOT_EMBEDDED)
         val bfBold = BaseFont.createFont(BaseFont.HELVETICA_BOLD, BaseFont.CP1252, BaseFont.NOT_EMBEDDED)
 
-        // ── SOMBRA EXTERNA (fundo levemente maior) ────────────────────
         cb.saveState()
         cb.setColorFill(COR_FUNDO_EXT)
         cb.rectangle(x - 2f, y - 2f, w + 4f, h + 4f)
         cb.fill()
         cb.restoreState()
 
-        // ── FUNDO CREME ───────────────────────────────────────────────
         cb.saveState()
         cb.setColorFill(COR_FUNDO)
         cb.setColorStroke(COR_BORDA)
@@ -59,8 +57,7 @@ object Estilo3FitaAdesiva {
         cb.fillStroke()
         cb.restoreState()
 
-        // ── LINHAS HORIZONTAIS (estilo caderno) ───────────────────────
-        val linhaInicioY = y + h * 0.80f   // começa abaixo da fita
+        val linhaInicioY = y + h * 0.80f
         val linhaFimY    = y + h * 0.08f
         val altLinhas    = linhaInicioY - linhaFimY
         val numLinhas    = (altLinhas / 8f).toInt().coerceAtLeast(1)
@@ -76,20 +73,18 @@ object Estilo3FitaAdesiva {
         cb.stroke()
         cb.restoreState()
 
-        // ── FITA ADESIVA (centrada, sobrepõe o topo) ──────────────────
         val fitaW = w * 0.35f
         val fitaH = h * 0.058f
         val fitaX = x + (w - fitaW) / 2f
         val fitaY = y + h - fitaH * 0.6f
 
-        // Fita com leve rotação visual (bordas irregulares simuladas por linhas)
         cb.saveState()
         cb.setColorFill(COR_FITA)
         cb.setColorStroke(COR_FITA_BORDA)
         cb.setLineWidth(0.5f)
         cb.rectangle(fitaX, fitaY, fitaW, fitaH)
         cb.fillStroke()
-        // Linhas de textura da fita
+
         cb.setColorStroke(BaseColor(175, 145, 105))
         cb.setLineWidth(0.2f)
         var tx = fitaX + 4f
@@ -99,7 +94,6 @@ object Estilo3FitaAdesiva {
         cb.stroke()
         cb.restoreState()
 
-        // ── CONTEÚDO ─────────────────────────────────────────────────
         val contentX = x + padH
         val contentW = w - padH * 2f
         val topY     = y + h - fitaH * 0.4f - h * 0.05f
@@ -111,7 +105,6 @@ object Estilo3FitaAdesiva {
 
         var curY = topY - fsNome
 
-        // Nome
         val nomeExib = abreviarNome(aluno.nome, contentW)
         cb.saveState()
         cb.setColorFill(COR_TEXTO)
@@ -122,7 +115,6 @@ object Estilo3FitaAdesiva {
 
         curY -= fsNome * 0.35f
 
-        // Período + Turma
         cb.saveState()
         cb.setColorFill(COR_SUBTEXTO)
         cb.beginText(); cb.setFontAndSize(bf, fsTitulo)
@@ -133,7 +125,6 @@ object Estilo3FitaAdesiva {
 
         curY -= fsTitulo * 0.7f
 
-        // ── DISCIPLINAS ───────────────────────────────────────────────
         val alturaDisp = curY - (y + 14f)
         val espacoDisc = (alturaDisp / (disciplinas.size + 0.5f)).coerceAtMost(fsDisc * 2.3f)
         curY -= espacoDisc * 0.3f
@@ -150,7 +141,7 @@ object Estilo3FitaAdesiva {
                 else         -> COR_TEXTO
             }
 
-            val nomeDisc = otimizarDisc(disc.nome, contentW)
+            val nomeDisc = otimizarDisc(disc.nome, contentW, context)
 
             cb.saveState(); cb.setColorFill(COR_SUBTEXTO)
             cb.beginText(); cb.setFontAndSize(bf, fsDisc)
@@ -175,10 +166,11 @@ object Estilo3FitaAdesiva {
             curY -= espacoDisc
         }
 
-        // ── RODAPÉ ────────────────────────────────────────────────────
         val mediaGeral   = if (contNotas > 0) somaNotas / contNotas else null
         val mediaStr     = if (mediaGeral != null) arredondar(mediaGeral) else "-"
-        val resultadoStr = if (mediaGeral != null) if (mediaGeral >= 10f) "APROVADO" else "REPROVADO" else "-"
+        val textoAprovado = context?.getString(R.string.resultado_aprovado) ?: "APROVADO"
+        val textoReprovado = context?.getString(R.string.resultado_reprovado) ?: "REPROVADO"
+        val resultadoStr = if (mediaGeral != null) if (mediaGeral >= 10f) textoAprovado else textoReprovado else "-"
         val corResultado = if (mediaGeral != null && mediaGeral >= 10f) COR_APROVADO else COR_REPROVADO
         val rodapeY = y + 5f
 
@@ -186,9 +178,11 @@ object Estilo3FitaAdesiva {
         cb.moveTo(contentX, rodapeY + fsRodape + 3f); cb.lineTo(contentX + contentW, rodapeY + fsRodape + 3f)
         cb.stroke(); cb.restoreState()
 
+        val textoMedia = context?.getString(R.string.media_label, mediaStr) ?: "Media: $mediaStr"
+
         cb.saveState(); cb.setColorFill(COR_SUBTEXTO)
         cb.beginText(); cb.setFontAndSize(bf, fsRodape)
-        cb.showTextAligned(Element.ALIGN_LEFT, "Media: $mediaStr", contentX, rodapeY, 0f)
+        cb.showTextAligned(Element.ALIGN_LEFT, textoMedia, contentX, rodapeY, 0f)
         cb.endText(); cb.restoreState()
 
         cb.saveState(); cb.setColorFill(corResultado)
@@ -205,14 +199,35 @@ object Estilo3FitaAdesiva {
         return "${partes.first()} $meios ${partes.last()}"
     }
 
-    private fun otimizarDisc(nome: String, w: Float): String {
+    private fun otimizarDisc(nome: String, w: Float, context: Context? = null): String {
         val max = if (w < 100f) 6 else if (w < 130f) 9 else if (w < 160f) 13 else 18
         if (nome.length <= max) return nome
-        val abrevs = mapOf("Matemática" to "MAT", "Português" to "PORT", "História" to "HIST",
-            "Geografia" to "GEO", "Ciências" to "CIÊN", "Educação Física" to "ED.FÍS",
-            "Inglês" to "ING", "Artes" to "ART", "Filosofia" to "FIL",
-            "Sociologia" to "SOC", "Química" to "QUÍM", "Física" to "FÍS",
-            "Biologia" to "BIO", "Literatura" to "LIT")
+        val abrevs = if (context != null) {
+            mapOf(
+                context.getString(R.string.disc_matematica) to context.getString(R.string.disc_matematica_abrev),
+                context.getString(R.string.disc_portugues) to context.getString(R.string.disc_portugues_abrev),
+                context.getString(R.string.disc_historia) to context.getString(R.string.disc_historia_abrev),
+                context.getString(R.string.disc_geografia) to context.getString(R.string.disc_geografia_abrev),
+                context.getString(R.string.disc_ciencias) to context.getString(R.string.disc_ciencias_abrev),
+                context.getString(R.string.disc_educacao_fisica) to context.getString(R.string.disc_educacao_fisica_abrev),
+                context.getString(R.string.disc_ingles) to context.getString(R.string.disc_ingles_abrev),
+                context.getString(R.string.disc_artes) to context.getString(R.string.disc_artes_abrev),
+                context.getString(R.string.disc_filosofia) to context.getString(R.string.disc_filosofia_abrev),
+                context.getString(R.string.disc_sociologia) to context.getString(R.string.disc_sociologia_abrev),
+                context.getString(R.string.disc_quimica) to context.getString(R.string.disc_quimica_abrev),
+                context.getString(R.string.disc_fisica) to context.getString(R.string.disc_fisica_abrev),
+                context.getString(R.string.disc_biologia) to context.getString(R.string.disc_biologia_abrev),
+                context.getString(R.string.disc_literatura) to context.getString(R.string.disc_literatura_abrev)
+            )
+        } else {
+            mapOf(
+                "Matemática" to "MAT", "Português" to "PORT", "História" to "HIST",
+                "Geografia" to "GEO", "Ciências" to "CIÊN", "Educação Física" to "ED.FÍS",
+                "Inglês" to "ING", "Artes" to "ART", "Filosofia" to "FIL",
+                "Sociologia" to "SOC", "Química" to "QUÍM", "Física" to "FÍS",
+                "Biologia" to "BIO", "Literatura" to "LIT"
+            )
+        }
         for ((n, a) in abrevs) if (nome.contains(n, ignoreCase = true)) return a
         return nome.take(max - 1) + "."
     }

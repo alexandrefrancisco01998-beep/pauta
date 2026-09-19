@@ -166,7 +166,41 @@
 
 
 
+<!-- Rótulos de Avaliação / Pauta -->
+    <string name="media_label">Media: %1$s</string>
+    <string name="media_com_acento_label">Média: %1$s</string>
+    <string name="resultado_aprovado">APROVADO</string>
+    <string name="resultado_reprovado">REPROVADO</string>
 
+    <!-- Abreviaturas de Disciplinas -->
+    <string name="disc_matematica">Matemática</string>
+    <string name="disc_matematica_abrev">MAT</string>
+    <string name="disc_portugues">Português</string>
+    <string name="disc_portugues_abrev">PORT</string>
+    <string name="disc_historia">História</string>
+    <string name="disc_historia_abrev">HIST</string>
+    <string name="disc_geografia">Geografia</string>
+    <string name="disc_geografia_abrev">GEO</string>
+    <string name="disc_ciencias">Ciências</string>
+    <string name="disc_ciencias_abrev">CIÊN</string>
+    <string name="disc_educacao_fisica">Educação Física</string>
+    <string name="disc_educacao_fisica_abrev">ED.FÍS</string>
+    <string name="disc_ingles">Inglês</string>
+    <string name="disc_ingles_abrev">ING</string>
+    <string name="disc_artes">Artes</string>
+    <string name="disc_artes_abrev">ART</string>
+    <string name="disc_filosofia">Filosofia</string>
+    <string name="disc_filosofia_abrev">FIL</string>
+    <string name="disc_sociologia">Sociologia</string>
+    <string name="disc_sociologia_abrev">SOC</string>
+    <string name="disc_quimica">Química</string>
+    <string name="disc_quimica_abrev">QUÍM</string>
+    <string name="disc_fisica">Física</string>
+    <string name="disc_fisica_abrev">FÍS</string>
+    <string name="disc_biologia">Biologia</string>
+    <string name="disc_biologia_abrev">BIO</string>
+    <string name="disc_literatura">Literatura</string>
+    <string name="disc_literatura_abrev">LIT</string>
 
 
 

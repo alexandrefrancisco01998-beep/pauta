@@ -1289,4 +1289,41 @@
     <string name="onboarding_concluido_texto_vazio">Vous pouvez créer vos classes, matières et élèves à tout moment depuis l\'Accueil.</string>
     <string name="nao_foi_possivel_abrir_stream_saida">Impossible d\'ouvrir le flux de sortie pour enregistrer le PDF.</string>
     <string name="bilhetinhos_gerados_com_sucesso">Petits mots générés avec succès !</string>
+
+
+<!-- Étiquettes d'évaluation / Bulletin -->
+    <string name="media_label">Moyenne : %1$s</string>
+    <string name="media_com_acento_label">Moyenne : %1$s</string>
+    <string name="resultado_aprovado">ADMIS</string>
+    <string name="resultado_reprovado">ÉCHU</string>
+
+    <!-- Abréviations de Matières -->
+    <string name="disc_matematica">Mathématiques</string>
+    <string name="disc_matematica_abrev">MATHS</string>
+    <string name="disc_portugues">Portugais</string>
+    <string name="disc_portugues_abrev">PORT</string>
+    <string name="disc_historia">Histoire</string>
+    <string name="disc_historia_abrev">HIST</string>
+    <string name="disc_geografia">Géographie</string>
+    <string name="disc_geografia_abrev">GÉO</string>
+    <string name="disc_ciencias">Sciences</string>
+    <string name="disc_ciencias_abrev">SCI</string>
+    <string name="disc_educacao_fisica">Éducation Physique</string>
+    <string name="disc_educacao_fisica_abrev">EPS</string>
+    <string name="disc_ingles">Anglais</string>
+    <string name="disc_ingles_abrev">ANG</string>
+    <string name="disc_artes">Arts</string>
+    <string name="disc_artes_abrev">ART</string>
+    <string name="disc_filosofia">Philosophie</string>
+    <string name="disc_filosofia_abrev">PHIL</string>
+    <string name="disc_sociologia">Sociologie</string>
+    <string name="disc_sociologia_abrev">SOC</string>
+    <string name="disc_quimica">Chimie</string>
+    <string name="disc_quimica_abrev">CHIM</string>
+    <string name="disc_fisica">Physique</string>
+    <string name="disc_fisica_abrev">PHYS</string>
+    <string name="disc_biologia">Biologie</string>
+    <string name="disc_biologia_abrev">BIO</string>
+    <string name="disc_literatura">Littérature</string>
+    <string name="disc_literatura_abrev">LITT</string>
 </resources>

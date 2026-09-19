@@ -3,6 +3,7 @@ package com.ap.pautaa.main.ui.pauta.estilos
 import android.content.Context
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.MTData
+import com.ap.pautaa.R
 import com.ap.pautaa.entity.Disciplina
 import com.itextpdf.text.BaseColor
 import com.itextpdf.text.Element
@@ -13,25 +14,9 @@ import kotlin.math.*
 
 /**
  * Estilo 2 — Cartão Rosa com Borda Festonada e Loba
- *
- * Fundo rosa suave, borda festonada (scalloped) em rosa escuro,
- * ícone "loba" no topo:
- *   - loba_feliz.png  → aluno APROVADO  (média >= 10)
- *   - loba_triste.png → aluno REPROVADO (média <  10)
- *
- * Entre os cartões são desenhadas linhas tracejadas de corte (✂).
- *
- * USO — no gerador de pauta, após calcular a posição de cada cartão,
- * chame PRIMEIRO desenharLinhasCorte() para toda a grade e depois
- * desenhar() para cada aluno.
- *
- * Coloque os dois arquivos PNG em:
- *   assets/estilos/loba_feliz.png
- *   assets/estilos/loba_triste.png
  */
 object Estilo1ClipboardVerde {
 
-    // ── PALETA ───────────────────────────────────────────────────────
     private val COR_FUNDO        = BaseColor(245, 185, 210)
     private val COR_BORDA_FESTON = BaseColor(195,  90, 140)
     private val COR_LINHA        = BaseColor(195,  90, 140)
@@ -39,19 +24,11 @@ object Estilo1ClipboardVerde {
     private val COR_SUBTEXTO     = BaseColor(160,  60, 110)
     private val COR_APROVADO     = BaseColor(  0, 130,   0)
     private val COR_REPROVADO    = BaseColor(180,   0,   0)
-    private val COR_TRACEJADO    = BaseColor(160, 160, 160)   // cinza suave para linhas de corte
+    private val COR_TRACEJADO    = BaseColor(160, 160, 160)
 
-    // Cache das imagens (carregadas uma única vez)
     private var imgLobaFeliz:  Image? = null
     private var imgLobaTriste: Image? = null
 
-    /**
-     * Pré-carrega as imagens da loba a partir dos assets do Android.
-     * Chame UMA VEZ antes de gerar o PDF, passando qualquer Context
-     * (ex: Activity, Fragment ou applicationContext).
-     *
-     * Os PNGs devem estar em:  app/src/main/assets/estilos/
-     */
     fun preCarregarImagens(context: Context) {
         try {
             context.assets.open("estilos/loba_feliz.png").use { stream ->
@@ -66,22 +43,6 @@ object Estilo1ClipboardVerde {
         } catch (_: Exception) {}
     }
 
-    // ─────────────────────────────────────────────────────────────────
-    // LINHAS TRACEJADAS DE CORTE
-    // Chame este método UMA VEZ por página, passando as mesmas
-    // dimensões de grade usadas para posicionar os cartões.
-    //
-    // @param pageW   largura útil da página (pts)
-    // @param pageH   altura útil da página (pts)
-    // @param offX    margem esquerda (pts)
-    // @param offY    margem inferior (pts)
-    // @param cols    número de colunas de cartões
-    // @param rows    número de linhas de cartões
-    // @param cardW   largura de cada cartão (pts)
-    // @param cardH   altura de cada cartão (pts)
-    // @param gapX    espaço horizontal entre cartões (pts)
-    // @param gapY    espaço vertical  entre cartões (pts)
-    // ─────────────────────────────────────────────────────────────────
     fun desenharLinhasCorte(
         cb: PdfContentByte,
         pageW: Float, pageH: Float,
@@ -93,20 +54,17 @@ object Estilo1ClipboardVerde {
         cb.saveState()
         cb.setColorStroke(COR_TRACEJADO)
         cb.setLineWidth(0.5f)
-        // Padrão tracejado: 4 pts ligado, 3 pts desligado
         cb.setLineDash(4f, 3f, 0f)
 
         val totalW = cols * cardW + (cols - 1) * gapX
         val totalH = rows * cardH + (rows - 1) * gapY
 
-        // ── Linhas VERTICAIS de corte (entre colunas) ──
         for (c in 1 until cols) {
             val lineX = offX + c * cardW + (c - 0.5f) * gapX
             cb.moveTo(lineX, offY)
             cb.lineTo(lineX, offY + totalH)
         }
 
-        // ── Linhas HORIZONTAIS de corte (entre linhas) ──
         for (r in 1 until rows) {
             val lineY = offY + r * cardH + (r - 0.5f) * gapY
             cb.moveTo(offX, lineY)
@@ -116,7 +74,6 @@ object Estilo1ClipboardVerde {
         cb.stroke()
         cb.restoreState()
 
-        // ── Ícone de tesoura ✂ no início de cada linha tracejada ──
         val bf = BaseFont.createFont(BaseFont.HELVETICA, BaseFont.CP1252, BaseFont.NOT_EMBEDDED)
         val fsTesoura = 6f
         cb.saveState()
@@ -139,9 +96,6 @@ object Estilo1ClipboardVerde {
         cb.restoreState()
     }
 
-    // ─────────────────────────────────────────────────────────────────
-    // DESENHO DE UM CARTÃO INDIVIDUAL
-    // ─────────────────────────────────────────────────────────────────
     fun desenhar(
         cb: PdfContentByte,
         x: Float, y: Float, w: Float, h: Float,
@@ -153,12 +107,12 @@ object Estilo1ClipboardVerde {
         classeNumer: String,
         nomeTurma: String,
         calcularNota: (MTData?) -> Float?,
-        arredondar: (Float) -> String
+        arredondar: (Float) -> String,
+        context: Context? = null
     ) {
         val bf     = BaseFont.createFont(BaseFont.HELVETICA,      BaseFont.CP1252, BaseFont.NOT_EMBEDDED)
         val bfBold = BaseFont.createFont(BaseFont.HELVETICA_BOLD, BaseFont.CP1252, BaseFont.NOT_EMBEDDED)
 
-        // ── Pré-calcular média para escolher a imagem da loba ────────
         var somaNotas = 0f; var contNotas = 0
         disciplinas.forEach { disc ->
             val nota = calcularNota(notasAluno[disc.id])
@@ -167,17 +121,14 @@ object Estilo1ClipboardVerde {
         val mediaGeral = if (contNotas > 0) somaNotas / contNotas else null
         val aprovado   = mediaGeral != null && mediaGeral >= 10f
 
-        // ── 1. FUNDO ROSA ARREDONDADO ────────────────────────────────
         cb.saveState()
         cb.setColorFill(COR_FUNDO)
         cb.roundRectangle(x, y, w, h, 8f)
         cb.fill()
         cb.restoreState()
 
-        // ── 2. BORDA FESTONADA ───────────────────────────────────────
         desenharBordaFestonada(cb, x, y, w, h)
 
-        // ── 3. IMAGEM DA LOBA NO TOPO CENTRADO ──────────────────────
         val imgSize = (h * 0.13f).coerceIn(14f, 26f)
         val imgX    = x + (w - imgSize) / 2f
         val imgY    = y + h - imgSize * 1.55f
@@ -190,11 +141,9 @@ object Estilo1ClipboardVerde {
             cb.addImage(imgLoba)
             cb.restoreState()
         } else {
-            // Fallback: coração simples se PNG não carregou
             desenharCoracaoFallback(cb, x + w / 2f, imgY + imgSize / 2f, imgSize * 0.45f, aprovado)
         }
 
-        // ── 4. CONTEÚDO DE TEXTO ─────────────────────────────────────
         val padH     = w * 0.09f
         val contentX = x + padH
         val contentW = w - padH * 2f
@@ -206,7 +155,6 @@ object Estilo1ClipboardVerde {
 
         var curY = imgY - fsNome * 0.4f
 
-        // Nome do aluno
         val nomeExib = abreviarNome(aluno.nome, contentW)
         cb.saveState()
         cb.setColorFill(COR_TEXTO)
@@ -216,11 +164,9 @@ object Estilo1ClipboardVerde {
         cb.endText()
         cb.restoreState()
 
-        // Linha decorativa sob o nome
         curY -= fsNome * 0.35f
         desenharLinhaH(cb, contentX, contentX + contentW, curY, COR_BORDA_FESTON, 0.6f)
 
-        // Turma / Período
         curY -= fsTitulo * 1.3f
         cb.saveState()
         cb.setColorFill(COR_SUBTEXTO)
@@ -233,12 +179,10 @@ object Estilo1ClipboardVerde {
 
         curY -= fsTitulo * 0.6f
 
-        // ── 5. DISCIPLINAS ────────────────────────────────────────────
         val alturaDisp = curY - (y + 14f)
         val espacoDisc = (alturaDisp / (disciplinas.size + 1f)).coerceAtMost(fsDisc * 2.4f)
         curY -= espacoDisc * 0.4f
 
-        // Reset para usar na lista (já calculamos somaNotas/contNotas acima)
         somaNotas = 0f; contNotas = 0
 
         disciplinas.forEach { disc ->
@@ -251,7 +195,7 @@ object Estilo1ClipboardVerde {
                 nota < 10f   -> COR_REPROVADO
                 else         -> COR_TEXTO
             }
-            val nomeDisc = otimizarDisc(disc.nome, contentW)
+            val nomeDisc = otimizarDisc(disc.nome, contentW, context)
 
             cb.saveState()
             cb.setColorFill(COR_SUBTEXTO)
@@ -275,19 +219,22 @@ object Estilo1ClipboardVerde {
             curY -= espacoDisc
         }
 
-        // ── 6. RODAPÉ ─────────────────────────────────────────────────
         val mediaFinal   = if (contNotas > 0) somaNotas / contNotas else null
         val mediaStr     = if (mediaFinal != null) arredondar(mediaFinal) else "-"
-        val resultadoStr = if (mediaFinal != null) if (mediaFinal >= 10f) "APROVADO" else "REPROVADO" else "-"
+        val textoAprovado = context?.getString(R.string.resultado_aprovado) ?: "APROVADO"
+        val textoReprovado = context?.getString(R.string.resultado_reprovado) ?: "REPROVADO"
+        val resultadoStr = if (mediaFinal != null) if (mediaFinal >= 10f) textoAprovado else textoReprovado else "-"
         val corResultado = if (mediaFinal != null && mediaFinal >= 10f) COR_APROVADO else COR_REPROVADO
         val rodapeY      = y + 5f
 
         desenharLinhaH(cb, contentX, contentX + contentW, rodapeY + fsRodape + 4f, COR_BORDA_FESTON, 0.6f)
 
+        val textoMedia = context?.getString(R.string.media_com_acento_label, mediaStr) ?: "Média: $mediaStr"
+
         cb.saveState()
         cb.setColorFill(COR_SUBTEXTO)
         cb.beginText(); cb.setFontAndSize(bf, fsRodape)
-        cb.showTextAligned(Element.ALIGN_LEFT, "Média: $mediaStr", contentX, rodapeY, 0f)
+        cb.showTextAligned(Element.ALIGN_LEFT, textoMedia, contentX, rodapeY, 0f)
         cb.endText()
         cb.restoreState()
 
@@ -299,9 +246,6 @@ object Estilo1ClipboardVerde {
         cb.restoreState()
     }
 
-    // ─────────────────────────────────────────────────────────────────
-    // BORDA FESTONADA
-    // ─────────────────────────────────────────────────────────────────
     private fun desenharBordaFestonada(cb: PdfContentByte, x: Float, y: Float, w: Float, h: Float) {
         val r  = 4.5f
         val d  = r * 2f
@@ -336,9 +280,6 @@ object Estilo1ClipboardVerde {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────
-    // CORAÇÃO FALLBACK (usado se o PNG não foi encontrado)
-    // ─────────────────────────────────────────────────────────────────
     private fun desenharCoracaoFallback(cb: PdfContentByte, cx: Float, cy: Float, s: Float, feliz: Boolean) {
         val cor = if (feliz) BaseColor(220, 50, 120) else BaseColor(100, 100, 100)
         cb.saveState()
@@ -352,9 +293,6 @@ object Estilo1ClipboardVerde {
         cb.restoreState()
     }
 
-    // ─────────────────────────────────────────────────────────────────
-    // HELPERS
-    // ─────────────────────────────────────────────────────────────────
     private fun desenharLinhaH(cb: PdfContentByte, x1: Float, x2: Float, ly: Float, cor: BaseColor, lw: Float) {
         cb.saveState(); cb.setColorStroke(cor); cb.setLineWidth(lw)
         cb.moveTo(x1, ly); cb.lineTo(x2, ly); cb.stroke(); cb.restoreState()
@@ -383,16 +321,35 @@ object Estilo1ClipboardVerde {
         return "${p.first()} $meios ${p.last()}"
     }
 
-    private fun otimizarDisc(nome: String, w: Float): String {
+    private fun otimizarDisc(nome: String, w: Float, context: Context? = null): String {
         val max = if (w < 100f) 6 else if (w < 130f) 9 else if (w < 160f) 13 else 18
         if (nome.length <= max) return nome
-        val abrevs = mapOf(
-            "Matemática" to "MAT", "Português" to "PORT", "História" to "HIST",
-            "Geografia" to "GEO", "Ciências" to "CIÊN", "Educação Física" to "ED.FÍS",
-            "Inglês" to "ING", "Artes" to "ART", "Filosofia" to "FIL",
-            "Sociologia" to "SOC", "Química" to "QUÍM", "Física" to "FÍS",
-            "Biologia" to "BIO", "Literatura" to "LIT"
-        )
+        val abrevs = if (context != null) {
+            mapOf(
+                context.getString(R.string.disc_matematica) to context.getString(R.string.disc_matematica_abrev),
+                context.getString(R.string.disc_portugues) to context.getString(R.string.disc_portugues_abrev),
+                context.getString(R.string.disc_historia) to context.getString(R.string.disc_historia_abrev),
+                context.getString(R.string.disc_geografia) to context.getString(R.string.disc_geografia_abrev),
+                context.getString(R.string.disc_ciencias) to context.getString(R.string.disc_ciencias_abrev),
+                context.getString(R.string.disc_educacao_fisica) to context.getString(R.string.disc_educacao_fisica_abrev),
+                context.getString(R.string.disc_ingles) to context.getString(R.string.disc_ingles_abrev),
+                context.getString(R.string.disc_artes) to context.getString(R.string.disc_artes_abrev),
+                context.getString(R.string.disc_filosofia) to context.getString(R.string.disc_filosofia_abrev),
+                context.getString(R.string.disc_sociologia) to context.getString(R.string.disc_sociologia_abrev),
+                context.getString(R.string.disc_quimica) to context.getString(R.string.disc_quimica_abrev),
+                context.getString(R.string.disc_fisica) to context.getString(R.string.disc_fisica_abrev),
+                context.getString(R.string.disc_biologia) to context.getString(R.string.disc_biologia_abrev),
+                context.getString(R.string.disc_literatura) to context.getString(R.string.disc_literatura_abrev)
+            )
+        } else {
+            mapOf(
+                "Matemática" to "MAT", "Português" to "PORT", "História" to "HIST",
+                "Geografia" to "GEO", "Ciências" to "CIÊN", "Educação Física" to "ED.FÍS",
+                "Inglês" to "ING", "Artes" to "ART", "Filosofia" to "FIL",
+                "Sociologia" to "SOC", "Química" to "QUÍM", "Física" to "FÍS",
+                "Biologia" to "BIO", "Literatura" to "LIT"
+            )
+        }
         for ((n, a) in abrevs) if (nome.contains(n, ignoreCase = true)) return a
         return nome.take(max - 1) + "."
     }

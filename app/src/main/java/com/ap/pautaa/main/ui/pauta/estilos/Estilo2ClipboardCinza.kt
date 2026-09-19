@@ -1,20 +1,17 @@
 package com.ap.pautaa.main.ui.pauta.estilos
 
+import android.content.Context
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.MTData
+import com.ap.pautaa.R
 import com.ap.pautaa.entity.Disciplina
 import com.itextpdf.text.BaseColor
 import com.itextpdf.text.Element
 import com.itextpdf.text.pdf.BaseFont
 import com.itextpdf.text.pdf.PdfContentByte
-import com.itextpdf.text.pdf.PdfShading
-import com.itextpdf.text.pdf.PdfShadingPattern
 
 /**
  * Estilo 2 — Clipboard Cinza Gradiente
- * Fundo branco/cinza claro com gradiente topo→base, grampo largo e plano no centro,
- * checkboxes quadrados na margem esquerda, linhas pontilhadas.
- * Referência: imagem clipboard preto e branco com grampo largo.
  */
 object Estilo2ClipboardCinza {
 
@@ -42,28 +39,26 @@ object Estilo2ClipboardCinza {
         classeNumer: String,
         nomeTurma: String,
         calcularNota: (MTData?) -> Float?,
-        arredondar: (Float) -> String
+        arredondar: (Float) -> String,
+        context: Context? = null
     ) {
         val bf     = BaseFont.createFont(BaseFont.HELVETICA,      BaseFont.CP1252, BaseFont.NOT_EMBEDDED)
         val bfBold = BaseFont.createFont(BaseFont.HELVETICA_BOLD, BaseFont.CP1252, BaseFont.NOT_EMBEDDED)
         val raio   = 5f
 
-        // ── FUNDO com gradiente simulado (2 retângulos) ───────────────
         cb.saveState()
         cb.roundRectangle(x, y, w, h, raio)
         cb.clip(); cb.newPath()
 
-        // Metade superior mais cinza
         cb.setColorFill(COR_FUNDO_TOP)
         cb.rectangle(x, y + h / 2f, w, h / 2f)
         cb.fill()
-        // Metade inferior branca
+
         cb.setColorFill(COR_FUNDO_BOT)
         cb.rectangle(x, y, w, h / 2f)
         cb.fill()
         cb.restoreState()
 
-        // Borda do cartão
         cb.saveState()
         cb.setColorStroke(COR_BORDA)
         cb.setLineWidth(1f)
@@ -71,28 +66,25 @@ object Estilo2ClipboardCinza {
         cb.stroke()
         cb.restoreState()
 
-        // ── GRAMPO LARGO (centrado, sobrepõe topo) ────────────────────
         val grampoW  = w * 0.45f
         val grampoH  = h * 0.065f
         val grampoX  = x + (w - grampoW) / 2f
         val grampoY  = y + h - grampoH * 0.55f
 
-        // Suporte lateral esquerdo
         cb.saveState()
         cb.setColorFill(COR_GRAMPO)
         cb.setColorStroke(COR_GRAMPO_BORDA)
         cb.setLineWidth(0.7f)
         cb.rectangle(grampoX - 4f, grampoY, 4f, grampoH * 0.7f)
         cb.fillStroke()
-        // Suporte lateral direito
+
         cb.rectangle(grampoX + grampoW, grampoY, 4f, grampoH * 0.7f)
         cb.fillStroke()
-        // Grampo principal
+
         cb.roundRectangle(grampoX, grampoY, grampoW, grampoH, 2f)
         cb.fillStroke()
         cb.restoreState()
 
-        // ── CONTEÚDO ─────────────────────────────────────────────────
         val padH     = w * 0.05f
         val contentX = x + padH
         val contentW = w - padH * 2f
@@ -103,7 +95,6 @@ object Estilo2ClipboardCinza {
         val fsDisc   = (h * 0.036f).coerceIn(5f, 7.5f)
         val fsRodape = (h * 0.036f).coerceIn(5f, 7.5f)
 
-        // Período no grampo
         cb.saveState()
         cb.setColorFill(COR_TEXTO)
         cb.beginText(); cb.setFontAndSize(bf, fsTitulo * 0.85f)
@@ -113,7 +104,6 @@ object Estilo2ClipboardCinza {
 
         var curY = topY - fsNome
 
-        // Nome
         val nomeExib = abreviarNome(aluno.nome, contentW)
         cb.saveState()
         cb.setColorFill(COR_TEXTO)
@@ -124,13 +114,11 @@ object Estilo2ClipboardCinza {
 
         curY -= fsNome * 0.35f
 
-        // Linha separadora
         cb.saveState()
         cb.setColorStroke(COR_LINHA); cb.setLineWidth(0.5f)
         cb.moveTo(contentX, curY); cb.lineTo(contentX + contentW, curY); cb.stroke()
         cb.restoreState()
 
-        // Turma
         curY -= fsTitulo * 1.1f
         cb.saveState()
         cb.setColorFill(COR_SUBTEXTO)
@@ -141,12 +129,10 @@ object Estilo2ClipboardCinza {
 
         curY -= fsTitulo * 0.6f
 
-        // ── DISCIPLINAS com checkbox ──────────────────────────────────
         val alturaDisp = curY - (y + 14f)
         val espacoDisc = (alturaDisp / (disciplinas.size + 0.5f)).coerceAtMost(fsDisc * 2.4f)
         curY -= espacoDisc * 0.2f
 
-        // Margem para checkboxes
         val checkSize = (fsDisc * 0.9f).coerceIn(4f, 7f)
         val checkX    = contentX
         val discX     = contentX + checkSize + 3f
@@ -165,15 +151,13 @@ object Estilo2ClipboardCinza {
                 else         -> COR_TEXTO
             }
 
-            // Checkbox
             cb.saveState()
             cb.setColorFill(COR_CHECKBOX); cb.setColorStroke(COR_CHECKBOX_BD); cb.setLineWidth(0.5f)
             cb.rectangle(checkX, curY - checkSize * 0.85f, checkSize, checkSize)
             cb.fillStroke()
             cb.restoreState()
 
-            // Nome disciplina
-            val nomeDisc = otimizarDisc(disc.nome, discW)
+            val nomeDisc = otimizarDisc(disc.nome, discW, context)
             cb.saveState()
             cb.setColorFill(COR_SUBTEXTO)
             cb.beginText(); cb.setFontAndSize(bf, fsDisc)
@@ -181,7 +165,6 @@ object Estilo2ClipboardCinza {
             cb.endText()
             cb.restoreState()
 
-            // Nota
             cb.saveState()
             cb.setColorFill(corNota)
             cb.beginText(); cb.setFontAndSize(bfBold, fsDisc)
@@ -189,7 +172,6 @@ object Estilo2ClipboardCinza {
             cb.endText()
             cb.restoreState()
 
-            // Pontilhado
             val dW  = bf.getWidthPoint(nomeDisc, fsDisc) + 3f
             val nW  = bfBold.getWidthPoint(notaStr, fsDisc) + 3f
             val lS  = discX + dW
@@ -205,10 +187,11 @@ object Estilo2ClipboardCinza {
             curY -= espacoDisc
         }
 
-        // ── RODAPÉ ────────────────────────────────────────────────────
         val mediaGeral  = if (contNotas > 0) somaNotas / contNotas else null
         val mediaStr    = if (mediaGeral != null) arredondar(mediaGeral) else "-"
-        val resultadoStr = if (mediaGeral != null) if (mediaGeral >= 10f) "APROVADO" else "REPROVADO" else "-"
+        val textoAprovado = context?.getString(R.string.resultado_aprovado) ?: "APROVADO"
+        val textoReprovado = context?.getString(R.string.resultado_reprovado) ?: "REPROVADO"
+        val resultadoStr = if (mediaGeral != null) if (mediaGeral >= 10f) textoAprovado else textoReprovado else "-"
         val corResultado = if (mediaGeral != null && mediaGeral >= 10f) COR_APROVADO else COR_REPROVADO
         val rodapeY = y + 5f
 
@@ -216,9 +199,11 @@ object Estilo2ClipboardCinza {
         cb.moveTo(contentX, rodapeY + fsRodape + 3f); cb.lineTo(contentX + contentW, rodapeY + fsRodape + 3f)
         cb.stroke(); cb.restoreState()
 
+        val textoMedia = context?.getString(R.string.media_label, mediaStr) ?: "Media: $mediaStr"
+
         cb.saveState(); cb.setColorFill(COR_SUBTEXTO)
         cb.beginText(); cb.setFontAndSize(bf, fsRodape)
-        cb.showTextAligned(Element.ALIGN_LEFT, "Media: $mediaStr", contentX, rodapeY, 0f)
+        cb.showTextAligned(Element.ALIGN_LEFT, textoMedia, contentX, rodapeY, 0f)
         cb.endText(); cb.restoreState()
 
         cb.saveState(); cb.setColorFill(corResultado)
@@ -235,14 +220,35 @@ object Estilo2ClipboardCinza {
         return "${partes.first()} $meios ${partes.last()}"
     }
 
-    private fun otimizarDisc(nome: String, w: Float): String {
+    private fun otimizarDisc(nome: String, w: Float, context: Context? = null): String {
         val max = if (w < 100f) 6 else if (w < 130f) 9 else if (w < 160f) 13 else 18
         if (nome.length <= max) return nome
-        val abrevs = mapOf("Matemática" to "MAT", "Português" to "PORT", "História" to "HIST",
-            "Geografia" to "GEO", "Ciências" to "CIÊN", "Educação Física" to "ED.FÍS",
-            "Inglês" to "ING", "Artes" to "ART", "Filosofia" to "FIL",
-            "Sociologia" to "SOC", "Química" to "QUÍM", "Física" to "FÍS",
-            "Biologia" to "BIO", "Literatura" to "LIT")
+        val abrevs = if (context != null) {
+            mapOf(
+                context.getString(R.string.disc_matematica) to context.getString(R.string.disc_matematica_abrev),
+                context.getString(R.string.disc_portugues) to context.getString(R.string.disc_portugues_abrev),
+                context.getString(R.string.disc_historia) to context.getString(R.string.disc_historia_abrev),
+                context.getString(R.string.disc_geografia) to context.getString(R.string.disc_geografia_abrev),
+                context.getString(R.string.disc_ciencias) to context.getString(R.string.disc_ciencias_abrev),
+                context.getString(R.string.disc_educacao_fisica) to context.getString(R.string.disc_educacao_fisica_abrev),
+                context.getString(R.string.disc_ingles) to context.getString(R.string.disc_ingles_abrev),
+                context.getString(R.string.disc_artes) to context.getString(R.string.disc_artes_abrev),
+                context.getString(R.string.disc_filosofia) to context.getString(R.string.disc_filosofia_abrev),
+                context.getString(R.string.disc_sociologia) to context.getString(R.string.disc_sociologia_abrev),
+                context.getString(R.string.disc_quimica) to context.getString(R.string.disc_quimica_abrev),
+                context.getString(R.string.disc_fisica) to context.getString(R.string.disc_fisica_abrev),
+                context.getString(R.string.disc_biologia) to context.getString(R.string.disc_biologia_abrev),
+                context.getString(R.string.disc_literatura) to context.getString(R.string.disc_literatura_abrev)
+            )
+        } else {
+            mapOf(
+                "Matemática" to "MAT", "Português" to "PORT", "História" to "HIST",
+                "Geografia" to "GEO", "Ciências" to "CIÊN", "Educação Física" to "ED.FÍS",
+                "Inglês" to "ING", "Artes" to "ART", "Filosofia" to "FIL",
+                "Sociologia" to "SOC", "Química" to "QUÍM", "Física" to "FÍS",
+                "Biologia" to "BIO", "Literatura" to "LIT"
+            )
+        }
         for ((n, a) in abrevs) if (nome.contains(n, ignoreCase = true)) return a
         return nome.take(max - 1) + "."
     }

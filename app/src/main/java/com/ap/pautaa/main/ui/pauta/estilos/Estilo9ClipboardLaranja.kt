@@ -1,7 +1,9 @@
 package com.ap.pautaa.main.ui.pauta.estilos
 
+import android.content.Context
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.MTData
+import com.ap.pautaa.R
 import com.ap.pautaa.entity.Disciplina
 import com.itextpdf.text.BaseColor
 import com.itextpdf.text.Element
@@ -60,7 +62,8 @@ object Estilo9ClipboardEscuro {
         nomeTurma: String,
         calcularNota: (MTData?) -> Float?,
         arredondar: (Float) -> String,
-        getImagePath: ((String) -> String?)? = null
+        getImagePath: ((String) -> String?)? = null,
+        context: Context? = null
     ) {
         val bf     = BaseFont.createFont(BaseFont.HELVETICA,      BaseFont.CP1252, BaseFont.NOT_EMBEDDED)
         val bfBold = BaseFont.createFont(BaseFont.HELVETICA_BOLD, BaseFont.CP1252, BaseFont.NOT_EMBEDDED)
@@ -251,7 +254,7 @@ object Estilo9ClipboardEscuro {
                 nota < 10f  -> COR_REPROVADO
                 else        -> COR_TEXTO
             }
-            val nomeDisc = otimizarDisc(disc.nome, padRight - padLeft - 20f)
+            val nomeDisc = otimizarDisc(disc.nome, padRight - padLeft - 20f, context)
 
             cb.saveState(); cb.setColorFill(COR_SUBTEXTO)
             cb.beginText(); cb.setFontAndSize(bf, fsDisc)
@@ -269,7 +272,9 @@ object Estilo9ClipboardEscuro {
         // ── 8. RODAPÉ ─────────────────────────────────────────────────
         val mediaGeral   = if (contNotas > 0) somaNotas / contNotas else null
         val mediaStr     = if (mediaGeral != null) arredondar(mediaGeral) else "-"
-        val resultadoStr = if (mediaGeral != null) if (mediaGeral >= 10f) "APROVADO" else "REPROVADO" else "-"
+        val textoAprovado = context?.getString(R.string.resultado_aprovado) ?: "APROVADO"
+        val textoReprovado = context?.getString(R.string.resultado_reprovado) ?: "REPROVADO"
+        val resultadoStr = if (mediaGeral != null) if (mediaGeral >= 10f) textoAprovado else textoReprovado else "-"
         val corResultado = if (mediaGeral != null && mediaGeral >= 10f) COR_APROVADO else COR_REPROVADO
         val rodapeY = y + 5f
 
@@ -278,9 +283,11 @@ object Estilo9ClipboardEscuro {
         cb.lineTo(padRight, rodapeY + fsRodape + 3f)
         cb.stroke(); cb.restoreState()
 
+        val textoMedia = context?.getString(R.string.media_label, mediaStr) ?: "Media: $mediaStr"
+
         cb.saveState(); cb.setColorFill(COR_SUBTEXTO)
         cb.beginText(); cb.setFontAndSize(bf, fsRodape)
-        cb.showTextAligned(Element.ALIGN_LEFT, "Media: $mediaStr", padLeft, rodapeY, 0f)
+        cb.showTextAligned(Element.ALIGN_LEFT, textoMedia, padLeft, rodapeY, 0f)
         cb.endText(); cb.restoreState()
 
         cb.saveState(); cb.setColorFill(corResultado)
@@ -297,16 +304,35 @@ object Estilo9ClipboardEscuro {
         return "${partes.first()} $meios ${partes.last()}"
     }
 
-    private fun otimizarDisc(nome: String, w: Float): String {
+    private fun otimizarDisc(nome: String, w: Float, context: Context? = null): String {
         val max = if (w < 100f) 6 else if (w < 130f) 9 else if (w < 160f) 13 else 18
         if (nome.length <= max) return nome
-        val abrevs = mapOf(
-            "Matemática" to "MAT", "Português" to "PORT", "História" to "HIST",
-            "Geografia" to "GEO", "Ciências" to "CIÊN", "Educação Física" to "ED.FÍS",
-            "Inglês" to "ING", "Artes" to "ART", "Filosofia" to "FIL",
-            "Sociologia" to "SOC", "Química" to "QUÍM", "Física" to "FÍS",
-            "Biologia" to "BIO", "Literatura" to "LIT"
-        )
+        val abrevs = if (context != null) {
+            mapOf(
+                context.getString(R.string.disc_matematica) to context.getString(R.string.disc_matematica_abrev),
+                context.getString(R.string.disc_portugues) to context.getString(R.string.disc_portugues_abrev),
+                context.getString(R.string.disc_historia) to context.getString(R.string.disc_historia_abrev),
+                context.getString(R.string.disc_geografia) to context.getString(R.string.disc_geografia_abrev),
+                context.getString(R.string.disc_ciencias) to context.getString(R.string.disc_ciencias_abrev),
+                context.getString(R.string.disc_educacao_fisica) to context.getString(R.string.disc_educacao_fisica_abrev),
+                context.getString(R.string.disc_ingles) to context.getString(R.string.disc_ingles_abrev),
+                context.getString(R.string.disc_artes) to context.getString(R.string.disc_artes_abrev),
+                context.getString(R.string.disc_filosofia) to context.getString(R.string.disc_filosofia_abrev),
+                context.getString(R.string.disc_sociologia) to context.getString(R.string.disc_sociologia_abrev),
+                context.getString(R.string.disc_quimica) to context.getString(R.string.disc_quimica_abrev),
+                context.getString(R.string.disc_fisica) to context.getString(R.string.disc_fisica_abrev),
+                context.getString(R.string.disc_biologia) to context.getString(R.string.disc_biologia_abrev),
+                context.getString(R.string.disc_literatura) to context.getString(R.string.disc_literatura_abrev)
+            )
+        } else {
+            mapOf(
+                "Matemática" to "MAT", "Português" to "PORT", "História" to "HIST",
+                "Geografia" to "GEO", "Ciências" to "CIÊN", "Educação Física" to "ED.FÍS",
+                "Inglês" to "ING", "Artes" to "ART", "Filosofia" to "FIL",
+                "Sociologia" to "SOC", "Química" to "QUÍM", "Física" to "FÍS",
+                "Biologia" to "BIO", "Literatura" to "LIT"
+            )
+        }
         for ((n, a) in abrevs) if (nome.contains(n, ignoreCase = true)) return a
         return nome.take(max - 1) + "."
     }
