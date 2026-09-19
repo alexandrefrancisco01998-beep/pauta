@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <!-- Atributos para customização do diálogo -->
+    <!-- Atributos para customização dodiálogo -->
     <declare-styleable name="PermutaDialog">
         <attr name="dialogBackgroundColor" format="color" />
         <attr name="sectionTitleColor" format="color" />
