@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import com.itextpdf.text.*
@@ -29,11 +30,10 @@ import com.ap.pautaa.Aluno
 import com.ap.pautaa.ExameHelper
 import com.ap.pautaa.R
 import com.ap.pautaa.entity.Disciplina
-import com.ap.pautaa.repositorio.NotaRepository   // 👈 Import adicionado
+import com.ap.pautaa.repositorio.NotaRepository
 
 /**
  * Gerador de PDF para Boletim de Inscrição de Exame (por aluno, formato A4).
- * Também contém o seletor de formato de papel (A4/A3/A2) e o Adapter relacionado.
  */
 class BoletimPdfGenerator(
     private val activity: ComponentActivity,
@@ -44,11 +44,10 @@ class BoletimPdfGenerator(
     private val alunoHelper: AlunoHelper,
     private val disciplinaHelper: DisciplinaHelper,
     private val mtHelper: MTHelper,
-    private val notaRepository: NotaRepository,   // 👈 Novo parâmetro
+    private val notaRepository: NotaRepository,
     private val onLaunchBoletim: (String) -> Unit
 ) {
 
-    // Data classes para formato de papel
     data class TamanhoFontes(
         val tituloGrande: Float,
         val tituloMedio: Float,
@@ -77,7 +76,6 @@ class BoletimPdfGenerator(
         val formato: FormatoPapel
     )
 
-    // Aluno selecionado para geração do boletim
     var alunoParaBoletim: Aluno? = null
 
     fun iniciar() {
@@ -101,7 +99,7 @@ class BoletimPdfGenerator(
                         val nomeArquivo = "Boletim_${alunoSelecionado.nome.replace(" ", "_")}_${System.currentTimeMillis()}.pdf"
                         onLaunchBoletim(nomeArquivo)
                     }
-                    .setNegativeButton("Cancelar", null)
+                    .setNegativeButton(activity.getString(R.string.cancelar), null)
                     .show()
 
             } catch (e: Exception) {
@@ -115,7 +113,6 @@ class BoletimPdfGenerator(
 
         lifecycleScope.launch {
             try {
-                // 🔁 Sincroniza os dados antes de gerar o PDF
                 mtHelper.sincronizarMTTurma(
                     turmaId, notaRepository, alunoHelper, disciplinaHelper
                 )
@@ -216,12 +213,11 @@ class BoletimPdfGenerator(
             image.alignment = Element.ALIGN_CENTER
             document.add(image)
         } catch (e: Exception) {
-            // Brasão não encontrado
         }
 
         document.add(Chunk.NEWLINE)
 
-        addCenteredParagraph(document, "REPÚBLICA DE MOÇAMBIQUE", fontNormal, 1f)
+        addCenteredParagraph(document, activity.getString(R.string.republica_de_mocambique), fontNormal, 1f)
         addCenteredParagraph(document, "Ministério de Educação e Desenvolvimento Humano", fontNormal, 1f)
         addCenteredParagraph(document, "Direcção Nacional do Ensino Básico", fontNormal, 1f)
         addCenteredParagraph(document, "Serviço Distrital de Educação, Juventude e Tecnologia de _________", fontNormal, 1f)
@@ -444,7 +440,6 @@ class BoletimPdfGenerator(
         outputStream.close()
     }
 
-    // Funções auxiliares para boletim
     private fun temTodasNotasTrimestreBoletim(mtData: MTData?): Boolean {
         if (mtData == null) return false
         return mtData.mt1 != null && mtData.mt1 != 0f &&
@@ -521,7 +516,6 @@ class BoletimPdfGenerator(
         table.addCell(cell5)
     }
 
-    // ===== MODAL FORMATO DE PAPEL =====
     fun mostrarModalFormatoPapel(callback: (FormatoPapel) -> Unit) {
         val formatoA4 = FormatoPapel(
             nome = "A4",
@@ -590,12 +584,6 @@ class BoletimPdfGenerator(
             )
         )
     }
-
-    // Adapter legado removido: a lista de formatos agora é desenhada em
-    // O antigo RecyclerView.Adapter (FormatoAdapter) foi removido: a lista de
-    // formatos agora é desenhada em Compose por [DialogoFormatoPapelContent],
-    // logo abaixo — sem RecyclerView nem XML (dialog_formato_papel.xml /
-    // item_formato_papel.xml deixaram de ser necessários).
 }
 
 // ==================== CONTEÚDO COMPOSE DO SELETOR DE FORMATO ====================
@@ -616,9 +604,9 @@ private fun DialogoFormatoPapelContent(
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Escolha o formato do boletim", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.escolha_o_formato_do_boletim), style = MaterialTheme.typography.titleLarge)
             IconButton(onClick = onFechar) {
-                Icon(Icons.Default.Close, contentDescription = "Fechar")
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.fechar))
             }
         }
         Spacer(Modifier.height(12.dp))

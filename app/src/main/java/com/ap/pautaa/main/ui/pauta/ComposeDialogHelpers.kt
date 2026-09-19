@@ -15,10 +15,6 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
  * Cria um [ComposeView] pronto a ser usado como `setView(...)` de um
  * `androidx.appcompat.app.AlertDialog.Builder`, sem depender de nenhum
  * layout XML.
- *
- * Propaga manualmente os "tree owners" (Lifecycle, ViewModelStore,
- * SavedStateRegistry) para a janela do diálogo, porque `Dialog` não herda
- * automaticamente os do host Activity — sem isto, `setContent { }` falha.
  */
 fun ComponentActivity.criarComposeViewParaDialogo(
     content: @Composable () -> Unit
@@ -39,8 +35,6 @@ fun ComponentActivity.criarComposeViewParaDialogo(
 
 /**
  * Mostra um AlertDialog "cru" (sem botões nativos) cujo corpo é 100% Compose.
- * O próprio conteúdo Compose é responsável por chamar `onDismiss` quando
- * o utilizador confirmar/cancelar (ex: através dos botões desenhados em Compose).
  */
 fun ComponentActivity.mostrarDialogoCompose(
     cancelable: Boolean = false,

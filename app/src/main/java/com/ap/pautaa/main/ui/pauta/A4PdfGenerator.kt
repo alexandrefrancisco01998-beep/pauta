@@ -87,9 +87,6 @@ class A4PdfGenerator(
                     PdfWriter.getInstance(document, outputStream)
                     document.open()
 
-                    // ═══════════════════════════════════════════════════════
-                    //  CABEÇALHO
-                    // ═══════════════════════════════════════════════════════
                     val layoutTable = PdfPTable(3)
                     layoutTable.widthPercentage = 100f
                     layoutTable.setWidths(floatArrayOf(22f, 56f, 22f))
@@ -115,7 +112,7 @@ class A4PdfGenerator(
                         celulaCentro.addElement(logo)
                     } catch (e: Exception) {
                         e.printStackTrace()
-                        val p = Paragraph("EMBLEMA DE MOÇAMBIQUE", fonteH2)
+                        val p = Paragraph(activity.getString(R.string.emblema_de_mocambique), fonteH2)
                         p.alignment    = Element.ALIGN_CENTER
                         p.spacingAfter = 10f
                         celulaCentro.addElement(p)
@@ -133,8 +130,8 @@ class A4PdfGenerator(
                         celulaCentro.addElement(p)
                     }
 
-                    addTitulo("REPÚBLICA DE MOÇAMBIQUE",         fonteH1, 8f)
-                    addTitulo("MINISTÉRIO DA EDUCAÇÃO E CULTURA", fonteH2, 6f)
+                    addTitulo(activity.getString(R.string.republica_de_mocambique),         fonteH1, 8f)
+                    addTitulo(activity.getString(R.string.ministerio_da_educacao_e_cultura), fonteH2, 6f)
                     addTitulo(nomeEscola.uppercase(),             fonteH2, 10f)
 
                     val anoAtual        = Calendar.getInstance().get(Calendar.YEAR)
@@ -166,7 +163,7 @@ class A4PdfGenerator(
                     cellHomolog.minimumHeight     = 170f
                     cellHomolog.verticalAlignment = Element.ALIGN_MIDDLE
 
-                    val tituloH = Paragraph("HOMOLOGAÇÃO DO DIRECTOR", fonteHomologB)
+                    val tituloH = Paragraph(activity.getString(R.string.homologacao_do_diretor), fonteHomologB)
                     tituloH.alignment    = Element.ALIGN_CENTER
                     tituloH.spacingAfter = 14f
                     cellHomolog.addElement(tituloH)
@@ -179,7 +176,7 @@ class A4PdfGenerator(
                     }
 
                     val ass = Paragraph(
-                        "Assinatura e Carimbo",
+                        activity.getString(R.string.assinatura_e_carimbo),
                         Font(Font.FontFamily.TIMES_ROMAN, 8f, Font.ITALIC, corPreta)
                     )
                     ass.alignment = Element.ALIGN_CENTER
@@ -192,9 +189,6 @@ class A4PdfGenerator(
                     document.add(layoutTable)
                     document.add(Paragraph(" "))
 
-                    // ═══════════════════════════════════════════════════════
-                    //  PÁGINAS DE DADOS
-                    // ═══════════════════════════════════════════════════════
                     for (paginaAtual in 0 until totalPaginas) {
                         if (paginaAtual > 0) document.newPage()
 
@@ -217,14 +211,14 @@ class A4PdfGenerator(
 
                         if (paginaAtual == 0) {
                             addCabecalhoColuna(table, "N°",            fonteTitulo, 2, 1)
-                            addCabecalhoColuna(table, "NOME COMPLETO", fonteTitulo, 2, 1)
+                            addCabecalhoColuna(table, activity.getString(R.string.nome_completo_upper), fonteTitulo, 2, 1)
 
                             disciplinasLimitadas.forEach { d ->
                                 addCabecalhoColuna(table, d.nome.uppercase(), fontePequena, 1, 4)
                             }
 
                             addCabecalhoColuna(table, "MG",        fonteTitulo, 2, 1)
-                            addCabecalhoColuna(table, "RESULTADO", fonteTitulo, 2, 1)
+                            addCabecalhoColuna(table, activity.getString(R.string.resultado_upper), fonteTitulo, 2, 1)
 
                             repeat(disciplinasLimitadas.size) {
                                 listOf("1°T", "2°T", "3°T", "NF").forEach { t ->
@@ -239,7 +233,6 @@ class A4PdfGenerator(
                             val fonteNumero = Font(Font.FontFamily.TIMES_ROMAN, 11f, Font.NORMAL, corPreta)
                             addCelulaDados(table, numAluno.toString(), fonteNumero, 1, 1, Element.ALIGN_CENTER)
 
-                            // ── Nome sem abreviação e sem alterar maiúsculas/minúsculas ──
                             addCelulaDados(table, aluno.nome, fonteDadosItal, 1, 1, Element.ALIGN_LEFT)
 
                             val mapaMTAluno     = mutableMapOf<Long, MTData>()
@@ -293,9 +286,7 @@ class A4PdfGenerator(
                         }
 
                         document.add(table)
-// ═══════════════════════════════════════════════════════
-                        //  RODAPÉ — O Director Adjunto da Escola (direita)
-                        // ═══════════════════════════════════════════════════════
+
                         if (paginaAtual == totalPaginas - 1) {
                             repeat(3) { document.add(Paragraph(" ")) }
 
@@ -307,24 +298,20 @@ class A4PdfGenerator(
                             tblRodape.horizontalAlignment = Element.ALIGN_RIGHT
                             tblRodape.setWidths(floatArrayOf(55f, 45f))
 
-                            // Célula esquerda — vazia
                             val celulaVazia = PdfPCell()
                             celulaVazia.border = Rectangle.NO_BORDER
                             tblRodape.addCell(celulaVazia)
 
-                            // Célula direita — título centrado dentro do bloco + linhas + Aos
                             val celulaDireita = PdfPCell()
                             celulaDireita.border              = Rectangle.NO_BORDER
                             celulaDireita.horizontalAlignment = Element.ALIGN_CENTER
                             celulaDireita.paddingTop          = 6f
 
-                            // "O Director Adjunto da Escola" — centrado sobre as linhas
-                            val pTitulo = Paragraph("O Director Adjunto da Escola", fonteRodapeTitulo)
+                            val pTitulo = Paragraph(activity.getString(R.string.o_director_adjunto_pedagogico), fonteRodapeTitulo)
                             pTitulo.alignment    = Element.ALIGN_CENTER
                             pTitulo.spacingAfter = 12f
                             celulaDireita.addElement(pTitulo)
 
-                            // Duas linhas de assinatura
                             repeat(2) {
                                 val separadorAssin = com.itextpdf.text.pdf.draw.LineSeparator(
                                     0.8f, 100f,
@@ -337,7 +324,6 @@ class A4PdfGenerator(
                                 celulaDireita.addElement(pLinha)
                             }
 
-                            // "Aos:____/____/anoAtual" — centrado por baixo das linhas
                             val pAos = Paragraph("Aos:____/____/$anoAtual", fonteRodapeAos)
                             pAos.alignment    = Element.ALIGN_CENTER
                             pAos.spacingAfter = 0f
@@ -363,8 +349,6 @@ class A4PdfGenerator(
             }
         }
     }
-
-    // ─── Helpers de célula ────────────────────────────────────────────────────
 
     private fun addCabecalhoColuna(
         table: PdfPTable,
@@ -439,8 +423,6 @@ class A4PdfGenerator(
         cell.borderWidth         = 0.5f
         table.addCell(cell)
     }
-
-    // ─── Resultado ────────────────────────────────────────────────────────────
 
     private fun resolverResultado(
         statusSaida: String,

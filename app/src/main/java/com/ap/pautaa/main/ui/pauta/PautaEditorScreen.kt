@@ -17,21 +17,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.ap.pautaa.R
 
-/**
- * PautaEditorState
- *
- * Estado + lógica do editor de pauta em branco. Substitui os campos privados
- * e os métodos [gerarPDF]/[resetar] que existiam em `PautaEditorFragment`.
- * Um mesmo `PautaEditorState` é criado (via `remember`) em [PautaScreen] e
- * passado tanto para [PautaEditorContent] como para os botões da toolbar
- * (Baixar PDF / Resetar), tal como antes a Activity chamava
- * `editorFragmentRef?.gerarPDF()` / `.resetar()`.
- */
 class PautaEditorState(
     nomeEscolaInicial: String,
     private val onGerarPdf: (dados: PautaBrancoPdfGenerator.DadosPauta, fileName: String) -> Unit
@@ -72,7 +64,6 @@ class PautaEditorState(
         }
     }
 
-    /** Gera o HTML de pré-visualização da pauta (igual à lógica original). */
     fun construirHtml(): String {
         val sb = StringBuilder()
         sb.append(
@@ -200,10 +191,9 @@ class PautaEditorState(
 
     private fun String.esc() = replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
-    /** Chamado pelo botão "Baixar PDF" da toolbar em [PautaScreen]. */
     fun gerarPDF(context: android.content.Context) {
         if (numAlunos == 0 || numDisc == 0) {
-            Toast.makeText(context, "Preencha o número de alunos e disciplinas", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.preencha_o_numero_de_alunos_e_disciplinas), Toast.LENGTH_SHORT).show()
             return
         }
         val dados = PautaBrancoPdfGenerator.DadosPauta(
@@ -217,12 +207,11 @@ class PautaEditorState(
             numDisciplinasSemExame = numSemExame
         )
         val fileName = "pauta_${formato}_${dados.classe.replace(" ", "")}" +
-            "_${dados.nomeTurmaCustom}_${numAlunos}al_${System.currentTimeMillis()}.pdf"
+                "_${dados.nomeTurmaCustom}_${numAlunos}al_${System.currentTimeMillis()}.pdf"
 
         onGerarPdf(dados, fileName)
     }
 
-    /** Chamado pelo botão "Resetar" da toolbar em [PautaScreen]. */
     fun resetar(context: android.content.Context) {
         numAlunos = 0; nomeTurma = ""; classe = ""
         nomeEscola = nomeEscolaInicial
@@ -230,28 +219,18 @@ class PautaEditorState(
         temExames = false; numComExame = 0; numSemExame = 0
         numDisc = 0; disciplinas.clear()
         tabAtual = -1
-        Toast.makeText(context, "Reiniciado", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.reiniciado), Toast.LENGTH_SHORT).show()
     }
 }
 
-/**
- * PautaEditorContent
- *
- * UI do editor de pauta em branco — substitui `activity_pauta_editor.xml` +
- * os chips XML (`chip_stepper.xml`, `chip_text_input.xml`, `chip_disc_pill.xml`).
- * A pré-visualização da tabela continua a ser feita com um WebView (mesma
- * lógica de HTML/CSS de antes), mas criado programaticamente via
- * [AndroidView] — não precisa de nenhum layout XML.
- */
 @Composable
 fun PautaEditorContent(state: PautaEditorState, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxSize()) {
-        // ---------- Pré-visualização ----------
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             if (state.numAlunos == 0 && state.numDisc == 0) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        "Defina o número de alunos e disciplinas para pré-visualizar a pauta",
+                        stringResource(R.string.defina_o_numero_de_alunos_e_disciplinas_para_pre_visualizar),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(32.dp)
                     )
@@ -276,7 +255,6 @@ fun PautaEditorContent(state: PautaEditorState, modifier: Modifier = Modifier) {
             }
         }
 
-        // ---------- Chip tray (campos do separador ativo) ----------
         if (state.tabAtual != -1) {
             Surface(tonalElevation = 2.dp) {
                 Row(
@@ -297,13 +275,12 @@ fun PautaEditorContent(state: PautaEditorState, modifier: Modifier = Modifier) {
             }
         }
 
-        // ---------- Navegação inferior ----------
         NavigationBar {
-            NavItem(state, PautaEditorState.TAB_TURMA, "Turma")
-            NavItem(state, PautaEditorState.TAB_ESCOLA, "Escola")
-            NavItem(state, PautaEditorState.TAB_DISC, "Disc.")
-            NavItem(state, PautaEditorState.TAB_EXAMES, "Exames")
-            NavItem(state, PautaEditorState.TAB_PAPEL, "Papel")
+            NavItem(state, PautaEditorState.TAB_TURMA, stringResource(R.string.turma))
+            NavItem(state, PautaEditorState.TAB_ESCOLA, stringResource(R.string.escola))
+            NavItem(state, PautaEditorState.TAB_DISC, stringResource(R.string.disc))
+            NavItem(state, PautaEditorState.TAB_EXAMES, stringResource(R.string.exames))
+            NavItem(state, PautaEditorState.TAB_PAPEL, stringResource(R.string.papel))
         }
     }
 }
@@ -332,23 +309,23 @@ private fun RowScope.NavItem(state: PautaEditorState, tab: Int, label: String) {
 private fun ChipsTurma(state: PautaEditorState) {
     StepperChip(
         valor = state.numAlunos,
-        label = "alunos",
+        label = stringResource(R.string.alunos),
         min = 1,
         max = PautaEditorState.LIMITE_ALUNOS[state.formato] ?: 50,
         onChange = { state.numAlunos = it }
     )
     Spacer(Modifier.width(8.dp))
-    TextChip(valor = state.nomeTurma, hint = "Turma A", maxLen = 10) { state.nomeTurma = it }
+    TextChip(valor = state.nomeTurma, hint = stringResource(R.string.turma_a), maxLen = 10) { state.nomeTurma = it }
     Spacer(Modifier.width(8.dp))
-    TextChip(valor = state.classe, hint = "8ª Classe", maxLen = 14) { state.classe = it }
+    TextChip(valor = state.classe, hint = stringResource(R.string.classe_8a), maxLen = 14) { state.classe = it }
 }
 
 @Composable
 private fun ChipsEscola(state: PautaEditorState) {
-    TextChip(valor = state.nomeEscola, hint = "Nome da escola", maxLen = 40) { state.nomeEscola = it }
+    TextChip(valor = state.nomeEscola, hint = stringResource(R.string.nome_da_escola), maxLen = 40) { state.nomeEscola = it }
     Spacer(Modifier.width(8.dp))
     TextChip(
-        valor = state.anoLetivo, hint = "Ano letivo", maxLen = 4,
+        valor = state.anoLetivo, hint = stringResource(R.string.ano_letivo), maxLen = 4,
         teclado = KeyboardType.Number
     ) { state.anoLetivo = it }
 }
@@ -357,7 +334,7 @@ private fun ChipsEscola(state: PautaEditorState) {
 private fun ChipsDisciplinas(state: PautaEditorState) {
     StepperChip(
         valor = state.numDisc,
-        label = "disc.",
+        label = stringResource(R.string.disc),
         min = 1,
         max = PautaEditorState.LIMITE_DISC[state.formato] ?: 10,
         onChange = { state.definirNumDisc(it) }
@@ -371,14 +348,14 @@ private fun ChipsDisciplinas(state: PautaEditorState) {
 
 @Composable
 private fun ChipsExames(state: PautaEditorState) {
-    ToggleChip(isOn = state.temExames, label = "Com Exames") { state.temExames = it }
+    ToggleChip(isOn = state.temExames, label = stringResource(R.string.com_exames)) { state.temExames = it }
     if (state.temExames) {
         Spacer(Modifier.width(8.dp))
-        StepperChip(valor = state.numComExame, label = "c/ exame", min = 0, max = state.numDisc) {
+        StepperChip(valor = state.numComExame, label = stringResource(R.string.c_exame), min = 0, max = state.numDisc) {
             state.numComExame = it
         }
         Spacer(Modifier.width(8.dp))
-        StepperChip(valor = state.numSemExame, label = "s/ exame", min = 0, max = state.numDisc) {
+        StepperChip(valor = state.numSemExame, label = stringResource(R.string.s_exame), min = 0, max = state.numDisc) {
             state.numSemExame = it
         }
     }
@@ -390,7 +367,7 @@ private fun ChipsPapel(state: PautaEditorState) {
     Box {
         AssistChip(
             onClick = { menuAberto = true },
-            label = { Text("Formato: ${state.formato}") }
+            label = { Text(stringResource(R.string.formato_label, state.formato)) }
         )
         DropdownMenu(expanded = menuAberto, onDismissRequest = { menuAberto = false }) {
             PautaEditorState.FORMATOS.forEach { fmt ->
@@ -405,11 +382,11 @@ private fun StepperChip(valor: Int, label: String, min: Int, max: Int, onChange:
     Surface(shape = MaterialTheme.shapes.large, tonalElevation = 1.dp) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
             IconButton(onClick = { if (valor > min) onChange(valor - 1) }, modifier = Modifier.size(28.dp)) {
-                Icon(Icons.Default.Remove, contentDescription = "Diminuir")
+                Icon(Icons.Default.Remove, contentDescription = stringResource(R.string.diminuir))
             }
             Text("$valor", fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 4.dp))
             IconButton(onClick = { if (valor < max) onChange(valor + 1) }, modifier = Modifier.size(28.dp)) {
-                Icon(Icons.Default.Add, contentDescription = "Aumentar")
+                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.aumentar))
             }
             Spacer(Modifier.width(4.dp))
             Text(label, style = MaterialTheme.typography.labelSmall)
@@ -446,7 +423,7 @@ private fun DiscPillChip(state: PautaEditorState, index: Int) {
             onValueChange = { novo ->
                 state.disciplinas[index] = disc.copy(nome = novo)
             },
-            placeholder = { Text("Disc ${index + 1}") },
+            placeholder = { Text(stringResource(R.string.disc_index, index + 1)) },
             singleLine = true,
             modifier = Modifier.width(120.dp)
         )

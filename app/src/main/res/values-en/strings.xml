@@ -954,94 +954,94 @@
     <string name="horario_dialog_disciplina_titulo">Subject Name</string>
 
     <!-- Trimesters and Filters -->
-        <string name="mapa_trimestre_chip">Term %1$d</string>
-        <string name="mapa_trimestre_simples">T%1$d</string>
+    <string name="mapa_trimestre_chip">Term %1$d</string>
+    <string name="mapa_trimestre_simples">T%1$d</string>
 
-        <string name="mapa_trimestre_ordinal">Term %1$d</string>
+    <string name="mapa_trimestre_ordinal">Term %1$d</string>
 
-        <!-- Empty State -->
-        <string name="mapa_titulo_vazio">Term %1$d Report</string>
+    <!-- Empty State -->
+    <string name="mapa_titulo_vazio">Term %1$d Report</string>
 
-        <string name="mapa_instrucao_vazio">Tap + in the top bar to create the report and enter data manually.</string>
-        <string name="mapa_btn_criar">Create Report</string>
-        <string name="mapa_btn_exportar_pdf">Export PDF</string>
+    <string name="mapa_instrucao_vazio">Tap + in the top bar to create the report and enter data manually.</string>
+    <string name="mapa_btn_criar">Create Report</string>
+    <string name="mapa_btn_exportar_pdf">Export PDF</string>
 
-        <!-- "Create Report" Dialog -->
-        <string name="mapa_dialog_titulo_criar">Create Report</string>
+    <!-- "Create Report" Dialog -->
+    <string name="mapa_dialog_titulo_criar">Create Report</string>
 
-        <string name="mapa_dialog_label_turma">Class name</string>
-        <string name="mapa_dialog_label_trimestre">Term</string>
-        <string name="mapa_dialog_label_num_disciplinas">Number of subjects</string>
+    <string name="mapa_dialog_label_turma">Class name</string>
+    <string name="mapa_dialog_label_trimestre">Term</string>
+    <string name="mapa_dialog_label_num_disciplinas">Number of subjects</string>
 
-        <string name="mapa_dialog_suporte_num_disciplinas">Maximum of %1$d subjects</string>
-        <string name="mapa_dialog_label_num_classes">Number of grades</string>
+    <string name="mapa_dialog_suporte_num_disciplinas">Maximum of %1$d subjects</string>
+    <string name="mapa_dialog_label_num_classes">Number of grades</string>
 
-        <string name="mapa_dialog_padrao_turma">Class</string>
-        <string name="mapa_dialog_padrao_disciplina">Subject %1$d</string>
-        <string name="mapa_dialog_padrao_classe">Grade %1$d</string>
+    <string name="mapa_dialog_padrao_turma">Class</string>
+    <string name="mapa_dialog_padrao_disciplina">Subject %1$d</string>
+    <string name="mapa_dialog_padrao_classe">Grade %1$d</string>
 
-        <!-- Table Section Titles -->
-        <string name="mapa_secao_aproveitamento">Academic Achievement</string>
+    <!-- Table Section Titles -->
+    <string name="mapa_secao_aproveitamento">Academic Achievement</string>
 
-        <string name="mapa_secao_resultado">Assessment Results</string>
-        <string name="mapa_secao_nivel_cumprimento">Curriculum Completion Rate</string>
+    <string name="mapa_secao_resultado">Assessment Results</string>
+    <string name="mapa_secao_nivel_cumprimento">Curriculum Completion Rate</string>
 
-        <!-- Table 1: Academic Achievement -->
-        <string name="mapa_col_classe">Grade</string>
-        <string name="mapa_col_matriculados">Enrolled Students Until 03/03</string>
+    <!-- Table 1: Academic Achievement -->
+    <string name="mapa_col_classe">Grade</string>
+    <string name="mapa_col_matriculados">Enrolled Students Until 03/03</string>
 
-        <string name="mapa_col_entradas">Late Admissions After 03/03</string>
+    <string name="mapa_col_entradas">Late Admissions After 03/03</string>
 
-        <string name="mapa_col_total">Total</string>
+    <string name="mapa_col_total">Total</string>
 
-        <string name="mapa_col_saidas">Withdrawals After 03/03</string>
+    <string name="mapa_col_saidas">Withdrawals After 03/03</string>
 
-        <string name="mapa_sub_desistentes">Dropouts</string>
-        <string name="mapa_sub_transferidos">Transferred</string>
-        <string name="mapa_sub_outros">Other cases</string>
-        <string name="mapa_sub_avaliados_fim">Assessed at end</string>
+    <string name="mapa_sub_desistentes">Dropouts</string>
+    <string name="mapa_sub_transferidos">Transferred</string>
+    <string name="mapa_sub_outros">Other cases</string>
+    <string name="mapa_sub_avaliados_fim">Assessed at end</string>
 
-        <string name="mapa_col_positivos">Passed</string>
-        <string name="mapa_col_percentagem">Percentage</string>
-        <string name="mapa_sub_perc_rel">Rel. to 03/03</string>
-        <string name="mapa_sub_perc_fim">Rel. to end</string>
-        <string name="mapa_totais">Totals</string>
+    <string name="mapa_col_positivos">Passed</string>
+    <string name="mapa_col_percentagem">Percentage</string>
+    <string name="mapa_sub_perc_rel">Rel. to 03/03</string>
+    <string name="mapa_sub_perc_fim">Rel. to end</string>
+    <string name="mapa_totais">Totals</string>
 
-        <!-- Table 2: Assessment Results -->
-        <string name="mapa_col_turma">Class</string>
-        <string name="mapa_col_geral">Overall</string>
+    <!-- Table 2: Assessment Results -->
+    <string name="mapa_col_turma">Class</string>
+    <string name="mapa_col_geral">Overall</string>
 
-        <string name="mapa_sub_avaliados">Assessed</string>
-        <string name="mapa_sub_num_positivas">Passing Grades</string>
+    <string name="mapa_sub_avaliados">Assessed</string>
+    <string name="mapa_sub_num_positivas">Passing Grades</string>
 
-        <!-- Table 3: Completion Level -->
-        <string name="mapa_col_disciplina">Subject</string>
-        <string name="mapa_legenda_nivel">PL – Planned Lessons · TL – Taught Lessons · % – Passing Rate</string>
+    <!-- Table 3: Completion Level -->
+    <string name="mapa_col_disciplina">Subject</string>
+    <string name="mapa_legenda_nivel">PL – Planned Lessons · TL – Taught Lessons · % – Passing Rate</string>
 
-        <!-- PDF Generation -->
-        <string name="pdf_titulo_aproveitamento">ACADEMIC ACHIEVEMENT REPORT</string>
+    <!-- PDF Generation -->
+    <string name="pdf_titulo_aproveitamento">ACADEMIC ACHIEVEMENT REPORT</string>
 
-        <string name="pdf_subtitulo_info">Class: %1$s | Academic Year %2$d | %3$s</string>
-        <string name="pdf_totais_caps">TOTALS</string>
-        <string name="pdf_titulo_resultado">ASSESSMENT RESULTS REPORT</string>
+    <string name="pdf_subtitulo_info">Class: %1$s | Academic Year %2$d | %3$s</string>
+    <string name="pdf_totais_caps">TOTALS</string>
+    <string name="pdf_titulo_resultado">ASSESSMENT RESULTS REPORT</string>
 
-        <string name="pdf_titulo_nivel">CURRICULUM COMPLETION RATE REPORT</string>
-        <string name="pdf_col_disciplinas_caps">SUBJECTS</string>
+    <string name="pdf_titulo_nivel">CURRICULUM COMPLETION RATE REPORT</string>
+    <string name="pdf_col_disciplinas_caps">SUBJECTS</string>
 
-        <string name="pdf_col_total_caps">TOTAL</string>
-        <string name="pdf_col_turma_caps">CLASS</string>
-        <string name="pdf_col_geral_caps">OVERALL</string>
-        <string name="pdf_legenda_nivel">PL - Planned Lessons; TL - Taught Lessons; % - Passing Rate.</string>
+    <string name="pdf_col_total_caps">TOTAL</string>
+    <string name="pdf_col_turma_caps">CLASS</string>
+    <string name="pdf_col_geral_caps">OVERALL</string>
+    <string name="pdf_legenda_nivel">PL - Planned Lessons; TL - Taught Lessons; % - Passing Rate.</string>
 
-        <string name="pdf_sucesso">PDF generated successfully.</string>
-        <string name="pdf_erro">Error: %1$s</string>
+    <string name="pdf_sucesso">PDF generated successfully.</string>
+    <string name="pdf_erro">Error: %1$s</string>
 
-        <!-- Placeholders -->
-        <string name="placeholder_disciplina">Subject</string>
+    <!-- Placeholders -->
+    <string name="placeholder_disciplina">Subject</string>
 
-        <!-- Actions and Accessibility -->
-        <string name="btn_voltar">Back</string>
-        <string name="btn_criar">Create</string>
+    <!-- Actions and Accessibility -->
+    <string name="btn_voltar">Back</string>
+    <string name="btn_criar">Create</string>
     <!-- Reports - Empty State and Actions -->
     <string name="mapas_titulo">Reports</string>
     <string name="mapas_vazio_instrucao">Select a class to view pedagogical reports.</string>
@@ -1136,4 +1136,102 @@
     <string name="onboarding_concluido_resumo_disciplina">Subject \"%1$s\" added</string>
     <string name="onboarding_concluido_resumo_aluno">Student \"%1$s\" added</string>
     <string name="onboarding_concluido_texto_vazio">You can create classes, subjects, and students whenever you want from the Home screen.</string>
+
+
+    <string name="nome_completo_upper">FULL NAME</string>
+    <string name="resultado_upper">RESULT</string>
+
+
+    <!-- Dialogs & General -->
+    <string name="erro_ao_gerar_pdf">Error generating PDF: %1$s</string>
+    <string name="emblema_de_mocambique">EMBLEM OF MOZAMBIQUE</string>
+    <string name="republica_de_mocambique">REPUBLIC OF MOZAMBIQUE</string>
+    <string name="ministerio_da_educacao_e_cultura">MINISTRY OF EDUCATION AND CULTURE</string>
+    <string name="pauta_de_avaliacao_classe_turma">EVALUATION SHEET — %1$s, CLASS %2$s</string>
+    <string name="homologacao_do_diretor">PRINCIPAL\'S APPROVAL</string>
+    <string name="chamada_1_data">1ST CALL: _____________ Date: ___/___/%1$d</string>
+    <string name="chamada_2_data">2ND CALL: _____________ Date: ___/___/%1$d</string>
+    <string name="assinatura_e_carimbo">Signature and Stamp</string>
+    <string name="o_director_adjunto_pedagogico">THE DEPUTY PEDAGOGICAL DIRECTOR</string>
+
+    <!-- Blank Grade Sheet / Editor -->
+    <string name="pauta_em_branco">Blank grade sheet</string>
+    <string name="formato">Format</string>
+    <string name="formato_limites">Format %1$s:\nMax %2$d students | Max %3$d subjects</string>
+    <string name="numero_de_alunos">Number of students</string>
+    <string name="numero_de_disciplinas">Number of subjects</string>
+    <string name="nome_da_turma_opcional">Class name (optional)</string>
+    <string name="classe_opcional">Grade (optional)</string>
+    <string name="continuar">Continue</string>
+    <string name="confirmar">Confirm</string>
+    <string name="por_favor_insira_numeros_validos">Please enter valid numbers</string>
+    <string name="maximo_de_alunos_para_formato">Maximum of %1$d students for format %2$s</string>
+    <string name="maximo_de_disciplinas_para_formato">Maximum of %1$d subjects for format %2$s</string>
+    <string name="configuracao_de_disciplinas_com_exames">Configuration of Subjects with Exams</string>
+    <string name="total_de_disciplinas">Total subjects: %1$d</string>
+    <string name="quantas_disciplinas_tem_exames">How many subjects HAVE exams?</string>
+    <string name="ex_4">E.g.: 4</string>
+    <string name="quantas_disciplinas_nao_tem_exames">How many subjects DO NOT have exams?</string>
+    <string name="ex_6">E.g.: 6</string>
+    <string name="a_soma_deve_ser_igual_a_disciplinas">The sum must equal %1$d subjects</string>
+
+    <!-- Editor UI Chips / Buttons -->
+    <string name="preencha_o_numero_de_alunos_e_disciplinas">Fill in the number of students and subjects</string>
+    <string name="reiniciado">Reset</string>
+    <string name="defina_o_numero_de_alunos_e_disciplinas_para_pre_visualizar">Set the number of students and subjects to preview the sheet</string>
+    <string name="disc">Subj.</string>
+    <string name="exames">Exams</string>
+    <string name="papel">Paper</string>
+    <string name="alunos">students</string>
+    <string name="turma_a">Class A</string>
+    <string name="classe_8a">8th Grade</string>
+    <string name="nome_da_escola">School name</string>
+    <string name="ano_letivo">School year</string>
+    <string name="com_exames">With Exams</string>
+    <string name="c_exame">w/ exam</string>
+    <string name="s_exame">w/o exam</string>
+    <string name="formato_label">Format: %1$s</string>
+    <string name="diminuir">Decrease</string>
+    <string name="aumentar">Increase</string>
+    <string name="disc_index">Subj %1$d</string>
+
+    <!-- Exams & Attendance -->
+    <string name="deseja_gerar_a_pauta_organizada_por_juri">Do you want to generate the sheet organized by jury?</string>
+    <string name="sim">Yes</string>
+    <string name="nao">No</string>
+    <string name="n_de_alunos_por_juri">Number of students per jury</string>
+    <string name="informe_um_numero_valido_de_alunos_por_juri">Please enter a valid number of students per jury</string>
+    <string name="educacao_fisica">Physical Education</string>
+    <string name="como_pretende_registar_a_nota_de_educacao_fisica">How do you want to grade Physical Education?</string>
+    <string name="notas_numericas">Numerical grades</string>
+    <string name="qualidades_mb_b_s">Qualitative (VG, G, S...)</string>
+    <string name="comportamento">Behavior</string>
+    <string name="deseja_incluir_a_coluna_de_comportamento_na_pauta">Do you want to include the Behavior column in the sheet?</string>
+    <string name="alunos_sem_exame">Students without exam</string>
+    <string name="como_tratar_disciplinas_sem_exame_marcado_para_um_aluno">How to handle subjects without scheduled exams for a student?</string>
+    <string name="trancar_a_celula">Lock cell</string>
+    <string name="marcar_como_faltou">Mark as \"Absent\"</string>
+    <string name="gerar_pauta">Generate sheet</string>
+
+    <!-- Pauta Screen / Sections / Cards -->
+    <string name="editar_pauta_em_branco">Edit blank sheet</string>
+    <string name="id_da_turma_nao_encontrado">Class ID not found</string>
+    <string name="nenhum_dado_de_pauta_disponivel">No grade sheet data available</string>
+    <string name="em_branco">Blank</string>
+    <string name="pauta_a4">A4 Sheet</string>
+    <string name="pauta_com_frequencia">Sheet with attendance</string>
+    <string name="pauta_de_exames">Exam sheet</string>
+    <string name="boletim">Report Card</string>
+    <string name="mais_usados">Most used</string>
+    <string name="pautas_de_exames">Exam sheets</string>
+    <string name="bilhetinhos">Grade slips</string>
+    <string name="mais">More</string>
+    <string name="baixar_titulo">Download %1$s</string>
+    <string name="comecar_do_zero">Start from scratch</string>
+    <string name="pre_visualizacao_de">Preview of %1$s</string>
+    <string name="nao_foi_possivel_abrir_stream_saida">Unable to open output stream to save PDF.</string>
+    <string name="bilhetinhos_gerados_com_sucesso">Short notes generated successfully!</string>
+    <!-- Report Card / Others -->
+    <string name="escolha_o_formato_do_boletim">Choose report card format</string>
+    <string name="escolher_estilo">Choose Style</string>
 </resources>

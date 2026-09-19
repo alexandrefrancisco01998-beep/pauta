@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
@@ -22,7 +23,7 @@ import com.ap.pautaa.MTData
 import com.ap.pautaa.MTHelper
 import com.ap.pautaa.R
 import com.ap.pautaa.entity.Disciplina
-import com.ap.pautaa.repositorio.NotaRepository   // 👈 import adicionado
+import com.ap.pautaa.repositorio.NotaRepository
 import com.itextpdf.text.*
 import com.itextpdf.text.pdf.*
 import kotlinx.coroutines.launch
@@ -43,7 +44,7 @@ class PautaExamesPdfGenerator(
     private val alunoHelper: AlunoHelper,
     private val disciplinaHelper: DisciplinaHelper,
     private val mtHelper: MTHelper,
-    private val notaRepository: NotaRepository,   // 👈 novo parâmetro
+    private val notaRepository: NotaRepository,
     private val onLaunchPautaExames: (String) -> Unit
 ) {
 
@@ -52,8 +53,6 @@ class PautaExamesPdfGenerator(
     var preferenciasEdFisica = false
     var preferenciasComportamento = false
     var preferenciasFaltou = true
-
-    // ==================== ASSISTENTE (4 passos), 100% Compose, sem XML ====================
 
     fun iniciarDialogo() {
         activity.mostrarDialogoCompose { fecharDialogo ->
@@ -113,7 +112,6 @@ class PautaExamesPdfGenerator(
     fun gerarNoUri(uri: Uri) {
         lifecycleScope.launch {
             try {
-                // 🔁 Sincroniza os dados antes de gerar o PDF
                 mtHelper.sincronizarMTTurma(
                     turmaId, notaRepository, alunoHelper, disciplinaHelper
                 )
@@ -255,9 +253,7 @@ class PautaExamesPdfGenerator(
 
                     val corPreta = BaseColor.BLACK
                     val corAzul = BaseColor(41, 128, 185)
-                    val corVerde = BaseColor(0, 150, 0)
                     val corVermelha = BaseColor(200, 0, 0)
-                    val corLaranja = BaseColor(255, 140, 0)
 
                     val fonteTituloGrande = Font(Font.FontFamily.HELVETICA, 20f, Font.BOLD, corPreta)
                     val fonteTituloMedio = Font(Font.FontFamily.HELVETICA, 16f, Font.BOLD, corPreta)
@@ -328,7 +324,7 @@ class PautaExamesPdfGenerator(
                                     e.printStackTrace()
 
                                     val logoTexto = Paragraph(
-                                        "EMBLEMA DE MOÇAMBIQUE",
+                                        activity.getString(R.string.emblema_de_mocambique),
                                     )
 
                                     logoTexto.alignment = Element.ALIGN_CENTER
@@ -336,11 +332,11 @@ class PautaExamesPdfGenerator(
 
                                     cabecalhoCell.addElement(logoTexto)
                                 }
-                                val paragrafo1 = Paragraph("REPÚBLICA DE MOÇAMBIQUE", fonteTituloGrande)
+                                val paragrafo1 = Paragraph(activity.getString(R.string.republica_de_mocambique), fonteTituloGrande)
                                 paragrafo1.alignment = Element.ALIGN_CENTER; paragrafo1.spacingAfter = 8f
                                 cabecalhoCell.addElement(paragrafo1)
 
-                                val paragrafo2 = Paragraph("MINISTÉRIO DA EDUCAÇÃO E CULTURA", fonteTituloMedio)
+                                val paragrafo2 = Paragraph(activity.getString(R.string.ministerio_da_educacao_e_cultura), fonteTituloMedio)
                                 paragrafo2.alignment = Element.ALIGN_CENTER; paragrafo2.spacingAfter = 8f
                                 cabecalhoCell.addElement(paragrafo2)
 
@@ -383,7 +379,7 @@ class PautaExamesPdfGenerator(
                                 homologacaoInnerCell.verticalAlignment = Element.ALIGN_MIDDLE
                                 homologacaoInnerCell.horizontalAlignment = Element.ALIGN_CENTER
 
-                                val tituloHomologacao = Paragraph("HOMOLOGAÇÃO DO DIRETOR",
+                                val tituloHomologacao = Paragraph(activity.getString(R.string.homologacao_do_diretor),
                                     Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta))
                                 tituloHomologacao.alignment = Element.ALIGN_CENTER
                                 tituloHomologacao.spacingAfter = 12f
@@ -391,17 +387,17 @@ class PautaExamesPdfGenerator(
 
                                 val anoAtual = Calendar.getInstance().get(Calendar.YEAR)
 
-                                val chamada1 = Paragraph("1ª CHAMADA: _________________ Data: ___/___/$anoAtual",
+                                val chamada1 = Paragraph(activity.getString(R.string.chamada_1_data, anoAtual),
                                     Font(Font.FontFamily.HELVETICA, 9f, Font.NORMAL, corPreta))
                                 chamada1.alignment = Element.ALIGN_LEFT; chamada1.spacingAfter = 10f
                                 homologacaoInnerCell.addElement(chamada1)
 
-                                val chamada2 = Paragraph("2ª CHAMADA: _________________ Data: ___/___/$anoAtual",
+                                val chamada2 = Paragraph(activity.getString(R.string.chamada_2_data, anoAtual),
                                     Font(Font.FontFamily.HELVETICA, 9f, Font.NORMAL, corPreta))
                                 chamada2.alignment = Element.ALIGN_LEFT; chamada2.spacingAfter = 15f
                                 homologacaoInnerCell.addElement(chamada2)
 
-                                val assinatura = Paragraph("Assinatura e Carimbo",
+                                val assinatura = Paragraph(activity.getString(R.string.assinatura_e_carimbo),
                                     Font(Font.FontFamily.HELVETICA, 9f, Font.ITALIC, corPreta))
                                 assinatura.alignment = Element.ALIGN_CENTER
                                 homologacaoInnerCell.addElement(assinatura)
@@ -454,7 +450,7 @@ class PautaExamesPdfGenerator(
                             table.setWidths(columnWidths.toFloatArray())
 
                             SharedPdfHelpers.addCellProfessional(table, "N°", fonteTitulo, 3, 1, Element.ALIGN_CENTER)
-                            SharedPdfHelpers.addCellProfessional(table, "NOME COMPLETO", fonteTitulo, 3, 1, Element.ALIGN_CENTER)
+                            SharedPdfHelpers.addCellProfessional(table, activity.getString(R.string.nome_completo_upper), fonteTitulo, 3, 1, Element.ALIGN_CENTER)
 
                             disciplinasLimitadas.forEach { (disciplina, temExame, _) ->
                                 val colspan = if (temExame) 4 else 1
@@ -467,7 +463,7 @@ class PautaExamesPdfGenerator(
                                 SharedPdfHelpers.addCellProfessionalComCor(table, "COMP.", fonteFinal, 3, 1, Element.ALIGN_CENTER, BaseColor(230, 240, 255))
                             }
 
-                            SharedPdfHelpers.addCellProfessionalComCor(table, "RESULTADO", fonteFinal, 3, 1, Element.ALIGN_CENTER, BaseColor(255, 240, 230))
+                            SharedPdfHelpers.addCellProfessionalComCor(table, activity.getString(R.string.resultado_upper), fonteFinal, 3, 1, Element.ALIGN_CENTER, BaseColor(255, 240, 230))
 
                             disciplinasLimitadas.forEach { (_, temExame, _) ->
                                 if (temExame) {
@@ -761,7 +757,7 @@ class PautaExamesPdfGenerator(
                                 paragrafoPedagogico.alignment = Element.ALIGN_RIGHT
                                 paragrafoPedagogico.add(Chunk.NEWLINE)
                                 paragrafoPedagogico.add(
-                                    Paragraph("O DIRECTOR ADJUNTO PEDAGÓGICO",
+                                    Paragraph(activity.getString(R.string.o_director_adjunto_pedagogico),
                                         Font(Font.FontFamily.HELVETICA, 11f, Font.BOLD, corPreta))
                                 )
                                 paragrafoPedagogico.add(Chunk.NEWLINE)
@@ -804,8 +800,6 @@ class PautaExamesPdfGenerator(
 }
 
 // ==================== CONTEÚDO COMPOSE DOS 4 PASSOS DO ASSISTENTE ====================
-// (substituem dialog_juri.xml, dialog_educacao_fisica.xml, dialog_comportamento.xml
-//  e dialog_alunos_sem_exame.xml — já não é preciso nenhum desses layouts)
 
 @Composable
 private fun DialogoJuriContent(
@@ -817,20 +811,20 @@ private fun DialogoJuriContent(
     var erro by remember { mutableStateOf<String?>(null) }
 
     Column(Modifier.padding(24.dp)) {
-        Text("Pauta de Exames", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.pauta_de_exames), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(16.dp))
-        Text("Deseja gerar a pauta organizada por júri?")
+        Text(stringResource(R.string.deseja_gerar_a_pauta_organizada_por_juri))
         Spacer(Modifier.height(8.dp))
 
-        RadioOpcao(texto = "Sim", selecionado = gerarPorJuri) { gerarPorJuri = true }
-        RadioOpcao(texto = "Não", selecionado = !gerarPorJuri) { gerarPorJuri = false }
+        RadioOpcao(texto = stringResource(R.string.sim), selecionado = gerarPorJuri) { gerarPorJuri = true }
+        RadioOpcao(texto = stringResource(R.string.nao), selecionado = !gerarPorJuri) { gerarPorJuri = false }
 
         if (gerarPorJuri) {
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
                 value = numeroAlunos,
                 onValueChange = { numeroAlunos = it; erro = null },
-                label = { Text("Nº de alunos por júri") },
+                label = { Text(stringResource(R.string.n_de_alunos_por_juri)) },
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
                 isError = erro != null,
                 supportingText = { erro?.let { Text(it) } },
@@ -840,20 +834,21 @@ private fun DialogoJuriContent(
 
         Spacer(Modifier.height(24.dp))
         Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = onCancelar) { Text("Cancelar") }
+            TextButton(onClick = onCancelar) { Text(stringResource(R.string.cancelar)) }
             Spacer(Modifier.width(8.dp))
+            val errNumValidoJuri = stringResource(R.string.informe_um_numero_valido_de_alunos_por_juri)
             Button(onClick = {
                 if (gerarPorJuri) {
                     val n = numeroAlunos.toIntOrNull()
                     if (n == null || n <= 0) {
-                        erro = "Informe um número válido de alunos por júri"
+                        erro = errNumValidoJuri
                         return@Button
                     }
                     onContinuar(true, n)
                 } else {
                     onContinuar(false, 0)
                 }
-            }) { Text("Continuar") }
+            }) { Text(stringResource(R.string.continuar)) }
         }
     }
 }
@@ -866,19 +861,19 @@ private fun DialogoEducacaoFisicaContent(
     var notasNumericas by remember { mutableStateOf(true) }
 
     Column(Modifier.padding(24.dp)) {
-        Text("Educação Física", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.educacao_fisica), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(16.dp))
-        Text("Como pretende registar a nota de Educação Física?")
+        Text(stringResource(R.string.como_pretende_registar_a_nota_de_educacao_fisica))
         Spacer(Modifier.height(8.dp))
 
-        RadioOpcao(texto = "Notas numéricas", selecionado = notasNumericas) { notasNumericas = true }
-        RadioOpcao(texto = "Qualidades (MB, B, S...)", selecionado = !notasNumericas) { notasNumericas = false }
+        RadioOpcao(texto = stringResource(R.string.notas_numericas), selecionado = notasNumericas) { notasNumericas = true }
+        RadioOpcao(texto = stringResource(R.string.qualidades_mb_b_s), selecionado = !notasNumericas) { notasNumericas = false }
 
         Spacer(Modifier.height(24.dp))
         Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = onCancelar) { Text("Cancelar") }
+            TextButton(onClick = onCancelar) { Text(stringResource(R.string.cancelar)) }
             Spacer(Modifier.width(8.dp))
-            Button(onClick = { onContinuar(notasNumericas) }) { Text("Continuar") }
+            Button(onClick = { onContinuar(notasNumericas) }) { Text(stringResource(R.string.continuar)) }
         }
     }
 }
@@ -891,19 +886,19 @@ private fun DialogoComportamentoContent(
     var mostrarComportamento by remember { mutableStateOf(true) }
 
     Column(Modifier.padding(24.dp)) {
-        Text("Comportamento", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.comportamento), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(16.dp))
-        Text("Deseja incluir a coluna de Comportamento na pauta?")
+        Text(stringResource(R.string.deseja_incluir_a_coluna_de_comportamento_na_pauta))
         Spacer(Modifier.height(8.dp))
 
-        RadioOpcao(texto = "Sim", selecionado = mostrarComportamento) { mostrarComportamento = true }
-        RadioOpcao(texto = "Não", selecionado = !mostrarComportamento) { mostrarComportamento = false }
+        RadioOpcao(texto = stringResource(R.string.sim), selecionado = mostrarComportamento) { mostrarComportamento = true }
+        RadioOpcao(texto = stringResource(R.string.nao), selecionado = !mostrarComportamento) { mostrarComportamento = false }
 
         Spacer(Modifier.height(24.dp))
         Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = onCancelar) { Text("Cancelar") }
+            TextButton(onClick = onCancelar) { Text(stringResource(R.string.cancelar)) }
             Spacer(Modifier.width(8.dp))
-            Button(onClick = { onContinuar(mostrarComportamento) }) { Text("Continuar") }
+            Button(onClick = { onContinuar(mostrarComportamento) }) { Text(stringResource(R.string.continuar)) }
         }
     }
 }
@@ -913,7 +908,6 @@ private fun DialogoAlunosSemExameContent(
     onGerarPauta: (marcarComoFaltou: Boolean) -> Unit,
     onCancelar: () -> Unit
 ) {
-    // true = "Marcar como Faltou" (opcaoSemExame = true), false = "Trancar a célula"
     var marcarComoFaltou by remember { mutableStateOf(true) }
 
     Column(
@@ -921,19 +915,19 @@ private fun DialogoAlunosSemExameContent(
             .padding(24.dp)
             .verticalScroll(rememberScrollState())
     ) {
-        Text("Alunos sem exame", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.alunos_sem_exame), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(16.dp))
-        Text("Como tratar disciplinas sem exame marcado para um aluno?")
+        Text(stringResource(R.string.como_tratar_disciplinas_sem_exame_marcado_para_um_aluno))
         Spacer(Modifier.height(8.dp))
 
-        RadioOpcao(texto = "Trancar a célula", selecionado = !marcarComoFaltou) { marcarComoFaltou = false }
-        RadioOpcao(texto = "Marcar como \"Faltou\"", selecionado = marcarComoFaltou) { marcarComoFaltou = true }
+        RadioOpcao(texto = stringResource(R.string.trancar_a_celula), selecionado = !marcarComoFaltou) { marcarComoFaltou = false }
+        RadioOpcao(texto = stringResource(R.string.marcar_como_faltou), selecionado = marcarComoFaltou) { marcarComoFaltou = true }
 
         Spacer(Modifier.height(24.dp))
         Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = onCancelar) { Text("Cancelar") }
+            TextButton(onClick = onCancelar) { Text(stringResource(R.string.cancelar)) }
             Spacer(Modifier.width(8.dp))
-            Button(onClick = { onGerarPauta(marcarComoFaltou) }) { Text("Gerar pauta") }
+            Button(onClick = { onGerarPauta(marcarComoFaltou) }) { Text(stringResource(R.string.gerar_pauta)) }
         }
     }
 }

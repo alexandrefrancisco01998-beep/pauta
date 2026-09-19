@@ -14,39 +14,24 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * Gera thumbnails (Bitmap) para os cards do grid de Pauta, renderizando a
- * 1ª página do PDF real de cada opção (A4, frequência, exames, boletim,
- * bilhetinhos) — preview verdadeiro.
- *
- * Estratégia de Cache "Generate Once, Read Forever":
- * 1. O PDF de amostra é gerado uma única vez em `context.cacheDir`.
- * 2. A 1ª página é rasterizada com `android.graphics.pdf.PdfRenderer` para um Bitmap.
- * 3. O Bitmap é guardado como PNG em `cacheDir/pauta_thumbs/` junto com um `.lock` de fixação.
- * 4. Utiliza Double-Checking com Semaphore para impedir que chamadas concorrentes
- *    regerem a mesma miniatura ao mesmo tempo.
+ * Gera thumbnails (Bitmap) para os cards do grid de Pauta.
  */
 object PautaThumbnailGenerator {
 
     private const val LARGURA_THUMB_PX = 220
     private const val ALTURA_THUMB_PX = 300
 
-    /** Turma precisa de pelo menos este número de alunos para gerar e fixar o thumbnail. */
     private const val MINIMO_ALUNOS_PARA_THUMBNAIL = 25
 
-    /** Limita quantas amostras pesadas de PDF podem ser geradas simultaneamente. */
     private const val MAX_GERACOES_SIMULTANEAS = 3
     private val semaforo = Semaphore(MAX_GERACOES_SIMULTANEAS)
 
     private fun pastaCache(context: Context): File =
         File(context.cacheDir, "pauta_thumbs").apply { mkdirs() }
 
-    /** Marca que o thumbnail de [chave] já foi gerado e fixado definitivamente no disco. */
     private fun arquivoLock(context: Context, chave: String): File =
         File(pastaCache(context), "$chave.lock")
 
-    /**
-     * Tenta obter o Bitmap em cache para a [chave] imediatamente, se já estiver fixado.
-     */
     suspend fun obterOuNulo(context: Context, chave: String): Bitmap? = withContext(Dispatchers.IO) {
         val arquivo = File(pastaCache(context), "$chave.png")
         if (!arquivoLock(context, chave).exists() || !arquivo.exists() || arquivo.length() == 0L) {
@@ -57,9 +42,6 @@ object PautaThumbnailGenerator {
         }.getOrNull()
     }
 
-    /**
-     * Obtém o thumbnail do cache ou gera-o uma única vez caso ainda não exista.
-     */
     suspend fun gerarSeNecessario(
         context: Context,
         chave: String,
@@ -69,29 +51,24 @@ object PautaThumbnailGenerator {
         val pngCache = File(pastaCache(context), "$chave.png")
         val lock = arquivoLock(context, chave)
 
-        // 1. Verificação ultra-rápida fora do semáforo: se já está gerado e fixado, retorna imediatamente
         if (lock.exists() && pngCache.exists() && pngCache.length() > 0L) {
             return@withContext runCatching {
                 android.graphics.BitmapFactory.decodeFile(pngCache.absolutePath)
             }.getOrNull()
         }
 
-        // 2. Entra no semáforo para sincronizar threads que tentem processar a mesma chave ao mesmo tempo
         semaforo.withPermit {
-            // Double-check dentro do semáforo: se outra corrotina acabou de gerar enquanto aguardávamos na fila
             if (lock.exists() && pngCache.exists() && pngCache.length() > 0L) {
                 return@withPermit runCatching {
                     android.graphics.BitmapFactory.decodeFile(pngCache.absolutePath)
                 }.getOrNull()
             }
 
-            // 3. Verifica se a turma atinge o mínimo de alunos para compensar gerar o preview
             val numeroAlunos = contarAlunos()
             if (numeroAlunos < MINIMO_ALUNOS_PARA_THUMBNAIL) {
                 return@withPermit null
             }
 
-            // 4. Executa a geração do PDF e escrita no cache
             gerarEEscreverCache(context, chave, pngCache, lock, escreverPdfDeAmostra)
         }
     }
@@ -106,7 +83,6 @@ object PautaThumbnailGenerator {
         val pdfTemp = File(pastaCache(context), "$chave.pdf")
 
         try {
-            // Cria URI temporário local via FileProvider para o gerador escrever a amostra
             val authority = "${context.packageName}.fileprovider"
             val uriTemp = FileProvider.getUriForFile(context, authority, pdfTemp)
             escreverPdfDeAmostra(uriTemp)
@@ -116,16 +92,13 @@ object PautaThumbnailGenerator {
                 return null
             }
 
-            // Rasteriza a primeira página do PDF para Bitmap
             val bitmap = rasterizarPrimeiraPagina(pdfTemp)
-            pdfTemp.delete() // Apaga o PDF temporário pois só precisamos do PNG
+            pdfTemp.delete()
 
             if (bitmap != null) {
-                // Guarda a imagem PNG no cache
                 pngCache.outputStream().use { out ->
                     bitmap.compress(Bitmap.CompressFormat.PNG, 90, out)
                 }
-                // Cria o ficheiro .lock garantindo que não será regerado futuramente
                 lock.createNewFile()
             }
             return bitmap
@@ -146,7 +119,6 @@ object PautaThumbnailGenerator {
                         ALTURA_THUMB_PX,
                         Bitmap.Config.ARGB_8888
                     )
-                    // Fundo branco obrigatório (PDFs costumam ter fundo transparente)
                     bitmap.eraseColor(Color.WHITE)
                     page.render(
                         bitmap,
@@ -160,9 +132,6 @@ object PautaThumbnailGenerator {
         }
     }
 
-    /**
-     * Limpa do disco as miniaturas em cache e os ficheiros `.lock` associados a uma turma.
-     */
     suspend fun invalidarTurma(context: Context, turmaId: Long) = withContext(Dispatchers.IO) {
         val prefixo = "${turmaId}_"
         pastaCache(context).listFiles()?.forEach { f ->

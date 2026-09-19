@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -34,6 +35,7 @@ import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.DisciplinaHelper
 import com.ap.pautaa.EscolaHelper
 import com.ap.pautaa.MTHelper
+import com.ap.pautaa.R
 import com.ap.pautaa.dao.TurmaViewModel
 import com.ap.pautaa.repositorio.NotaRepository
 import kotlinx.coroutines.CoroutineScope
@@ -41,48 +43,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/**
- * PautaScreen
- *
- * Equivalente em Compose da antiga Activity [Pautas], já adaptado ao NavHost
- * real do projeto (Compose Navigation com rotas `@Serializable`, ver
- * `main/navigation/Routes.kt` e `App.kt`):
- *
- * composable<Pauta> { backStackEntry ->
- *     val pauta: Pauta = backStackEntry.toRoute()
- *     PautaScreen(
- *         turmaId = pauta.turmaId,
- *         onBack  = { navController.popBackStack() }
- *     )
- * }
- *
- * Notas de migração (importante ler):
- * - Os geradores de PDF (A4PdfGenerator, BilhetinhoPdfGenerator, BoletimPdfGenerator,
- *   PautaFrequenciaPdfGenerator, PautaExamesPdfGenerator) foram desacoplados da
- *   classe concreta `Pautas`: agora recebem `ComponentActivity` (não
- *   `AppCompatActivity` — a `MainActivity` deste projeto é `ComponentActivity`)
- *   e `CoroutineScope` em vez de `LifecycleCoroutineScope`. Nenhuma lógica de
- *   geração de PDF foi alterada.
- * - `PautaEditorFragment` deixou de ser um Fragment: agora é
- *   [PautaEditorState] (estado + lógica) + [PautaEditorContent] (UI), ambos
- *   100% Compose, definidos em `PautaEditorScreen.kt`.
- * - `turmaId` chega como `String` (rota `Pauta(val turmaId: String)`) e é
- *   convertido para `Long` aqui dentro, seguindo o mesmo padrão já usado em
- *   `DisciplinasScreen.kt` (`turmaId.toLongOrNull() ?: 0L`).
- * - `nomeTurma`/`classe` já não vêm como parâmetros — a rota só carrega o id.
- *   São obtidos aqui através do `TurmaViewModel` (mesma classe que o
- *   `HomeScreen` usa), filtrando a lista carregada pelo id da turma.
- * - Removi o parâmetro `onAbrirTodosProfessores`: não existe rota equivalente
- *   em `Routes.kt` neste projeto. Se precisares dessa navegação, diz-me para
- *   onde deve apontar e eu adiciono.
- * - Os pares "launcher SAF" + "gerador" têm uma dependência circular,
- *   resolvida com `lateinit var` local (permitido em Kotlin desde 1.2).
- */
-/**
- * Ações/título que o editor de pauta em branco expõe para a AppTopBar global
- * (mesmo padrão de `NotasTopBarActions`). Quando `ativo == false`, a
- * AppTopBar mostra o título normal da Pauta ("Pauta de {turma}").
- */
 data class PautaTopBarActions(
     val ativo: Boolean = false,
     val titulo: String = "",
@@ -103,19 +63,16 @@ fun PautaScreen(
         ?: error("PautaScreen precisa de um host ComponentActivity")
     val coroutineScope: CoroutineScope = activity.lifecycle.coroutineScope
 
-    // Converte turmaId (String da nav) para Long — mesmo padrão de DisciplinasScreen.kt
     val turmaIdLong = turmaId.toLongOrNull() ?: 0L
 
-    // ==================== TURMA (nome/classe) via TurmaViewModel ====================
     val turmaViewModel: TurmaViewModel = viewModel(factory = TurmaViewModel.Factory(context))
     val turmaUiState by turmaViewModel.uiState.collectAsState()
     val turmaAtual = remember(turmaUiState.turmas, turmaIdLong) {
         turmaUiState.turmas.firstOrNull { it.id == turmaIdLong }
     }
-    val nomeTurma = turmaAtual?.nome ?: "Turma"
+    val nomeTurma = turmaAtual?.nome ?: stringResource(R.string.turma)
     val classeNumer = turmaAtual?.classe ?: ""
 
-    // ==================== HELPERS / REPOSITÓRIOS ====================
     val alunoHelper = remember { AlunoHelper(activity) }
     val disciplinaHelper = remember { DisciplinaHelper(activity) }
     val mtHelper = remember { MTHelper(activity) }
@@ -123,15 +80,14 @@ fun PautaScreen(
     val escolaHelper = remember { EscolaHelper(activity) }
     val nomeEscola = remember { escolaHelper.getNomeEscola() ?: "ESCOLA PRIMÁRIA COMPLETA" }
 
-    // ==================== ESTADO DE UI ====================
     var editorVisivel by remember { mutableStateOf(false) }
     var tituloToolbar by remember { mutableStateOf("Pauta") }
     var dadosPautaBranco by remember { mutableStateOf<PautaBrancoPdfGenerator.DadosPauta?>(null) }
 
+    val errTurmaNaoEncontrada = stringResource(R.string.id_da_turma_nao_encontrado)
     fun erroTurmaNaoEncontrada() =
-        Toast.makeText(context, "Id da turma não encontrado", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, errTurmaNaoEncontrada, Toast.LENGTH_SHORT).show()
 
-    // ==================== GERADOR: A4 ====================
     lateinit var a4PdfGenerator: A4PdfGenerator
     val a4Launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf")
@@ -152,7 +108,6 @@ fun PautaScreen(
         )
     }
 
-    // ==================== GERADOR: Pauta com frequência ====================
     lateinit var pautaFrequenciaPdfGenerator: PautaFrequenciaPdfGenerator
     val pautaFrequenciaLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf")
@@ -172,7 +127,6 @@ fun PautaScreen(
         )
     }
 
-    // ==================== GERADOR: Pauta de exames ====================
     lateinit var pautaExamesPdfGenerator: PautaExamesPdfGenerator
     val pautaExamesLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf")
@@ -193,7 +147,6 @@ fun PautaScreen(
         )
     }
 
-    // ==================== GERADOR: Boletim ====================
     lateinit var boletimPdfGenerator: BoletimPdfGenerator
     val boletimLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf")
@@ -213,15 +166,15 @@ fun PautaScreen(
         )
     }
 
-    // ==================== GERADOR: Pauta em branco (usado pelo editor) ====================
     lateinit var pautaBrancoPdfGenerator: PautaBrancoPdfGenerator
+    val errNenhumDadoPauta = stringResource(R.string.nenhum_dado_de_pauta_disponivel)
     val brancosPdfLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf")
     ) { uri: Uri? ->
         uri?.let { destino ->
             val dados = dadosPautaBranco
             if (dados == null) {
-                Toast.makeText(context, "Nenhum dado de pauta disponível", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, errNenhumDadoPauta, Toast.LENGTH_SHORT).show()
                 return@let
             }
             coroutineScope.launch {
@@ -231,9 +184,9 @@ fun PautaScreen(
                             pautaBrancoPdfGenerator.gerarNoStream(out, dados)
                         }
                     }
-                    Toast.makeText(context, "PDF ${dados.formato} gerado com sucesso", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, context.getString(R.string.pdf_gerado_com_sucesso_2), Toast.LENGTH_LONG).show()
                 } catch (e: Exception) {
-                    Toast.makeText(context, "Erro ao gerar PDF: ${e.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, context.getString(R.string.erro_ao_gerar_pdf, e.message ?: ""), Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -246,7 +199,6 @@ fun PautaScreen(
         )
     }
 
-    // ==================== ESTADO: Editor de pauta em branco (Compose puro) ====================
     val pautaEditorState = remember(turmaIdLong) {
         PautaEditorState(
             nomeEscolaInicial = nomeEscola,
@@ -257,7 +209,6 @@ fun PautaScreen(
         )
     }
 
-    // ==================== GERADORES: 9 bilhetinhos ====================
     lateinit var bilhetinho1: BilhetinhoPdfGenerator
     lateinit var bilhetinho2: BilhetinhoPdfGenerator
     lateinit var bilhetinho3: BilhetinhoPdfGenerator
@@ -304,7 +255,6 @@ fun PautaScreen(
     bilhetinho8 = remember(turmaIdLong) { criarBilhetinho(BilhetinhoPdfGenerator.TipoEstilo.ESTILO8_LARANJA) { launcher8.launch(it) } }
     bilhetinho9 = remember(turmaIdLong) { criarBilhetinho(BilhetinhoPdfGenerator.TipoEstilo.ESTILO9_ESCURO) { launcher9.launch(it) } }
 
-    // ==================== BACK HANDLING (substitui onBackPressed) ====================
     BackHandler(enabled = editorVisivel) {
         editorVisivel = false
         tituloToolbar = "Pauta"
@@ -313,15 +263,12 @@ fun PautaScreen(
         onBack()
     }
 
-    // ==================== TOPBAR: reporta título/ações para a AppTopBar global ====================
-    // Sem Scaffold/TopAppBar próprio aqui — a barra é só a AppTopBar (App.kt/TopBar.kt),
-    // evitando o cabeçalho duplicado. Quando o editor está aberto, expomos os botões de
-    // download/resetar/fechar; caso contrário a AppTopBar volta a mostrar "Pauta de {turma}".
+    val txtEditarPautaEmBranco = stringResource(R.string.editar_pauta_em_branco)
     LaunchedEffect(editorVisivel, nomeTurma) {
         onTopBarActionsChange(
             PautaTopBarActions(
                 ativo = editorVisivel,
-                titulo = "Editar pauta em branco",
+                titulo = txtEditarPautaEmBranco,
                 nomeTurma = nomeTurma,
                 onGerarPdf = { pautaEditorState.gerarPDF(context) },
                 onResetar = { pautaEditorState.resetar(context) },
@@ -338,65 +285,54 @@ fun PautaScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         if (editorVisivel) {
-            // Editor 100% Compose (PautaEditorState + PautaEditorContent) — sem Fragment, sem XML.
             PautaEditorContent(state = pautaEditorState, modifier = Modifier.fillMaxSize())
         } else {
             PautaConteudoPrincipal(
-                    turmaId = turmaIdLong,
-                    nomeTurma = nomeTurma,
-                    onGerarA4 = {
-                        if (turmaIdLong != 0L) a4PdfGenerator.iniciar() else erroTurmaNaoEncontrada()
-                    },
-                    onGerarPautaFrequencia = {
-                        if (turmaIdLong != 0L) pautaFrequenciaPdfGenerator.iniciar() else erroTurmaNaoEncontrada()
-                    },
-                    onGerarPautaExames = {
-                        if (turmaIdLong != 0L) pautaExamesPdfGenerator.iniciarDialogo() else erroTurmaNaoEncontrada()
-                    },
-                    onAbrirPautaEmBranco = {
-                        editorVisivel = true
-                        tituloToolbar = "Editar pauta em branco"
-                    },
-                    onGerarBoletim = {
-                        if (turmaIdLong != 0L) boletimPdfGenerator.iniciar() else erroTurmaNaoEncontrada()
-                    },
-                    bilhetinhos = listOf(
-                        "Resultados" to bilhetinho1,
-                        "Aprovados" to bilhetinho2,
-                        "Reprovados" to bilhetinho3,
-                        "Exame" to bilhetinho4,
-                        "Notas Parciais" to bilhetinho5,
-                        "Frequência" to bilhetinho6,
-                        "Final de Ano" to bilhetinho7,
-                        "Média" to bilhetinho8,
-                        "Personalizado" to bilhetinho9
-                    ),
-                    onGerarBilhetinho = { gerador ->
-                        if (turmaIdLong != 0L) gerador.iniciar() else erroTurmaNaoEncontrada()
-                    },
-                    // Contagem de alunos da turma — usada só pela regra do limiar de
-                    // 25 alunos (ver PautaThumbnailGenerator); roda em IO porque
-                    // AlunoHelper acessa o SQLite de forma síncrona.
-                    contarAlunos = {
-                        withContext(Dispatchers.IO) { alunoHelper.getAlunosByTurma(turmaIdLong).size }
-                    },
-                    // ── Amostras "silenciosas" para gerar thumbnail (sem diálogo, sem SAF) ──
-                    amostraA4 = { uri -> a4PdfGenerator.gerarNoUri(uri) },
-                    amostraPautaFrequencia = { uri -> pautaFrequenciaPdfGenerator.gerarNoUri(uri) },
-                    amostraPautaExames = { uri -> pautaExamesPdfGenerator.gerarNoUri(uri) },
-                    amostraBoletim = { uri -> boletimPdfGenerator.gerarNoUri(uri) },
-                    amostraBilhetinho = { gerador, uri -> gerador.gerarNoUri(uri) }
-                )
-            }
+                turmaId = turmaIdLong,
+                nomeTurma = nomeTurma,
+                onGerarA4 = {
+                    if (turmaIdLong != 0L) a4PdfGenerator.iniciar() else erroTurmaNaoEncontrada()
+                },
+                onGerarPautaFrequencia = {
+                    if (turmaIdLong != 0L) pautaFrequenciaPdfGenerator.iniciar() else erroTurmaNaoEncontrada()
+                },
+                onGerarPautaExames = {
+                    if (turmaIdLong != 0L) pautaExamesPdfGenerator.iniciarDialogo() else erroTurmaNaoEncontrada()
+                },
+                onAbrirPautaEmBranco = {
+                    editorVisivel = true
+                    tituloToolbar = txtEditarPautaEmBranco
+                },
+                onGerarBoletim = {
+                    if (turmaIdLong != 0L) boletimPdfGenerator.iniciar() else erroTurmaNaoEncontrada()
+                },
+                bilhetinhos = listOf(
+                    "Resultados" to bilhetinho1,
+                    "Aprovados" to bilhetinho2,
+                    "Reprovados" to bilhetinho3,
+                    "Exame" to bilhetinho4,
+                    "Notas Parciais" to bilhetinho5,
+                    "Frequência" to bilhetinho6,
+                    "Final de Ano" to bilhetinho7,
+                    "Média" to bilhetinho8,
+                    "Personalizado" to bilhetinho9
+                ),
+                onGerarBilhetinho = { gerador ->
+                    if (turmaIdLong != 0L) gerador.iniciar() else erroTurmaNaoEncontrada()
+                },
+                contarAlunos = {
+                    withContext(Dispatchers.IO) { alunoHelper.getAlunosByTurma(turmaIdLong).size }
+                },
+                amostraA4 = { uri -> a4PdfGenerator.gerarNoUri(uri) },
+                amostraPautaFrequencia = { uri -> pautaFrequenciaPdfGenerator.gerarNoUri(uri) },
+                amostraPautaExames = { uri -> pautaExamesPdfGenerator.gerarNoUri(uri) },
+                amostraBoletim = { uri -> boletimPdfGenerator.gerarNoUri(uri) },
+                amostraBilhetinho = { gerador, uri -> gerador.gerarNoUri(uri) }
+            )
         }
+    }
 }
 
-/**
- * Item de card do grid: thumbnail real do PDF + título + ação de download.
- * [ehEmBranco] marca o card "Em Branco", que mostra um ícone de "+" fixo em
- * vez de gerar/mostrar uma thumbnail (não há preview possível para um
- * editor vazio).
- */
 private data class ItemPauta(
     val chave: String,
     val titulo: String,
@@ -405,15 +341,8 @@ private data class ItemPauta(
     val ehEmBranco: Boolean = false
 )
 
-/** Como os itens de uma seção são dispostos. */
 private enum class DisposicaoSecao { GRID, HORIZONTAL }
 
-/**
- * Uma seção do catálogo (ex: "Mais usados", "Pautas de exames",
- * "Bilhetinhos", "Mais") — título + os itens que pertencem a ela, no mesmo
- * estilo do app de referência (imagens 1 e 2: cabeçalho em negrito acima de
- * cada grupo de cards).
- */
 private data class SecaoPauta(
     val titulo: String,
     val itens: List<ItemPauta>,
@@ -438,29 +367,37 @@ private fun PautaConteudoPrincipal(
     amostraBoletim: suspend (Uri) -> Unit,
     amostraBilhetinho: suspend (BilhetinhoPdfGenerator, Uri) -> Unit
 ) {
-    // "Mais usados": Em Branco (ícone "+", sem thumbnail) + Pauta A4.
+    val txtEmBranco = stringResource(R.string.em_branco)
+    val txtPautaA4 = stringResource(R.string.pauta_a4)
+    val txtPautaFrequencia = stringResource(R.string.pauta_com_frequencia)
+    val txtPautaExames = stringResource(R.string.pauta_de_exames)
+    val txtBoletim = stringResource(R.string.boletim)
+
+    val txtMaisUsados = stringResource(R.string.mais_usados)
+    val txtPautasExamesSecao = stringResource(R.string.pautas_de_exames)
+    val txtBilhetinhos = stringResource(R.string.bilhetinhos)
+    val txtMais = stringResource(R.string.mais)
+
     val itensMaisUsados = remember(turmaId) {
         listOf(
             ItemPauta(
                 chave = "${turmaId}_branco",
-                titulo = "Em Branco",
+                titulo = txtEmBranco,
                 onClick = onAbrirPautaEmBranco,
-                gerarAmostra = { /* sem amostra: editor em branco não gera preview */ },
+                gerarAmostra = { },
                 ehEmBranco = true
             ),
-            ItemPauta("${turmaId}_a4", "Pauta A4", onGerarA4, amostraA4)
+            ItemPauta("${turmaId}_a4", txtPautaA4, onGerarA4, amostraA4)
         )
     }
 
-    // "Pautas de exames": frequência + exames.
     val itensPautasExames = remember(turmaId) {
         listOf(
-            ItemPauta("${turmaId}_frequencia", "Pauta com frequência", onGerarPautaFrequencia, amostraPautaFrequencia),
-            ItemPauta("${turmaId}_exames", "Pauta de exames", onGerarPautaExames, amostraPautaExames)
+            ItemPauta("${turmaId}_frequencia", txtPautaFrequencia, onGerarPautaFrequencia, amostraPautaFrequencia),
+            ItemPauta("${turmaId}_exames", txtPautaExames, onGerarPautaExames, amostraPautaExames)
         )
     }
 
-    // "Bilhetinhos": os 9 estilos, em carrossel horizontal.
     val itensBilhetinhos = remember(turmaId, bilhetinhos) {
         bilhetinhos.mapIndexed { index, (nome, gerador) ->
             ItemPauta(
@@ -472,17 +409,16 @@ private fun PautaConteudoPrincipal(
         }
     }
 
-    // "Mais": Boletim.
     val itensMais = remember(turmaId) {
-        listOf(ItemPauta("${turmaId}_boletim", "Boletim", onGerarBoletim, amostraBoletim))
+        listOf(ItemPauta("${turmaId}_boletim", txtBoletim, onGerarBoletim, amostraBoletim))
     }
 
     val secoes = remember(itensMaisUsados, itensPautasExames, itensBilhetinhos, itensMais) {
         listOf(
-            SecaoPauta("Mais usados", itensMaisUsados),
-            SecaoPauta("Pautas de exames", itensPautasExames),
-            SecaoPauta("Bilhetinhos", itensBilhetinhos, DisposicaoSecao.HORIZONTAL),
-            SecaoPauta("Mais", itensMais)
+            SecaoPauta(txtMaisUsados, itensMaisUsados),
+            SecaoPauta(txtPautasExamesSecao, itensPautasExames),
+            SecaoPauta(txtBilhetinhos, itensBilhetinhos, DisposicaoSecao.HORIZONTAL),
+            SecaoPauta(txtMais, itensMais)
         )
     }
 
@@ -500,11 +436,6 @@ private fun PautaConteudoPrincipal(
     }
 }
 
-/**
- * Renderiza uma seção em grid de 2 colunas. O grid é dimensionado à sua
- * própria altura (não usa LazyVerticalGrid, que não pode ficar dentro de
- * uma LazyColumn) — o número de itens por seção é sempre pequeno.
- */
 @Composable
 private fun SecaoPautaGrid(secao: SecaoPauta, contarAlunos: suspend () -> Int) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -530,7 +461,6 @@ private fun SecaoPautaGrid(secao: SecaoPauta, contarAlunos: suspend () -> Int) {
                         )
                     }
                 }
-                // Completa a linha ímpar para o último card não esticar sozinho.
                 if (linha.size == 1) {
                     Spacer(modifier = Modifier.weight(1f))
                 }
@@ -540,10 +470,6 @@ private fun SecaoPautaGrid(secao: SecaoPauta, contarAlunos: suspend () -> Int) {
     }
 }
 
-/**
- * Renderiza uma seção em carrossel horizontal (usado por "Bilhetinhos"),
- * cada card com largura fixa para caber vários lado a lado com scroll lateral.
- */
 @Composable
 private fun SecaoPautaHorizontal(secao: SecaoPauta, contarAlunos: suspend () -> Int) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -581,11 +507,6 @@ private fun TituloSecao(titulo: String) {
     Spacer(modifier = Modifier.height(12.dp))
 }
 
-/**
- * Card do grid: mostra a thumbnail REAL (1ª página do PDF gerado), com
- * placeholder enquanto carrega ou se a turma ainda não tiver dados.
- * Título no topo à esquerda, ícone de download no canto superior direito.
- */
 @Composable
 private fun PautaGridCard(
     titulo: String,
@@ -600,11 +521,6 @@ private fun PautaGridCard(
     var thumbnail by remember(chaveThumbnail) { mutableStateOf<Bitmap?>(null) }
     var carregando by remember(chaveThumbnail) { mutableStateOf(!ehEmBranco) }
 
-    // Gera (ou lê do cache em disco) a thumbnail em background, uma única vez
-    // por chave — não bloqueia a UI e não regenera a cada recomposição.
-    // A geração só acontece quando a turma tem 25+ alunos, e fica fixada
-    // permanentemente depois disso (ver PautaThumbnailGenerator).
-    // O card "Em Branco" nunca gera thumbnail: mostra sempre o ícone "+".
     LaunchedEffect(chaveThumbnail, ehEmBranco) {
         if (ehEmBranco) return@LaunchedEffect
         carregando = true
@@ -625,9 +541,6 @@ private fun PautaGridCard(
             .clickable(onClick = onClick)
             .padding(12.dp)
     ) {
-        // Cabeçalho do card: título (2 linhas) + botão de download.
-        // "Em Branco" não tem PDF para baixar diretamente — o clique abre
-        // o editor, então omitimos o ícone de download nesse card.
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Top
@@ -647,7 +560,7 @@ private fun PautaGridCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Download,
-                        contentDescription = "Baixar $titulo",
+                        contentDescription = stringResource(R.string.baixar_titulo, titulo),
                         modifier = Modifier.size(18.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -658,8 +571,6 @@ private fun PautaGridCard(
         Spacer(modifier = Modifier.height(8.dp))
 
         if (ehEmBranco) {
-            // Ícone "+" com borda tracejada — mesmo padrão do card "Em Branco"
-            // de referência (imagem 1): sem thumbnail, é sempre "começar do zero".
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -675,7 +586,7 @@ private fun PautaGridCard(
             ) {
                 Icon(
                     imageVector = Icons.Default.Add,
-                    contentDescription = "Começar do zero",
+                    contentDescription = stringResource(R.string.comecar_do_zero),
                     modifier = Modifier.size(28.dp),
                     tint = MaterialTheme.colorScheme.primary
                 )
@@ -683,7 +594,6 @@ private fun PautaGridCard(
             return@Column
         }
 
-        // Thumbnail real do PDF — placeholder enquanto carrega ou sem dados ainda.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -702,7 +612,7 @@ private fun PautaGridCard(
                 bmp != null -> {
                     androidx.compose.foundation.Image(
                         bitmap = bmp.asImageBitmap(),
-                        contentDescription = "Pré-visualização de $titulo",
+                        contentDescription = stringResource(R.string.pre_visualizacao_de, titulo),
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                         modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp))
                     )
@@ -715,7 +625,6 @@ private fun PautaGridCard(
                     )
                 }
                 else -> {
-                    // Sem alunos ainda (turma < 25) ou sem notas — placeholder simples.
                     Icon(
                         imageVector = Icons.Default.Download,
                         contentDescription = null,

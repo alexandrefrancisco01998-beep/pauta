@@ -935,206 +935,298 @@
     <string name="horario_sexta">Sexta-feira</string>
     <string name="horario_sabado">Sábado</string>
     <string name="horario_domingo">Domingo</string>
-        <!-- Horário - Cabeçalhos e Dias da Semana -->
-        <string name="horario_coluna_hora">Hora</string>
-        <string name="horario_dia_segunda">2ª Feira</string>
-        <string name="horario_dia_terca">3ª Feira</string>
-        <string name="horario_dia_quarta">4ª Feira</string>
-        <string name="horario_dia_quinta">5ª Feira</string>
-        <string name="horario_dia_sexta">6ª Feira</string>
-        <string name="horario_dia_sabado">Sábado</string>
+    <!-- Horário - Cabeçalhos e Dias da Semana -->
+    <string name="horario_coluna_hora">Hora</string>
+    <string name="horario_dia_segunda">2ª Feira</string>
+    <string name="horario_dia_terca">3ª Feira</string>
+    <string name="horario_dia_quarta">4ª Feira</string>
+    <string name="horario_dia_quinta">5ª Feira</string>
+    <string name="horario_dia_sexta">6ª Feira</string>
+    <string name="horario_dia_sabado">Sábado</string>
 
-        <!-- Diálogo de Horário -->
-        <string name="horario_dialog_titulo">Definir Horário da Aula</string>
-        <string name="horario_dialog_instrucao">Escreva as horas no formato 08:00</string>
-        <string name="horario_label_hora_entrada">Hora de Entrada (ex: 07:30)</string>
-        <string name="horario_label_hora_saida">Hora de Saída (ex: 08:15)</string>
-        <string name="horario_erro_validacao">Por favor, introduza horas válidas (ex: 08:00 e 09:30).</string>
+    <!-- Diálogo de Horário -->
+    <string name="horario_dialog_titulo">Definir Horário da Aula</string>
+    <string name="horario_dialog_instrucao">Escreva as horas no formato 08:00</string>
+    <string name="horario_label_hora_entrada">Hora de Entrada (ex: 07:30)</string>
+    <string name="horario_label_hora_saida">Hora de Saída (ex: 08:15)</string>
+    <string name="horario_erro_validacao">Por favor, introduza horas válidas (ex: 08:00 e 09:30).</string>
 
-        <!-- Diálogo de Disciplina -->
-        <string name="horario_dialog_disciplina_titulo">Nome da Disciplina</string>
+    <!-- Diálogo de Disciplina -->
+    <string name="horario_dialog_disciplina_titulo">Nome da Disciplina</string>
 
-        <!-- Mapas - Tela Vazia e Ações -->
-        <string name="mapas_titulo">Mapas</string>
-        <string name="mapas_vazio_instrucao">Selecione uma turma para ver os mapas pedagógicos.</string>
-        <string name="mapas_vazio_trimestre">Sem dados para este trimestre</string>
-        <string name="mapas_sem_disciplinas">Sem disciplinas para mostrar</string>
-        <string name="mapas_aviso_classe_nao_identificada">Não foi possível identificar a classe desta turma pelo nome — todas as colunas ficaram editáveis.</string>
-        <string name="mapas_toast_regras_guardadas">Regras guardadas.</string>
+    <!-- Mapas - Tela Vazia e Ações -->
+    <string name="mapas_titulo">Mapas</string>
+    <string name="mapas_vazio_instrucao">Selecione uma turma para ver os mapas pedagógicos.</string>
+    <string name="mapas_vazio_trimestre">Sem dados para este trimestre</string>
+    <string name="mapas_sem_disciplinas">Sem disciplinas para mostrar</string>
+    <string name="mapas_aviso_classe_nao_identificada">Não foi possível identificar a classe desta turma pelo nome — todas as colunas ficaram editáveis.</string>
+    <string name="mapas_toast_regras_guardadas">Regras guardadas.</string>
 
-        <!-- Diálogo: Regras de Avaliação -->
-        <string name="regras_dialog_titulo">Regras de avaliação da turma</string>
-        <string name="regras_secao_quando_avaliado">Quando o aluno está avaliado</string>
-        <string name="regras_opcao_so_at">Só com nota AT lançada</string>
-        <string name="regras_opcao_qualquer_nota">Qualquer nota lançada no trimestre</string>
-        <string name="regras_secao_nota_minima_positiva">Nota mínima para positiva</string>
-        <string name="regras_secao_criterio_aprovacao">Critério de aprovação</string>
-        <string name="regras_opcao_media_geral">Média geral mínima</string>
-        <string name="regras_opcao_max_negativas">Nº máximo de disciplinas negativas</string>
-        <string name="regras_opcao_todas_positivas">Todas as disciplinas positivas</string>
-        <string name="regras_secao_media_geral_minima">Média geral mínima</string>
-        <string name="regras_secao_max_negativas">Nº máximo de disciplinas negativas</string>
-        <string name="regras_explicacao_todas_positivas">Usa a nota mínima para positiva definida acima.</string>
+    <!-- Diálogo: Regras de Avaliação -->
+    <string name="regras_dialog_titulo">Regras de avaliação da turma</string>
+    <string name="regras_secao_quando_avaliado">Quando o aluno está avaliado</string>
+    <string name="regras_opcao_so_at">Só com nota AT lançada</string>
+    <string name="regras_opcao_qualquer_nota">Qualquer nota lançada no trimestre</string>
+    <string name="regras_secao_nota_minima_positiva">Nota mínima para positiva</string>
+    <string name="regras_secao_criterio_aprovacao">Critério de aprovação</string>
+    <string name="regras_opcao_media_geral">Média geral mínima</string>
+    <string name="regras_opcao_max_negativas">Nº máximo de disciplinas negativas</string>
+    <string name="regras_opcao_todas_positivas">Todas as disciplinas positivas</string>
+    <string name="regras_secao_media_geral_minima">Média geral mínima</string>
+    <string name="regras_secao_max_negativas">Nº máximo de disciplinas negativas</string>
+    <string name="regras_explicacao_todas_positivas">Usa a nota mínima para positiva definida acima.</string>
 
-        <!-- Cabeçalhos e Colunas da Tabela de Aproveitamento Pedagógico -->
-        <string name="mapas_grupo_matriculados">Alunos Matriculados Até 03/03</string>
-        <string name="mapas_grupo_entradas">Entradas depois de 3/3</string>
-        <string name="mapas_grupo_saidas">Saídas depois de 03/03</string>
-        <string name="mapas_sub_falecidos">Falecidos</string>
+    <!-- Cabeçalhos e Colunas da Tabela de Aproveitamento Pedagógico -->
+    <string name="mapas_grupo_matriculados">Alunos Matriculados Até 03/03</string>
+    <string name="mapas_grupo_entradas">Entradas depois de 3/3</string>
+    <string name="mapas_grupo_saidas">Saídas depois de 03/03</string>
+    <string name="mapas_sub_falecidos">Falecidos</string>
 
-        <!-- Cabeçalhos e Colunas do PDF de Mapas -->
-        <string name="pdf_mapa_titulo_aproveitamento">MAPA DE APROVEITAMENTO PEDAGÓGICO</string>
-        <string name="pdf_mapa_subtitulo">Turma: %1$s   |   Ano Lectivo %2$d   |   %3$s</string>
-        <string name="pdf_mapa_titulo_resultado">RESULTADO DE AVALIAÇÃO</string>
-        <string name="pdf_mapa_titulo_nivel">NÍVEL DE CUMPRIMENTO DE PROGRAMAS DE ENSINO</string>
-        <string name="pdf_mapa_col_classe">CLASSE</string>
-        <string name="pdf_mapa_col_matriculados">ALUNOS\nMATRICULADOS\nAté 03/03</string>
-        <string name="pdf_mapa_col_entradas">ENTRADAS\ndepois de 3/3</string>
-        <string name="pdf_mapa_col_saidas">SAÍDAS depois de 03/03</string>
-        <string name="pdf_mapa_col_positivos">POSITIVOS</string>
-        <string name="pdf_mapa_col_percentagem">PERCENTAGEM</string>
-        <string name="pdf_mapa_col_turma">TURMA</string>
+    <!-- Cabeçalhos e Colunas do PDF de Mapas -->
+    <string name="pdf_mapa_titulo_aproveitamento">MAPA DE APROVEITAMENTO PEDAGÓGICO</string>
+    <string name="pdf_mapa_subtitulo">Turma: %1$s   |   Ano Lectivo %2$d   |   %3$s</string>
+    <string name="pdf_mapa_titulo_resultado">RESULTADO DE AVALIAÇÃO</string>
+    <string name="pdf_mapa_titulo_nivel">NÍVEL DE CUMPRIMENTO DE PROGRAMAS DE ENSINO</string>
+    <string name="pdf_mapa_col_classe">CLASSE</string>
+    <string name="pdf_mapa_col_matriculados">ALUNOS\nMATRICULADOS\nAté 03/03</string>
+    <string name="pdf_mapa_col_entradas">ENTRADAS\ndepois de 3/3</string>
+    <string name="pdf_mapa_col_saidas">SAÍDAS depois de 03/03</string>
+    <string name="pdf_mapa_col_positivos">POSITIVOS</string>
+    <string name="pdf_mapa_col_percentagem">PERCENTAGEM</string>
+    <string name="pdf_mapa_col_turma">TURMA</string>
 
-        <string name="pdf_mapa_col_geral">GERAL</string>
-        <string name="pdf_mapa_col_classes">CLASSES</string>
-        <string name="pdf_mapa_col_total">TOTAL</string>
-        <string name="pdf_mapa_legenda_nivel">AP - Aulas Planificadas;  AD - Aulas Dadas;  % - Percentagem Positiva.</string>
-        <string name="pdf_erro_gerar">Erro ao gerar PDF: %1$s</string>
+    <string name="pdf_mapa_col_geral">GERAL</string>
+    <string name="pdf_mapa_col_classes">CLASSES</string>
+    <string name="pdf_mapa_col_total">TOTAL</string>
+    <string name="pdf_mapa_legenda_nivel">AP - Aulas Planificadas;  AD - Aulas Dadas;  % - Percentagem Positiva.</string>
+    <string name="pdf_erro_gerar">Erro ao gerar PDF: %1$s</string>
 
     <!-- Trimestres e Filtros -->
-        <string name="mapa_trimestre_chip">%1$dº Trim.</string>
-        <string name="mapa_trimestre_simples">%1$dº</string>
-        <string name="mapa_trimestre_ordinal">%1$dº Trimestre</string>
+    <string name="mapa_trimestre_chip">%1$dº Trim.</string>
+    <string name="mapa_trimestre_simples">%1$dº</string>
+    <string name="mapa_trimestre_ordinal">%1$dº Trimestre</string>
 
-        <!-- Estado Vazio -->
-        <string name="mapa_titulo_vazio">Mapa de %1$dº Trimestre</string>
+    <!-- Estado Vazio -->
+    <string name="mapa_titulo_vazio">Mapa de %1$dº Trimestre</string>
 
-        <string name="mapa_instrucao_vazio">Toque em + na barra superior para criar o mapa e preencher os dados manualmente.</string>
-        <string name="mapa_btn_criar">Criar Mapa</string>
-        <string name="mapa_btn_exportar_pdf">Exportar PDF</string>
+    <string name="mapa_instrucao_vazio">Toque em + na barra superior para criar o mapa e preencher os dados manualmente.</string>
+    <string name="mapa_btn_criar">Criar Mapa</string>
+    <string name="mapa_btn_exportar_pdf">Exportar PDF</string>
 
-        <!-- Diálogo "Criar Mapa" -->
-        <string name="mapa_dialog_titulo_criar">Criar Mapa</string>
-        <string name="mapa_dialog_label_turma">Nome da turma</string>
-        <string name="mapa_dialog_label_trimestre">Trimestre</string>
-        <string name="mapa_dialog_label_num_disciplinas">Número de disciplinas</string>
-        <string name="mapa_dialog_suporte_num_disciplinas">Máximo de %1$d disciplinas</string>
+    <!-- Diálogo "Criar Mapa" -->
+    <string name="mapa_dialog_titulo_criar">Criar Mapa</string>
+    <string name="mapa_dialog_label_turma">Nome da turma</string>
+    <string name="mapa_dialog_label_trimestre">Trimestre</string>
+    <string name="mapa_dialog_label_num_disciplinas">Número de disciplinas</string>
+    <string name="mapa_dialog_suporte_num_disciplinas">Máximo de %1$d disciplinas</string>
 
-        <string name="mapa_dialog_label_num_classes">Número de classes</string>
-        <string name="mapa_dialog_padrao_turma">Turma</string>
-        <string name="mapa_dialog_padrao_disciplina">Disciplina %1$d</string>
-        <string name="mapa_dialog_padrao_classe">%1$dª Classe</string>
+    <string name="mapa_dialog_label_num_classes">Número de classes</string>
+    <string name="mapa_dialog_padrao_turma">Turma</string>
+    <string name="mapa_dialog_padrao_disciplina">Disciplina %1$d</string>
+    <string name="mapa_dialog_padrao_classe">%1$dª Classe</string>
 
-        <!-- Cabeçalhos das Tabelas -->
-        <string name="mapa_secao_aproveitamento">Aproveitamento pedagógico</string>
-        <string name="mapa_secao_resultado">Resultado de avaliação</string>
-        <string name="mapa_secao_nivel_cumprimento">Nível de cumprimento de programas</string>
+    <!-- Cabeçalhos das Tabelas -->
+    <string name="mapa_secao_aproveitamento">Aproveitamento pedagógico</string>
+    <string name="mapa_secao_resultado">Resultado de avaliação</string>
+    <string name="mapa_secao_nivel_cumprimento">Nível de cumprimento de programas</string>
 
-        <!-- Tabela 1: Aproveitamento Pedagógico -->
-        <string name="mapa_col_classe">Classe</string>
-        <string name="mapa_col_matriculados">Alunos Matriculados Até 03/03</string>
-        <string name="mapa_col_entradas">Entradas depois de 3/3</string>
-        <string name="mapa_col_total">Total</string>
-        <string name="mapa_col_saidas">Saídas depois de 03/03</string>
+    <!-- Tabela 1: Aproveitamento Pedagógico -->
+    <string name="mapa_col_classe">Classe</string>
+    <string name="mapa_col_matriculados">Alunos Matriculados Até 03/03</string>
+    <string name="mapa_col_entradas">Entradas depois de 3/3</string>
+    <string name="mapa_col_total">Total</string>
+    <string name="mapa_col_saidas">Saídas depois de 03/03</string>
 
-        <string name="mapa_sub_desistentes">Desistentes</string>
-        <string name="mapa_sub_transferidos">Transferidos</string>
-        <string name="mapa_sub_outros">Outros casos</string>
+    <string name="mapa_sub_desistentes">Desistentes</string>
+    <string name="mapa_sub_transferidos">Transferidos</string>
+    <string name="mapa_sub_outros">Outros casos</string>
 
-        <string name="mapa_sub_avaliados_fim">Avaliados no fim</string>
+    <string name="mapa_sub_avaliados_fim">Avaliados no fim</string>
 
-        <string name="mapa_col_positivos">Positivos</string>
-        <string name="mapa_col_percentagem">Percentagem</string>
+    <string name="mapa_col_positivos">Positivos</string>
+    <string name="mapa_col_percentagem">Percentagem</string>
 
-        <string name="mapa_sub_perc_rel">Em Rel. 3/3</string>
-        <string name="mapa_sub_perc_fim">Em Relec ao fim</string>
-        <string name="mapa_totais">Totais</string>
+    <string name="mapa_sub_perc_rel">Em Rel. 3/3</string>
+    <string name="mapa_sub_perc_fim">Em Relec ao fim</string>
+    <string name="mapa_totais">Totais</string>
 
-        <!-- Tabela 2: Resultado de Avaliação -->
-        <string name="mapa_col_turma">Turma</string>
-        <string name="mapa_col_geral">Geral</string>
-        <string name="mapa_sub_avaliados">Avaliados</string>
+    <!-- Tabela 2: Resultado de Avaliação -->
+    <string name="mapa_col_turma">Turma</string>
+    <string name="mapa_col_geral">Geral</string>
+    <string name="mapa_sub_avaliados">Avaliados</string>
 
-        <string name="mapa_sub_num_positivas">N° de Positivas</string>
+    <string name="mapa_sub_num_positivas">N° de Positivas</string>
 
-        <!-- Tabela 3: Nível de Cumprimento -->
-        <string name="mapa_col_disciplina">Disciplina</string>
-        <string name="mapa_legenda_nivel">AP – Aulas Planificadas · AD – Aulas Dadas · % – Percentagem Positiva</string>
+    <!-- Tabela 3: Nível de Cumprimento -->
+    <string name="mapa_col_disciplina">Disciplina</string>
+    <string name="mapa_legenda_nivel">AP – Aulas Planificadas · AD – Aulas Dadas · % – Percentagem Positiva</string>
 
-        <!-- Geração do PDF -->
-        <string name="pdf_titulo_aproveitamento">MAPA DE APROVEITAMENTO PEDAGÓGICO</string>
-        <string name="pdf_subtitulo_info">Turma: %1$s | Ano Lectivo %2$d | %3$s</string>
-        <string name="pdf_totais_caps">TOTAIS</string>
-        <string name="pdf_titulo_resultado">RESULTADO DE AVALIAÇÃO</string>
+    <!-- Geração do PDF -->
+    <string name="pdf_titulo_aproveitamento">MAPA DE APROVEITAMENTO PEDAGÓGICO</string>
+    <string name="pdf_subtitulo_info">Turma: %1$s | Ano Lectivo %2$d | %3$s</string>
+    <string name="pdf_totais_caps">TOTAIS</string>
+    <string name="pdf_titulo_resultado">RESULTADO DE AVALIAÇÃO</string>
 
-        <string name="pdf_titulo_nivel">NÍVEL DE CUMPRIMENTO DE PROGRAMAS DE ENSINO</string>
+    <string name="pdf_titulo_nivel">NÍVEL DE CUMPRIMENTO DE PROGRAMAS DE ENSINO</string>
 
-        <string name="pdf_col_disciplinas_caps">DISCIPLINAS</string>
-        <string name="pdf_col_total_caps">TOTAL</string>
-        <string name="pdf_col_turma_caps">TURMA</string>
-        <string name="pdf_col_geral_caps">GERAL</string>
-        <string name="pdf_legenda_nivel">AP - Aulas Planificadas; AD - Aulas Dadas; % - Percentagem Positiva.</string>
+    <string name="pdf_col_disciplinas_caps">DISCIPLINAS</string>
+    <string name="pdf_col_total_caps">TOTAL</string>
+    <string name="pdf_col_turma_caps">TURMA</string>
+    <string name="pdf_col_geral_caps">GERAL</string>
+    <string name="pdf_legenda_nivel">AP - Aulas Planificadas; AD - Aulas Dadas; % - Percentagem Positiva.</string>
 
-        <string name="pdf_sucesso">PDF gerado com sucesso.</string>
-        <string name="pdf_erro">Erro: %1$s</string>
+    <string name="pdf_sucesso">PDF gerado com sucesso.</string>
+    <string name="pdf_erro">Erro: %1$s</string>
 
-        <!-- Placeholders -->
-        <string name="placeholder_disciplina">Disciplina</string>
+    <!-- Placeholders -->
+    <string name="placeholder_disciplina">Disciplina</string>
 
-        <!-- Ações e Acessibilidade -->
-        <string name="btn_voltar">Voltar</string>
+    <!-- Ações e Acessibilidade -->
+    <string name="btn_voltar">Voltar</string>
 
-        <string name="btn_criar">Criar</string>
+    <string name="btn_criar">Criar</string>
 
 
     <!-- Onboarding: Topo e Navegação -->
-        <string name="onboarding_passo_contador">Passo %1$d de %2$d</string>
-        <string name="onboarding_btn_agora_nao">Agora não</string>
-        <string name="onboarding_btn_fechar">Fechar</string>
-        <string name="onboarding_btn_continuar">Continuar</string>
-        <string name="onboarding_btn_concluir">Concluir</string>
-        <string name="onboarding_btn_inicio">Ir para o Início</string>
+    <string name="onboarding_passo_contador">Passo %1$d de %2$d</string>
+    <string name="onboarding_btn_agora_nao">Agora não</string>
+    <string name="onboarding_btn_fechar">Fechar</string>
+    <string name="onboarding_btn_continuar">Continuar</string>
+    <string name="onboarding_btn_concluir">Concluir</string>
+    <string name="onboarding_btn_inicio">Ir para o Início</string>
 
-        <!-- Onboarding: Passo 1 (Criar Turma) -->
-        <string name="onboarding_turma_titulo">Crie a sua primeira turma</string>
-        <string name="onboarding_turma_subtitulo">É a partir dela que você organiza disciplinas, alunos e pautas.</string>
-        <string name="onboarding_turma_label_nome">Nome da turma</string>
-        <string name="onboarding_turma_placeholder_nome">Ex: 10ª Classe A</string>
-        <string name="onboarding_turma_label_classe">Classe</string>
-        <string name="onboarding_turma_placeholder_classe">Ex: 10ª</string>
-        <string name="onboarding_turma_label_diretor">Diretor(a) de turma (opcional)</string>
-        <string name="onboarding_turma_label_descricao">Descrição (opcional)</string>
-        <string name="onboarding_erro_turma_invalida">Preencha ao menos nome e classe da turma</string>
+    <!-- Onboarding: Passo 1 (Criar Turma) -->
+    <string name="onboarding_turma_titulo">Crie a sua primeira turma</string>
+    <string name="onboarding_turma_subtitulo">É a partir dela que você organiza disciplinas, alunos e pautas.</string>
+    <string name="onboarding_turma_label_nome">Nome da turma</string>
+    <string name="onboarding_turma_placeholder_nome">Ex: 10ª Classe A</string>
+    <string name="onboarding_turma_label_classe">Classe</string>
+    <string name="onboarding_turma_placeholder_classe">Ex: 10ª</string>
+    <string name="onboarding_turma_label_diretor">Diretor(a) de turma (opcional)</string>
+    <string name="onboarding_turma_label_descricao">Descrição (opcional)</string>
+    <string name="onboarding_erro_turma_invalida">Preencha ao menos nome e classe da turma</string>
 
-        <!-- Onboarding: Passo 2 (Criar Disciplina) -->
-        <string name="onboarding_disciplina_titulo">Adicione uma disciplina</string>
-        <string name="onboarding_disciplina_subtitulo_com_turma">Primeira disciplina de \"%1$s\".</string>
-        <string name="onboarding_disciplina_subtitulo_sem_turma">Toda turma precisa de ao menos uma disciplina.</string>
-        <string name="onboarding_disciplina_label_nome">Nome da disciplina</string>
-        <string name="onboarding_disciplina_placeholder_nome">Ex: Matemática</string>
-        <string name="onboarding_disciplina_label_professor">Professor (opcional)</string>
-        <string name="onboarding_disciplina_label_carga_horaria">Carga horária (opcional)</string>
-        <string name="onboarding_disciplina_label_detalhes">Detalhes (opcional)</string>
-        <string name="onboarding_erro_disciplina_sem_nome">Dê um nome à disciplina</string>
+    <!-- Onboarding: Passo 2 (Criar Disciplina) -->
+    <string name="onboarding_disciplina_titulo">Adicione uma disciplina</string>
+    <string name="onboarding_disciplina_subtitulo_com_turma">Primeira disciplina de \"%1$s\".</string>
+    <string name="onboarding_disciplina_subtitulo_sem_turma">Toda turma precisa de ao menos uma disciplina.</string>
+    <string name="onboarding_disciplina_label_nome">Nome da disciplina</string>
+    <string name="onboarding_disciplina_placeholder_nome">Ex: Matemática</string>
+    <string name="onboarding_disciplina_label_professor">Professor (opcional)</string>
+    <string name="onboarding_disciplina_label_carga_horaria">Carga horária (opcional)</string>
+    <string name="onboarding_disciplina_label_detalhes">Detalhes (opcional)</string>
+    <string name="onboarding_erro_disciplina_sem_nome">Dê um nome à disciplina</string>
 
-        <!-- Onboarding: Passo 3 (Criar Aluno) -->
-        <string name="onboarding_aluno_titulo">Adicione o primeiro aluno</string>
-        <string name="onboarding_aluno_subtitulo_com_turma">Quem estuda em \"%1$s\"?</string>
-        <string name="onboarding_aluno_subtitulo_sem_turma">Você pode adicionar o resto da turma depois.</string>
-        <string name="onboarding_aluno_label_nome">Nome do aluno</string>
-        <string name="onboarding_aluno_label_idade">Idade</string>
-        <string name="onboarding_aluno_label_genero">Gênero</string>
-        <string name="onboarding_aluno_genero_masculino">Masculino</string>
-        <string name="onboarding_aluno_genero_feminino">Feminino</string>
-        <string name="onboarding_erro_aluno_sem_nome">Dê um nome ao aluno</string>
+    <!-- Onboarding: Passo 3 (Criar Aluno) -->
+    <string name="onboarding_aluno_titulo">Adicione o primeiro aluno</string>
+    <string name="onboarding_aluno_subtitulo_com_turma">Quem estuda em \"%1$s\"?</string>
+    <string name="onboarding_aluno_subtitulo_sem_turma">Você pode adicionar o resto da turma depois.</string>
+    <string name="onboarding_aluno_label_nome">Nome do aluno</string>
+    <string name="onboarding_aluno_label_idade">Idade</string>
+    <string name="onboarding_aluno_label_genero">Gênero</string>
+    <string name="onboarding_aluno_genero_masculino">Masculino</string>
+    <string name="onboarding_aluno_genero_feminino">Feminino</string>
+    <string name="onboarding_erro_aluno_sem_nome">Dê um nome ao aluno</string>
 
-        <!-- Onboarding: Passo Concluído -->
-        <string name="onboarding_concluido_titulo_sucesso">Tudo pronto! 🎉</string>
-        <string name="onboarding_concluido_titulo_inicio">Vamos começar!</string>
-        <string name="onboarding_concluido_resumo_turma">Turma \"%1$s\" criada</string>
-        <string name="onboarding_concluido_resumo_disciplina">Disciplina \"%1$s\" adicionada</string>
-        <string name="onboarding_concluido_resumo_aluno">Aluno \"%1$s\" adicionado</string>
-        <string name="onboarding_concluido_texto_vazio">Você pode criar sua turma, disciplinas e alunos quando quiser, a partir do Início.</string>
+    <!-- Onboarding: Passo Concluído -->
+    <string name="onboarding_concluido_titulo_sucesso">Tudo pronto! 🎉</string>
+    <string name="onboarding_concluido_titulo_inicio">Vamos começar!</string>
+    <string name="onboarding_concluido_resumo_turma">Turma \"%1$s\" criada</string>
+    <string name="onboarding_concluido_resumo_disciplina">Disciplina \"%1$s\" adicionada</string>
+    <string name="onboarding_concluido_resumo_aluno">Aluno \"%1$s\" adicionado</string>
+    <string name="onboarding_concluido_texto_vazio">Você pode criar sua turma, disciplinas e alunos quando quiser, a partir do Início.</string>
+    <string name="nome_completo_upper">NOME COMPLETO</string>
+    <string name="resultado_upper">RESULTADO</string>
+    <!-- Diálogos & Geral -->
+    <string name="erro_ao_gerar_pdf">Erro ao gerar PDF: %1$s</string>
+    <string name="emblema_de_mocambique">EMBLEMA DE MOÇAMBIQUE</string>
+    <string name="republica_de_mocambique">REPÚBLICA DE MOÇAMBIQUE</string>
+    <string name="ministerio_da_educacao_e_cultura">MINISTÉRIO DA EDUCAÇÃO E CULTURA</string>
+    <string name="pauta_de_avaliacao_classe_turma">PAUTA DE AVALIAÇÃO — %1$s, TURMA %2$s</string>
+    <string name="homologacao_do_diretor">HOMOLOGAÇÃO DO DIRETOR</string>
+    <string name="chamada_1_data">1ª CHAMADA: _____________ Data: ___/___/%1$d</string>
+    <string name="chamada_2_data">2ª CHAMADA: _____________ Data: ___/___/%1$d</string>
+    <string name="assinatura_e_carimbo">Assinatura e Carimbo</string>
+    <string name="o_director_adjunto_pedagogico">O DIRECTOR ADJUNTO PEDAGÓGICO</string>
 
+    <!-- Pauta em Branco / Editor -->
+    <string name="pauta_em_branco">Pauta em branco</string>
+    <string name="formato">Formato</string>
+    <string name="formato_limites">Formato %1$s:\nMáx. %2$d alunos | Máx. %3$d disciplinas</string>
+    <string name="numero_de_alunos">Número de alunos</string>
+    <string name="numero_de_disciplinas">Número de disciplinas</string>
+    <string name="nome_da_turma_opcional">Nome da turma (opcional)</string>
+    <string name="classe_opcional">Classe (opcional)</string>
+    <string name="continuar">Continuar</string>
+    <string name="confirmar">Confirmar</string>
+    <string name="por_favor_insira_numeros_validos">Por favor insira números válidos</string>
+    <string name="maximo_de_alunos_para_formato">Máximo de %1$d alunos para formato %2$s</string>
+    <string name="maximo_de_disciplinas_para_formato">Máximo de %1$d disciplinas para formato %2$s</string>
+    <string name="configuracao_de_disciplinas_com_exames">Configuração de Disciplinas com Exames</string>
+    <string name="total_de_disciplinas">Total de disciplinas: %1$d</string>
+    <string name="quantas_disciplinas_tem_exames">Quantas disciplinas TÊM exames?</string>
+    <string name="ex_4">Ex: 4</string>
+    <string name="quantas_disciplinas_nao_tem_exames">Quantas disciplinas NÃO têm exames?</string>
+    <string name="ex_6">Ex: 6</string>
+    <string name="a_soma_deve_ser_igual_a_disciplinas">A soma deve ser igual a %1$d disciplinas</string>
 
+    <!-- Editor UI Chips / Botões -->
+    <string name="preencha_o_numero_de_alunos_e_disciplinas">Preencha o número de alunos e disciplinas</string>
+    <string name="reiniciado">Reiniciado</string>
+    <string name="defina_o_numero_de_alunos_e_disciplinas_para_pre_visualizar">Defina o número de alunos e disciplinas para pré-visualizar a pauta</string>
+    <string name="disc">Disc.</string>
+    <string name="exames">Exames</string>
+    <string name="papel">Papel</string>
+    <string name="alunos">alunos</string>
+    <string name="turma_a">Turma A</string>
+    <string name="classe_8a">8ª Classe</string>
+    <string name="nome_da_escola">Nome da escola</string>
+    <string name="ano_letivo">Ano letivo</string>
+    <string name="com_exames">Com Exames</string>
+    <string name="c_exame">c/ exame</string>
+    <string name="s_exame">s/ exame</string>
+    <string name="formato_label">Formato: %1$s</string>
+    <string name="diminuir">Diminuir</string>
+    <string name="aumentar">Aumentar</string>
+    <string name="disc_index">Disc %1$d</string>
+
+    <!-- Exames & Frequência -->
+    <string name="deseja_gerar_a_pauta_organizada_por_juri">Deseja gerar a pauta organizada por júri?</string>
+    <string name="sim">Sim</string>
+    <string name="nao">Não</string>
+    <string name="n_de_alunos_por_juri">Nº de alunos por júri</string>
+    <string name="informe_um_numero_valido_de_alunos_por_juri">Informe um número válido de alunos por júri</string>
+    <string name="educacao_fisica">Educação Física</string>
+    <string name="como_pretende_registar_a_nota_de_educacao_fisica">Como pretende registar a nota de Educação Física?</string>
+    <string name="notas_numericas">Notas numéricas</string>
+    <string name="qualidades_mb_b_s">Qualidades (MB, B, S...)</string>
+    <string name="comportamento">Comportamento</string>
+    <string name="deseja_incluir_a_coluna_de_comportamento_na_pauta">Deseja incluir a coluna de Comportamento na pauta?</string>
+    <string name="alunos_sem_exame">Alunos sem exame</string>
+    <string name="como_tratar_disciplinas_sem_exame_marcado_para_um_aluno">Como tratar disciplinas sem exame marcado para um aluno?</string>
+    <string name="trancar_a_celula">Trancar a célula</string>
+    <string name="marcar_como_faltou">Marcar como \"Faltou\"</string>
+    <string name="gerar_pauta">Gerar pauta</string>
+
+    <!-- Pauta Screen / Seções / Cards -->
+    <string name="editar_pauta_em_branco">Editar pauta em branco</string>
+    <string name="id_da_turma_nao_encontrado">Id da turma não encontrado</string>
+    <string name="nenhum_dado_de_pauta_disponivel">Nenhum dado de pauta disponível</string>
+    <string name="em_branco">Em Branco</string>
+    <string name="pauta_a4">Pauta A4</string>
+    <string name="pauta_com_frequencia">Pauta com frequência</string>
+    <string name="pauta_de_exames">Pauta de exames</string>
+    <string name="boletim">Boletim</string>
+    <string name="mais_usados">Mais usados</string>
+    <string name="pautas_de_exames">Pautas de exames</string>
+    <string name="bilhetinhos">Bilhetinhos</string>
+    <string name="mais">Mais</string>
+    <string name="baixar_titulo">Baixar %1$s</string>
+    <string name="comecar_do_zero">Começar do zero</string>
+    <string name="pre_visualizacao_de">Pré-visualização de %1$s</string>
+    <string name="nao_foi_possivel_abrir_stream_saida">Não foi possível abrir o fluxo de saída para salvar o PDF.</string>
+    <string name="bilhetinhos_gerados_com_sucesso">Bilhetinhos gerados com sucesso!</string>
+    <!-- Boletim / Outros -->
+    <string name="escolha_o_formato_do_boletim">Escolha o formato do boletim</string>
+    <string name="escolher_estilo">Escolher Estilo</string>
 </resources>

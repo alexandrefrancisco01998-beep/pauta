@@ -27,13 +27,6 @@ import com.itextpdf.text.pdf.PdfWriter
 import kotlinx.coroutines.launch
 import java.text.DecimalFormat
 
-/**
- * Gerador central de bilhetinhos PDF.
- * Suporta 9 estilos visuais e 9 tipos de bilhetinho independentes.
- *
- * Se [estiloFixo] for fornecido, salta o diálogo de escolha de estilo
- * e vai directo ao diálogo de período.
- */
 class BilhetinhoPdfGenerator(
     private val activity: ComponentActivity,
     private val lifecycleScope: CoroutineScope,
@@ -44,12 +37,11 @@ class BilhetinhoPdfGenerator(
     private val disciplinaHelper: DisciplinaHelper,
     private val mtHelper: MTHelper,
     private val onLaunchCreatePdf: (String) -> Unit,
-    private val estiloFixo: TipoEstilo? = null   // null = mostra diálogo de estilo
+    private val estiloFixo: TipoEstilo? = null
 ) {
     private val notaRepository = NotaRepository(activity)
     private val mediaFormatada = DecimalFormat("#0.0")
 
-    // ── Período ───────────────────────────────────────────────────────
     enum class TipoPeriodo(val displayName: String) {
         PRIMEIRO_TRIMESTRE("1º Trimestre"),
         SEGUNDO_TRIMESTRE("2º Trimestre"),
@@ -57,7 +49,6 @@ class BilhetinhoPdfGenerator(
         RESULTADO_FINAL("Resultado Final do Ano")
     }
 
-    // ── Estilo ────────────────────────────────────────────────────────
     enum class TipoEstilo(val displayName: String) {
         ESTILO1_VERDE("Clipboard Verde-Água"),
         ESTILO2_CINZA("Clipboard Cinza"),
@@ -73,7 +64,6 @@ class BilhetinhoPdfGenerator(
     var periodoSelecionado: TipoPeriodo = TipoPeriodo.RESULTADO_FINAL
     var estiloSelecionado:  TipoEstilo  = estiloFixo ?: TipoEstilo.ESTILO1_VERDE
 
-    // ── Arranque ──────────────────────────────────────────────────────
     fun iniciar() {
         if (estiloFixo != null) {
             estiloSelecionado = estiloFixo
@@ -86,12 +76,12 @@ class BilhetinhoPdfGenerator(
     private fun mostrarDialogoEstilo() {
         val opcoes = TipoEstilo.values().map { it.displayName }.toTypedArray()
         AlertDialog.Builder(activity)
-            .setTitle("Escolher Estilo")
+            .setTitle(activity.getString(R.string.escolher_estilo))
             .setItems(opcoes) { _, which ->
                 estiloSelecionado = TipoEstilo.values()[which]
                 mostrarDialogoPeriodo()
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(activity.getString(R.string.cancelar), null)
             .show()
     }
 
@@ -103,7 +93,7 @@ class BilhetinhoPdfGenerator(
                 periodoSelecionado = TipoPeriodo.values()[which]
                 lancarPicker()
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(activity.getString(R.string.cancelar), null)
             .show()
     }
 
@@ -130,7 +120,6 @@ class BilhetinhoPdfGenerator(
         onLaunchCreatePdf(nome)
     }
 
-    // ── Geração ───────────────────────────────────────────────────────
     fun gerarNoUri(uri: Uri) {
         lifecycleScope.launch {
             try {
@@ -235,16 +224,15 @@ class BilhetinhoPdfGenerator(
                     document.close()
                 }
 
-                toast("Bilhetinhos gerados com sucesso!")
+                toast(activity.getString(R.string.bilhetinhos_gerados_com_sucesso))
 
             } catch (e: Exception) {
                 e.printStackTrace()
-                toast("Erro: ${e.message}")
+                toast(activity.getString(R.string.erro_ao_gerar_pdf, e.message ?: ""))
             }
         }
     }
 
-    // ── Layout por estilo ─────────────────────────────────────────────
     private fun layoutParaEstilo(numDisciplinas: Int): Pair<Int, Int> {
         return when (estiloSelecionado) {
             TipoEstilo.ESTILO5_ETIQUETA -> when {
@@ -261,7 +249,6 @@ class BilhetinhoPdfGenerator(
         }
     }
 
-    // ── Cálculo de nota por período ───────────────────────────────────
     private fun calcularNota(mtData: MTData?): Float? {
         if (mtData == null) return null
         return when (periodoSelecionado) {

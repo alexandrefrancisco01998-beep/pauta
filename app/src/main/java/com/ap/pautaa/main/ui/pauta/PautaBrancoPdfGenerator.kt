@@ -14,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.ap.pautaa.R
@@ -107,14 +108,14 @@ class PautaBrancoPdfGenerator(
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val outputStream = activity.contentResolver.openOutputStream(uri)
-                    ?: throw Exception("Não foi possível abrir o stream de saída")
+                    ?: throw Exception(activity.getString(R.string.nao_foi_possivel_abrir_stream_saida))
                 escreverPdf(outputStream, dados, fecharAoFinalizar = true)
                 withContext(Dispatchers.Main) {
                     Toast.makeText(activity, activity.getString(R.string.pdf_gerado_com_sucesso_2), Toast.LENGTH_LONG).show()
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(activity, "Erro ao gerar PDF: ${e.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(activity, activity.getString(R.string.erro_ao_gerar_pdf, e.message ?: ""), Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -198,12 +199,12 @@ class PautaBrancoPdfGenerator(
         val fontMiudoB = fontes["textoMiudoB"]!!
 
         SharedPdfHelpers.addCellProfessionalComCor(table, "N°", fontBranco, 2, 1, Element.ALIGN_CENTER, azulEscuro)
-        SharedPdfHelpers.addCellProfessionalComCor(table, "NOME COMPLETO", fontBranco, 2, 1, Element.ALIGN_LEFT, azulEscuro)
+        SharedPdfHelpers.addCellProfessionalComCor(table, activity.getString(R.string.nome_completo_upper), fontBranco, 2, 1, Element.ALIGN_LEFT, azulEscuro)
         for (i in 0 until dados.numDisciplinas) {
             SharedPdfHelpers.addCellProfessionalComCor(table, "D${i + 1}", fontBranco, 1, 4, Element.ALIGN_CENTER, azulEscuro)
         }
         SharedPdfHelpers.addCellProfessionalComCor(table, "MG", fontBranco, 2, 1, Element.ALIGN_CENTER, verdeEscuro)
-        SharedPdfHelpers.addCellProfessionalComCor(table, "RESULTADO", fontBranco, 2, 1, Element.ALIGN_CENTER, azulEscuro)
+        SharedPdfHelpers.addCellProfessionalComCor(table, activity.getString(R.string.resultado_upper), fontBranco, 2, 1, Element.ALIGN_CENTER, azulEscuro)
 
         repeat(dados.numDisciplinas) {
             listOf("1°T", "2°T", "3°T", "NF").forEach { t ->
@@ -252,7 +253,7 @@ class PautaBrancoPdfGenerator(
         val fontMiudoB = fontes["textoMiudoB"]!!
 
         SharedPdfHelpers.addCellProfessionalComCor(table, "N°", fontBranco, 3, 1, Element.ALIGN_CENTER, azulEscuro)
-        SharedPdfHelpers.addCellProfessionalComCor(table, "NOME COMPLETO", fontBranco, 3, 1, Element.ALIGN_LEFT, azulEscuro)
+        SharedPdfHelpers.addCellProfessionalComCor(table, activity.getString(R.string.nome_completo_upper), fontBranco, 3, 1, Element.ALIGN_LEFT, azulEscuro)
         repeat(ce) { i ->
             SharedPdfHelpers.addCellProfessionalComCor(table, "D${i + 1}", fontBranco, 1, 4, Element.ALIGN_CENTER, azulEscuro)
         }
@@ -261,7 +262,7 @@ class PautaBrancoPdfGenerator(
         }
         SharedPdfHelpers.addCellProfessionalComCor(table, "COMP.", fontBranco, 3, 1, Element.ALIGN_CENTER, verdeEscuro)
         SharedPdfHelpers.addCellProfessionalComCor(table, "MG",    fontBranco, 3, 1, Element.ALIGN_CENTER, amareloEsc)
-        SharedPdfHelpers.addCellProfessionalComCor(table, "RESULTADO", fontBranco, 3, 1, Element.ALIGN_CENTER, azulEscuro)
+        SharedPdfHelpers.addCellProfessionalComCor(table, activity.getString(R.string.resultado_upper), fontBranco, 3, 1, Element.ALIGN_CENTER, azulEscuro)
 
         repeat(ce) {
             SharedPdfHelpers.addCellProfessionalComCor(table, "Freq",  fontMiudo, 2, 1, Element.ALIGN_CENTER, azulMedio)
@@ -319,17 +320,17 @@ class PautaBrancoPdfGenerator(
                 cabecalhoCell.addElement(logo)
             }
         } catch (e: Exception) {
-            cabecalhoCell.addElement(Paragraph("EMBLEMA DE MOÇAMBIQUE").apply {
+            cabecalhoCell.addElement(Paragraph(activity.getString(R.string.emblema_de_mocambique)).apply {
                 alignment = Element.ALIGN_CENTER
                 spacingAfter = 10f
             })
         }
 
         listOf(
-            "REPÚBLICA DE MOÇAMBIQUE"                                                  to fontes["tituloGrande"]!!,
-            "MINISTÉRIO DA EDUCAÇÃO E CULTURA"                                         to fontes["tituloMedio"]!!,
-            nomeEscola.uppercase()                                                     to fontes["textoNormal"]!!,
-            "PAUTA DE AVALIAÇÃO — ${dados.classe.uppercase()}, TURMA ${dados.nomeTurmaCustom.uppercase()}" to fontes["tituloMedio"]!!
+            activity.getString(R.string.republica_de_mocambique) to fontes["tituloGrande"]!!,
+            activity.getString(R.string.ministerio_da_educacao_e_cultura) to fontes["tituloMedio"]!!,
+            nomeEscola.uppercase() to fontes["textoNormal"]!!,
+            activity.getString(R.string.pauta_de_avaliacao_classe_turma, dados.classe.uppercase(), dados.nomeTurmaCustom.uppercase()) to fontes["tituloMedio"]!!
         ).forEach { (text, font) ->
             cabecalhoCell.addElement(Paragraph(text, font).apply {
                 alignment = Element.ALIGN_CENTER
@@ -357,22 +358,22 @@ class PautaBrancoPdfGenerator(
         }
 
         val anoAtual = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
-        innerCell.addElement(Paragraph("HOMOLOGAÇÃO DO DIRETOR",
+        innerCell.addElement(Paragraph(activity.getString(R.string.homologacao_do_diretor),
             Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta)).apply {
             alignment = Element.ALIGN_CENTER
             spacingAfter = 12f
         })
-        innerCell.addElement(Paragraph("1ª CHAMADA: _____________ Data: ___/___/$anoAtual",
+        innerCell.addElement(Paragraph(activity.getString(R.string.chamada_1_data, anoAtual),
             Font(Font.FontFamily.HELVETICA, 9f, Font.NORMAL, corPreta)).apply {
             alignment = Element.ALIGN_LEFT
             spacingAfter = 10f
         })
-        innerCell.addElement(Paragraph("2ª CHAMADA: _____________ Data: ___/___/$anoAtual",
+        innerCell.addElement(Paragraph(activity.getString(R.string.chamada_2_data, anoAtual),
             Font(Font.FontFamily.HELVETICA, 9f, Font.NORMAL, corPreta)).apply {
             alignment = Element.ALIGN_LEFT
             spacingAfter = 15f
         })
-        innerCell.addElement(Paragraph("Assinatura e Carimbo",
+        innerCell.addElement(Paragraph(activity.getString(R.string.assinatura_e_carimbo),
             Font(Font.FontFamily.HELVETICA, 9f, Font.ITALIC, corPreta)).apply {
             alignment = Element.ALIGN_CENTER
         })
@@ -396,7 +397,7 @@ class PautaBrancoPdfGenerator(
         val tabelaAssinatura = PdfPTable(1).apply { widthPercentage = 100f }
         val paragrafo = Paragraph().apply { alignment = Element.ALIGN_RIGHT }
 
-        paragrafo.add(Paragraph("O DIRECTOR ADJUNTO PEDAGÓGICO",
+        paragrafo.add(Paragraph(activity.getString(R.string.o_director_adjunto_pedagogico),
             Font(Font.FontFamily.HELVETICA, 11f, Font.BOLD)))
         paragrafo.add(Chunk.NEWLINE)
         paragrafo.add(Chunk.NEWLINE)
@@ -428,7 +429,6 @@ class PautaBrancoPdfGenerator(
 }
 
 // ==================== CONTEÚDO COMPOSE DOS DIÁLOGOS ====================
-// (substituem dialog_pauta_branco.xml — já não é preciso nenhum layout XML)
 
 private val FORMATOS_PAUTA_BRANCO = listOf("A1", "A2", "A3", "A4", "A5")
 private val LIMITES_ALUNOS = mapOf("A1" to 500, "A2" to 250, "A3" to 150, "A4" to 50, "A5" to 25)
@@ -439,7 +439,7 @@ private fun DialogoEmbracoContent(
     onContinuar: (formato: String, numAlunos: Int, numDisciplinas: Int, nomeTurma: String, classe: String) -> Unit,
     onCancelar: () -> Unit
 ) {
-    var formatoSelecionado by remember { mutableStateOf(FORMATOS_PAUTA_BRANCO[2]) } // "A3", igual ao original
+    var formatoSelecionado by remember { mutableStateOf(FORMATOS_PAUTA_BRANCO[2]) }
     var menuFormatoAberto by remember { mutableStateOf(false) }
     var numAlunosTexto by remember { mutableStateOf("") }
     var numDisciplinasTexto by remember { mutableStateOf("") }
@@ -448,7 +448,7 @@ private fun DialogoEmbracoContent(
     var erro by remember { mutableStateOf<String?>(null) }
 
     Column(Modifier.padding(24.dp)) {
-        Text("Pauta em branco", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.pauta_em_branco), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(16.dp))
 
         ExposedDropdownMenuBox(
@@ -459,7 +459,7 @@ private fun DialogoEmbracoContent(
                 value = formatoSelecionado,
                 onValueChange = {},
                 readOnly = true,
-                label = { Text("Formato") },
+                label = { Text(stringResource(R.string.formato)) },
                 trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = null) },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -480,8 +480,12 @@ private fun DialogoEmbracoContent(
 
         Spacer(Modifier.height(8.dp))
         Text(
-            "Formato $formatoSelecionado:\nMáx. ${LIMITES_ALUNOS[formatoSelecionado]} alunos | " +
-                "Máx. ${LIMITES_DISCIPLINAS[formatoSelecionado]} disciplinas",
+            stringResource(
+                R.string.formato_limites,
+                formatoSelecionado,
+                LIMITES_ALUNOS[formatoSelecionado] ?: 50,
+                LIMITES_DISCIPLINAS[formatoSelecionado] ?: 10
+            ),
             style = MaterialTheme.typography.bodySmall
         )
 
@@ -489,7 +493,7 @@ private fun DialogoEmbracoContent(
         OutlinedTextField(
             value = numAlunosTexto,
             onValueChange = { numAlunosTexto = it; erro = null },
-            label = { Text("Número de alunos") },
+            label = { Text(stringResource(R.string.numero_de_alunos)) },
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth()
         )
@@ -497,7 +501,7 @@ private fun DialogoEmbracoContent(
         OutlinedTextField(
             value = numDisciplinasTexto,
             onValueChange = { numDisciplinasTexto = it; erro = null },
-            label = { Text("Número de disciplinas") },
+            label = { Text(stringResource(R.string.numero_de_disciplinas)) },
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth()
         )
@@ -505,14 +509,14 @@ private fun DialogoEmbracoContent(
         OutlinedTextField(
             value = nomeTurmaTexto,
             onValueChange = { nomeTurmaTexto = it },
-            label = { Text("Nome da turma (opcional)") },
+            label = { Text(stringResource(R.string.nome_da_turma_opcional)) },
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = classeTexto,
             onValueChange = { classeTexto = it },
-            label = { Text("Classe (opcional)") },
+            label = { Text(stringResource(R.string.classe_opcional)) },
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -523,8 +527,11 @@ private fun DialogoEmbracoContent(
 
         Spacer(Modifier.height(24.dp))
         Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = onCancelar) { Text("Cancelar") }
+            TextButton(onClick = onCancelar) { Text(stringResource(R.string.cancelar)) }
             Spacer(Modifier.width(8.dp))
+            val errNumValidos = stringResource(R.string.por_favor_insira_numeros_validos)
+            val errMaxAlunos = stringResource(R.string.maximo_de_alunos_para_formato, LIMITES_ALUNOS[formatoSelecionado] ?: 50, formatoSelecionado)
+            val errMaxDisc = stringResource(R.string.maximo_de_disciplinas_para_formato, LIMITES_DISCIPLINAS[formatoSelecionado] ?: 10, formatoSelecionado)
             Button(onClick = {
                 val numAlunos = numAlunosTexto.toIntOrNull() ?: 0
                 val numDisciplinas = numDisciplinasTexto.toIntOrNull() ?: 0
@@ -532,15 +539,15 @@ private fun DialogoEmbracoContent(
                 val maxDisciplinas = LIMITES_DISCIPLINAS[formatoSelecionado] ?: 10
 
                 if (numAlunos <= 0 || numDisciplinas <= 0) {
-                    erro = "Por favor insira números válidos"
+                    erro = errNumValidos
                     return@Button
                 }
                 if (numAlunos > maxAlunos) {
-                    erro = "Máximo de $maxAlunos alunos para formato $formatoSelecionado"
+                    erro = errMaxAlunos
                     return@Button
                 }
                 if (numDisciplinas > maxDisciplinas) {
-                    erro = "Máximo de $maxDisciplinas disciplinas para formato $formatoSelecionado"
+                    erro = errMaxDisc
                     return@Button
                 }
 
@@ -551,7 +558,7 @@ private fun DialogoEmbracoContent(
                     nomeTurmaTexto.ifEmpty { "TURMA" },
                     classeTexto.ifEmpty { "1ª CLASSE" }
                 )
-            }) { Text("Continuar") }
+            }) { Text(stringResource(R.string.continuar)) }
         }
     }
 }
@@ -567,16 +574,16 @@ private fun DialogoExamesContent(
     var erro by remember { mutableStateOf<String?>(null) }
 
     Column(Modifier.padding(24.dp)) {
-        Text("Configuração de Disciplinas com Exames", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.configuracao_de_disciplinas_com_exames), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(16.dp))
-        Text("Total de disciplinas: $numDisciplinas")
+        Text(stringResource(R.string.total_de_disciplinas, numDisciplinas))
 
         Spacer(Modifier.height(16.dp))
         OutlinedTextField(
             value = comExameTexto,
             onValueChange = { comExameTexto = it; erro = null },
-            label = { Text("Quantas disciplinas TÊM exames?") },
-            placeholder = { Text("Ex: 4") },
+            label = { Text(stringResource(R.string.quantas_disciplinas_tem_exames)) },
+            placeholder = { Text(stringResource(R.string.ex_4)) },
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth()
         )
@@ -584,8 +591,8 @@ private fun DialogoExamesContent(
         OutlinedTextField(
             value = semExameTexto,
             onValueChange = { semExameTexto = it; erro = null },
-            label = { Text("Quantas disciplinas NÃO têm exames?") },
-            placeholder = { Text("Ex: 6") },
+            label = { Text(stringResource(R.string.quantas_disciplinas_nao_tem_exames)) },
+            placeholder = { Text(stringResource(R.string.ex_6)) },
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth()
         )
@@ -597,17 +604,18 @@ private fun DialogoExamesContent(
 
         Spacer(Modifier.height(24.dp))
         Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = onCancelar) { Text("Cancelar") }
+            TextButton(onClick = onCancelar) { Text(stringResource(R.string.cancelar)) }
             Spacer(Modifier.width(8.dp))
+            val errSoma = stringResource(R.string.a_soma_deve_ser_igual_a_disciplinas, numDisciplinas)
             Button(onClick = {
                 val comExame = comExameTexto.toIntOrNull() ?: 0
                 val semExame = semExameTexto.toIntOrNull() ?: 0
                 if (comExame + semExame != numDisciplinas) {
-                    erro = "A soma deve ser igual a $numDisciplinas disciplinas"
+                    erro = errSoma
                     return@Button
                 }
                 onConfirmar(comExame, semExame)
-            }) { Text("Confirmar") }
+            }) { Text(stringResource(R.string.confirmar)) }
         }
     }
 }

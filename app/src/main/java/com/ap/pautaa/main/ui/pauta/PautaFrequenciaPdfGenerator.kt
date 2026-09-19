@@ -12,7 +12,7 @@ import com.ap.pautaa.MTData
 import com.ap.pautaa.MTHelper
 import com.ap.pautaa.R
 import com.ap.pautaa.entity.Disciplina
-import com.ap.pautaa.repositorio.NotaRepository   // 👈 import adicionado
+import com.ap.pautaa.repositorio.NotaRepository
 import com.itextpdf.text.*
 import com.itextpdf.text.pdf.*
 import kotlinx.coroutines.launch
@@ -31,7 +31,7 @@ class PautaFrequenciaPdfGenerator(
     private val alunoHelper: AlunoHelper,
     private val disciplinaHelper: DisciplinaHelper,
     private val mtHelper: MTHelper,
-    private val notaRepository: NotaRepository,   // 👈 novo parâmetro
+    private val notaRepository: NotaRepository,
     private val onLaunchPauta: (String) -> Unit
 ) {
 
@@ -55,7 +55,6 @@ class PautaFrequenciaPdfGenerator(
     fun gerarNoUri(uri: Uri) {
         lifecycleScope.launch {
             try {
-                // 🔁 Sincroniza os dados antes de gerar o PDF
                 mtHelper.sincronizarMTTurma(
                     turmaId, notaRepository, alunoHelper, disciplinaHelper
                 )
@@ -206,7 +205,7 @@ class PautaFrequenciaPdfGenerator(
             e.printStackTrace()
 
             val logoTexto = Paragraph(
-                "EMBLEMA DE MOÇAMBIQUE",
+                activity.getString(R.string.emblema_de_mocambique),
                 fontes.tituloMedio
             )
 
@@ -217,8 +216,8 @@ class PautaFrequenciaPdfGenerator(
         }
 
         val paragrafos = listOf(
-            Pair("REPÚBLICA DE MOÇAMBIQUE", fontes.tituloGrande),
-            Pair("MINISTÉRIO DA EDUCAÇÃO E CULTURA", fontes.tituloMedio),
+            Pair(activity.getString(R.string.republica_de_mocambique), fontes.tituloGrande),
+            Pair(activity.getString(R.string.ministerio_da_educacao_e_cultura), fontes.tituloMedio),
             Pair(nomeEscola.uppercase(), fontes.textoNormal)
         )
 
@@ -261,7 +260,7 @@ class PautaFrequenciaPdfGenerator(
         innerCell.verticalAlignment = Element.ALIGN_MIDDLE
         innerCell.horizontalAlignment = Element.ALIGN_CENTER
 
-        val titulo = Paragraph("HOMOLOGAÇÃO DO DIRETOR", Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD))
+        val titulo = Paragraph(activity.getString(R.string.homologacao_do_diretor), Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD))
         titulo.alignment = Element.ALIGN_CENTER
         titulo.spacingAfter = 12f
         innerCell.addElement(titulo)
@@ -280,7 +279,7 @@ class PautaFrequenciaPdfGenerator(
             innerCell.addElement(paragrafo)
         }
 
-        val assinatura = Paragraph("Assinatura e Carimbo", Font(Font.FontFamily.HELVETICA, 9f, Font.ITALIC))
+        val assinatura = Paragraph(activity.getString(R.string.assinatura_e_carimbo), Font(Font.FontFamily.HELVETICA, 9f, Font.ITALIC))
         assinatura.alignment = Element.ALIGN_CENTER
         innerCell.addElement(assinatura)
 
@@ -313,14 +312,14 @@ class PautaFrequenciaPdfGenerator(
 
     private fun adicionarCabecalhoTabela(table: PdfPTable, disciplinasLimitadas: List<Disciplina>, fontes: FontesPDF) {
         SharedPdfHelpers.addCellProfessional(table, "N°", fontes.titulo, 2, 1, Element.ALIGN_CENTER)
-        SharedPdfHelpers.addCellProfessional(table, "NOME COMPLETO", fontes.titulo, 2, 1, Element.ALIGN_CENTER)
+        SharedPdfHelpers.addCellProfessional(table, activity.getString(R.string.nome_completo_upper), fontes.titulo, 2, 1, Element.ALIGN_CENTER)
 
         disciplinasLimitadas.forEach { disciplina ->
             SharedPdfHelpers.addCellProfessional(table, disciplina.nome.uppercase(), fontes.pequena, 1, 4, Element.ALIGN_CENTER)
         }
 
         SharedPdfHelpers.addCellProfessional(table, "MG", fontes.titulo, 2, 1, Element.ALIGN_CENTER)
-        SharedPdfHelpers.addCellProfessional(table, "RESULTADO", fontes.titulo, 1, 2, Element.ALIGN_CENTER)
+        SharedPdfHelpers.addCellProfessional(table, activity.getString(R.string.resultado_upper), fontes.titulo, 1, 2, Element.ALIGN_CENTER)
 
         val trimestres = arrayOf("1°T", "2°T", "3°T", "NF")
         repeat(disciplinasLimitadas.size) {
@@ -426,7 +425,7 @@ class PautaFrequenciaPdfGenerator(
             document.add(Paragraph("\n\n"))
             paragrafoAssinatura.add(Chunk.NEWLINE)
             paragrafoAssinatura.add(
-                Paragraph("O DIRECTOR ADJUNTO PEDAGÓGICO",
+                Paragraph(activity.getString(R.string.o_director_adjunto_pedagogico),
                     Font(Font.FontFamily.HELVETICA, 11f, Font.BOLD))
             )
             paragrafoAssinatura.add(Chunk.NEWLINE)
