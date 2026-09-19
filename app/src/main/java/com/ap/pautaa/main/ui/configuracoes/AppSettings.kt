@@ -24,24 +24,6 @@ val IDIOMAS_SUPORTADOS = listOf("pt", "en", "fr")
 private const val PREFS_NOME = "pautaa_app_settings"
 private const val CHAVE_TEMA = "modo_tema"
 
-/**
- * Definições gerais da app, pensadas para Compose puro (sem Fragment):
- *
- * — Tema (claro/escuro/sistema): não existe equivalente no sistema
- *   operativo para "modo escolhido manualmente", por isso é persistido
- *   aqui em SharedPreferences e exposto como estado observável
- *   (temaModo) — quem decide se a app fica clara ou escura é o
- *   AppTheme() chamado na raiz da app (App.kt / MainActivity). Ver nota
- *   no topo de ConfiguracoesScreen.kt para a linha exata a alterar lá.
- *
- * — Idioma: usa o mecanismo standard do AndroidX para "per-app language"
- *   (AppCompatDelegate), que já trata sozinho da persistência entre
- *   reinícios — não guardamos isto manualmente. Requer a dependência
- *   androidx.appcompat:appcompat (não precisa de AppCompatActivity).
- *   O próprio setApplicationLocales() já recria as Activities vivas
- *   sozinho para os stringResource(...) mudarem de imediato — não
- *   chamar recreate() manualmente por cima (ver definirIdioma()).
- */
 object AppSettings {
 
     var temaModo by mutableStateOf(ThemeMode.SISTEMA)
@@ -49,7 +31,7 @@ object AppSettings {
 
     private var inicializado = false
 
-    /** Chamar uma vez, o mais cedo possível (ex.: Application.onCreate ou topo do App.kt). */
+    /** Chamar uma vez no Application.onCreate. */
     fun inicializar(context: Context) {
         if (inicializado) return
         inicializado = true
@@ -75,15 +57,12 @@ object AppSettings {
     }
 
     /**
-     * Troca o idioma da app. NÃO chamar recreate() manualmente aqui:
-     * AppCompatDelegate.setApplicationLocales() já dispara sozinho o
-     * recreate() de todas as Activities vivas, depois de persistir o
-     * locale. Um segundo recreate() manual corre em paralelo com esse e
-     * pode recriar a Activity antes da nova Configuration ser aplicada,
-     * fazendo a UI "piscar" e voltar ao idioma antigo.
+     * Altera o idioma da aplicação via AppCompatDelegate.
+     * O próprio AndroidX gere a transição das instâncias de forma limpa.
      */
-    fun definirIdioma(context: Context, codigo: String) {
+    fun definirIdioma(codigo: String) {
         if (codigo == idiomaAtual()) return
-        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(codigo))
+        val appLocale = LocaleListCompat.forLanguageTags(codigo)
+        AppCompatDelegate.setApplicationLocales(appLocale)
     }
 }

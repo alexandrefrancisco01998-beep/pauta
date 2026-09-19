@@ -1,6 +1,5 @@
 package com.ap.pautaa.main.ui.configuracoes
 
-import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -51,8 +50,8 @@ fun ConfiguracoesScreen(
             onLangSelected = { lang ->
                 if (lang != currentLang) {
                     currentLang = lang
-                    AppSettings.definirIdioma(context, lang)
-                    (context as? Activity)?.recreate()
+                    // Apenas atualiza via AppCompatDelegate sem recriar manualmente a Activity
+                    AppSettings.definirIdioma(lang)
                 }
             }
         )
