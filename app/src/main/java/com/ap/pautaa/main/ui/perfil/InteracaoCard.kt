@@ -3,8 +3,6 @@ package com.ap.pautaa.main.ui.perfil
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.LocationCity
@@ -40,7 +38,6 @@ enum class CardInteracao {
     ESPECIALIDADE
 }
 
-/** Um item da grade de resumo profissional. */
 private data class ResumoItem(
     val icon: ImageVector,
     val valor: String,
@@ -104,7 +101,6 @@ fun InteracaoCard(
     Column(
         modifier = Modifier.fillMaxWidth()
     ) {
-
         Text(
             text = stringResource(R.string.perfil_resumo_profissional_titulo),
             fontSize = 18.sp,
@@ -115,11 +111,9 @@ fun InteracaoCard(
 
         val linhaCor = MaterialTheme.colorScheme.outlineVariant
 
-        // Linha divisória acima da grade
         HorizontalDivider(linhaCor)
 
-        // Grade 3 colunas x 2 linhas, com linhas separando as células (efeito "xadrez")
-        itens.chunked(3).forEachIndexed { indiceLinha, linha ->
+        itens.chunked(3).forEachIndexed { _, linha ->
             Row(modifier = Modifier.fillMaxWidth()) {
                 linha.forEachIndexed { indiceColuna, item ->
                     GradeItem(
@@ -170,11 +164,6 @@ private fun VerticalDivider(cor: androidx.compose.ui.graphics.Color) {
     )
 }
 
-/**
- * Célula da grade estilo "menu de serviços": ícone, valor em negrito
- * e rótulo abaixo, tudo em cor única do tema — sem fundo próprio,
- * separada das vizinhas por linhas finas (divisores).
- */
 @Composable
 private fun GradeItem(
     modifier: Modifier = Modifier,
@@ -201,7 +190,7 @@ private fun GradeItem(
         Text(
             text = valor,
             fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             maxLines = 1,

@@ -54,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -72,9 +73,6 @@ import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import kotlinx.coroutines.launch
 
-/**
- * Modifier utilitário para micro-interação de toque (Bounce / Scale effect ao pressionar).
- */
 @Composable
 fun Modifier.bounceClick(
     enabled: Boolean = true,
@@ -109,9 +107,6 @@ fun Modifier.bounceClick(
 @Composable
 fun LoginScreen(
     onVoltar: () -> Unit = {},
-    // ehContaNova = true apenas quando esta autenticação acabou de CRIAR a
-    // conta (cadastro por email ou primeiro login Google) — false em login
-    // de conta já existente. Use para decidir se mostra o onboarding.
     onAutenticado: (ehContaNova: Boolean) -> Unit,
     viewModel: LoginViewModel = viewModel()
 ) {
@@ -119,6 +114,9 @@ fun LoginScreen(
     val scope = rememberCoroutineScope()
     val uiState by viewModel.uiState.collectAsState()
     var dialogoEmailAberto by remember { mutableStateOf(false) }
+
+    val msgErroSuporte = stringResource(R.string.erro_credencial_nao_suportada)
+    val msgErroGoogleFmt = stringResource(R.string.erro_falha_google)
 
     LaunchedEffect(uiState.autenticadoComSucesso) {
         if (uiState.autenticadoComSucesso) {
@@ -155,12 +153,11 @@ fun LoginScreen(
                     val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
                     viewModel.autenticarComGoogleToken(idToken)
                 } else {
-                    viewModel.definirErroGeral("Credencial não suportada")
+                    viewModel.definirErroGeral(msgErroSuporte)
                 }
             } catch (_: GetCredentialCancellationException) {
-                // Cancelado pelo utilizador
             } catch (e: Exception) {
-                viewModel.definirErroGeral("Falha na autenticação com Google: ${e.message}")
+                viewModel.definirErroGeral(String.format(msgErroGoogleFmt, e.message))
             }
         }
     }
@@ -189,7 +186,7 @@ fun LoginScreen(
                     onClick = onVoltar,
                     modifier = Modifier.align(Alignment.CenterStart)
                 ) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = "Voltar")
+                    Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.login_voltar))
                 }
             }
 
@@ -211,7 +208,7 @@ fun LoginScreen(
                 Spacer(Modifier.height(24.dp))
 
                 Text(
-                    text = "Prepare-se para evoluir as suas competências",
+                    text = stringResource(R.string.login_titulo_principal),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center
@@ -220,7 +217,7 @@ fun LoginScreen(
                 Spacer(Modifier.height(8.dp))
 
                 Text(
-                    text = "Entre na sua conta para começar a aprender.",
+                    text = stringResource(R.string.login_subtitulo_principal),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -231,7 +228,6 @@ fun LoginScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Botão com efeito de escala suave ao clicar
                 Button(
                     onClick = {
                         viewModel.limparErros()
@@ -247,7 +243,7 @@ fun LoginScreen(
                         }
                 ) {
                     Text(
-                        "Entrar com Email",
+                        stringResource(R.string.login_btn_email),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -280,7 +276,7 @@ fun LoginScreen(
                         )
                     } else {
                         Text(
-                            "Entrar com Google",
+                            stringResource(R.string.login_btn_google),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -307,7 +303,7 @@ fun LoginScreen(
                 onConfirmarSenhaChanged = viewModel::onConfirmarSenhaChanged,
                 onToggleSenhaVisivel = viewModel::toggleSenhaVisivel,
                 onToggleModoCadastro = { viewModel.setModoCadastro(!uiState.modoCadastro) },
-                onEntrar = viewModel::submeterFormularioEmail,
+                onEntrar = { viewModel.submeterFormularioEmail(context) },
                 onFechar = {
                     dialogoEmailAberto = false
                     viewModel.limparErros()
@@ -348,7 +344,6 @@ private fun LoginEmailDialog(
                 )
                 .padding(20.dp)
         ) {
-            // Botão de fechar (X) com animação spring ao ser pressionado
             IconButton(
                 onClick = onFechar,
                 enabled = !bloqueado,
@@ -358,19 +353,19 @@ private fun LoginEmailDialog(
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = "Fechar diálogo"
+                    contentDescription = stringResource(R.string.login_fechar_dialogo)
                 )
             }
 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 36.dp) // Espaço reservado para o ícone "X" não ficar sobreposto
+                    .padding(top = 36.dp)
                     .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = if (uiState.modoCadastro) "Criar Conta" else "Aceder por Email",
+                    text = if (uiState.modoCadastro) stringResource(R.string.login_dialog_criar_conta) else stringResource(R.string.login_dialog_aceder_email),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center
@@ -380,9 +375,9 @@ private fun LoginEmailDialog(
 
                 Text(
                     text = if (uiState.modoCadastro)
-                        "Preencha os seus dados para criar uma nova conta."
+                        stringResource(R.string.login_dialog_subtitulo_cadastro)
                     else
-                        "Introduza o seu email e palavra-passe para entrar.",
+                        stringResource(R.string.login_dialog_subtitulo_login),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -394,7 +389,7 @@ private fun LoginEmailDialog(
                     OutlinedTextField(
                         value = uiState.nome,
                         onValueChange = onNomeChanged,
-                        label = { Text("Nome completo") },
+                        label = { Text(stringResource(R.string.login_campo_nome)) },
                         leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
                         isError = uiState.erroNome != null,
                         supportingText = uiState.erroNome?.let { { Text(it) } },
@@ -410,7 +405,7 @@ private fun LoginEmailDialog(
                 OutlinedTextField(
                     value = uiState.email,
                     onValueChange = onEmailChanged,
-                    label = { Text("Email") },
+                    label = { Text(stringResource(R.string.login_campo_email)) },
                     leadingIcon = { Icon(Icons.Default.Mail, contentDescription = null) },
                     isError = uiState.erroEmail != null,
                     supportingText = uiState.erroEmail?.let { { Text(it) } },
@@ -426,7 +421,7 @@ private fun LoginEmailDialog(
                 OutlinedTextField(
                     value = uiState.senha,
                     onValueChange = onSenhaChanged,
-                    label = { Text("Palavra-passe") },
+                    label = { Text(stringResource(R.string.login_campo_senha)) },
                     leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
                     trailingIcon = {
                         IconButton(
@@ -435,7 +430,7 @@ private fun LoginEmailDialog(
                         ) {
                             Icon(
                                 if (uiState.senhaVisivel) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = if (uiState.senhaVisivel) "Ocultar palavra-passe" else "Mostrar palavra-passe"
+                                contentDescription = if (uiState.senhaVisivel) stringResource(R.string.login_ocultar_senha) else stringResource(R.string.login_mostrar_senha)
                             )
                         }
                     },
@@ -455,7 +450,7 @@ private fun LoginEmailDialog(
                     OutlinedTextField(
                         value = uiState.confirmarSenha,
                         onValueChange = onConfirmarSenhaChanged,
-                        label = { Text("Confirmar palavra-passe") },
+                        label = { Text(stringResource(R.string.login_campo_confirmar_senha)) },
                         leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
                         visualTransformation = if (uiState.senhaVisivel) VisualTransformation.None else PasswordVisualTransformation(),
                         isError = uiState.erroConfirmarSenha != null,
@@ -498,7 +493,7 @@ private fun LoginEmailDialog(
                         )
                     } else {
                         Text(
-                            if (uiState.modoCadastro) "Cadastrar" else "Entrar",
+                            if (uiState.modoCadastro) stringResource(R.string.login_btn_cadastrar) else stringResource(R.string.login_btn_entrar),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -519,9 +514,9 @@ private fun LoginEmailDialog(
                 ) {
                     Text(
                         if (uiState.modoCadastro)
-                            "Já tem uma conta? Iniciar sessão"
+                            stringResource(R.string.login_ja_tem_conta)
                         else
-                            "Não tem conta? Criar nova conta"
+                            stringResource(R.string.login_nao_tem_conta)
                     )
                 }
             }

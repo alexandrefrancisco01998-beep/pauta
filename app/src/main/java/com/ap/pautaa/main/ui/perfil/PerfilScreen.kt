@@ -85,6 +85,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -95,6 +96,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import com.ap.pautaa.R
 import com.ap.pautaa.perfil.repositorio.PerfilProfessorData
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -148,9 +150,6 @@ fun PerfilScreen(
     }
 
     if (uiState.precisaLogin) {
-        // Se o usuário precisa de login e está acessando o perfil sem sessão,
-        // o callback avisa o AppNavigation. Evita instanciar LoginScreen diretamente
-        // sem os parâmetros necessários.
         return
     }
 
@@ -176,7 +175,7 @@ fun PerfilScreen(
                 PerfilCabecalho(
                     uiState = uiState,
                     perfilUserId = perfilUserId,
-                    onSeguirClick = { viewModel.alternarSeguir() },
+                    onSeguirClick = { viewModel.alternarSeguir(context) },
                     onSeguidoresClick = { onAbrirSeguidores(0) },
                     onSeguindoClick = { onAbrirSeguidores(1) },
                     onEncontrarColegas = onAbrirTodosProfessores,
@@ -290,10 +289,6 @@ fun PerfilScreen(
     }
 }
 
-// ─────────────────────────────────────────────────────────
-//  SEÇÃO 1: CABEÇALHO (BOTÕES RETANGULARES - RAIO 5.DP)
-// ─────────────────────────────────────────────────────────
-
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun PerfilCabecalho(
@@ -371,14 +366,14 @@ private fun PerfilCabecalho(
                         Spacer(Modifier.width(4.dp))
                         Icon(
                             imageVector = Icons.Default.Verified,
-                            contentDescription = "Verificado",
+                            contentDescription = stringResource(R.string.perfil_verificado),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp)
                         )
                     }
                 }
                 Text(
-                    text = uiState.especialidade.ifBlank { "Especialidade não definida" },
+                    text = uiState.especialidade.ifBlank { stringResource(R.string.perfil_especialidade_nao_definida) },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -390,9 +385,9 @@ private fun PerfilCabecalho(
         Spacer(Modifier.height(PerfilSpacing.padrao))
 
         Row {
-            ContadorTexto(valor = uiState.seguidores, label = "Seguidores", onClick = onSeguidoresClick)
+            ContadorTexto(valor = uiState.seguidores, label = stringResource(R.string.perfil_seguidores), onClick = onSeguidoresClick)
             Spacer(Modifier.width(24.dp))
-            ContadorTexto(valor = uiState.seguindo, label = "Seguindo", onClick = onSeguindoClick)
+            ContadorTexto(valor = uiState.seguindo, label = stringResource(R.string.perfil_seguindo), onClick = onSeguindoClick)
         }
 
         if (uiState.sobre.isNotBlank()) {
@@ -430,7 +425,7 @@ private fun PerfilCabecalho(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "ENCONTRAR COLEGAS",
+                        text = stringResource(R.string.perfil_btn_encontrar_colegas),
                         fontWeight = FontWeight.Medium,
                         fontSize = 13.sp
                     )
@@ -455,7 +450,7 @@ private fun PerfilCabecalho(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "SEGUINDO",
+                        text = stringResource(R.string.perfil_btn_seguindo),
                         fontWeight = FontWeight.Medium,
                         fontSize = 13.sp
                     )
@@ -479,7 +474,7 @@ private fun PerfilCabecalho(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "SEGUIR",
+                        text = stringResource(R.string.perfil_btn_seguir),
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp
                     )
@@ -515,16 +510,12 @@ private fun formatarContador(count: Int): String = when {
     else -> "$count"
 }
 
-// ─────────────────────────────────────────────────────────
-//  SEÇÃO 2: TABS E CONTEÚDO
-// ─────────────────────────────────────────────────────────
-
 @Composable
 private fun PerfilTabs(abaSelecionada: PerfilTab, onAbaSelecionada: (PerfilTab) -> Unit) {
     val abas = listOf(
-        PerfilTab.DESTAQUES to "Destaques",
-        PerfilTab.AULAS to "Aulas",
-        PerfilTab.MATERIAIS to "Materiais"
+        PerfilTab.DESTAQUES to stringResource(R.string.perfil_tab_destaques),
+        PerfilTab.AULAS to stringResource(R.string.perfil_tab_aulas),
+        PerfilTab.MATERIAIS to stringResource(R.string.perfil_tab_materiais)
     )
     val indiceSelecionado = abas.indexOfFirst { it.first == abaSelecionada }.coerceAtLeast(0)
 
@@ -552,11 +543,11 @@ private fun ConteudoDestaques(
     onAbrirMaterial: (Publicacao) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(top = PerfilSpacing.padrao)) {
-        Text("Meus Materiais", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.perfil_meus_materiais), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(PerfilSpacing.entreItens))
 
         if (uiState.materiaisRecentes.isEmpty()) {
-            EstadoVazio(texto = "Nenhum material publicado ainda")
+            EstadoVazio(texto = stringResource(R.string.perfil_nenhum_material))
         } else {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(uiState.materiaisRecentes, key = { it.id }) { publicacao ->
@@ -569,7 +560,7 @@ private fun ConteudoDestaques(
 
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = "Outros Professores",
+                text = stringResource(R.string.perfil_outros_professores),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
@@ -579,7 +570,7 @@ private fun ConteudoDestaques(
                 modifier = Modifier.clickable(onClick = onAbrirTodosProfessores)
             ) {
                 Text(
-                    text = "Ver todos",
+                    text = stringResource(R.string.perfil_ver_todos),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -594,7 +585,7 @@ private fun ConteudoDestaques(
         Spacer(Modifier.height(PerfilSpacing.entreItens))
 
         if (uiState.professores.isEmpty()) {
-            EstadoVazio(texto = "Nenhum professor encontrado", icon = Icons.Default.Person)
+            EstadoVazio(texto = stringResource(R.string.perfil_nenhum_professor), icon = Icons.Default.Person)
         } else {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 items(uiState.professores, key = { it.id }) { professor ->
@@ -608,16 +599,16 @@ private fun ConteudoDestaques(
     }
 }
 
-private val itensAulas = listOf(
-    Triple("Mapa de Aproveitamento Pedagógico", Icons.Default.Assignment, "aproveitamento"),
-    Triple("Mapa de Nível de Cumprimento do Programa", Icons.Default.Bolt, "cumprimento"),
-    Triple("Mapa de Resultados de Avaliação", Icons.Default.Star, "avaliacao"),
-    Triple("Criar Horário", Icons.Default.Schedule, "horario"),
-    Triple("Criar Provas e Testes", Icons.Default.Quiz, "provas")
-)
-
 @Composable
 private fun ConteudoAulas(onAbrirMapa: (String) -> Unit) {
+    val itensAulas = listOf(
+        Triple(stringResource(R.string.aula_mapa_aproveitamento), Icons.Default.Assignment, "aproveitamento"),
+        Triple(stringResource(R.string.aula_mapa_cumprimento), Icons.Default.Bolt, "cumprimento"),
+        Triple(stringResource(R.string.aula_mapa_resultados), Icons.Default.Star, "avaliacao"),
+        Triple(stringResource(R.string.aula_criar_horario), Icons.Default.Schedule, "horario"),
+        Triple(stringResource(R.string.aula_criar_provas), Icons.Default.Quiz, "provas")
+    )
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -684,7 +675,7 @@ private fun ConteudoMateriais(
     }
 
     if (publicacoes.isEmpty()) {
-        EstadoVazio(texto = "Nenhuma publicação disponível", modifier = Modifier.padding(top = 16.dp))
+        EstadoVazio(texto = stringResource(R.string.perfil_nenhuma_publicacao), modifier = Modifier.padding(top = 16.dp))
         return
     }
 
@@ -711,10 +702,6 @@ private fun ConteudoMateriais(
         }
     }
 }
-
-// ─────────────────────────────────────────────────────────
-//  CARDS E UTILS
-// ─────────────────────────────────────────────────────────
 
 @Composable
 private fun CardMaterial(publicacao: Publicacao, onClick: () -> Unit) {
@@ -757,7 +744,7 @@ private fun CardMaterial(publicacao: Publicacao, onClick: () -> Unit) {
             overflow = TextOverflow.Ellipsis
         )
         Text(
-            text = publicacao.materia.ifBlank { "Documento" },
+            text = publicacao.materia.ifBlank { stringResource(R.string.perfil_documento_padrao) },
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -783,7 +770,7 @@ private fun CardProfessor(professor: Professor, onClick: () -> Unit) {
             textAlign = TextAlign.Center
         )
         Text(
-            text = professor.specialty.ifBlank { "Sem especialidade" },
+            text = professor.specialty.ifBlank { stringResource(R.string.perfil_sem_especialidade) },
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -794,6 +781,7 @@ private fun CardProfessor(professor: Professor, onClick: () -> Unit) {
 
 @Composable
 private fun CardMaterialCompleto(publicacao: Publicacao, onClick: () -> Unit) {
+    val context = LocalContext.current
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -837,9 +825,10 @@ private fun CardMaterialCompleto(publicacao: Publicacao, onClick: () -> Unit) {
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(2.dp))
+                val tempoAtrasStr = formatarTempoAtras(context, publicacao.timestamp)
                 Text(
-                    text = if (publicacao.materia.isNotEmpty()) "${publicacao.materia} — ${formatarTempoAtras(publicacao.timestamp)}"
-                    else formatarTempoAtras(publicacao.timestamp),
+                    text = if (publicacao.materia.isNotEmpty()) "${publicacao.materia} — $tempoAtrasStr"
+                    else tempoAtrasStr,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -854,17 +843,13 @@ private fun CardMaterialCompleto(publicacao: Publicacao, onClick: () -> Unit) {
                     ) {
                         Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Baixar PDF", style = MaterialTheme.typography.labelMedium)
+                        Text(stringResource(R.string.perfil_baixar_pdf), style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
         }
     }
 }
-
-// ─────────────────────────────────────────────────────────
-//  SKELETON & FOTOS
-// ─────────────────────────────────────────────────────────
 
 @Composable
 private fun rememberShimmerAlpha(): Float {
@@ -940,14 +925,14 @@ private fun FotoPerfil(
         if (fotoUrl.isNotEmpty()) {
             AsyncImage(
                 model = fotoUrl,
-                contentDescription = "Foto de perfil",
+                contentDescription = stringResource(R.string.perfil_foto_descricao),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
         } else {
             Icon(
                 imageVector = Icons.Default.Person,
-                contentDescription = "Foto de perfil",
+                contentDescription = stringResource(R.string.perfil_foto_descricao),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(tamanho / 2)
             )
@@ -978,14 +963,14 @@ private fun FotoPerfilAmpliadaDialog(
             if (fotoUrl.isNotEmpty()) {
                 AsyncImage(
                     model = fotoUrl,
-                    contentDescription = "Foto de perfil ampliada",
+                    contentDescription = stringResource(R.string.perfil_foto_ampliada),
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxWidth()
                 )
             } else {
                 Icon(
                     imageVector = Icons.Default.Person,
-                    contentDescription = "Foto de perfil",
+                    contentDescription = stringResource(R.string.perfil_foto_descricao),
                     tint = Color.White,
                     modifier = Modifier.size(120.dp)
                 )
@@ -999,7 +984,7 @@ private fun FotoPerfilAmpliadaDialog(
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = "Fechar",
+                    contentDescription = stringResource(R.string.perfil_fechar),
                     tint = Color.White
                 )
             }
@@ -1020,24 +1005,20 @@ private fun FotoProfessorPilula(fotoUrl: String, largura: Dp, altura: Dp) {
         if (fotoUrl.isNotEmpty()) {
             AsyncImage(
                 model = fotoUrl,
-                contentDescription = "Foto de perfil",
+                contentDescription = stringResource(R.string.perfil_foto_descricao),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
         } else {
             Icon(
                 imageVector = Icons.Default.Person,
-                contentDescription = "Foto de perfil",
+                contentDescription = stringResource(R.string.perfil_foto_descricao),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(altura / 2)
             )
         }
     }
 }
-
-// ─────────────────────────────────────────────────────────
-//  PÍLULA DE TEMA E UTILITÁRIOS
-// ─────────────────────────────────────────────────────────
 
 private object PerfilSpacing {
     val iconeInterno = 4.dp
@@ -1153,8 +1134,8 @@ private fun EstadoVazio(
     }
 }
 
-private fun formatarTempoAtras(timestamp: Long): String {
-    if (timestamp == 0L) return "Recente"
+private fun formatarTempoAtras(context: android.content.Context, timestamp: Long): String {
+    if (timestamp == 0L) return context.getString(R.string.tempo_recente)
     val diff = System.currentTimeMillis() - timestamp
     val minutos = diff / 60000
     val horas = minutos / 60
@@ -1162,11 +1143,11 @@ private fun formatarTempoAtras(timestamp: Long): String {
     val semanas = dias / 7
     val meses = dias / 30
     return when {
-        meses > 0 -> "${meses}m atrás"
-        semanas > 0 -> "${semanas}sem atrás"
-        dias > 0 -> "${dias}d atrás"
-        horas > 0 -> "${horas}h atrás"
-        minutos > 0 -> "${minutos}min atrás"
-        else -> "Agora"
+        meses > 0 -> context.getString(R.string.tempo_m_atras, meses)
+        semanas > 0 -> context.getString(R.string.tempo_sem_atras, semanas)
+        dias > 0 -> context.getString(R.string.tempo_d_atras, dias)
+        horas > 0 -> context.getString(R.string.tempo_h_atras, horas)
+        minutos > 0 -> context.getString(R.string.tempo_min_atras, minutos)
+        else -> context.getString(R.string.tempo_agora)
     }
 }

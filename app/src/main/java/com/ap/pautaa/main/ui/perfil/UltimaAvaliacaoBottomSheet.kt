@@ -1,4 +1,3 @@
-
 package com.ap.pautaa.main.ui.perfil
 
 import android.content.Intent
@@ -20,15 +19,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.R
 import com.ap.pautaa.perfil.repositorio.ArquivoAvaliacao
 
-/**
- * Bottom sheet "Última Avaliação" — usa [ListBottomSheet], o mesmo
- * componente partilhado por Certificados e Escalão, para header idêntico
- * (título e "X" para fechar, sempre no mesmo sítio). O botão de nova
- * avaliação fica dentro do conteúdo, via [SecaoComAcao], igual ao
- * "+ Nova lista" do Google Maps. Lista as avaliações pedagógicas
- * cadastradas (mais recente primeiro); cada item tem menu de 3 pontinhos
- * para editar/apagar.
- */
 @Composable
 fun UltimaAvaliacaoBottomSheet(
     userId: String,

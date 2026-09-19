@@ -16,14 +16,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.R
 import com.ap.pautaa.perfil.repositorio.ZipRegisto
 
-/**
- * Bottom sheet "Minha ZIP" (Zona de Influência Pedagógica).
- *
- * Mostra a ZIP atual E a escola atual em destaque, seguido do histórico
- * de todas as ZIPs cadastradas (cada uma com ano e duração). Botão
- * "Nova ZIP" abre o formulário pré-preenchido para adicionar um novo
- * registo; cada item da lista tem menu de 3 pontinhos para editar/apagar.
- */
 @Composable
 fun MinhaZipBottomSheet(
     userId: String,

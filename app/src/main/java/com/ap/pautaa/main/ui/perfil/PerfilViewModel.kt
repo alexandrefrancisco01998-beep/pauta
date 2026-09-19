@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import com.ap.pautaa.R
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
@@ -17,10 +18,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-
-// ─────────────────────────────────────────────────────────
-//  MODELOS
-// ─────────────────────────────────────────────────────────
 
 enum class PerfilTab { DESTAQUES, AULAS, MATERIAIS }
 
@@ -67,10 +64,6 @@ data class PerfilUiState(
         get() = nome.trim()
 }
 
-// ─────────────────────────────────────────────────────────
-//  VIEWMODEL
-// ─────────────────────────────────────────────────────────
-
 class PerfilViewModel(application: Application) : AndroidViewModel(application) {
 
     private val auth: FirebaseAuth = FirebaseAuth.getInstance()
@@ -88,13 +81,10 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
     private var followingListener: ValueEventListener? = null
     private var observedUserId: String? = null
 
-    /** Deve ser chamado assim que a tela souber de quem é o perfil (nulo = utilizador atual). */
     fun iniciar(userIdArg: String?) {
         val uid = userIdArg ?: auth.currentUser?.uid
 
         if (uid == null) {
-            // Sem sessão ativa e nenhum userId explícito: mostra tela de login em vez
-            // de ficar preso em "carregando" para sempre.
             observedUserId = null
             _uiState.update { PerfilUiState(carregando = false, precisaLogin = true) }
             return
@@ -137,8 +127,6 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
         followingListener = null
     }
 
-    // ── CACHE LOCAL ──────────────────────────────────────────────────────
-
     private fun carregarCache(userId: String) {
         val cachedUserId = prefs.getString("cached_user_id", null)
         if (cachedUserId != userId) return
@@ -168,8 +156,6 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    // ── DADOS DO PERFIL ──────────────────────────────────────────────────
-
     private fun carregarPerfil(userId: String) {
         _uiState.update { it.copy(carregando = true) }
 
@@ -178,10 +164,11 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
                 if (observedUserId != userId) return@addOnSuccessListener
 
                 if (document.exists()) {
-                    val nome = document.getString("name") ?: "Nome não disponível"
-                    val especialidade = document.getString("specialty") ?: "Especialidade não definida"
+                    val context = getApplication<Application>()
+                    val nome = document.getString("name") ?: context.getString(R.string.usuario_padrao)
+                    val especialidade = document.getString("specialty") ?: context.getString(R.string.perfil_especialidade_nao_definida)
                     val fotoUrl = document.getString("photoUrl") ?: ""
-                    val sobre = document.getString("about") ?: "Nenhuma informação disponível"
+                    val sobre = document.getString("about") ?: context.getString(R.string.perfil_sem_informacao)
 
                     _uiState.update {
                         it.copy(
@@ -208,15 +195,16 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun criarPerfilBasicoSeNecessario(userId: String) {
         val currentUser = auth.currentUser
+        val context = getApplication<Application>()
         if (currentUser == null || currentUser.uid != userId) {
-            _uiState.update { it.copy(carregando = false, mensagem = "Perfil não encontrado") }
+            _uiState.update { it.copy(carregando = false, mensagem = context.getString(R.string.msg_perfil_nao_encontrado)) }
             return
         }
 
         val perfilBasico = hashMapOf(
-            "name" to (currentUser.displayName ?: "Usuário"),
+            "name" to (currentUser.displayName ?: context.getString(R.string.usuario_padrao)),
             "email" to (currentUser.email ?: ""),
-            "specialty" to "Não definida",
+            "specialty" to context.getString(R.string.perfil_especialidade_nao_definida),
             "about" to "",
             "photoUrl" to (currentUser.photoUrl?.toString() ?: ""),
             "followersCount" to 0,
@@ -227,7 +215,7 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
         firestore.collection("users").document(userId).set(perfilBasico)
             .addOnSuccessListener {
                 if (observedUserId != userId) return@addOnSuccessListener
-                _uiState.update { it.copy(mensagem = "Perfil criado. Complete suas informações") }
+                _uiState.update { it.copy(mensagem = context.getString(R.string.msg_perfil_criado)) }
                 carregarPerfil(userId)
             }
             .addOnFailureListener { e ->
@@ -255,8 +243,6 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
 
         reloadFollowCounts(userId)
     }
-
-    // ── SEGUIDORES / SEGUINDO ────────────────────────────────────────────
 
     private fun contarSeguidoresESeguindo(userId: String) {
         val userRef = database.getReference("users").child(userId)
@@ -325,13 +311,13 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
         verificarSeSegue(userId)
     }
 
-    fun alternarSeguir() {
+    fun alternarSeguir(context: Context) {
         val userId = observedUserId ?: return
         val currentUserId = auth.currentUser?.uid ?: return
-        if (_uiState.value.aSeguir) desseguir(currentUserId, userId) else seguir(currentUserId, userId)
+        if (_uiState.value.aSeguir) desseguir(currentUserId, userId, context) else seguir(currentUserId, userId, context)
     }
 
-    private fun seguir(currentUserId: String, userId: String) {
+    private fun seguir(currentUserId: String, userId: String, context: Context) {
         val updates = hashMapOf<String, Any>(
             "users/$currentUserId/following/$userId" to true,
             "users/$userId/followers/$currentUserId" to true
@@ -340,33 +326,29 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
             .addOnSuccessListener {
                 if (observedUserId != userId) return@addOnSuccessListener
                 contarSeguidoresESeguindo(userId)
-                _uiState.update { it.copy(aSeguir = true, mensagem = "Você está seguindo ${it.nome}") }
+                val msg = context.getString(R.string.msg_seguindo_usuario, _uiState.value.nome)
+                _uiState.update { it.copy(aSeguir = true, mensagem = msg) }
             }
             .addOnFailureListener { e ->
                 _uiState.update { it.copy(mensagem = "Erro ao seguir: ${e.message}") }
             }
     }
 
-    private fun desseguir(currentUserId: String, userId: String) {
+    private fun desseguir(currentUserId: String, userId: String, context: Context) {
         database.reference.child("users").child(currentUserId).child("following").child(userId).removeValue()
         database.reference.child("users").child(userId).child("followers").child(currentUserId).removeValue()
             .addOnSuccessListener {
                 if (observedUserId != userId) return@addOnSuccessListener
                 contarSeguidoresESeguindo(userId)
-                _uiState.update { it.copy(aSeguir = false, mensagem = "Você deixou de seguir ${it.nome}") }
+                val msg = context.getString(R.string.msg_deixou_de_seguir, _uiState.value.nome)
+                _uiState.update { it.copy(aSeguir = false, mensagem = msg) }
             }
             .addOnFailureListener { e ->
                 _uiState.update { it.copy(mensagem = "Erro ao deixar de seguir: ${e.message}") }
             }
     }
 
-    // ── PRO ──────────────────────────────────────────────────────────────
-
     private fun verificarPro(userId: String) {
-        // Fonte de verdade: ProStatusChecker (sincronizado com
-        // "pagantes_professores" no Realtime Database, com validação de
-        // expiração). Se já estiver carregado, aplica na hora; caso
-        // contrário usa o fallback assíncrono (RTDB direto -> Cloud Function).
         if (ProStatusChecker.isLoaded) {
             _uiState.update { it.copy(isPro = ProStatusChecker.isPro(userId)) }
             return
@@ -377,17 +359,16 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    // ── OUTROS PROFESSORES ───────────────────────────────────────────────
-
     private fun carregarProfessores() {
         firestore.collection("users").limit(5).get()
             .addOnSuccessListener { documents ->
+                val context = getApplication<Application>()
                 val lista = documents.mapNotNull { document ->
                     try {
                         Professor(
                             id = document.id,
-                            name = document.getString("name") ?: "Sem nome",
-                            specialty = document.getString("specialty") ?: "Sem especialidade",
+                            name = document.getString("name") ?: context.getString(R.string.usuario_padrao),
+                            specialty = document.getString("specialty") ?: context.getString(R.string.perfil_sem_especialidade),
                             photoUrl = document.getString("photoUrl") ?: "",
                             followersCount = document.getLong("followersCount")?.toInt() ?: 0
                         )
@@ -396,8 +377,6 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
                 _uiState.update { it.copy(professores = lista) }
             }
     }
-
-    // ── MATERIAIS / PUBLICAÇÕES ──────────────────────────────────────────
 
     private fun carregarMateriaisRecentes(userId: String) {
         database.getReference("userPublicacoes").child(userId).limitToLast(4)
@@ -462,10 +441,9 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update { it.copy(mensagem = null) }
     }
 
-    /** Chamado pela LoginScreen após autenticação bem-sucedida, para carregar o perfil recém-logado. */
     fun aoLogar() {
         val uid = auth.currentUser?.uid ?: return
-        observedUserId = null // força reinício mesmo que já tenha sido observado antes do logout
+        observedUserId = null
         iniciar(uid)
     }
 

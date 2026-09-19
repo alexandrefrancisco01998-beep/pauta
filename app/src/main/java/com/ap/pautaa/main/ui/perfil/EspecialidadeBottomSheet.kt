@@ -11,11 +11,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.R
 
-/**
- * Bottom sheet "Especialidade" — usa [FullScreenBottomSheet] com o botão
- * "Salvar" fixo no rodapé (footer), no mesmo padrão de [NovaZipBottomSheet],
- * em vez da antiga TextButton dentro de uma TopAppBar própria.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EspecialidadeBottomSheet(

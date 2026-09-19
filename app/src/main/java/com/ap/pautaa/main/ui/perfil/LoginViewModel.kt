@@ -1,9 +1,11 @@
 package com.ap.pautaa.main.ui.perfil
 
 import android.app.Application
+import android.content.Context
 import android.util.Patterns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.ap.pautaa.R
 import com.ap.pautaa.TokenSyncWorker
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
@@ -94,7 +96,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(carregandoGoogle = false, mensagemErroGeral = mensagem) }
     }
 
-    private fun validarCampos(): Boolean {
+    private fun validarCampos(context: Context): Boolean {
         limparErros()
         val state = _uiState.value
         var valido = true
@@ -105,25 +107,25 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         var eConfirmar: String? = null
 
         if (state.modoCadastro && state.nome.trim().length < 3) {
-            eNome = "Nome deve ter pelo menos 3 caracteres"
+            eNome = context.getString(R.string.erro_nome_curto)
             valido = false
         }
         if (state.email.isBlank()) {
-            eEmail = "Insira seu email"
+            eEmail = context.getString(R.string.erro_email_vazio)
             valido = false
         } else if (!Patterns.EMAIL_ADDRESS.matcher(state.email.trim()).matches()) {
-            eEmail = "Email inválido"
+            eEmail = context.getString(R.string.erro_email_invalido)
             valido = false
         }
         if (state.senha.isBlank()) {
-            eSenha = "Insira sua senha"
+            eSenha = context.getString(R.string.erro_senha_vazia)
             valido = false
         } else if (state.senha.length < 6) {
-            eSenha = "A senha deve ter pelo menos 6 caracteres"
+            eSenha = context.getString(R.string.erro_senha_curta)
             valido = false
         }
         if (state.modoCadastro && state.senha != state.confirmarSenha) {
-            eConfirmar = "As senhas não coincidem"
+            eConfirmar = context.getString(R.string.erro_senhas_diferentes)
             valido = false
         }
 
@@ -141,16 +143,16 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         return valido
     }
 
-    fun submeterFormularioEmail() {
+    fun submeterFormularioEmail(context: Context) {
         if (_uiState.value.modoCadastro) {
-            cadastrarComEmail()
+            cadastrarComEmail(context)
         } else {
-            entrarComEmail()
+            entrarComEmail(context)
         }
     }
 
-    private fun entrarComEmail() {
-        if (!validarCampos()) return
+    private fun entrarComEmail(context: Context) {
+        if (!validarCampos(context)) return
         _uiState.update { it.copy(carregando = true) }
 
         viewModelScope.launch {
@@ -175,21 +177,21 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                 }
             } catch (ex: Exception) {
                 val msg = when (ex) {
-                    is FirebaseAuthInvalidCredentialsException -> "Email ou senha incorretos"
+                    is FirebaseAuthInvalidCredentialsException -> context.getString(R.string.erro_email_senha_incorretos)
                     is FirebaseAuthInvalidUserException -> when (ex.errorCode) {
-                        "ERROR_USER_NOT_FOUND" -> "Utilizador não encontrado. Crie uma conta primeiro"
-                        "ERROR_USER_DISABLED" -> "Esta conta foi desativada"
-                        else -> "Erro ao encontrar utilizador"
+                        "ERROR_USER_NOT_FOUND" -> context.getString(R.string.erro_usuario_nao_encontrado)
+                        "ERROR_USER_DISABLED" -> context.getString(R.string.erro_conta_desativada)
+                        else -> context.getString(R.string.erro_encontrar_usuario)
                     }
-                    else -> "Erro no login: ${ex.localizedMessage}"
+                    else -> String.format(context.getString(R.string.erro_login_generico), ex.localizedMessage)
                 }
                 _uiState.update { it.copy(carregando = false, mensagemErroGeral = msg) }
             }
         }
     }
 
-    private fun cadastrarComEmail() {
-        if (!validarCampos()) return
+    private fun cadastrarComEmail(context: Context) {
+        if (!validarCampos(context)) return
         _uiState.update { it.copy(carregando = true) }
 
         viewModelScope.launch {
@@ -202,18 +204,18 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                 val userId = auth.currentUser?.uid
 
                 if (userId != null) {
-                    criarPerfilBasico(userId, nomeTrim, emailTrim)
+                    criarPerfilBasico(userId, nomeTrim, emailTrim, context)
                 } else {
                     _uiState.update {
-                        it.copy(carregando = false, mensagemErroGeral = "Erro ao obter ID do utilizador")
+                        it.copy(carregando = false, mensagemErroGeral = context.getString(R.string.erro_obter_id))
                     }
                 }
             } catch (ex: Exception) {
                 val msg = when (ex) {
-                    is FirebaseAuthUserCollisionException -> "Este email já está cadastrado. Faça login"
-                    is FirebaseAuthWeakPasswordException -> "Senha muito fraca. Use pelo menos 6 caracteres"
-                    is FirebaseAuthInvalidCredentialsException -> "Email inválido"
-                    else -> "Falha no cadastro: ${ex.localizedMessage}"
+                    is FirebaseAuthUserCollisionException -> context.getString(R.string.erro_email_cadastrado)
+                    is FirebaseAuthWeakPasswordException -> context.getString(R.string.erro_senha_fraca)
+                    is FirebaseAuthInvalidCredentialsException -> context.getString(R.string.erro_email_invalido)
+                    else -> String.format(context.getString(R.string.erro_cadastro_generico), ex.localizedMessage)
                 }
                 _uiState.update { it.copy(carregando = false, mensagemErroGeral = msg) }
             }
@@ -231,7 +233,6 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                 docRef.update("name", nomeDoEmail).await()
             }
         } catch (_: Exception) {
-            // Falhas não impedem o login
         }
     }
 
@@ -246,10 +247,10 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
             .joinToString(" ") { palavra ->
                 palavra.replaceFirstChar { it.uppercase() }
             }
-            .ifBlank { "Utilizador" }
+            .ifBlank { getApplication<Application>().getString(R.string.usuario_padrao) }
     }
 
-    private suspend fun criarPerfilBasico(userId: String, nomeUsuario: String, emailUsuario: String) {
+    private suspend fun criarPerfilBasico(userId: String, nomeUsuario: String, emailUsuario: String, context: Context) {
         val dados = hashMapOf(
             "name" to nomeUsuario,
             "email" to emailUsuario,
@@ -271,7 +272,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update {
                 it.copy(
                     carregando = false,
-                    mensagemErroGeral = "Erro ao criar perfil de utilizador: ${ex.localizedMessage}"
+                    mensagemErroGeral = String.format(context.getString(R.string.erro_criar_perfil), ex.localizedMessage)
                 )
             }
         }
@@ -280,6 +281,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
     fun autenticarComGoogleToken(idToken: String) {
         limparErros()
         _uiState.update { it.copy(carregandoGoogle = true) }
+        val context = getApplication<Application>()
 
         viewModelScope.launch {
             try {
@@ -291,7 +293,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
                 if (userId == null) {
                     _uiState.update {
-                        it.copy(carregandoGoogle = false, mensagemErroGeral = "Erro ao obter ID do utilizador")
+                        it.copy(carregandoGoogle = false, mensagemErroGeral = context.getString(R.string.erro_obter_id))
                     }
                     return@launch
                 }
@@ -324,7 +326,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                 }
             } catch (ex: Exception) {
                 _uiState.update {
-                    it.copy(carregandoGoogle = false, mensagemErroGeral = "Falha na autenticação: ${ex.localizedMessage}")
+                    it.copy(carregandoGoogle = false, mensagemErroGeral = String.format(context.getString(R.string.erro_autenticacao_generica), ex.localizedMessage))
                 }
             }
         }

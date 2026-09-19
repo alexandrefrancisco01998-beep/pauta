@@ -23,14 +23,6 @@ import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.storage.FirebaseStorage
 import java.util.UUID
 
-/**
- * Bottom sheet "Nova avaliação" — usa [FullScreenBottomSheet], no mesmo
- * padrão do [NovoCertificadoBottomSheet]: sobe do fundo por cima de
- * [UltimaAvaliacaoBottomSheet] (que continua visível por trás), para logo
- * abaixo da status bar e volta ao ecrã de origem ao fechar. Pede Nota, Ano
- * e o PDF da avaliação pedagógica, gravando em userAvaliacoes/{userId}/{id}
- * — o mesmo caminho já lido por [PerfilInteracaoViewModel.carregarAvaliacoes].
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NovaAvaliacaoBottomSheet(
@@ -186,12 +178,6 @@ fun NovaAvaliacaoBottomSheet(
     }
 }
 
-/**
- * Faz upload do PDF da avaliação para o Firebase Storage do utilizador
- * logado e grava a referência em userAvaliacoes/{userId}/{id} — mesmo
- * schema (nota, ano, documentUrl, documentName, privado, timestamp) já
- * lido por PerfilInteracaoViewModel.carregarAvaliacoes.
- */
 private fun salvarAvaliacao(
     userId: String,
     nota: String,

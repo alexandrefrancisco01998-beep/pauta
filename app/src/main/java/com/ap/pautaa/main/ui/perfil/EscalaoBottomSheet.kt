@@ -13,13 +13,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.R
 import com.ap.pautaa.perfil.repositorio.MudancaEscalao
 
-/**
- * Bottom sheet "Escalão" — usa [ListBottomSheet], o mesmo componente
- * partilhado por Certificados e Última Avaliação, para header idêntico.
- * O botão de registar mudança fica junto ao subtítulo "Trajetória", via
- * [SecaoComAcao] — igual ao "+ Nova lista" do Google Maps, que fica junto
- * ao subtítulo de seção, não no header fixo.
- */
 @Composable
 fun EscalaoBottomSheet(
     userId: String,
@@ -116,10 +109,6 @@ fun EscalaoBottomSheet(
     }
 }
 
-/**
- * Sub-sheet para registar a mudança de escalão — usa [FullScreenBottomSheet]
- * com botão "Salvar" fixo no rodapé, no mesmo padrão de [NovaZipBottomSheet].
- */
 @Composable
 private fun RegistarMudancaEscalaoSheet(
     userId: String,

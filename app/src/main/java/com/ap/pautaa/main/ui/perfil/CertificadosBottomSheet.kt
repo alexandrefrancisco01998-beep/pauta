@@ -19,13 +19,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.R
 import com.ap.pautaa.perfil.repositorio.Certificado
 
-/**
- * Bottom sheet "Certificados" — usa [ListBottomSheet], o mesmo componente
- * partilhado por Escalão e Última Avaliação, para que header (título e
- * "X"), divider e padding sejam idênticos nos três. O botão de adicionar
- * fica dentro do conteúdo, via [SecaoComAcao], igual ao "+ Nova lista" do
- * Google Maps (que fica junto ao subtítulo "Suas listas", não no header).
- */
 @Composable
 fun CertificadosBottomSheet(
     userId: String,

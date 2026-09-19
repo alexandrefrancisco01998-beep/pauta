@@ -1270,4 +1270,243 @@
     <string name="disc_biologia_abrev">BIO</string>
     <string name="disc_literatura">Literature</string>
     <string name="disc_literatura_abrev">LIT</string>
+
+
+    <!-- Profile & Header -->
+    <string name="perfil_verificado">Verified</string>
+    <string name="perfil_especialidade_nao_definida">Specialty not defined</string>
+    <string name="perfil_sem_informacao">No information available</string>
+    <string name="perfil_seguidores">Followers</string>
+    <string name="perfil_seguindo">Following</string>
+    <string name="perfil_btn_encontrar_colegas">FIND COLLEAGUES</string>
+    <string name="perfil_btn_seguindo">FOLLOWING</string>
+    <string name="perfil_btn_seguir">FOLLOW</string>
+
+    <!-- Tabs -->
+    <string name="perfil_tab_destaques">Highlights</string>
+    <string name="perfil_tab_aulas">Classes</string>
+    <string name="perfil_tab_materiais">Materials</string>
+
+    <!-- Highlights & Classes Content -->
+    <string name="perfil_meus_materiais">My Materials</string>
+    <string name="perfil_nenhum_material">No materials published yet</string>
+    <string name="perfil_outros_professores">Other Teachers</string>
+    <string name="perfil_ver_todos">See all</string>
+    <string name="perfil_nenhum_professor">No teachers found</string>
+    <string name="perfil_sem_especialidade">No specialty</string>
+    <string name="perfil_nenhuma_publicacao">No publications available</string>
+    <string name="perfil_foto_descricao">Profile picture</string>
+    <string name="perfil_foto_ampliada">Enlarged profile picture</string>
+    <string name="perfil_fechar">Close</string>
+    <string name="perfil_baixar_pdf">Download PDF</string>
+    <string name="perfil_documento_padrao">Document</string>
+
+    <!-- Classes / Maps -->
+    <string name="aula_mapa_aproveitamento">Pedagogical Progress Map</string>
+    <string name="aula_mapa_cumprimento">Syllabus Completion Map</string>
+    <string name="aula_mapa_resultados">Evaluation Results Map</string>
+    <string name="aula_criar_horario">Create Schedule</string>
+    <string name="aula_criar_provas">Create Exams and Tests</string>
+
+    <!-- Relative Time -->
+    <string name="tempo_recente">Recent</string>
+    <string name="tempo_agora">Just now</string>
+    <string name="tempo_min_atras">%1$dmin ago</string>
+    <string name="tempo_h_atras">%1$dh ago</string>
+    <string name="tempo_d_atras">%1$dd ago</string>
+    <string name="tempo_sem_atras">%1$dw ago</string>
+    <string name="tempo_m_atras">%1$dmo ago</string>
+
+    <!-- Auth / Login -->
+    <string name="login_voltar">Back</string>
+    <string name="login_titulo_principal">Get ready to enhance your skills</string>
+    <string name="login_subtitulo_principal">Log in to your account to start learning.</string>
+    <string name="login_btn_email">Sign in with Email</string>
+    <string name="login_btn_google">Sign in with Google</string>
+    <string name="login_dialog_criar_conta">Create Account</string>
+    <string name="login_dialog_aceder_email">Access via Email</string>
+    <string name="login_dialog_subtitulo_cadastro">Fill in your details to create a new account.</string>
+    <string name="login_dialog_subtitulo_login">Enter your email and password to sign in.</string>
+    <string name="login_campo_nome">Full name</string>
+    <string name="login_campo_email">Email</string>
+    <string name="login_campo_senha">Password</string>
+    <string name="login_campo_confirmar_senha">Confirm password</string>
+    <string name="login_ocultar_senha">Hide password</string>
+    <string name="login_mostrar_senha">Show password</string>
+    <string name="login_btn_cadastrar">Sign Up</string>
+    <string name="login_btn_entrar">Sign In</string>
+    <string name="login_ja_tem_conta">Already have an account? Sign in</string>
+    <string name="login_nao_tem_conta">Don\'t have an account? Create one</string>
+    <string name="login_fechar_dialogo">Close dialog</string>
+
+    <!-- Validation and Error Messages -->
+    <string name="erro_credencial_nao_suportada">Credential not supported</string>
+    <string name="erro_falha_google">Google authentication failed: %1$s</string>
+    <string name="erro_nome_curto">Name must be at least 3 characters long</string>
+    <string name="erro_email_vazio">Please enter your email</string>
+    <string name="erro_email_invalido">Invalid email address</string>
+    <string name="erro_senha_vazia">Please enter your password</string>
+    <string name="erro_senha_curta">Password must be at least 6 characters long</string>
+    <string name="erro_senhas_diferentes">Passwords do not match</string>
+    <string name="erro_email_senha_incorretos">Incorrect email or password</string>
+    <string name="erro_usuario_nao_encontrado">User not found. Please create an account first</string>
+    <string name="erro_conta_desativada">This account has been disabled</string>
+    <string name="erro_encontrar_usuario">Error finding user</string>
+    <string name="erro_login_generico">Login error: %1$s</string>
+    <string name="erro_email_cadastrado">This email is already registered. Please sign in</string>
+    <string name="erro_senha_fraca">Password too weak. Use at least 6 characters</string>
+    <string name="erro_cadastro_generico">Registration failed: %1$s</string>
+    <string name="erro_obter_id">Failed to obtain user ID</string>
+    <string name="erro_criar_perfil">Error creating user profile: %1$s</string>
+    <string name="erro_autenticacao_generica">Authentication failed: %1$s</string>
+    <string name="msg_seguindo_usuario">You are now following %1$s</string>
+    <string name="msg_deixou_de_seguir">You unfollowed %1$s</string>
+    <string name="msg_perfil_criado">Profile created. Complete your information</string>
+    <string name="msg_perfil_nao_encontrado">Profile not found</string>
+    <string name="usuario_padrao">User</string>
+
+    <!-- Bottom Sheets & Profile Actions -->
+    <string name="perfil_card_ultima_avaliacao">Last Evaluation</string>
+    <string name="perfil_card_minha_zip">My ZIP</string>
+    <string name="avaliacao_nova_titulo">New Evaluation</string>
+    <string name="lista_vazia_avaliacoes">No evaluations found</string>
+    <string name="campo_nota">Grade</string>
+    <string name="campo_ano">Year</string>
+    <string name="campo_curso">Course</string>
+    <string name="campo_escola">School</string>
+    <string name="campo_nome_zip">ZIP Name</string>
+    <string name="campo_duracao">Duration</string>
+    <string name="campo_duracao_exemplo">e.g. 2 years</string>
+    <string name="zip_historico_titulo">ZIP History</string>
+    <string name="zip_nova_titulo">New ZIP</string>
+    <string name="zip_editar_titulo">Edit ZIP</string>
+    <string name="zip_lista_vazia">No ZIP records found</string>
+    <string name="perfil_resumo_placeholder">--</string>
+    <string name="erro_preencher_campos">Please fill in all fields</string>
+    <string name="erro_preencher_campos_pdf">Please fill in all fields and attach the PDF</string>
+    <string name="acao_salvar">Save</string>
+    <string name="acao_anexar_pdf">Attach PDF</string>
+    <string name="arquivo_generico_pdf">file.pdf</string>
+    <string name="certificado_novo_titulo">New Certificate</string>
+
+
+
+
+    <!-- Profile & Header -->
+    <string name="perfil_verificado">Verified</string>
+    <string name="perfil_especialidade_nao_definida">Specialty not defined</string>
+    <string name="perfil_sem_informacao">No information available</string>
+    <string name="perfil_seguidores">Followers</string>
+    <string name="perfil_seguindo">Following</string>
+    <string name="perfil_btn_encontrar_colegas">FIND COLLEAGUES</string>
+    <string name="perfil_btn_seguindo">FOLLOWING</string>
+    <string name="perfil_btn_seguir">FOLLOW</string>
+
+    <!-- Tabs -->
+    <string name="perfil_tab_destaques">Highlights</string>
+    <string name="perfil_tab_aulas">Classes</string>
+    <string name="perfil_tab_materiais">Materials</string>
+
+    <!-- Highlights & Classes Content -->
+    <string name="perfil_meus_materiais">My Materials</string>
+    <string name="perfil_nenhum_material">No materials published yet</string>
+    <string name="perfil_outros_professores">Other Teachers</string>
+    <string name="perfil_ver_todos">See all</string>
+    <string name="perfil_nenhum_professor">No teachers found</string>
+    <string name="perfil_sem_especialidade">No specialty</string>
+    <string name="perfil_nenhuma_publicacao">No publications available</string>
+    <string name="perfil_foto_descricao">Profile picture</string>
+    <string name="perfil_foto_ampliada">Enlarged profile picture</string>
+    <string name="perfil_fechar">Close</string>
+    <string name="perfil_baixar_pdf">Download PDF</string>
+    <string name="perfil_documento_padrao">Document</string>
+
+    <!-- Classes / Maps -->
+    <string name="aula_mapa_aproveitamento">Pedagogical Progress Map</string>
+    <string name="aula_mapa_cumprimento">Syllabus Completion Map</string>
+    <string name="aula_mapa_resultados">Evaluation Results Map</string>
+    <string name="aula_criar_horario">Create Schedule</string>
+    <string name="aula_criar_provas">Create Exams and Tests</string>
+
+    <!-- Relative Time -->
+    <string name="tempo_recente">Recent</string>
+    <string name="tempo_agora">Just now</string>
+    <string name="tempo_min_atras">%1$dmin ago</string>
+    <string name="tempo_h_atras">%1$dh ago</string>
+    <string name="tempo_d_atras">%1$dd ago</string>
+    <string name="tempo_sem_atras">%1$dw ago</string>
+    <string name="tempo_m_atras">%1$dmo ago</string>
+
+    <!-- Auth / Login -->
+    <string name="login_voltar">Back</string>
+    <string name="login_titulo_principal">Get ready to enhance your skills</string>
+    <string name="login_subtitulo_principal">Log in to your account to start learning.</string>
+    <string name="login_btn_email">Sign in with Email</string>
+    <string name="login_btn_google">Sign in with Google</string>
+    <string name="login_dialog_criar_conta">Create Account</string>
+    <string name="login_dialog_aceder_email">Access via Email</string>
+    <string name="login_dialog_subtitulo_cadastro">Fill in your details to create a new account.</string>
+    <string name="login_dialog_subtitulo_login">Enter your email and password to sign in.</string>
+    <string name="login_campo_nome">Full name</string>
+    <string name="login_campo_email">Email</string>
+    <string name="login_campo_senha">Password</string>
+    <string name="login_campo_confirmar_senha">Confirm password</string>
+    <string name="login_ocultar_senha">Hide password</string>
+    <string name="login_mostrar_senha">Show password</string>
+    <string name="login_btn_cadastrar">Sign Up</string>
+    <string name="login_btn_entrar">Sign In</string>
+    <string name="login_ja_tem_conta">Already have an account? Sign in</string>
+    <string name="login_nao_tem_conta">Don\'t have an account? Create one</string>
+    <string name="login_fechar_dialogo">Close dialog</string>
+
+    <!-- Validation and Error Messages -->
+    <string name="erro_credencial_nao_suportada">Credential not supported</string>
+    <string name="erro_falha_google">Google authentication failed: %1$s</string>
+    <string name="erro_nome_curto">Name must be at least 3 characters long</string>
+    <string name="erro_email_vazio">Please enter your email</string>
+    <string name="erro_email_invalido">Invalid email address</string>
+    <string name="erro_senha_vazia">Please enter your password</string>
+    <string name="erro_senha_curta">Password must be at least 6 characters long</string>
+    <string name="erro_senhas_diferentes">Passwords do not match</string>
+    <string name="erro_email_senha_incorretos">Incorrect email or password</string>
+    <string name="erro_usuario_nao_encontrado">User not found. Please create an account first</string>
+    <string name="erro_conta_desativada">This account has been disabled</string>
+    <string name="erro_encontrar_usuario">Error finding user</string>
+    <string name="erro_login_generico">Login error: %1$s</string>
+    <string name="erro_email_cadastrado">This email is already registered. Please sign in</string>
+    <string name="erro_senha_fraca">Password too weak. Use at least 6 characters</string>
+    <string name="erro_cadastro_generico">Registration failed: %1$s</string>
+    <string name="erro_obter_id">Failed to obtain user ID</string>
+    <string name="erro_criar_perfil">Error creating user profile: %1$s</string>
+    <string name="erro_autenticacao_generica">Authentication failed: %1$s</string>
+    <string name="msg_seguindo_usuario">You are now following %1$s</string>
+    <string name="msg_deixou_de_seguir">You unfollowed %1$s</string>
+    <string name="msg_perfil_criado">Profile created. Complete your information</string>
+    <string name="msg_perfil_nao_encontrado">Profile not found</string>
+    <string name="usuario_padrao">User</string>
+
+    <!-- Bottom Sheets & Profile Actions -->
+    <string name="perfil_card_ultima_avaliacao">Last Evaluation</string>
+    <string name="perfil_card_minha_zip">My ZIP</string>
+    <string name="avaliacao_nova_titulo">New Evaluation</string>
+    <string name="lista_vazia_avaliacoes">No evaluations found</string>
+    <string name="campo_nota">Grade</string>
+    <string name="campo_ano">Year</string>
+    <string name="campo_curso">Course</string>
+    <string name="campo_escola">School</string>
+    <string name="campo_nome_zip">ZIP Name</string>
+    <string name="campo_duracao">Duration</string>
+    <string name="campo_duracao_exemplo">e.g. 2 years</string>
+    <string name="zip_historico_titulo">ZIP History</string>
+    <string name="zip_nova_titulo">New ZIP</string>
+    <string name="zip_editar_titulo">Edit ZIP</string>
+    <string name="zip_lista_vazia">No ZIP records found</string>
+    <string name="perfil_resumo_placeholder">--</string>
+    <string name="erro_preencher_campos">Please fill in all fields</string>
+    <string name="erro_preencher_campos_pdf">Please fill in all fields and attach the PDF</string>
+    <string name="acao_salvar">Save</string>
+    <string name="acao_anexar_pdf">Attach PDF</string>
+    <string name="arquivo_generico_pdf">file.pdf</string>
+    <string name="certificado_novo_titulo">New Certificate</string>
+
 </resources>

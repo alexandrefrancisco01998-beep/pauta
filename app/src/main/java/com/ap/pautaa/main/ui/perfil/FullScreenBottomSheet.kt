@@ -23,25 +23,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.SecureFlagPolicy
 import com.ap.pautaa.R
 
-/**
- * Header padrão de TODOS os bottom sheets do módulo Perfil: botão de
- * fechar "X" à ESQUERDA (papel de "navigation icon" do M3, igual à seta
- * de voltar de uma TopAppBar comum) + título 20sp/Bold ao lado. Só isto —
- * igual ao header "Salvos" do Google Maps, que tem apenas o título (lá,
- * o sino de notificações; aqui, o "X" no lugar da seta de voltar).
- *
- * O botão-pílula "+ Texto" de adicionar NÃO faz parte deste header — no
- * Google Maps, "+ Nova lista" fica junto ao subtítulo "Suas listas" *dentro*
- * do conteúdo rolável, não fixo no topo. Usa [SecaoComAcao] para isso.
- *
- * Termina num [HorizontalDivider] fino que separa o header do conteúdo
- * rolável.
- *
- * Usado tanto pelo [FullScreenBottomSheet] como pelos sheets de
- * "lista + novo item" que sobem parcialmente (skipPartiallyExpanded =
- * false), para que o cabeçalho seja sempre visualmente idêntico
- * independentemente da altura do sheet.
- */
 @Composable
 fun BottomSheetHeader(
     titulo: String,
@@ -72,15 +53,6 @@ fun BottomSheetHeader(
     }
 }
 
-/**
- * Linha de "subtítulo de seção + botão-pílula de adicionar", para colocar
- * no TOPO do conteúdo rolável de um [ListBottomSheet] — exatamente como
- * "Suas listas" + "+ Nova lista" no Google Maps (subtítulo à esquerda,
- * pílula tonal à direita, ambos DENTRO do conteúdo, não no header fixo).
- *
- * @param subtitulo texto à esquerda (ex.: "Certificados cadastrados").
- *   Passe null para mostrar só a pílula alinhada à direita.
- */
 @Composable
 fun SecaoComAcao(
     subtitulo: String?,
@@ -112,9 +84,6 @@ fun SecaoComAcao(
                 strokeWidth = 2.dp
             )
         } else {
-            // Botão-pílula "+ Texto", igual ao "+ Nova lista" do Google
-            // Maps: fundo tonal (primary a 12% de opacidade), cantos
-            // totalmente arredondados (shapes.extraLarge).
             Row(
                 modifier = Modifier
                     .clip(MaterialTheme.shapes.extraLarge)
@@ -142,19 +111,6 @@ fun SecaoComAcao(
     }
 }
 
-/**
- * Bottom sheet que ocupa SEMPRE o ecrã inteiro, ao estilo do "Nova lista" do
- * Google Maps: título fixo no topo com "X" para fechar, conteúdo com scroll
- * no meio, e (opcionalmente) um botão de ação principal fixo no rodapé.
- *
- * Respeita a status bar: o sheet nunca a cobre nem se sobrepõe a ela — para
- * abaixo dela (mesmo comportamento do "Nova lista" do Google Maps) e, ao
- * fechar, volta exatamente ao ecrã de origem por trás, sem "saltos".
- *
- * Todos os bottom sheets do módulo Perfil devem usar este componente em vez
- * de instanciar ModalBottomSheet diretamente, para manter o comportamento
- * consistente (skipPartiallyExpanded + fillMaxHeight + sem dragHandle).
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FullScreenBottomSheet(
@@ -179,10 +135,6 @@ fun FullScreenBottomSheet(
                     )
             )
         },
-        // fillMaxHeight() por si só chegaria até ao topo absoluto do ecrã;
-        // contentWindowInsets reserva também o espaço da status bar (por
-        // padrão o ModalBottomSheet só reserva o inset de baixo), para que
-        // o sheet nunca a cubra — apenas para logo abaixo dela.
         modifier = Modifier.fillMaxHeight(),
         contentWindowInsets = { WindowInsets.statusBars },
         properties = ModalBottomSheetDefaults.properties(
@@ -214,18 +166,6 @@ fun FullScreenBottomSheet(
     }
 }
 
-/**
- * Bottom sheet de "lista + novo item" (Certificados, Última Avaliação,
- * Escalão) — sobe parcialmente (skipPartiallyExpanded = false, com drag
- * handle padrão M3) em vez de ocupar sempre o ecrã inteiro, mas usa o
- * MESMO [BottomSheetHeader] do [FullScreenBottomSheet] para que título e
- * botão de fechar fiquem sempre no mesmo sítio em toda a app. O botão de
- * adicionar (se o sheet tiver um) entra no `content`, via [SecaoComAcao],
- * junto ao subtítulo da lista — não faz parte deste header fixo.
- *
- * Use este componente (em vez de ModalBottomSheet + TopAppBar avulsos)
- * sempre que o sheet mostrar uma lista.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ListBottomSheet(
@@ -259,10 +199,6 @@ fun ListBottomSheet(
     }
 }
 
-/**
- * Menu de "3 pontinhos" (⋮) para um item de lista, com opções Editar e
- * Apagar — igual ao padrão usado nas listas "Salvos" do Google Maps.
- */
 @Composable
 fun ItemMenuMaisOpcoes(
     onEditar: (() -> Unit)? = null,
@@ -291,9 +227,6 @@ fun ItemMenuMaisOpcoes(
     }
 }
 
-/**
- * Diálogo de confirmação simples antes de apagar um item.
- */
 @Composable
 fun ConfirmarApagarDialog(
     onConfirmar: () -> Unit,
@@ -312,11 +245,6 @@ fun ConfirmarApagarDialog(
     )
 }
 
-/**
- * Se um registo é visível apenas para o dono (PARTICULAR) ou visível a
- * quem visita o perfil (COMPARTILHADO). Persistido como um Boolean
- * "privado" no Firebase (true = PARTICULAR).
- */
 enum class TipoPrivacidade {
     PARTICULAR,
     COMPARTILHADO;
@@ -329,13 +257,6 @@ enum class TipoPrivacidade {
     }
 }
 
-/**
- * Seletor "Tipo de dado" (Particular / Compartilhada), igual ao bloco
- * "Tipo de lista" do formulário "Nova lista" do Google Maps. Deve
- * aparecer em todos os formulários de criação/edição do módulo Perfil,
- * para que o utilizador escolha se aquele registo fica visível apenas
- * para si (Particular) ou também para quem visita o perfil (Compartilhado).
- */
 @Composable
 fun SeletorPrivacidade(
     tipo: TipoPrivacidade,

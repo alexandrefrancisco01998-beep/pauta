@@ -16,12 +16,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.R
 import com.ap.pautaa.perfil.repositorio.ZipRegisto
 
-/**
- * Formulário "Nova ZIP" (Zona de Influência Pedagógica): pede nome da ZIP,
- * escola, ano e duração. Quando usado para editar um registo existente
- * (registoParaEditar != null), o formulário vem preenchido com os valores
- * atuais.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NovaZipBottomSheet(

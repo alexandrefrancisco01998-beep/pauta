@@ -23,13 +23,6 @@ import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.storage.FirebaseStorage
 import java.util.UUID
 
-/**
- * Bottom sheet "Novo certificado" — usa [FullScreenBottomSheet], igual ao
- * "Nova lista" do Google Maps: sobe do fundo por cima de
- * [CertificadosBottomSheet] (que continua visível por trás), para logo
- * abaixo da status bar (nunca a cobre) e, ao fechar, volta exatamente ao
- * ecrã de origem. Pede Curso, Nota, Ano e PDF.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NovoCertificadoBottomSheet(
@@ -196,10 +189,6 @@ fun NovoCertificadoBottomSheet(
     }
 }
 
-/**
- * Faz upload do PDF do certificado para o Firebase Storage do utilizador
- * logado e grava a referência em userCertificados/{userId}/{id}.
- */
 private fun salvarCertificado(
     userId: String,
     curso: String,

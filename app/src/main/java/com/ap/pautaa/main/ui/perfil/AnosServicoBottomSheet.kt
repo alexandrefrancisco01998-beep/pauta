@@ -19,11 +19,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ap.pautaa.R
 
-/**
- * Bottom sheet "Tempo de Serviço" — usa [FullScreenBottomSheet] com botão
- * "Salvar" fixo no rodapé, no mesmo padrão dos restantes formulários do
- * Perfil (Escalão, Especialidade, ZIP).
- */
 @Composable
 fun AnosServicoBottomSheet(
     anosAtuais: Int,
