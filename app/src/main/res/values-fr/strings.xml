@@ -1421,28 +1421,6 @@
     <string name="usuario_padrao">Utilisateur</string>
 
     <!-- Bottom Sheets & Profil Actions -->
-    <string name="perfil_card_ultima_avaliacao">Dernière Évaluation</string>
-    <string name="perfil_card_minha_zip">Mon ZIP</string>
-    <string name="avaliacao_nova_titulo">Nouvelle Évaluation</string>
-    <string name="lista_vazia_avaliacoes">Aucune évaluation trouvée</string>
-    <string name="campo_nota">Note</string>
-    <string name="campo_ano">Année</string>
-    <string name="campo_curso">Cours</string>
-    <string name="campo_escola">École</string>
-    <string name="campo_nome_zip">Nom du ZIP</string>
-    <string name="campo_duracao">Durée</string>
-    <string name="campo_duracao_exemplo">ex: 2 ans</string>
-    <string name="zip_historico_titulo">Historique des ZIPs</string>
-    <string name="zip_nova_titulo">Nouveau ZIP</string>
-    <string name="zip_editar_titulo">Modifier le ZIP</string>
-    <string name="zip_lista_vazia">Aucun enregistrement ZIP trouvé</string>
-    <string name="perfil_resumo_placeholder">--</string>
-    <string name="erro_preencher_campos">Veuillez remplir tous les champs</string>
-    <string name="erro_preencher_campos_pdf">Veuillez remplir tous les champs et joindre le PDF</string>
-    <string name="acao_salvar">Enregistrer</string>
-    <string name="acao_anexar_pdf">Joindre un PDF</string>
-    <string name="arquivo_generico_pdf">fichier.pdf</string>
-    <string name="certificado_novo_titulo">Nouveau Certificat</string>
 
 
 
@@ -1450,120 +1428,19 @@
 
 
     <!-- Profil & En-tête -->
-    <string name="perfil_verificado">Vérifié</string>
-    <string name="perfil_especialidade_nao_definida">Spécialité non définie</string>
-    <string name="perfil_sem_informacao">Aucune information disponible</string>
-    <string name="perfil_seguidores">Abonnés</string>
-    <string name="perfil_seguindo">Abonnements</string>
-    <string name="perfil_btn_encontrar_colegas">TROUVER DES COL LÈGUES</string>
-    <string name="perfil_btn_seguindo">ABONNÉ</string>
-    <string name="perfil_btn_seguir">S\'ABONNER</string>
 
     <!-- Onglets -->
-    <string name="perfil_tab_destaques">À la une</string>
-    <string name="perfil_tab_aulas">Cours</string>
-    <string name="perfil_tab_materiais">Ressources</string>
 
     <!-- Contenu À la une et Cours -->
-    <string name="perfil_meus_materiais">Mes Ressources</string>
-    <string name="perfil_nenhum_material">Aucune ressource publiée pour le moment</string>
-    <string name="perfil_outros_professores">Autres Enseignants</string>
-    <string name="perfil_ver_todos">Voir tout</string>
-    <string name="perfil_nenhum_professor">Aucun enseignant trouvé</string>
-    <string name="perfil_sem_especialidade">Sans spécialité</string>
-    <string name="perfil_nenhuma_publicacao">Aucune publication disponible</string>
-    <string name="perfil_foto_descricao">Photo de profil</string>
-    <string name="perfil_foto_ampliada">Photo de profil agrandie</string>
-    <string name="perfil_fechar">Fermer</string>
-    <string name="perfil_baixar_pdf">Télécharger le PDF</string>
-    <string name="perfil_documento_padrao">Document</string>
 
     <!-- Cours / Cartes -->
-    <string name="aula_mapa_aproveitamento">Carte du Progrès Pédagogique</string>
-    <string name="aula_mapa_cumprimento">Carte d\'Avancement du Programme</string>
-    <string name="aula_mapa_resultados">Carte des Résultats d\'Évaluation</string>
-    <string name="aula_criar_horario">Créer un Emploi du Temps</string>
-    <string name="aula_criar_provas">Créer des Épreuves et Tests</string>
 
     <!-- Temps relatif -->
-    <string name="tempo_recente">Récence</string>
-    <string name="tempo_agora">À l\'instant</string>
-    <string name="tempo_min_atras">Il y a %1$d min</string>
-    <string name="tempo_h_atras">Il y a %1$d h</string>
-    <string name="tempo_d_atras">Il y a %1$d j</string>
-    <string name="tempo_sem_atras">Il y a %1$d sem</string>
-    <string name="tempo_m_atras">Il y a %1$d mois</string>
 
     <!-- Auth / Connexion -->
-    <string name="login_voltar">Retour</string>
-    <string name="login_titulo_principal">Préparez-vous à développer vos compétences</string>
-    <string name="login_subtitulo_principal">Connectez-vous à votre compte pour commencer.</string>
-    <string name="login_btn_email">Se connecter par E-mail</string>
-    <string name="login_btn_google">Se connecter avec Google</string>
-    <string name="login_dialog_criar_conta">Créer un Compte</string>
-    <string name="login_dialog_aceder_email">Accès par E-mail</string>
-    <string name="login_dialog_subtitulo_cadastro">Remplissez vos informations pour créer un compte.</string>
-    <string name="login_dialog_subtitulo_login">Saisissez votre e-mail et mot de passe pour vous connecter.</string>
-    <string name="login_campo_nome">Nom complet</string>
-    <string name="login_campo_email">E-mail</string>
-    <string name="login_campo_senha">Mot de passe</string>
-    <string name="login_campo_confirmar_senha">Confirmer le mot de passe</string>
-    <string name="login_ocultar_senha">Masquer le mot de passe</string>
-    <string name="login_mostrar_senha">Afficher le mot de passe</string>
-    <string name="login_btn_cadastrar">S\'inscrire</string>
-    <string name="login_btn_entrar">Se connecter</string>
-    <string name="login_ja_tem_conta">Vous avez déjà un compte ? Se connecter</string>
-    <string name="login_nao_tem_conta">Pas encore de compte ? Créer un compte</string>
-    <string name="login_fechar_dialogo">Fermer la boîte de dialogue</string>
 
     <!-- Messages de Validation et d'Erreur -->
-    <string name="erro_credencial_nao_suportada">Identifiant non pris en charge</string>
-    <string name="erro_falha_google">Échec de l\'authentification Google : %1$s</string>
-    <string name="erro_nome_curto">Le nom doit contenir au moins 3 caractères</string>
-    <string name="erro_email_vazio">Veuillez saisir votre e-mail</string>
-    <string name="erro_email_invalido">Adresse e-mail invalide</string>
-    <string name="erro_senha_vazia">Veuillez saisir votre mot de passe</string>
-    <string name="erro_senha_curta">Le mot de passe doit contenir au moins 6 caractères</string>
-    <string name="erro_senhas_diferentes">Les mots de passe ne correspondent pas</string>
-    <string name="erro_email_senha_incorretos">E-mail ou mot de passe incorrect</string>
-    <string name="erro_usuario_nao_encontrado">Utilisateur non trouvé. Veuillez d\'abord créer un compte</string>
-    <string name="erro_conta_desativada">Ce compte a été désactivé</string>
-    <string name="erro_encontrar_usuario">Erreur lors de la recherche de l\'utilisateur</string>
-    <string name="erro_login_generico">Erreur de connexion : %1$s</string>
-    <string name="erro_email_cadastrado">Cet e-mail est déjà enregistré. Veuillez vous connecter</string>
-    <string name="erro_senha_fraca">Mot de passe trop faible. Utilisez au moins 6 caractères</string>
-    <string name="erro_cadastro_generico">Échec de l\'inscription : %1$s</string>
-    <string name="erro_obter_id">Impossible d\'obtenir l\'ID utilisateur</string>
-    <string name="erro_criar_perfil">Erreur lors de la création du profil : %1$s</string>
-    <string name="erro_autenticacao_generica">Échec de l\'authentification : %1$s</string>
-    <string name="msg_seguindo_usuario">Vous suivez désormais %1$s</string>
-    <string name="msg_deixou_de_seguir">Vous ne suivez plus %1$s</string>
-    <string name="msg_perfil_criado">Profil créé. Complétez vos informations</string>
-    <string name="msg_perfil_nao_encontrado">Profil non trouvé</string>
-    <string name="usuario_padrao">Utilisateur</string>
 
     <!-- Bottom Sheets & Profil Actions -->
-    <string name="perfil_card_ultima_avaliacao">Dernière Évaluation</string>
-    <string name="perfil_card_minha_zip">Mon ZIP</string>
-    <string name="avaliacao_nova_titulo">Nouvelle Évaluation</string>
-    <string name="lista_vazia_avaliacoes">Aucune évaluation trouvée</string>
-    <string name="campo_nota">Note</string>
-    <string name="campo_ano">Année</string>
-    <string name="campo_curso">Cours</string>
-    <string name="campo_escola">École</string>
-    <string name="campo_nome_zip">Nom du ZIP</string>
-    <string name="campo_duracao">Durée</string>
-    <string name="campo_duracao_exemplo">ex: 2 ans</string>
-    <string name="zip_historico_titulo">Historique des ZIPs</string>
-    <string name="zip_nova_titulo">Nouveau ZIP</string>
-    <string name="zip_editar_titulo">Modifier le ZIP</string>
-    <string name="zip_lista_vazia">Aucun enregistrement ZIP trouvé</string>
-    <string name="perfil_resumo_placeholder">--</string>
-    <string name="erro_preencher_campos">Veuillez remplir tous les champs</string>
-    <string name="erro_preencher_campos_pdf">Veuillez remplir tous les champs et joindre le PDF</string>
-    <string name="acao_salvar">Enregistrer</string>
-    <string name="acao_anexar_pdf">Joindre un PDF</string>
-    <string name="arquivo_generico_pdf">fichier.pdf</string>
-    <string name="certificado_novo_titulo">Nouveau Certificat</string>
 
 </resources>
