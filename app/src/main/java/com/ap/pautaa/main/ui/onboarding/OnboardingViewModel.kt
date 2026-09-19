@@ -6,20 +6,21 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.Aluno
+import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
 import com.ap.pautaa.R
-import com.ap.pautaa.dao.TurmaViewModel
 import com.ap.pautaa.dao.AddTurmaResultado
-import com.ap.pautaa.data.repository.LocalDisciplinaRepository
+import com.ap.pautaa.entity.Disciplina
 import com.ap.pautaa.entity.Turma as TurmaEntity
-import com.ap.pautaa.main.ui.disciplinas.DisciplinasViewModel
+import com.ap.pautaa.repositorio.DisciplinaRepository
 import com.ap.pautaa.repositorio.TurmaRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class OnboardingPasso {
     TURMA,
@@ -37,42 +38,47 @@ data class OnboardingUiState(
     val nomeAlunoCriado: String? = null
 )
 
-/**
- * Orquestra os 3 passos do onboarding reaproveitando os componentes de
- * persistência já existentes no app (TurmaViewModel, DisciplinasViewModel,
- * AlunoHelper) — nenhuma lógica de gravação é duplicada aqui, apenas o
- * encadeamento entre os passos e o estado de qual tela mostrar.
- */
 class OnboardingViewModel(
     application: Application,
-    private val context: Context
+    private val turmaRepository: TurmaRepository,
+    private val disciplinaRepository: DisciplinaRepository,
+    private val alunoHelper: AlunoHelper
 ) : AndroidViewModel(application) {
 
     private val _uiState = MutableStateFlow(OnboardingUiState())
     val uiState: StateFlow<OnboardingUiState> = _uiState.asStateFlow()
 
-    private val turmaViewModel = TurmaViewModel(TurmaRepository(context))
-
-    private val alunoHelper = AlunoHelper(context)
-
-    // DisciplinasViewModel depende do turmaId da turma recém-criada, então
-    // só é instanciado quando o passo TURMA termina (ver criarTurma).
-    private var disciplinasViewModel: DisciplinasViewModel? = null
+    private val appContext: Context get() = getApplication<Application>().applicationContext
 
     fun criarTurma(nome: String, classe: String, descricao: String, diretor: String) {
         if (nome.isBlank() || classe.isBlank()) {
-            _uiState.value = _uiState.value.copy(erro = context.getString(R.string.onboarding_erro_turma_invalida))
+            _uiState.value = _uiState.value.copy(
+                erro = appContext.getString(R.string.onboarding_erro_turma_invalida)
+            )
             return
         }
+
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(carregando = true, erro = null)
 
-            when (val resultado = turmaViewModel.addTurmaEAguardar(nome, descricao, classe, diretor)) {
-                is AddTurmaResultado.Sucesso -> {
-                    disciplinasViewModel = DisciplinasViewModel(
-                        repository = LocalDisciplinaRepository(AppDatabase.getDatabase(context).disciplinaDao()),
-                        parentId = resultado.turma.id.toString()
+            val resultado = withContext(Dispatchers.IO) {
+                try {
+                    val turmaCriada = turmaRepository.addTurma(
+                        nome = nome,
+                        descricao = descricao,
+                        classe = classe,
+                        diretor = diretor
                     )
+                    AddTurmaResultado.Sucesso(turmaCriada)
+                } catch (e: Exception) {
+                    AddTurmaResultado.Erro(
+                        e.message ?: appContext.getString(R.string.onboarding_erro_turma_invalida)
+                    )
+                }
+            }
+
+            when (resultado) {
+                is AddTurmaResultado.Sucesso -> {
                     _uiState.value = _uiState.value.copy(
                         carregando = false,
                         turmaCriada = resultado.turma,
@@ -91,35 +97,83 @@ class OnboardingViewModel(
 
     fun criarDisciplina(nome: String, professor: String, cargaHoraria: String, detalhes: String) {
         if (nome.isBlank()) {
-            _uiState.value = _uiState.value.copy(erro = context.getString(R.string.onboarding_erro_disciplina_sem_nome))
+            _uiState.value = _uiState.value.copy(
+                erro = appContext.getString(R.string.onboarding_erro_disciplina_sem_nome)
+            )
             return
         }
-        val vm = disciplinasViewModel ?: return
-        vm.adicionarDisciplina(nome, professor, cargaHoraria, detalhes)
-        _uiState.value = _uiState.value.copy(
-            erro = null,
-            nomeDisciplinaCriada = nome,
-            passo = OnboardingPasso.ALUNO
-        )
+
+        val turmaId = _uiState.value.turmaCriada?.id ?: run {
+            _uiState.value = _uiState.value.copy(
+                erro = appContext.getString(R.string.onboarding_erro_turma_invalida)
+            )
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(carregando = true, erro = null)
+
+            withContext(Dispatchers.IO) {
+                // Ajustado para usar saveDisciplina do DisciplinaRepository
+                disciplinaRepository.saveDisciplina(
+                    Disciplina(
+                        nome = nome,
+                        prof = professor,
+                        nomecarga = cargaHoraria,
+                        descricao = detalhes,
+                        turmaId = turmaId
+                    )
+                )
+            }
+
+            _uiState.value = _uiState.value.copy(
+                carregando = false,
+                erro = null,
+                nomeDisciplinaCriada = nome,
+                passo = OnboardingPasso.ALUNO
+            )
+        }
     }
 
     fun criarAluno(nome: String, genero: String, idade: Int) {
         if (nome.isBlank()) {
-            _uiState.value = _uiState.value.copy(erro = context.getString(R.string.onboarding_erro_aluno_sem_nome))
+            _uiState.value = _uiState.value.copy(
+                erro = appContext.getString(R.string.onboarding_erro_aluno_sem_nome)
+            )
             return
         }
-        val turmaId = _uiState.value.turmaCriada?.id ?: return
-        alunoHelper.addAluno(
-            Aluno(id = 0, nome = nome, genero = genero, idade = idade, disciplinaId = turmaId)
-        )
-        _uiState.value = _uiState.value.copy(
-            erro = null,
-            nomeAlunoCriado = nome,
-            passo = OnboardingPasso.CONCLUIDO
-        )
+
+        val turmaId = _uiState.value.turmaCriada?.id ?: run {
+            _uiState.value = _uiState.value.copy(
+                erro = appContext.getString(R.string.onboarding_erro_turma_invalida)
+            )
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(carregando = true, erro = null)
+
+            withContext(Dispatchers.IO) {
+                alunoHelper.addAluno(
+                    Aluno(
+                        id = 0,
+                        nome = nome,
+                        genero = genero,
+                        idade = idade,
+                        disciplinaId = turmaId
+                    )
+                )
+            }
+
+            _uiState.value = _uiState.value.copy(
+                carregando = false,
+                erro = null,
+                nomeAlunoCriado = nome,
+                passo = OnboardingPasso.CONCLUIDO
+            )
+        }
     }
 
-    /** Avança para o próximo passo sem criar nada — usado pelo botão "Agora não". */
     fun pularPasso() {
         val proximo = when (_uiState.value.passo) {
             OnboardingPasso.TURMA -> OnboardingPasso.DISCIPLINA
@@ -127,28 +181,39 @@ class OnboardingViewModel(
             OnboardingPasso.ALUNO -> OnboardingPasso.CONCLUIDO
             OnboardingPasso.CONCLUIDO -> OnboardingPasso.CONCLUIDO
         }
-        // Pular o passo TURMA implica não haver turma nem parentId válido
-        // para os passos seguintes — pulamos direto para CONCLUIDO nesse caso.
+
+        val passoFinal = if (_uiState.value.turmaCriada == null && proximo != OnboardingPasso.TURMA) {
+            OnboardingPasso.CONCLUIDO
+        } else {
+            proximo
+        }
+
         _uiState.value = _uiState.value.copy(
             erro = null,
-            passo = if (_uiState.value.turmaCriada == null && proximo != OnboardingPasso.TURMA) {
-                OnboardingPasso.CONCLUIDO
-            } else {
-                proximo
-            }
+            passo = passoFinal
         )
     }
 
     fun marcarComoVisto() {
-        OnboardingPrefs.marcarComoVisto(context)
+        viewModelScope.launch(Dispatchers.IO) {
+            OnboardingPrefs.marcarComoVisto(appContext)
+        }
     }
 
     class Factory(private val context: Context) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            @Suppress("UNCHECKED_CAST")
+            val application = context.applicationContext as Application
+
+            val turmaRepository = TurmaRepository(application)
+            val disciplinaRepository = DisciplinaRepository(application)
+            val alunoHelper = AlunoHelper(application)
+
             return OnboardingViewModel(
-                context.applicationContext as Application,
-                context.applicationContext
+                application = application,
+                turmaRepository = turmaRepository,
+                disciplinaRepository = disciplinaRepository,
+                alunoHelper = alunoHelper
             ) as T
         }
     }
