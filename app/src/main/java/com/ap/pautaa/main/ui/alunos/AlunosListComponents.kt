@@ -450,106 +450,117 @@ fun DialogoEntradaSaida(
     var barraAberta by remember { mutableStateOf<BarraEntradaSaida?>(null) }
 
     Dialog(onDismissRequest = onDismiss) {
-        Column(
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 6.dp
         ) {
-            BarraAcordeao(
-                expandido = false,
-                onClickHeader = {},
-                header = {
-                    IconeCirculoLinha(icone = Icons.Default.RadioButtonChecked)
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = aluno.nome,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            ) {}
-
-            BarraAcordeao(
-                expandido = barraAberta == BarraEntradaSaida.SAIU,
-                onClickHeader = {
-                    barraAberta = if (barraAberta == BarraEntradaSaida.SAIU) null
-                    else BarraEntradaSaida.SAIU
-                },
-                header = {
-                    Text(
-                        text = stringResource(R.string.alunos_esse_aluno_saiu),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                OpcaoEntradaSaida(
-                    emoji = "🕊️",
-                    texto = stringResource(R.string.alunos_motivo_faleceu),
-                    onClick = {
-                        onSalvarSaida(MotivoSaida.FALECIDO)
-                        onDismiss()
+                BarraAcordeao(
+                    expandido = false,
+                    onClickHeader = {},
+                    header = {
+                        IconeCirculoLinha(icone = Icons.Default.RadioButtonChecked)
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            text = aluno.nome,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
-                )
-                DivisoriaOpcao()
-                OpcaoEntradaSaida(
-                    emoji = "🚪",
-                    texto = stringResource(R.string.alunos_motivo_desistiu),
-                    onClick = {
-                        onSalvarSaida(MotivoSaida.DESISTENTE)
-                        onDismiss()
-                    }
-                )
-                DivisoriaOpcao()
-                OpcaoEntradaSaida(
-                    emoji = "🔄",
-                    texto = stringResource(R.string.alunos_motivo_transferiu),
-                    onClick = {
-                        onSalvarSaida(MotivoSaida.TRANSFERIDO)
-                        onDismiss()
-                    }
-                )
-            }
+                ) {}
 
-            BarraAcordeao(
-                expandido = barraAberta == BarraEntradaSaida.ENTROU,
-                onClickHeader = {
-                    barraAberta = if (barraAberta == BarraEntradaSaida.ENTROU) null
-                    else BarraEntradaSaida.ENTROU
-                },
-                header = {
-                    Text(
-                        text = stringResource(R.string.alunos_esse_aluno_entrou),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f)
+                BarraAcordeao(
+                    expandido = barraAberta == BarraEntradaSaida.SAIU,
+                    onClickHeader = {
+                        barraAberta = if (barraAberta == BarraEntradaSaida.SAIU) null
+                        else BarraEntradaSaida.SAIU
+                    },
+                    header = {
+                        Text(
+                            text = stringResource(R.string.alunos_esse_aluno_saiu),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                ) {
+                    OpcaoEntradaSaida(
+                        icone = Icons.Default.Block,
+                        texto = stringResource(R.string.alunos_motivo_faleceu),
+                        onClick = {
+                            onSalvarSaida(MotivoSaida.FALECIDO)
+                            onDismiss()
+                        }
+                    )
+                    DivisoriaOpcao()
+                    OpcaoEntradaSaida(
+                        icone = Icons.Default.ExitToApp,
+                        texto = stringResource(R.string.alunos_motivo_desistiu),
+                        onClick = {
+                            onSalvarSaida(MotivoSaida.DESISTENTE)
+                            onDismiss()
+                        }
+                    )
+                    DivisoriaOpcao()
+                    OpcaoEntradaSaida(
+                        icone = Icons.Default.SwapHoriz,
+                        texto = stringResource(R.string.alunos_motivo_transferiu),
+                        onClick = {
+                            onSalvarSaida(MotivoSaida.TRANSFERIDO)
+                            onDismiss()
+                        }
                     )
                 }
-            ) {
-                OpcaoEntradaSaida(
-                    emoji = "✅",
-                    texto = stringResource(R.string.alunos_sim_entrou),
-                    corFundoIcone = Color(0xFFDCF5E1),
-                    onClick = {
-                        onSalvarEntrada()
-                        onDismiss()
+
+                BarraAcordeao(
+                    expandido = barraAberta == BarraEntradaSaida.ENTROU,
+                    onClickHeader = {
+                        barraAberta = if (barraAberta == BarraEntradaSaida.ENTROU) null
+                        else BarraEntradaSaida.ENTROU
+                    },
+                    header = {
+                        Text(
+                            text = stringResource(R.string.alunos_esse_aluno_entrou),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
-                )
-                DivisoriaOpcao()
-                OpcaoEntradaSaida(
-                    emoji = "❌",
-                    texto = stringResource(R.string.alunos_nao_entrou),
-                    corFundoIcone = Color(0xFFFCE3E1),
-                    onClick = onDismiss
-                )
+                ) {
+                    OpcaoEntradaSaida(
+                        icone = Icons.Default.Check,
+                        texto = stringResource(R.string.alunos_sim_entrou),
+                        corFundoIcone = Color(0xFFDCF5E1),
+                        corIcone = Color(0xFF1A6B35),
+                        onClick = {
+                            onSalvarEntrada()
+                            onDismiss()
+                        }
+                    )
+                    DivisoriaOpcao()
+                    OpcaoEntradaSaida(
+                        icone = Icons.Default.Close,
+                        texto = stringResource(R.string.alunos_nao_entrou),
+                        corFundoIcone = Color(0xFFFCE3E1),
+                        corIcone = Color(0xFFB3261E),
+                        onClick = onDismiss
+                    )
+                }
             }
         }
     }
@@ -612,9 +623,10 @@ private fun IconeCirculoLinha(icone: ImageVector) {
 
 @Composable
 private fun OpcaoEntradaSaida(
-    emoji: String,
+    icone: ImageVector,
     texto: String,
     corFundoIcone: Color = Color(0xFFF3E1E6),
+    corIcone: Color = MaterialTheme.colorScheme.onSurface,
     onClick: () -> Unit
 ) {
     Row(
@@ -631,7 +643,12 @@ private fun OpcaoEntradaSaida(
                 .background(corFundoIcone),
             contentAlignment = Alignment.Center
         ) {
-            Text(text = emoji, fontSize = 15.sp)
+            Icon(
+                imageVector = icone,
+                contentDescription = null,
+                tint = corIcone,
+                modifier = Modifier.size(16.dp)
+            )
         }
         Spacer(Modifier.width(14.dp))
         Text(

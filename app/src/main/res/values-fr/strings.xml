@@ -1427,20 +1427,11 @@
 
 
 
-    <!-- Profil & En-tête -->
-
-    <!-- Onglets -->
-
-    <!-- Contenu À la une et Cours -->
-
-    <!-- Cours / Cartes -->
-
-    <!-- Temps relatif -->
-
-    <!-- Auth / Connexion -->
-
-    <!-- Messages de Validation et d'Erreur -->
-
-    <!-- Bottom Sheets & Profil Actions -->
+    <string name="horario_sem_horario">Pas d\'horaire</string>
+    <string name="horario_sem_aulas_hoje">Pas de cours aujourd\'hui</string>
+    <string name="horario_proxima">Suivant : %1$s (%2$s)</string>
+    <string name="horario_fim_aulas">Fin des cours</string>
+    <string name="horario_agora">Actuellement : %1$s</string>
+    <string name="horario_intervalo_ate">Pause jusqu\'à %1$s</string>
 
 </resources>

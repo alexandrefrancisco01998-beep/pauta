@@ -1,5 +1,6 @@
 package com.ap.pautaa.main.ui.home
 
+import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -9,11 +10,9 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,15 +28,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Assignment
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Smartphone
-import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -54,11 +53,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.ap.pautaa.Horario
+import com.ap.pautaa.HorarioHelper
 import com.ap.pautaa.R
+import com.ap.pautaa.obterTextoHorarioSimples
 import com.ap.pautaa.entity.Turma as TurmaEntity
 import com.ap.pautaa.sala.SalaRef
 
@@ -78,10 +81,16 @@ data class ConteudoCard(
 fun CardTurmaOuSala(
     conteudo: ConteudoCard,
     atalhos: List<AtalhoTurma>,
+    horariosTurma: List<Horario> = emptyList(),
     onHorarioClick: (() -> Unit)? = null,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val textoHorarioDinamico = remember(horariosTurma) {
+        obterTextoHorarioSimples(context, horariosTurma)
+    }
+
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -173,9 +182,11 @@ fun CardTurmaOuSala(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = stringResource(R.string.horario_de_aulas),
+                            text = textoHorarioDinamico,
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Spacer(modifier = Modifier.weight(1f))
                         Icon(
@@ -203,9 +214,10 @@ fun CardTurma(
     onBackup: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val rotuloDisciplinas = stringResource(R.string.sem_disciplinas_mostrar)
-    val rotuloAlunos = stringResource(R.string.nome)
-    val rotuloPauta = stringResource(R.string.aproveitamento_pedagogico)
+    val context = LocalContext.current
+    val horariosTurma = remember(turma.id) {
+        HorarioHelper(context).getHorario(turma.id)
+    }
 
     val atalhos = remember(turma.id, onDisciplina, onAlunos, onPauta) {
         listOf(
@@ -220,11 +232,12 @@ fun CardTurma(
             titulo = turma.nome,
             subtitulo = turma.classe,
             descricaoExtra = turma.descricao,
-            iconeTopo = Icons.Outlined.Cloud,
+            iconeTopo = Icons.Outlined.CloudDone,
             descricaoIconeTopo = stringResource(R.string.guardar_na_nuvem),
             onIconeTopoClick = onBackup
         ),
         atalhos = atalhos,
+        horariosTurma = horariosTurma,
         onHorarioClick = onHorario,
         onLongClick = onLongPress,
         modifier = modifier
@@ -257,6 +270,7 @@ fun CardSala(
             descricaoIconeTopo = if (ehCriador) stringResource(R.string.sala_que_criei) else stringResource(R.string.sala_que_entrei)
         ),
         atalhos = atalhos,
+        horariosTurma = emptyList(),
         onHorarioClick = null,
         onLongClick = onLongClick,
         modifier = modifier

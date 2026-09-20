@@ -1370,20 +1370,10 @@
 
 
 
-    <!-- Profile & Header -->
-
-    <!-- Tabs -->
-
-    <!-- Highlights & Classes Content -->
-
-    <!-- Classes / Maps -->
-
-    <!-- Relative Time -->
-
-    <!-- Auth / Login -->
-
-    <!-- Validation and Error Messages -->
-
-    <!-- Bottom Sheets & Profile Actions -->
-
+<string name="horario_sem_horario">No schedule</string>
+    <string name="horario_sem_aulas_hoje">No classes today</string>
+    <string name="horario_proxima">Next: %1$s (%2$s)</string>
+    <string name="horario_fim_aulas">End of classes</string>
+    <string name="horario_agora">Now: %1$s</string>
+    <string name="horario_intervalo_ate">Break until %1$s</string>
 </resources>
