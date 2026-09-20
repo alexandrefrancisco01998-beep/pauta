@@ -139,14 +139,15 @@ class PautaExamesPdfGenerator(
 
                 val exameHelper = ExameHelper(activity)
 
-                val disciplinasComExame = when (classeNumer) {
-                    "6ª Classe","6ª classe" ,"6 Classe" ,"6 classe" ,"6ª" -> listOf(
+                // Verificação flexível por inclusão do número da classe para evitar falhas de formatação
+                val disciplinasComExame = when {
+                    classeNumer.contains("6", ignoreCase = true) -> listOf(
                         "Português", "Língua Portuguesa","L.P",
                         "Matemática","Mat",
                         "Ciências Sociais", "C.S",
                         "Ciências Naturais", "C.N"
                     )
-                    "9ª Classe","9ª classe" ,"9 Classe" ,"9 classe" ,"9ª"  -> listOf(
+                    classeNumer.contains("9", ignoreCase = true) -> listOf(
                         "Português", "Língua Portuguesa",
                         "Inglês", "Língua Inglesa",
                         "História",
@@ -156,7 +157,7 @@ class PautaExamesPdfGenerator(
                         "Química",
                         "Biologia"
                     )
-                    "12ª Classe","12ª classe" ,"12 Classe" ,"12 classe" ,"12ª"  -> listOf(
+                    classeNumer.contains("12", ignoreCase = true) -> listOf(
                         "Português", "Língua Portuguesa",
                         "Inglês", "Língua Inglesa",
                         "Francês", "Língua Francesa",
@@ -308,28 +309,19 @@ class PautaExamesPdfGenerator(
                                 cabecalhoCell.horizontalAlignment = Element.ALIGN_CENTER
                                 cabecalhoCell.minimumHeight = 180f
                                 try {
-
                                     val inputStream = activity.assets.open("emblema.png")
                                     val bytes = inputStream.readBytes()
-
                                     val logo = Image.getInstance(bytes)
-
                                     logo.scaleToFit(80f, 80f)
                                     logo.alignment = Element.ALIGN_CENTER
-
                                     cabecalhoCell.addElement(logo)
-
                                 } catch (e: Exception) {
-
                                     e.printStackTrace()
-
                                     val logoTexto = Paragraph(
                                         activity.getString(R.string.emblema_de_mocambique),
                                     )
-
                                     logoTexto.alignment = Element.ALIGN_CENTER
                                     logoTexto.spacingAfter = 10f
-
                                     cabecalhoCell.addElement(logoTexto)
                                 }
                                 val paragrafo1 = Paragraph(activity.getString(R.string.republica_de_mocambique), fonteTituloGrande)

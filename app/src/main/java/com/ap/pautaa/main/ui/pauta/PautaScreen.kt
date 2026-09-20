@@ -307,15 +307,15 @@ fun PautaScreen(
                     if (turmaIdLong != 0L) boletimPdfGenerator.iniciar() else erroTurmaNaoEncontrada()
                 },
                 bilhetinhos = listOf(
-                    "Resultados" to bilhetinho1,
-                    "Aprovados" to bilhetinho2,
-                    "Reprovados" to bilhetinho3,
-                    "Exame" to bilhetinho4,
-                    "Notas Parciais" to bilhetinho5,
-                    "Frequência" to bilhetinho6,
-                    "Final de Ano" to bilhetinho7,
-                    "Média" to bilhetinho8,
-                    "Personalizado" to bilhetinho9
+                    "Rosa" to bilhetinho1,
+                    "Profissional" to bilhetinho2,
+                    "Ouro" to bilhetinho3,
+                    "Azul" to bilhetinho4,
+                    "cinza" to bilhetinho5,
+                    "Moderno" to bilhetinho6,
+                    "Futurista" to bilhetinho7,
+                    "Laranja" to bilhetinho8,
+                    "Vermelho" to bilhetinho9
                 ),
                 onGerarBilhetinho = { gerador ->
                     if (turmaIdLong != 0L) gerador.iniciar() else erroTurmaNaoEncontrada()
