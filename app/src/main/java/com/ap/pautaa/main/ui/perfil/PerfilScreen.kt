@@ -197,7 +197,7 @@ fun PerfilScreen(
 
                 Spacer(Modifier.height(PerfilSpacing.secao))
 
-                // Seção 3 — Tabs + Conteúdo Fluído
+                // Seção 3 — hTabs + Conteúdo Fluído
                 PerfilTabs(
                     abaSelecionada = uiState.abaSelecionada,
                     onAbaSelecionada = { viewModel.selecionarAba(it) }
