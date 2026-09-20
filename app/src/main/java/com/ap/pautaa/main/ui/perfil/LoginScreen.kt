@@ -1,6 +1,7 @@
 package com.ap.pautaa.main.ui.perfil
 
 import android.app.Activity
+import android.util.Log
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
@@ -67,11 +68,14 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.R
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import kotlinx.coroutines.launch
+
+private const val TAG = "LoginScreen"
 
 @Composable
 fun Modifier.bounceClick(
@@ -140,24 +144,30 @@ fun LoginScreen(
                     .build()
 
                 val activity = context as? Activity
-                val result = if (activity != null) {
-                    credentialManager.getCredential(request = request, context = activity)
-                } else {
-                    credentialManager.getCredential(request = request, context = context)
-                }
+                val result = credentialManager.getCredential(
+                    request = request,
+                    context = activity ?: context
+                )
 
                 val credential = result.credential
                 if (credential is CustomCredential &&
                     credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
                 ) {
-                    val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
+                    val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
+                    val idToken = googleIdTokenCredential.idToken
                     viewModel.autenticarComGoogleToken(idToken)
                 } else {
                     viewModel.definirErroGeral(msgErroSuporte)
                 }
-            } catch (_: GetCredentialCancellationException) {
+            } catch (e: GetCredentialCancellationException) {
+                // Utilizador cancelou o pop-up de login, não é necessário tratar como erro crítico
+                Log.d(TAG, "Login com Google cancelado pelo utilizador.")
+            } catch (e: GetCredentialException) {
+                Log.e(TAG, "Erro do CredentialManager no Google Sign-In", e)
+                viewModel.definirErroGeral(String.format(msgErroGoogleFmt, e.localizedMessage ?: "Erro desconhecido"))
             } catch (e: Exception) {
-                viewModel.definirErroGeral(String.format(msgErroGoogleFmt, e.message))
+                Log.e(TAG, "Erro geral no Login com Google", e)
+                viewModel.definirErroGeral(String.format(msgErroGoogleFmt, e.localizedMessage ?: "Erro desconhecido"))
             }
         }
     }
