@@ -21,7 +21,8 @@ object PautaThumbnailGenerator {
     private const val LARGURA_THUMB_PX = 220
     private const val ALTURA_THUMB_PX = 300
 
-    private const val MINIMO_ALUNOS_PARA_THUMBNAIL = 25
+    // Ajustado para 0 para permitir que qualquer turma gere e utilize o cache permanentemente
+    private const val MINIMO_ALUNOS_PARA_THUMBNAIL = 0
 
     private const val MAX_GERACOES_SIMULTANEAS = 3
     private val semaforo = Semaphore(MAX_GERACOES_SIMULTANEAS)

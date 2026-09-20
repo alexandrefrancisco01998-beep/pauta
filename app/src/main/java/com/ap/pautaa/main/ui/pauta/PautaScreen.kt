@@ -378,30 +378,31 @@ private fun PautaConteudoPrincipal(
     val txtBilhetinhos = stringResource(R.string.bilhetinhos)
     val txtMais = stringResource(R.string.mais)
 
-    val itensMaisUsados = remember(turmaId) {
+    // Chaves globais para gerar o thumbnail apenas uma vez para todas as turmas
+    val itensMaisUsados = remember {
         listOf(
             ItemPauta(
-                chave = "${turmaId}_branco",
+                chave = "global_branco",
                 titulo = txtEmBranco,
                 onClick = onAbrirPautaEmBranco,
                 gerarAmostra = { },
                 ehEmBranco = true
             ),
-            ItemPauta("${turmaId}_a4", txtPautaA4, onGerarA4, amostraA4)
+            ItemPauta("global_a4", txtPautaA4, onGerarA4, amostraA4)
         )
     }
 
-    val itensPautasExames = remember(turmaId) {
+    val itensPautasExames = remember {
         listOf(
-            ItemPauta("${turmaId}_frequencia", txtPautaFrequencia, onGerarPautaFrequencia, amostraPautaFrequencia),
-            ItemPauta("${turmaId}_exames", txtPautaExames, onGerarPautaExames, amostraPautaExames)
+            ItemPauta("global_frequencia", txtPautaFrequencia, onGerarPautaFrequencia, amostraPautaFrequencia),
+            ItemPauta("global_exames", txtPautaExames, onGerarPautaExames, amostraPautaExames)
         )
     }
 
-    val itensBilhetinhos = remember(turmaId, bilhetinhos) {
+    val itensBilhetinhos = remember(bilhetinhos) {
         bilhetinhos.mapIndexed { index, (nome, gerador) ->
             ItemPauta(
-                chave = "${turmaId}_bilhetinho_$index",
+                chave = "global_bilhetinho_$index",
                 titulo = nome,
                 onClick = { onGerarBilhetinho(gerador) },
                 gerarAmostra = { uri -> amostraBilhetinho(gerador, uri) }
@@ -409,8 +410,8 @@ private fun PautaConteudoPrincipal(
         }
     }
 
-    val itensMais = remember(turmaId) {
-        listOf(ItemPauta("${turmaId}_boletim", txtBoletim, onGerarBoletim, amostraBoletim))
+    val itensMais = remember {
+        listOf(ItemPauta("global_boletim", txtBoletim, onGerarBoletim, amostraBoletim))
     }
 
     val secoes = remember(itensMaisUsados, itensPautasExames, itensBilhetinhos, itensMais) {
@@ -523,6 +524,16 @@ private fun PautaGridCard(
 
     LaunchedEffect(chaveThumbnail, ehEmBranco) {
         if (ehEmBranco) return@LaunchedEffect
+
+        // 1. Tenta recuperar imediatamente do cache em disco global
+        val cacheExistente = PautaThumbnailGenerator.obterOuNulo(context, chaveThumbnail)
+        if (cacheExistente != null) {
+            thumbnail = cacheExistente
+            carregando = false
+            return@LaunchedEffect
+        }
+
+        // 2. Se não existir, gera apenas uma vez e guarda permanentemente
         carregando = true
         thumbnail = PautaThumbnailGenerator.gerarSeNecessario(
             context = context,
