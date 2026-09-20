@@ -139,7 +139,7 @@ class PautaExamesPdfGenerator(
 
                 val exameHelper = ExameHelper(activity)
 
-                // Verificação flexível por inclusão do número da classe para evitar falhas de formatação
+                // Verificação flexível por incluhsão do número da classe para evitar falhas de formatação
                 val disciplinasComExame = when {
                     classeNumer.contains("6", ignoreCase = true) -> listOf(
                         "Português", "Língua Portuguesa","L.P",
