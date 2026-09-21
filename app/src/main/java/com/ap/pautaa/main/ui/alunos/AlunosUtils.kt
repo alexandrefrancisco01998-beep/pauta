@@ -295,7 +295,7 @@ fun gerarPdfMapaCompleto(
         alignment = Element.ALIGN_CENTER; spacingAfter = 18f
     })
 
-    // ── Secção 1: Estatísticas ──────────────────────────────────────────
+    //── Secção 1: Estatísticas ──────────────────────────────────────────
     documento.add(Paragraph(context.getString(R.string.pdf_estatisticas), sectionFont).apply { spacingAfter = 10f })
     val homens   = todosAlunos.count { it.genero.equals("H", true) }
     val mulheres = todosAlunos.count { it.genero.equals("M", true) }
