@@ -60,7 +60,8 @@ fun ListaAlunosContent(
         contentPadding = PaddingValues(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
-        if (onMarcarPresenca != null) {
+        // Correção aplicada: O card de presença só aparece se houver função E a lista de alunos não estiver vazia
+        if (onMarcarPresenca != null && alunos.isNotEmpty()) {
             item(key = "card_presenca") {
                 CardPresencaTopo(
                     onMarcarPresenca = onMarcarPresenca,

@@ -1424,7 +1424,8 @@
 
 
 
-
+<string name="escola_vazia_titulo">Voici où seront les classes de l'école</string>
+    <string name="escola_vazia_subtitulo">Vous pouvez ajouter des professeurs à l'école lorsqu'elle est vide.</string>
 
 
     <string name="horario_sem_horario">Pas d\'horaire</string>

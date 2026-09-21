@@ -1278,6 +1278,12 @@
     <!-- Bottom Sheets e Ações de Perfil -->
     <string name="perfil_card_ultima_avaliacao">Last Evaluation</string>
 
+
+
+    <string name="escola_vazia_titulo">Here is where school classes will be</string>
+    <string name="escola_vazia_subtitulo">You can add teachers to the school when it is empty.</string>
+
+
     <string name="horario_sem_horario">No schedule</string>
     <string name="horario_sem_aulas_hoje">No classes today</string>
     <string name="horario_proxima">Next: %1$s (%2$s)</string>

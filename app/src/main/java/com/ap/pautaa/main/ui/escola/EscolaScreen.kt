@@ -13,6 +13,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,7 +41,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Class
 import androidx.compose.material.icons.outlined.DomainAdd
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Mail
@@ -82,8 +82,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -319,19 +321,40 @@ private fun EscolaConteudo(
         }
 
         if (state.turmasFiltrada.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        imageVector = Icons.Outlined.Class,
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.escola_vazia),
                         contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.outline
+                        modifier = Modifier
+                            .size(180.dp)
                     )
-                    Spacer(Modifier.height(8.dp))
+
+                    Spacer(modifier = Modifier.height(20.dp))
+
                     Text(
-                        text = stringResource(R.string.escola_sem_turmas_titulo),
+                        text = stringResource(R.string.escola_vazia_titulo),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = stringResource(R.string.escola_vazia_subtitulo),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
                     )
                 }
             }
@@ -393,6 +416,7 @@ private fun ProfessorStoryItem(professor: ProfessorStory, onClick: () -> Unit) {
         )
     }
 }
+
 @Composable
 private fun CardTurmaEscola(
     turma: Sala,
@@ -400,14 +424,12 @@ private fun CardTurmaEscola(
     onAlunos: () -> Unit,
     onMapas: () -> Unit
 ) {
-    // 1. Obter as strings no contexto Composable principal
     val labelDisciplinas = stringResource(R.string.escola_atalho_disciplinas)
     val labelAlunos = stringResource(R.string.escola_atalho_alunos)
     val labelMapas = stringResource(R.string.escola_atalho_mapas)
     val subtituloGeral = stringResource(R.string.escola_classe_geral)
     val descricaoCriador = stringResource(R.string.escola_criador_prefixo, turma.criadorNome)
 
-    // 2. Passar os valores já resolvidos para o remember
     val atalhos = remember(turma.id, labelDisciplinas, labelAlunos, labelMapas) {
         listOf(
             AtalhoTurma(labelDisciplinas, Icons.Outlined.MenuBook, onDisciplina),
@@ -429,6 +451,7 @@ private fun CardTurmaEscola(
         onLongClick = {}
     )
 }
+
 // ==================== LISTA DE PROFESSORES ====================
 
 @OptIn(ExperimentalMaterial3Api::class)
