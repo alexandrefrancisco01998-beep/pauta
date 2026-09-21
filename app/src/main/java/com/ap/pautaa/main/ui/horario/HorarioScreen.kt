@@ -1,5 +1,6 @@
 package com.ap.pautaa.main.ui.horario
 
+import android.app.TimePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -31,9 +31,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -56,10 +56,11 @@ fun HorarioScreen(
     var linhaEditandoHora by remember { mutableStateOf<Int?>(null) }
     var celulaEditandoDisciplina by remember { mutableStateOf<Pair<Int, Int>?>(null) }
 
-    Scaffold {
+    Scaffold { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(paddingValues)
         ) {
             GradeHorario(
                 celulas = celulas,
@@ -69,12 +70,12 @@ fun HorarioScreen(
         }
     }
 
-    // Dialog para introdução manual de horário (para facilitada acessibilidade)
+    // Dialog amigável com seletor de relógio (TimePicker) para evitar falhas de digitação
     linhaEditandoHora?.let { linha ->
         val celulaAtual = celulas.find { it.linha == linha && it.dia == 0 }
         SeletorHoraEntradaSaida(
-            horaEntradaInicial = celulaAtual?.horaEntrada ?: "00:00",
-            horaSaidaInicial = celulaAtual?.horaSaida ?: "00:00",
+            horaEntradaInicial = celulaAtual?.horaEntrada?.takeIf { it.isNotBlank() } ?: "07:30",
+            horaSaidaInicial = celulaAtual?.horaSaida?.takeIf { it.isNotBlank() } ?: "08:15",
             onConfirmar = { horaE, horaS ->
                 viewModel.salvarHora(turmaId, linha, horaE, horaS)
                 linhaEditandoHora = null
@@ -96,7 +97,6 @@ fun HorarioScreen(
         )
     }
 }
-
 
 @Composable
 private fun GradeHorario(
@@ -122,14 +122,6 @@ private fun GradeHorario(
     val horizontalScrollState = rememberScrollState()
     val verticalScrollState = rememberScrollState()
 
-    /*
-     * Quando abrir, posiciona automaticamente no dia atual.
-     *
-     * 0 = Hora
-     * 1 = Segunda
-     * 2 = Terça
-     * ...
-     */
     LaunchedEffect(diaAtual) {
         if (diaAtual > 0) {
             horizontalScrollState.animateScrollTo(
@@ -141,27 +133,18 @@ private fun GradeHorario(
     Column(
         modifier = Modifier.fillMaxSize()
     ) {
-
         // ============================================================
         // CABEÇALHO FIXO
         // ============================================================
-
         Row(
             modifier = Modifier.fillMaxWidth()
         ) {
-
-            // Coluna fixa "Hora"
             Box(
                 modifier = Modifier
                     .width(110.dp)
                     .height(48.dp)
-                    .background(
-                        MaterialTheme.colorScheme.surfaceContainerLow
-                    )
-                    .border(
-                        0.5.dp,
-                        MaterialTheme.colorScheme.outlineVariant
-                    ),
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -172,14 +155,12 @@ private fun GradeHorario(
                 )
             }
 
-            // Dias com scroll horizontal
             Row(
                 modifier = Modifier
                     .weight(1f)
                     .horizontalScroll(horizontalScrollState)
             ) {
                 diasSemana.drop(1).forEachIndexed { index, dia ->
-
                     val numeroDia = index + 1
                     val eDiaAtual = numeroDia == diaAtual
 
@@ -188,26 +169,17 @@ private fun GradeHorario(
                             .width(110.dp)
                             .height(48.dp)
                             .background(
-                                if (eDiaAtual) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceContainerLow
-                                }
+                                if (eDiaAtual) MaterialTheme.colorScheme.primaryContainer
+                                else MaterialTheme.colorScheme.surfaceContainerLow
                             )
-                            .border(
-                                0.5.dp,
-                                MaterialTheme.colorScheme.outlineVariant
-                            )
+                            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
                             .padding(8.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = dia,
-                            color = if (eDiaAtual) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            },
+                            color = if (eDiaAtual) MaterialTheme.colorScheme.onPrimaryContainer
+                            else MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.bodySmall
                         )
@@ -219,91 +191,46 @@ private fun GradeHorario(
         // ============================================================
         // CORPO DA GRADE
         // ============================================================
-
         Row(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(verticalScrollState)
         ) {
-
-            // --------------------------------------------------------
-            // COLUNA DE HORAS FIXA
-            // --------------------------------------------------------
-
             Column {
                 repeat(totalLinhas) { linha ->
-
-                    val celulaHora =
-                        celulas.find {
-                            it.linha == linha && it.dia == 0
-                        }
-
-                    val horaEntrada =
-                        celulaHora?.horaEntrada ?: "00:00"
-
-                    val horaSaida =
-                        celulaHora?.horaSaida ?: "00:00"
+                    val celulaHora = celulas.find { it.linha == linha && it.dia == 0 }
+                    val horaEntrada = celulaHora?.horaEntrada?.takeIf { it.isNotBlank() } ?: "00:00"
+                    val horaSaida = celulaHora?.horaSaida?.takeIf { it.isNotBlank() } ?: "00:00"
 
                     CelulaHoraGrade(
                         texto = "$horaEntrada\n$horaSaida",
-                        onClick = {
-                            onEditarHora(linha)
-                        }
+                        onClick = { onEditarHora(linha) }
                     )
                 }
             }
 
-            // --------------------------------------------------------
-            // DIAS / DISCIPLINAS COM SCROLL HORIZONTAL
-            // --------------------------------------------------------
-
             Row(
-                modifier = Modifier
-                    .horizontalScroll(horizontalScrollState)
+                modifier = Modifier.horizontalScroll(horizontalScrollState)
             ) {
-
                 Column {
-
                     repeat(totalLinhas) { linha ->
-
                         Row {
-
                             for (dia in 1..6) {
+                                val disciplina = celulas.find {
+                                    it.linha == linha && it.dia == dia
+                                }?.disciplina ?: ""
 
-                                val disciplina =
-                                    celulas.find {
-                                        it.linha == linha &&
-                                                it.dia == dia
-                                    }?.disciplina ?: ""
+                                val celulaHora = celulas.find { it.linha == linha && it.dia == 0 }
+                                val horaEntrada = celulaHora?.horaEntrada?.takeIf { it.isNotBlank() } ?: "00:00"
+                                val horaSaida = celulaHora?.horaSaida?.takeIf { it.isNotBlank() } ?: "00:00"
 
-                                val celulaHora =
-                                    celulas.find {
-                                        it.linha == linha &&
-                                                it.dia == 0
-                                    }
-
-                                val horaEntrada =
-                                    celulaHora?.horaEntrada ?: "00:00"
-
-                                val horaSaida =
-                                    celulaHora?.horaSaida ?: "00:00"
-
-                                val emCurso =
-                                    dia == diaAtual &&
-                                            HorarioViewModel.isCurrentTime(
-                                                horaEntrada,
-                                                horaSaida
-                                            )
+                                val emCurso = dia == diaAtual &&
+                                        HorarioViewModel.isCurrentTime(horaEntrada, horaSaida)
 
                                 CelulaDisciplinaGrade(
                                     texto = disciplina,
                                     destacada = emCurso,
-                                    onClick = {
-                                        onEditarDisciplina(
-                                            linha,
-                                            dia
-                                        )
-                                    }
+                                    onClick = { onEditarDisciplina(linha, dia) }
                                 )
                             }
                         }
@@ -313,6 +240,7 @@ private fun GradeHorario(
         }
     }
 }
+
 @Composable
 private fun CelulaHoraGrade(texto: String, onClick: () -> Unit) {
     Box(
@@ -341,17 +269,8 @@ private fun CelulaDisciplinaGrade(
     destacada: Boolean,
     onClick: () -> Unit
 ) {
-    val corFundo = if (destacada) {
-        MaterialTheme.colorScheme.primaryContainer
-    } else {
-        MaterialTheme.colorScheme.surface
-    }
-
-    val textColor = if (destacada) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
+    val corFundo = if (destacada) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+    val textColor = if (destacada) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
 
     Box(
         modifier = Modifier
@@ -384,71 +303,119 @@ private fun SeletorHoraEntradaSaida(
 ) {
     var horaEntrada by remember { mutableStateOf(horaEntradaInicial) }
     var horaSaida by remember { mutableStateOf(horaSaidaInicial) }
-    var erroValidacao by remember { mutableStateOf(false) }
 
-    // Validação simples de formato HH:mm
-    fun isHoraValida(hora: String): Boolean {
-        val regex = Regex("^([0-1]?[0-9]|2[0-3]):[0-5][0-9]\$")
-        return regex.matches(hora)
+    val context = LocalContext.current
+
+    // Função que aciona o seletor de relógio nativo (extremamente intuitivo e livre de erros)
+    fun mostrarRelogio(horaAtual: String, onHoraSelecionada: (String) -> Unit) {
+        val partes = horaAtual.split(":")
+        val h = partes.getOrNull(0)?.toIntOrNull() ?: 7
+        val m = partes.getOrNull(1)?.toIntOrNull() ?: 30
+
+        TimePickerDialog(
+            context,
+            { _, hourOfDay, minute ->
+                val horaFormatada = String.format("%02d:%02d", hourOfDay, minute)
+                onHoraSelecionada(horaFormatada)
+            },
+            h,
+            m,
+            true // Formato de 24 horas
+        ).show()
     }
 
     AlertDialog(
         onDismissRequest = onCancelar,
         title = { Text(stringResource(R.string.horario_dialog_titulo)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(
                     text = stringResource(R.string.horario_dialog_instrucao),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                OutlinedTextField(
-                    value = horaEntrada,
-                    onValueChange = {
-                        horaEntrada = it
-                        erroValidacao = false
-                    },
-                    label = { Text(stringResource(R.string.horario_label_hora_entrada)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    isError = erroValidacao,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                OutlinedTextField(
-                    value = horaSaida,
-                    onValueChange = {
-                        horaSaida = it
-                        erroValidacao = false
-                    },
-                    label = { Text(stringResource(R.string.horario_label_hora_saida)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    isError = erroValidacao,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                if (erroValidacao) {
+                // Campo de Entrada de Hora (Toque único)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = stringResource(R.string.horario_erro_validacao),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
+                        text = stringResource(R.string.horario_label_hora_entrada),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
                     )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp)
+                            .background(
+                                MaterialTheme.colorScheme.surfaceContainerHigh,
+                                MaterialTheme.shapes.small
+                            )
+                            .border(
+                                1.dp,
+                                MaterialTheme.colorScheme.outline,
+                                MaterialTheme.shapes.small
+                            )
+                            .clickable {
+                                mostrarRelogio(horaEntrada) { novaHora ->
+                                    horaEntrada = novaHora
+                                }
+                            }
+                            .padding(horizontal = 16.dp),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        Text(
+                            text = horaEntrada.ifEmpty { "07:00" },
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+
+                // Campo de Saída de Hora (Toque único)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = stringResource(R.string.horario_label_hora_saida),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp)
+                            .background(
+                                MaterialTheme.colorScheme.surfaceContainerHigh,
+                                MaterialTheme.shapes.small
+                            )
+                            .border(
+                                1.dp,
+                                MaterialTheme.colorScheme.outline,
+                                MaterialTheme.shapes.small
+                            )
+                            .clickable {
+                                mostrarRelogio(horaSaida) { novaHora ->
+                                    horaSaida = novaHora
+                                }
+                            }
+                            .padding(horizontal = 16.dp),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        Text(
+                            text = horaSaida.ifEmpty { "08:00" },
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                 }
             }
         },
         confirmButton = {
             TextButton(
                 onClick = {
-                    val entradaFormatada = horaEntrada.trim()
-                    val saidaFormatada = horaSaida.trim()
-
-                    if (isHoraValida(entradaFormatada) && isHoraValida(saidaFormatada)) {
-                        onConfirmar(entradaFormatada, saidaFormatada)
-                    } else {
-                        erroValidacao = true
-                    }
+                    onConfirmar(horaEntrada, horaSaida)
                 }
             ) {
                 Text(stringResource(R.string.guardar), fontWeight = FontWeight.Bold)
