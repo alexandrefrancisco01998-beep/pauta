@@ -73,7 +73,7 @@
     <string name="perfil_resumo_profissional_titulo">Professional Summary</string>
     <string name="perfil_resumo_placeholder">—</string>
 
-      <string name="perfil_card_certificados">Certificates</string>
+    <string name="perfil_card_certificados">Certificates</string>
     <string name="perfil_card_minha_zip">My ZIP</string>
     <string name="perfil_card_categoria">Category</string>
     <string name="perfil_card_anos_servico">Years of Service</string>
@@ -145,44 +145,14 @@
     <string name="privacidade_compartilhado_titulo">Shared</string>
     <string name="privacidade_compartilhado_descricao">Anyone with the link can view</string>
 
-
-
-
-
-
-
-
-
-
-
-    <!-- Screen: Settings -->
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     <!-- Screen: Account -->
     <string name="alterar_palavra_passe">Change password</string>
     <string name="politicas_privacidade">Privacy policy</string>
     <string name="terminar_sessao">Log out</string>
     <string name="eliminar_conta">Delete account</string>
 
-
     <string name="sair">Log out</string>
     <string name="cancelar">Cancel</string>
-
 
     <!-- Screen: Personal data -->
     <string name="especialidade">Specialty</string>
@@ -202,16 +172,12 @@
     <string name="nome_completo">Full name</string>
     <string name="nome_utilizador">Username</string>
 
-
     <!-- Shared components -->
     <string name="guardar">Save</string>
-
 
     <string name="usuario_nao_autenticado">User not authenticated</string>
     <string name="erro_prefixo">Error: %1$s</string>
     <string name="erro_ao_guardar">Error saving</string>
-
-
 
     <!-- TurmaViewModel / Repository (Errors & Exceptions) -->
     <string name="erro_carregar_turmas">Error loading classes: %1$s</string>
@@ -284,7 +250,13 @@
     <string name="update_snackbar_texto">Update ready. Restart to apply.</string>
     <string name="update_snackbar_btn_reiniciar">Restart</string>
 
-    <!-- TurmaOnlineManager -->
+    <!-- Notification Channels (MyApp) -->
+    <string name="channel_seguidores_name">Followers</string>
+    <string name="channel_permuta_name">Swaps</string>
+    <string name="channel_permuta_desc">Seat swap notifications</string>
+    <string name="channel_aulas_name">Class Reminders</string>
+    <string name="channel_aulas_desc">Class entry and exit notifications</string>
+
     <string name="online_erro_nao_autenticado">You must be authenticated to publish online.</string>
     <string name="online_erro_sem_alunos">The class has no students.\nAdd students before publishing online.</string>
     <string name="online_erro_sem_disciplinas">The class has no subjects.\nAdd subjects before publishing online.</string>
@@ -294,12 +266,7 @@
     <string name="online_progresso_sincronizar">Synchronizing subjects and students…</string>
     <string name="online_erro_inesperado">Unexpected error: %1$s</string>
     <string name="online_erro_desconhecido">Unknown error</string>
-    <!-- Notification Channels (MyApp) -->
-    <string name="channel_seguidores_name">Followers</string>
-    <string name="channel_permuta_name">Swaps</string>
-    <string name="channel_permuta_desc">Seat swap notifications</string>
-    <string name="channel_aulas_name">Class Reminders</string>
-    <string name="channel_aulas_desc">Class entry and exit notifications</string>
+
     <!-- PerfilDialogHelper -->
     <string name="erro_ao_deletar_conta_param">Error deleting account: %1$s</string>
     <string name="erro_ao_apagar_dados_param">Error deleting data: %1$s</string>
@@ -620,7 +587,6 @@
     <string name="cd_modo_claro">Switch to light mode</string>
     <string name="cd_modo_escuro">Switch to dark mode</string>
 
-
     <!-- Card Mapas Topo -->
     <string name="disciplinas_fechar_sugestao">Dismiss suggestion</string>
     <string name="disciplinas_mapa_trimestral">Quarterly report</string>
@@ -638,7 +604,6 @@
     <string name="disciplinas_erro_adicionar">Error adding subject</string>
     <string name="disciplinas_erro_atualizar">Error updating subject</string>
     <string name="disciplinas_erro_deletar">Error deleting subject</string>
-
 
     <!-- Disciplinas Components -->
     <string name="disciplinas_erro_carregar_titulo">Error loading data</string>
@@ -660,7 +625,12 @@
     <string name="disciplinas_placeholder_carga_horaria">E.g., 4 hours/week</string>
     <string name="disciplinas_label_detalhes">Details</string>
 
-    <!-- Tabs and Navigation -->
+    <!-- EscolaManager -->
+    <string name="erro_resposta_invalida_criar_escola">Invalid response from Function criarEscola</string>
+    <string name="erro_escola_id_ausente">escola missing in response</string>
+    <string name="erro_resposta_invalida">Invalid response</string>
+
+    <!-- Abas e Navegação -->
     <string name="estatisticas">Statistics</string>
     <string name="orfaos">Orphans</string>
     <string name="deficientes">Disabled</string>
@@ -668,11 +638,6 @@
     <string name="tentar_novamente">Try again</string>
     <string name="a_gerar">Generating...</string>
     <string name="baixar_mapa_completo">Download Full Map</string>
-    <!-- EscolaManager -->
-    <string name="erro_resposta_invalida_criar_escola">Invalid response from Function criarEscola</string>
-    <string name="erro_escola_id_ausente">escola missing in response</string>
-    <string name="erro_resposta_invalida">Invalid response</string>
-
 
     <!-- ExamesScreen -->
     <string name="selecione_a_disciplina">Select subject</string>
@@ -685,7 +650,8 @@
     <string name="erro_numero_invalido">Invalid number</string>
     <string name="erro_nota_intervalo">Grade between 0 and 20</string>
     <string name="erro_primeira_chamada_realizada">1st sitting completed</string>
-    <!-- Titles and Sections -->
+
+    <!-- Títulos e Seções -->
     <string name="mapa_de_aproveitamento">Performance Report</string>
     <string name="aproveitamento_pedagogico">Pedagogical Performance</string>
     <string name="resultado_de_avaliacao">Assessment Results</string>
@@ -699,12 +665,12 @@
     <string name="turma_classes">Class · Grades</string>
     <string name="legenda_cumprimento">PL – Planned Lessons · TL – Taught Lessons · % – Pass Percentage</string>
 
-    <!-- Terms/Trimesters -->
+    <!-- Trimestres -->
     <string name="trimestre_1">1st Term</string>
     <string name="trimestre_2">2nd Term</string>
     <string name="trimestre_3">3rd Term</string>
 
-    <!-- Messages and Error States -->
+    <!-- Mensagens de Estado e Erro -->
     <string name="carregando_mapa_da_escola">Loading school map...</string>
     <string name="erro_carregar_mapa_estatistico">Could not load statistical map</string>
     <string name="sem_dados_idade">No age data available for this school</string>
@@ -715,7 +681,7 @@
     <string name="sem_disciplinas_mostrar">No subjects to display</string>
     <string name="total_alunos_deficiencia">Total Students with Disabilities: %1$d</string>
 
-    <!-- Toasts and Async Messages -->
+    <!-- Toasts e Mensagens Assíncronas -->
     <string name="mapa_exportado_sucesso">Map exported successfully</string>
     <string name="erro_guardar_ficheiro">Error saving file</string>
     <string name="erro_gerar_pdf">Error generating PDF: %1$s</string>
@@ -725,7 +691,7 @@
     <string name="erro_gerar_mapa_aproveitamento">Error generating performance map</string>
     <string name="erro_abrir_arquivo">Error opening file: %1$s</string>
 
-    <!-- Table and Headers -->
+    <!-- Tabela e Cabeçalhos -->
     <string name="numero_abrev">No.</string>
     <string name="nome">Name</string>
     <string name="idade">Age</string>
@@ -733,20 +699,21 @@
     <string name="nao_especificado">Not specified</string>
     <string name="anos_formato">%1$02d years</string>
 
-    <!-- Orphan Types and Genders -->
+    <!-- Tipos de Órfão e Gêneros -->
     <string name="orfao_pai">Father</string>
     <string name="orfao_mae">Mother</string>
     <string name="orfao_ambos">Both</string>
     <string name="genero_h">M</string>
     <string name="genero_m">F</string>
     <string name="genero_hm">MF</string>
-    <!-- School Module - Actions & TopBar -->
+
+    <!-- Módulo Escola - Ações & TopBar -->
     <string name="escola_todas_classes">All</string>
     <string name="escola_formato_classe">Grade %1$d</string>
     <string name="escola_sem_turmas_titulo">No classes found</string>
     <string name="escola_sem_professores_lista">No teachers added.</string>
 
-    <!-- Teachers & Faculty -->
+    <!-- Professores & Corpo Docente -->
     <string name="escola_corpo_docente">Teaching Staff</string>
     <string name="escola_vinculados_singular">%1$d linked teacher</string>
     <string name="escola_vinculados_plural">%1$d linked teachers</string>
@@ -754,31 +721,31 @@
     <string name="escola_sou_eu_formato">%1$s (me)</string>
     <string name="escola_cd_vinculado">Linked</string>
 
-    <!-- Class Card -->
+    <!-- Card de Turma -->
     <string name="escola_atalho_disciplinas">Subjects</string>
     <string name="escola_atalho_alunos">Students</string>
     <string name="escola_atalho_mapas">Reports</string>
     <string name="escola_classe_geral">General</string>
     <string name="escola_criador_prefixo">Creator: %1$s</string>
 
-    <!-- No School State -->
+    <!-- Estado Sem Escola -->
     <string name="escola_sem_escola_titulo">No Linked School</string>
     <string name="escola_sem_escola_subtitulo">Create an institution to organize classes, teachers, and records in one place.</string>
     <string name="escola_btn_criar_escola">Create My School</string>
 
-    <!-- Add Teacher Dialog -->
+    <!-- Diálogo Adicionar Professor -->
     <string name="escola_dialog_add_prof_titulo">Add Teacher</string>
     <string name="escola_dialog_add_prof_subtitulo">Enter the email of the teacher registered on the platform.</string>
     <string name="escola_label_email_prof">Teacher\'s Email</string>
     <string name="escola_erro_email_invalido">Enter a valid email</string>
 
-    <!-- Create School BottomSheet -->
+    <!-- BottomSheet Criar Escola -->
     <string name="escola_sheet_criar_titulo">Register New School</string>
     <string name="escola_label_nome_instituicao">Institution name</string>
     <string name="escola_erro_nome_vazio">Enter the school name</string>
     <string name="escola_btn_concluir_cadastro">Complete Registration</string>
 
-    <!-- ViewModel Messages -->
+    <!-- Mensagens do ViewModel -->
     <string name="escola_erro_carregar_escola_aguarde">School still loading...</string>
     <string name="escola_erro_digite_email">Enter an email</string>
     <string name="escola_msg_prof_adicionado">Teacher added!</string>
@@ -788,9 +755,6 @@
     <string name="escola_erro_criar_escola">Error creating school</string>
     <string name="escola_usuario_padrao">User</string>
 
-
-
-
     <!-- Home / Clipboard & Toasts -->
     <string name="codigo_copiado">Code copied</string>
     <string name="permissao_notificacoes_negada">Without notification permission, you will not receive app notices.</string>
@@ -798,7 +762,7 @@
     <string name="sem_turmas_duvida">No classes, not sure what to do?</string>
     <string name="criar_primeira_turma">Create your first class</string>
 
-    <!-- Home Speed Dial and Actions -->
+    <!-- Home Speed Dial e Ações -->
     <string name="entrar_numa_turma">Join a class</string>
     <string name="criar_na_minha_escola">Create in my school</string>
     <string name="criar_localmente">Create locally</string>
@@ -809,7 +773,7 @@
     <string name="sala_que_criei">Room I created</string>
     <string name="sala_que_entrei">Room I joined</string>
 
-    <!-- Home Dialogs -->
+    <!-- Diálogos Home -->
     <string name="processando">Processing...</string>
     <string name="excluir">Delete</string>
     <string name="codigo_da_sala">Room Code</string>
@@ -852,7 +816,7 @@
     <string name="descricao_label">Description: %1$s</string>
     <string name="codigo_membros_label">Code: %1$s\nMembers: %2$d</string>
 
-    <!-- Home Confirmations & Notifications -->
+    <!-- Confirmações e Notificações Home -->
     <string name="apagar_turma_titulo">Delete Class</string>
     <string name="apagar_turma_msg">Are you sure you want to delete the class \'%1$s\'?</string>
     <string name="turma_publicada_msg">Class published! Code: %1$s</string>
@@ -863,13 +827,13 @@
     <string name="excluindo">Deleting...</string>
     <string name="sala_excluida_msg">Room \'%1$s\' deleted</string>
 
-    <!-- Generic Actions -->
+    <!-- Ações Genéricas -->
     <string name="ok">OK</string>
     <string name="limpar">Clear</string>
     <string name="pesquisar">Search</string>
     <string name="seguir">Follow</string>
 
-    <!-- Attendance - Messages, Errors, and Actions -->
+    <!-- Presença - Mensagens, Erros e Ações -->
     <string name="presenca_sem_alunos">No students found in this class.</string>
     <string name="presenca_pdf_sucesso">Attendance PDF generated successfully.</string>
     <string name="presenca_pdf_erro">Error generating PDF. Please try again.</string>
@@ -878,7 +842,7 @@
     <string name="presenca_simbolo_presente">P</string>
     <string name="presenca_simbolo_falta">A</string>
 
-    <!-- Teachers / Colleagues - Screen and Actions -->
+    <!-- Professores / Colegas - Tela e Ações -->
     <string name="professores_titulo_colegas">Colleagues</string>
     <string name="professores_buscar_placeholder">Find your colleague</string>
     <string name="professores_buscar_fechar">Close search</string>
@@ -890,30 +854,30 @@
     <string name="professores_usuario_padrao">User</string>
     <string name="professores_professor_padrao">Teacher</string>
 
-    <!-- Teachers - History and Empty States -->
+    <!-- Professores - Histórico e Estados Vazios -->
     <string name="professores_historico_instrucao">Your recent searches will appear here.</string>
     <string name="professores_vazio_titulo">No teachers found</string>
     <string name="professores_vazio_subtitulo">As soon as there are colleagues in school, they will appear here.</string>
     <string name="professores_busca_vazio_disponivel">No teachers available at the moment.</string>
     <string name="professores_busca_vazio_query">No results for \"%1$s\".</string>
 
-    <!-- Followers and Following - Tabs and Header -->
+    <!-- Seguidores e Seguindo - Abas e Cabeçalho -->
     <string name="seguidores_aba_seguidores">Followers</string>
     <string name="seguidores_aba_seguindo">Following</string>
 
-    <!-- Followers - Warnings and Errors -->
+    <!-- Seguidores - Avisos e Erros -->
     <string name="seguidores_aviso_desatualizado">Could not update. Showing saved data.</string>
     <string name="seguidores_erro_titulo">Could not load right now</string>
     <string name="seguidores_erro_subtitulo">Please check your connection and try again.</string>
     <string name="seguidores_btn_tentar_novamente">Try again</string>
 
-    <!-- Followers - Empty States -->
+    <!-- Seguidores - Estados Vazios -->
     <string name="seguidores_vazio_seguindo_titulo">Not following anyone yet</string>
     <string name="seguidores_vazio_seguidores_titulo">No followers yet</string>
     <string name="seguidores_vazio_seguindo_subtitulo">Teachers you follow will appear here.</string>
     <string name="seguidores_vazio_seguidores_subtitulo">When someone follows you, this list comes to life.</string>
 
-    <!-- Timetable - General, Days of Week, and Formats -->
+    <!-- Horário - Geral, Dias da Semana e Formato -->
     <string name="horario_titulo">School Schedule</string>
     <string name="horario_sem_aulas">No classes scheduled for this day.</string>
     <string name="horario_adicionar_aula">Add Class</string>
@@ -933,7 +897,7 @@
     <string name="horario_sabado">Saturday</string>
     <string name="horario_domingo">Sunday</string>
 
-    <!-- Schedule - Headers and Days of the Week -->
+    <!-- Horário - Cabeçalhos e Dias da Semana -->
     <string name="horario_coluna_hora">Time</string>
     <string name="horario_dia_segunda">Monday</string>
     <string name="horario_dia_terca">Tuesday</string>
@@ -942,106 +906,17 @@
     <string name="horario_dia_sexta">Friday</string>
     <string name="horario_dia_sabado">Saturday</string>
 
-    <!-- Time Dialog -->
+    <!-- Diálogo de Horário -->
     <string name="horario_dialog_titulo">Set Class Time</string>
     <string name="horario_dialog_instrucao">Enter times in 08:00 format</string>
     <string name="horario_label_hora_entrada">Start Time (e.g., 07:30)</string>
     <string name="horario_label_hora_saida">End Time (e.g., 08:15)</string>
     <string name="horario_erro_validacao">Please enter valid times (e.g., 08:00 and 09:30).</string>
 
-    <!-- Subject Dialog -->
+    <!-- Diálogo de Disciplina -->
     <string name="horario_dialog_disciplina_titulo">Subject Name</string>
 
-    <!-- Trimesters and Filters -->
-    <string name="mapa_trimestre_chip">Term %1$d</string>
-    <string name="mapa_trimestre_simples">T%1$d</string>
-
-    <string name="mapa_trimestre_ordinal">Term %1$d</string>
-
-    <!-- Empty State -->
-    <string name="mapa_titulo_vazio">Term %1$d Report</string>
-
-    <string name="mapa_instrucao_vazio">Tap + in the top bar to create the report and enter data manually.</string>
-    <string name="mapa_btn_criar">Create Report</string>
-    <string name="mapa_btn_exportar_pdf">Export PDF</string>
-
-    <!-- "Create Report" Dialog -->
-    <string name="mapa_dialog_titulo_criar">Create Report</string>
-
-    <string name="mapa_dialog_label_turma">Class name</string>
-    <string name="mapa_dialog_label_trimestre">Term</string>
-    <string name="mapa_dialog_label_num_disciplinas">Number of subjects</string>
-
-    <string name="mapa_dialog_suporte_num_disciplinas">Maximum of %1$d subjects</string>
-    <string name="mapa_dialog_label_num_classes">Number of grades</string>
-
-    <string name="mapa_dialog_padrao_turma">Class</string>
-    <string name="mapa_dialog_padrao_disciplina">Subject %1$d</string>
-    <string name="mapa_dialog_padrao_classe">Grade %1$d</string>
-
-    <!-- Table Section Titles -->
-    <string name="mapa_secao_aproveitamento">Academic Achievement</string>
-
-    <string name="mapa_secao_resultado">Assessment Results</string>
-    <string name="mapa_secao_nivel_cumprimento">Curriculum Completion Rate</string>
-
-    <!-- Table 1: Academic Achievement -->
-    <string name="mapa_col_classe">Grade</string>
-    <string name="mapa_col_matriculados">Enrolled Students Until 03/03</string>
-
-    <string name="mapa_col_entradas">Late Admissions After 03/03</string>
-
-    <string name="mapa_col_total">Total</string>
-
-    <string name="mapa_col_saidas">Withdrawals After 03/03</string>
-
-    <string name="mapa_sub_desistentes">Dropouts</string>
-    <string name="mapa_sub_transferidos">Transferred</string>
-    <string name="mapa_sub_outros">Other cases</string>
-    <string name="mapa_sub_avaliados_fim">Assessed at end</string>
-
-    <string name="mapa_col_positivos">Passed</string>
-    <string name="mapa_col_percentagem">Percentage</string>
-    <string name="mapa_sub_perc_rel">Rel. to 03/03</string>
-    <string name="mapa_sub_perc_fim">Rel. to end</string>
-    <string name="mapa_totais">Totals</string>
-
-    <!-- Table 2: Assessment Results -->
-    <string name="mapa_col_turma">Class</string>
-    <string name="mapa_col_geral">Overall</string>
-
-    <string name="mapa_sub_avaliados">Assessed</string>
-    <string name="mapa_sub_num_positivas">Passing Grades</string>
-
-    <!-- Table 3: Completion Level -->
-    <string name="mapa_col_disciplina">Subject</string>
-    <string name="mapa_legenda_nivel">PL – Planned Lessons · TL – Taught Lessons · % – Passing Rate</string>
-
-    <!-- PDF Generation -->
-    <string name="pdf_titulo_aproveitamento">ACADEMIC ACHIEVEMENT REPORT</string>
-
-    <string name="pdf_subtitulo_info">Class: %1$s | Academic Year %2$d | %3$s</string>
-    <string name="pdf_totais_caps">TOTALS</string>
-    <string name="pdf_titulo_resultado">ASSESSMENT RESULTS REPORT</string>
-
-    <string name="pdf_titulo_nivel">CURRICULUM COMPLETION RATE REPORT</string>
-    <string name="pdf_col_disciplinas_caps">SUBJECTS</string>
-
-    <string name="pdf_col_total_caps">TOTAL</string>
-    <string name="pdf_col_turma_caps">CLASS</string>
-    <string name="pdf_col_geral_caps">OVERALL</string>
-    <string name="pdf_legenda_nivel">PL - Planned Lessons; TL - Taught Lessons; % - Passing Rate.</string>
-
-    <string name="pdf_sucesso">PDF generated successfully.</string>
-    <string name="pdf_erro">Error: %1$s</string>
-
-    <!-- Placeholders -->
-    <string name="placeholder_disciplina">Subject</string>
-
-    <!-- Actions and Accessibility -->
-    <string name="btn_voltar">Back</string>
-    <string name="btn_criar">Create</string>
-    <!-- Reports - Empty State and Actions -->
+    <!-- Mapas - Tela Vazia e Ações -->
     <string name="mapas_titulo">Reports</string>
     <string name="mapas_vazio_instrucao">Select a class to view pedagogical reports.</string>
     <string name="mapas_vazio_trimestre">No data available for this term</string>
@@ -1049,7 +924,7 @@
     <string name="mapas_aviso_classe_nao_identificada">Could not identify the grade from the class name — all columns are set to editable.</string>
     <string name="mapas_toast_regras_guardadas">Rules saved successfully.</string>
 
-    <!-- Dialog: Evaluation Rules -->
+    <!-- Diálogo: Regras de Avaliação -->
     <string name="regras_dialog_titulo">Class Evaluation Rules</string>
     <string name="regras_secao_quando_avaliado">When student is considered assessed</string>
     <string name="regras_opcao_so_at">Only with Term Exam (AT) recorded</string>
@@ -1063,13 +938,13 @@
     <string name="regras_secao_max_negativas">Maximum failing subjects allowed</string>
     <string name="regras_explicacao_todas_positivas">Uses the minimum passing grade defined above.</string>
 
-    <!-- Table Headers & Columns -->
+    <!-- Cabeçalhos e Colunas da Tabela de Aproveitamento Pedagógico -->
     <string name="mapas_grupo_matriculados">Students Enrolled Until 03/03</string>
     <string name="mapas_grupo_entradas">Late Admissions After 03/03</string>
     <string name="mapas_grupo_saidas">Withdrawals After 03/03</string>
     <string name="mapas_sub_falecidos">Deceased</string>
 
-    <!-- PDF Report Headers & Columns -->
+    <!-- Cabeçalhos e Colunas do PDF de Mapas -->
     <string name="pdf_mapa_titulo_aproveitamento">ACADEMIC ACHIEVEMENT REPORT</string>
     <string name="pdf_mapa_subtitulo">Class: %1$s   |   Academic Year %2$d   |   %3$s</string>
     <string name="pdf_mapa_titulo_resultado">ASSESSMENT RESULTS REPORT</string>
@@ -1087,7 +962,81 @@
     <string name="pdf_mapa_legenda_nivel">PL - Planned Lessons;  TL - Taught Lessons;  % - Passing Rate.</string>
     <string name="pdf_erro_gerar">Error generating PDF: %1$s</string>
 
-    <!-- Onboarding: Top Bar and Navigation -->
+    <!-- Trimestres e Filtros -->
+    <string name="mapa_trimestre_chip">Term %1$d</string>
+    <string name="mapa_trimestre_simples">T%1$d</string>
+    <string name="mapa_trimestre_ordinal">Term %1$d</string>
+
+    <!-- Estado Vazio -->
+    <string name="mapa_titulo_vazio">Term %1$d Report</string>
+    <string name="mapa_instrucao_vazio">Tap + in the top bar to create the report and enter data manually.</string>
+    <string name="mapa_btn_criar">Create Report</string>
+    <string name="mapa_btn_exportar_pdf">Export PDF</string>
+
+    <!-- Diálogo "Criar Mapa" -->
+    <string name="mapa_dialog_titulo_criar">Create Report</string>
+    <string name="mapa_dialog_label_turma">Class name</string>
+    <string name="mapa_dialog_label_trimestre">Term</string>
+    <string name="mapa_dialog_label_num_disciplinas">Number of subjects</string>
+    <string name="mapa_dialog_suporte_num_disciplinas">Maximum of %1$d subjects</string>
+    <string name="mapa_dialog_label_num_classes">Number of grades</string>
+    <string name="mapa_dialog_padrao_turma">Class</string>
+    <string name="mapa_dialog_padrao_disciplina">Subject %1$d</string>
+    <string name="mapa_dialog_padrao_classe">Grade %1$d</string>
+
+    <!-- Cabeçalhos das Tabelas -->
+    <string name="mapa_secao_aproveitamento">Academic Achievement</string>
+    <string name="mapa_secao_resultado">Assessment Results</string>
+    <string name="mapa_secao_nivel_cumprimento">Curriculum Completion Rate</string>
+
+    <!-- Tabela 1: Aproveitamento Pedagógico -->
+    <string name="mapa_col_classe">Grade</string>
+    <string name="mapa_col_matriculados">Enrolled Students Until 03/03</string>
+    <string name="mapa_col_entradas">Late Admissions After 03/03</string>
+    <string name="mapa_col_total">Total</string>
+    <string name="mapa_col_saidas">Withdrawals After 03/03</string>
+    <string name="mapa_sub_desistentes">Dropouts</string>
+    <string name="mapa_sub_transferidos">Transferred</string>
+    <string name="mapa_sub_outros">Other cases</string>
+    <string name="mapa_sub_avaliados_fim">Assessed at end</string>
+    <string name="mapa_col_positivos">Passed</string>
+    <string name="mapa_col_percentagem">Percentage</string>
+    <string name="mapa_sub_perc_rel">Rel. to 03/03</string>
+    <string name="mapa_sub_perc_fim">Rel. to end</string>
+    <string name="mapa_totais">Totals</string>
+
+    <!-- Tabela 2: Resultado de Avaliação -->
+    <string name="mapa_col_turma">Class</string>
+    <string name="mapa_col_geral">Overall</string>
+    <string name="mapa_sub_avaliados">Assessed</string>
+    <string name="mapa_sub_num_positivas">Passing Grades</string>
+
+    <!-- Tabela 3: Nível de Cumprimento -->
+    <string name="mapa_col_disciplina">Subject</string>
+    <string name="mapa_legenda_nivel">PL – Planned Lessons · TL – Taught Lessons · % – Passing Rate</string>
+
+    <!-- Geração do PDF -->
+    <string name="pdf_titulo_aproveitamento">ACADEMIC ACHIEVEMENT REPORT</string>
+    <string name="pdf_subtitulo_info">Class: %1$s | Academic Year %2$d | %3$s</string>
+    <string name="pdf_totais_caps">TOTALS</string>
+    <string name="pdf_titulo_resultado">ASSESSMENT RESULTS REPORT</string>
+    <string name="pdf_titulo_nivel">CURRICULUM COMPLETION RATE REPORT</string>
+    <string name="pdf_col_disciplinas_caps">SUBJECTS</string>
+    <string name="pdf_col_total_caps">TOTAL</string>
+    <string name="pdf_col_turma_caps">CLASS</string>
+    <string name="pdf_col_geral_caps">OVERALL</string>
+    <string name="pdf_legenda_nivel">PL - Planned Lessons; TL - Taught Lessons; % - Passing Rate.</string>
+    <string name="pdf_sucesso">PDF generated successfully.</string>
+    <string name="pdf_erro">Error: %1$s</string>
+
+    <!-- Placeholders -->
+    <string name="placeholder_disciplina">Subject</string>
+
+    <!-- Ações e Acessibilidade -->
+    <string name="btn_voltar">Back</string>
+    <string name="btn_criar">Create</string>
+
+    <!-- Onboarding: Topo e Navegação -->
     <string name="onboarding_passo_contador">Step %1$d of %2$d</string>
     <string name="onboarding_btn_agora_nao">Not now</string>
     <string name="onboarding_btn_fechar">Close</string>
@@ -1095,18 +1044,18 @@
     <string name="onboarding_btn_concluir">Finish</string>
     <string name="onboarding_btn_inicio">Go to Home</string>
 
-    <!-- Onboarding: Step 1 (Create Class) -->
+    <!-- Onboarding: Passo 1 (Criar Turma) -->
     <string name="onboarding_turma_titulo">Create your first class</string>
     <string name="onboarding_turma_subtitulo">This is where you organize subjects, students, and gradebooks.</string>
     <string name="onboarding_turma_label_nome">Class name</string>
     <string name="onboarding_turma_placeholder_nome">E.g., 10th Grade A</string>
     <string name="onboarding_turma_label_classe">Grade</string>
-    <string name="onboarding_turma_placeholder_classe">E.g., 10th Grade</string>
+    <string name="onboarding_turma_placeholder_classe">E.g., 10th</string>
     <string name="onboarding_turma_label_diretor">Class teacher/homeroom (optional)</string>
     <string name="onboarding_turma_label_descricao">Description (optional)</string>
     <string name="onboarding_erro_turma_invalida">Please fill in at least the name and grade level</string>
 
-    <!-- Onboarding: Step 2 (Create Subject) -->
+    <!-- Onboarding: Passo 2 (Criar Disciplina) -->
     <string name="onboarding_disciplina_titulo">Add a subject</string>
     <string name="onboarding_disciplina_subtitulo_com_turma">First subject for \"%1$s\".</string>
     <string name="onboarding_disciplina_subtitulo_sem_turma">Every class needs at least one subject.</string>
@@ -1117,7 +1066,7 @@
     <string name="onboarding_disciplina_label_detalhes">Details (optional)</string>
     <string name="onboarding_erro_disciplina_sem_nome">Please give a name to the subject</string>
 
-    <!-- Onboarding: Step 3 (Create Student) -->
+    <!-- Onboarding: Passo 3 (Criar Aluno) -->
     <string name="onboarding_aluno_titulo">Add the first student</string>
     <string name="onboarding_aluno_subtitulo_com_turma">Who studies in \"%1$s\"?</string>
     <string name="onboarding_aluno_subtitulo_sem_turma">You can add the rest of the class later.</string>
@@ -1128,7 +1077,7 @@
     <string name="onboarding_aluno_genero_feminino">Female</string>
     <string name="onboarding_erro_aluno_sem_nome">Please give a name to the student</string>
 
-    <!-- Onboarding: Final Step -->
+    <!-- Onboarding: Passo Concluído -->
     <string name="onboarding_concluido_titulo_sucesso">All set! 🎉</string>
     <string name="onboarding_concluido_titulo_inicio">Let\'s get started!</string>
     <string name="onboarding_concluido_resumo_turma">Class \"%1$s\" created</string>
@@ -1136,12 +1085,10 @@
     <string name="onboarding_concluido_resumo_aluno">Student \"%1$s\" added</string>
     <string name="onboarding_concluido_texto_vazio">You can create classes, subjects, and students whenever you want from the Home screen.</string>
 
-
     <string name="nome_completo_upper">FULL NAME</string>
     <string name="resultado_upper">RESULT</string>
 
-
-    <!-- Dialogs & General -->
+    <!-- Diálogos & Geral -->
     <string name="erro_ao_gerar_pdf">Error generating PDF: %1$s</string>
     <string name="emblema_de_mocambique">EMBLEM OF MOZAMBIQUE</string>
     <string name="republica_de_mocambique">REPUBLIC OF MOZAMBIQUE</string>
@@ -1153,7 +1100,7 @@
     <string name="assinatura_e_carimbo">Signature and Stamp</string>
     <string name="o_director_adjunto_pedagogico">THE DEPUTY PEDAGOGICAL DIRECTOR</string>
 
-    <!-- Blank Grade Sheet / Editor -->
+    <!-- Pauta em Branco / Editor -->
     <string name="pauta_em_branco">Blank grade sheet</string>
     <string name="formato">Format</string>
     <string name="formato_limites">Format %1$s:\nMax %2$d students | Max %3$d subjects</string>
@@ -1174,7 +1121,7 @@
     <string name="ex_6">E.g.: 6</string>
     <string name="a_soma_deve_ser_igual_a_disciplinas">The sum must equal %1$d subjects</string>
 
-    <!-- Editor UI Chips / Buttons -->
+    <!-- Editor UI Chips / Botões -->
     <string name="preencha_o_numero_de_alunos_e_disciplinas">Fill in the number of students and subjects</string>
     <string name="reiniciado">Reset</string>
     <string name="defina_o_numero_de_alunos_e_disciplinas_para_pre_visualizar">Set the number of students and subjects to preview the sheet</string>
@@ -1194,7 +1141,7 @@
     <string name="aumentar">Increase</string>
     <string name="disc_index">Subj %1$d</string>
 
-    <!-- Exams & Attendance -->
+    <!-- Exames & Frequência -->
     <string name="deseja_gerar_a_pauta_organizada_por_juri">Do you want to generate the sheet organized by jury?</string>
     <string name="sim">Yes</string>
     <string name="nao">No</string>
@@ -1212,7 +1159,7 @@
     <string name="marcar_como_faltou">Mark as \"Absent\"</string>
     <string name="gerar_pauta">Generate sheet</string>
 
-    <!-- Pauta Screen / Sections / Cards -->
+    <!-- Pauta Screen / Seções / Cards -->
     <string name="editar_pauta_em_branco">Edit blank sheet</string>
     <string name="id_da_turma_nao_encontrado">Class ID not found</string>
     <string name="nenhum_dado_de_pauta_disponivel">No grade sheet data available</string>
@@ -1230,48 +1177,12 @@
     <string name="pre_visualizacao_de">Preview of %1$s</string>
     <string name="nao_foi_possivel_abrir_stream_saida">Unable to open output stream to save PDF.</string>
     <string name="bilhetinhos_gerados_com_sucesso">Short notes generated successfully!</string>
-    <!-- Report Card / Others -->
+    
+    <!-- Boletim / Outros -->
     <string name="escolha_o_formato_do_boletim">Choose report card format</string>
     <string name="escolher_estilo">Choose Style</string>
 
-    <!-- Evaluation / Report Card Labels -->
-    <string name="media_label">Average: %1$s</string>
-    <string name="media_com_acento_label">Average: %1$s</string>
-    <string name="resultado_aprovado">PASSED</string>
-    <string name="resultado_reprovado">FAILED</string>
-
-    <!-- Subject Abbreviations -->
-    <string name="disc_matematica">Mathematics</string>
-    <string name="disc_matematica_abrev">MATH</string>
-    <string name="disc_portugues">Portuguese</string>
-    <string name="disc_portugues_abrev">PORT</string>
-    <string name="disc_historia">History</string>
-    <string name="disc_historia_abrev">HIST</string>
-    <string name="disc_geografia">Geography</string>
-    <string name="disc_geografia_abrev">GEO</string>
-    <string name="disc_ciencias">Science</string>
-    <string name="disc_ciencias_abrev">SCI</string>
-    <string name="disc_educacao_fisica">Physical Education</string>
-    <string name="disc_educacao_fisica_abrev">P.E.</string>
-    <string name="disc_ingles">English</string>
-    <string name="disc_ingles_abrev">ENG</string>
-    <string name="disc_artes">Arts</string>
-    <string name="disc_artes_abrev">ART</string>
-    <string name="disc_filosofia">Philosophy</string>
-    <string name="disc_filosofia_abrev">PHIL</string>
-    <string name="disc_sociologia">Sociology</string>
-    <string name="disc_sociologia_abrev">SOC</string>
-    <string name="disc_quimica">Chemistry</string>
-    <string name="disc_quimica_abrev">CHEM</string>
-    <string name="disc_fisica">Physics</string>
-    <string name="disc_fisica_abrev">PHYS</string>
-    <string name="disc_biologia">Biology</string>
-    <string name="disc_biologia_abrev">BIO</string>
-    <string name="disc_literatura">Literature</string>
-    <string name="disc_literatura_abrev">LIT</string>
-
-
-    <!-- Profile & Header -->
+    <!-- Perfil & Cabeçalho -->
     <string name="perfil_verificado">Verified</string>
     <string name="perfil_especialidade_nao_definida">Specialty not defined</string>
     <string name="perfil_sem_informacao">No information available</string>
@@ -1280,13 +1191,13 @@
     <string name="perfil_btn_encontrar_colegas">FIND COLLEAGUES</string>
     <string name="perfil_btn_seguindo">FOLLOWING</string>
     <string name="perfil_btn_seguir">FOLLOW</string>
-
+     
     <!-- Tabs -->
     <string name="perfil_tab_destaques">Highlights</string>
     <string name="perfil_tab_aulas">Classes</string>
     <string name="perfil_tab_materiais">Materials</string>
-
-    <!-- Highlights & Classes Content -->
+     
+    <!-- Conteúdo Destaques & Aulas -->
     <string name="perfil_meus_materiais">My Materials</string>
     <string name="perfil_nenhum_material">No materials published yet</string>
     <string name="perfil_outros_professores">Other Teachers</string>
@@ -1300,14 +1211,14 @@
     <string name="perfil_baixar_pdf">Download PDF</string>
     <string name="perfil_documento_padrao">Document</string>
 
-    <!-- Classes / Maps -->
+    <!-- Aulas / Mapas -->
     <string name="aula_mapa_aproveitamento">Pedagogical Progress Map</string>
     <string name="aula_mapa_cumprimento">Syllabus Completion Map</string>
     <string name="aula_mapa_resultados">Evaluation Results Map</string>
     <string name="aula_criar_horario">Create Schedule</string>
     <string name="aula_criar_provas">Create Exams and Tests</string>
 
-    <!-- Relative Time -->
+    <!-- Tempo relativo -->
     <string name="tempo_recente">Recent</string>
     <string name="tempo_agora">Just now</string>
     <string name="tempo_min_atras">%1$dmin ago</string>
@@ -1316,7 +1227,7 @@
     <string name="tempo_sem_atras">%1$dw ago</string>
     <string name="tempo_m_atras">%1$dmo ago</string>
 
-    <!-- Auth / Login -->
+    <!-- Autenticação / Login -->
     <string name="login_voltar">Back</string>
     <string name="login_titulo_principal">Get ready to enhance your skills</string>
     <string name="login_subtitulo_principal">Log in to your account to start learning.</string>
@@ -1338,7 +1249,7 @@
     <string name="login_nao_tem_conta">Don\'t have an account? Create one</string>
     <string name="login_fechar_dialogo">Close dialog</string>
 
-    <!-- Validation and Error Messages -->
+    <!-- Mensagens de Validação e Erro no Login (Essenciais para o ViewModel não falhar) -->
     <string name="erro_credencial_nao_suportada">Credential not supported</string>
     <string name="erro_falha_google">Google authentication failed: %1$s</string>
     <string name="erro_nome_curto">Name must be at least 3 characters long</string>
@@ -1364,16 +1275,14 @@
     <string name="msg_perfil_nao_encontrado">Profile not found</string>
     <string name="usuario_padrao">User</string>
 
-    <!-- Bottom Sheets & Profile Actions -->
+    <!-- Bottom Sheets e Ações de Perfil -->
     <string name="perfil_card_ultima_avaliacao">Last Evaluation</string>
 
-
-
-
-<string name="horario_sem_horario">No schedule</string>
+    <string name="horario_sem_horario">No schedule</string>
     <string name="horario_sem_aulas_hoje">No classes today</string>
     <string name="horario_proxima">Next: %1$s (%2$s)</string>
     <string name="horario_fim_aulas">End of classes</string>
     <string name="horario_agora">Now: %1$s</string>
     <string name="horario_intervalo_ate">Break until %1$s</string>
+
 </resources>
