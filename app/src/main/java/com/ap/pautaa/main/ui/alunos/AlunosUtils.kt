@@ -35,19 +35,27 @@ fun nomeExportacao(nomeClasse: String, nomeTurma: String, filtro: FiltroExportac
     return "lista_${base}_${sufixo}_${timestamp()}.pdf"
 }
 
+fun ordenarAlunosAlfabeticamente(alunos: List<Aluno>): List<Aluno> =
+    alunos.sortedWith(
+        compareBy(String.CASE_INSENSITIVE_ORDER) { it.nome.trim() }
+    )
+
 fun filtrarAlunosParaExportacao(alunos: List<Aluno>, filtro: FiltroExportacao): List<Aluno> =
-    when (filtro) {
-        FiltroExportacao.TODOS      -> alunos
-        FiltroExportacao.MASCULINO  -> alunos.filter { it.genero.equals("H", ignoreCase = true) }
-        FiltroExportacao.FEMININO   -> alunos.filter { it.genero.equals("M", ignoreCase = true) }
-    }
+    ordenarAlunosAlfabeticamente(
+        when (filtro) {
+            FiltroExportacao.TODOS      -> alunos
+            FiltroExportacao.MASCULINO  -> alunos.filter { it.genero.equals("H", ignoreCase = true) }
+            FiltroExportacao.FEMININO   -> alunos.filter { it.genero.equals("M", ignoreCase = true) }
+        }
+    )
 
 private val pdfCorPrincipal  = BaseColor.BLACK
 private val pdfCorSecundaria = BaseColor.WHITE
-private val pdfCorHeader     = BaseColor.BLACK
-private val pdfCorZebra      = BaseColor.WHITE
+private val pdfCorHeader      = BaseColor.BLACK
+private val pdfCorZebra       = BaseColor.WHITE
 
 fun gerarPdfListaAlunos(context: Context, arquivo: File, alunos: List<Aluno>, filtro: FiltroExportacao) {
+    val alunosOrdenados = ordenarAlunosAlfabeticamente(alunos)
     val documento = Document(PageSize.A4)
     documento.setMargins(36f, 36f, 50f, 50f)
 
@@ -73,9 +81,9 @@ fun gerarPdfListaAlunos(context: Context, arquivo: File, alunos: List<Aluno>, fi
         FiltroExportacao.TODOS     -> context.getString(R.string.pdf_total)
     }
     pdfAdicionarCabecalho(context, documento, tipoFiltro)
-    pdfAdicionarEstatisticas(context, documento, alunos)
+    pdfAdicionarEstatisticas(context, documento, alunosOrdenados)
     pdfAdicionarLegendas(context, documento)
-    pdfAdicionarTabela(context, documento, alunos)
+    pdfAdicionarTabela(context, documento, alunosOrdenados)
     pdfAdicionarRodape(context, documento)
 
     documento.close()
@@ -107,7 +115,7 @@ private fun pdfAdicionarEstatisticas(context: Context, documento: Document, alun
         spacingAfter = 15f
     }
 
-    val fonteH = Font(Font.FontFamily.HELVETICA, 10f, Font.BOLD, BaseColor.BLACK)
+    val fonteH = Font(Font.FontFamily.HELVETICA, 10f, Font.BOLD, BaseColor.WHITE)
     val fonteV = Font(Font.FontFamily.HELVETICA, 14f, Font.BOLD, pdfCorHeader)
 
     listOf(
@@ -167,15 +175,11 @@ private fun pdfAddCellLegenda(tabela: PdfPTable, codigo: String, descricao: Stri
     tabela.addCell(PdfPCell(Paragraph(codigo,
         Font(Font.FontFamily.HELVETICA, 10f, Font.BOLD))).apply {
         horizontalAlignment = Element.ALIGN_CENTER
-        backgroundColor     = BaseColor.WHITE
-        setPadding(5f)
-        borderWidth = 0.75f
-        borderColor = BaseColor.BLACK
+        backgroundColor     = pdfCorSecundaria
+        setPadding(5f); borderWidth = 0.5f; borderColor = BaseColor.BLACK
     })
     tabela.addCell(PdfPCell(Paragraph(descricao, fonte)).apply {
-        setPadding(5f)
-        borderWidth = 0.75f
-        borderColor = BaseColor.BLACK
+        setPadding(5f); borderWidth = 0.5f; borderColor = BaseColor.BLACK
     })
 }
 
@@ -191,7 +195,7 @@ private fun pdfAdicionarTabela(context: Context, documento: Document, alunos: Li
         spacingBefore = 5f
     }
 
-    val fonteHeader  = Font(Font.FontFamily.HELVETICA, 11f, Font.BOLD, BaseColor.BLACK)
+    val fonteHeader  = Font(Font.FontFamily.HELVETICA, 11f, Font.BOLD, BaseColor.WHITE)
     val fonteNormal  = Font(Font.FontFamily.HELVETICA, 9f)
     val fonteNegrito = Font(Font.FontFamily.HELVETICA, 9f, Font.BOLD)
 
@@ -243,9 +247,9 @@ private fun pdfAddCellHeader(tabela: PdfPTable, texto: String, fonte: Font) {
         horizontalAlignment = Element.ALIGN_CENTER
         verticalAlignment   = Element.ALIGN_MIDDLE
         setPadding(8f)
-        backgroundColor = BaseColor.WHITE
-        borderColor     = BaseColor.BLACK
-        borderWidth     = 0.75f
+        backgroundColor     = BaseColor.WHITE
+        borderColor         = BaseColor.BLACK
+        borderWidth         = 0.75f
     })
 }
 
@@ -275,6 +279,11 @@ fun gerarPdfMapaCompleto(
     orfaosMulheres: List<Aluno>,
     deficientes: List<Aluno>
 ) {
+    val alunosOrdenados = ordenarAlunosAlfabeticamente(todosAlunos)
+    val orfaosHomensOrdenados = ordenarAlunosAlfabeticamente(orfaosHomens)
+    val orfaosMulheresOrdenados = ordenarAlunosAlfabeticamente(orfaosMulheres)
+    val deficientesOrdenados = ordenarAlunosAlfabeticamente(deficientes)
+
     val documento = Document(PageSize.A4)
     documento.setMargins(36f, 36f, 50f, 50f)
 
@@ -312,11 +321,11 @@ fun gerarPdfMapaCompleto(
 
     //── Secção 1: Estatísticas ──────────────────────────────────────────
     documento.add(Paragraph(context.getString(R.string.pdf_estatisticas), sectionFont).apply { spacingAfter = 10f })
-    val homens   = todosAlunos.count { it.genero.equals("H", true) }
-    val mulheres = todosAlunos.count { it.genero.equals("M", true) }
+    val homens   = alunosOrdenados.count { it.genero.equals("H", true) }
+    val mulheres = alunosOrdenados.count { it.genero.equals("M", true) }
     val tabelaTotais = PdfPTable(3).apply { widthPercentage = 60f; spacingAfter = 12f }
     listOf(context.getString(R.string.pdf_total), context.getString(R.string.pdf_homens), context.getString(R.string.pdf_mulheres)).forEach {
-        tabelaTotais.addCell(PdfPCell(Paragraph(it, Font(Font.FontFamily.HELVETICA, 10f, Font.BOLD, BaseColor.BLACK))).apply {
+        tabelaTotais.addCell(PdfPCell(Paragraph(it, Font(Font.FontFamily.HELVETICA, 10f, Font.BOLD, BaseColor.WHITE))).apply {
             backgroundColor = BaseColor.WHITE
             horizontalAlignment = Element.ALIGN_CENTER
             verticalAlignment = Element.ALIGN_MIDDLE
@@ -325,7 +334,7 @@ fun gerarPdfMapaCompleto(
             borderWidth = 0.75f
         })
     }
-    listOf(todosAlunos.size, homens, mulheres).forEach {
+    listOf(alunosOrdenados.size, homens, mulheres).forEach {
         tabelaTotais.addCell(PdfPCell(Paragraph(it.toString(), Font(Font.FontFamily.HELVETICA, 14f, Font.BOLD, pdfCorHeader))).apply {
             backgroundColor = BaseColor.WHITE
             horizontalAlignment = Element.ALIGN_CENTER
@@ -337,10 +346,10 @@ fun gerarPdfMapaCompleto(
     }
     documento.add(tabelaTotais)
 
-    val idadesGenero = todosAlunos.groupBy { it.idade }.toSortedMap()
+    val idadesGenero = alunosOrdenados.groupBy { it.idade }.toSortedMap()
     if (idadesGenero.isNotEmpty()) {
         val tabelaIdades = PdfPTable(idadesGenero.size + 1).apply { widthPercentage = 100f; spacingAfter = 18f }
-        val fonteHeaderIdade = Font(Font.FontFamily.HELVETICA, 9f, Font.BOLD, BaseColor.BLACK)
+        val fonteHeaderIdade = Font(Font.FontFamily.HELVETICA, 9f, Font.BOLD, BaseColor.WHITE)
         val fonteValorIdade  = Font(Font.FontFamily.HELVETICA, 9f, Font.NORMAL, pdfCorHeader)
         pdfAddCellHeader(tabelaIdades, context.getString(R.string.pdf_col_idade), fonteHeaderIdade)
         idadesGenero.keys.forEach { pdfAddCellHeader(tabelaIdades, context.getString(R.string.pdf_anos, it), fonteHeaderIdade) }
@@ -364,13 +373,13 @@ fun gerarPdfMapaCompleto(
         if (orfaosHomens.isNotEmpty()) {
             documento.add(Paragraph(context.getString(R.string.pdf_orfaos_masculinos, orfaosHomens.size),
                 Font(Font.FontFamily.HELVETICA, 11f, Font.BOLD, pdfCorHeader)).apply { spacingAfter = 6f })
-            documento.add(pdfTabelaComObservacao(context, orfaosHomens) { it.tipoOrfao.ifEmpty { context.getString(R.string.pdf_nao_especificado) } })
+            documento.add(pdfTabelaComObservacao(context, orfaosHomensOrdenados) { it.tipoOrfao.ifEmpty { context.getString(R.string.pdf_nao_especificado) } })
             documento.add(Paragraph(" "))
         }
         if (orfaosMulheres.isNotEmpty()) {
             documento.add(Paragraph(context.getString(R.string.pdf_orfaos_femininos, orfaosMulheres.size),
                 Font(Font.FontFamily.HELVETICA, 11f, Font.BOLD, pdfCorHeader)).apply { spacingAfter = 6f })
-            documento.add(pdfTabelaComObservacao(context, orfaosMulheres) { it.tipoOrfao.ifEmpty { context.getString(R.string.pdf_nao_especificado) } })
+            documento.add(pdfTabelaComObservacao(context, orfaosMulheresOrdenados) { it.tipoOrfao.ifEmpty { context.getString(R.string.pdf_nao_especificado) } })
         }
     }
 
@@ -382,7 +391,7 @@ fun gerarPdfMapaCompleto(
     } else {
         documento.add(Paragraph(context.getString(R.string.pdf_total_fmt, deficientes.size),
             Font(Font.FontFamily.HELVETICA, 11f, Font.BOLD, pdfCorHeader)).apply { spacingAfter = 6f })
-        documento.add(pdfTabelaComObservacao(context, deficientes) { it.tipoDeficiencia.ifEmpty { context.getString(R.string.pdf_nao_especificado) } })
+        documento.add(pdfTabelaComObservacao(context, deficientesOrdenados) { it.tipoDeficiencia.ifEmpty { context.getString(R.string.pdf_nao_especificado) } })
     }
 
     documento.add(Paragraph(" ", Font(Font.FontFamily.HELVETICA, 10f)))
@@ -396,6 +405,8 @@ fun gerarPdfMapaCompleto(
 }
 
 private fun pdfTabelaComObservacao(context: Context, alunos: List<Aluno>, observacao: (Aluno) -> String): PdfPTable {
+    val alunosOrdenados = ordenarAlunosAlfabeticamente(alunos)
+
     val tabela = PdfPTable(4).apply {
         widthPercentage = 100f
         setWidths(floatArrayOf(0.6f, 3f, 0.8f, 2f))
@@ -409,7 +420,7 @@ private fun pdfTabelaComObservacao(context: Context, alunos: List<Aluno>, observ
         context.getString(R.string.pdf_col_idade),
         context.getString(R.string.pdf_col_obs)
     ).forEach { pdfAddCellHeader(tabela, it, fonteHeader) }
-    alunos.forEachIndexed { index, aluno ->
+    alunosOrdenados.forEachIndexed { index, aluno ->
         val corFundo = BaseColor.WHITE
         pdfAddCell(tabela, aluno.numero.toString(), fonteNormal, corFundo, Element.ALIGN_CENTER)
         pdfAddCell(tabela, aluno.nome, fonteNormal, corFundo, Element.ALIGN_LEFT)
