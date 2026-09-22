@@ -115,17 +115,12 @@
     <string name="fechar">Fermer</string>
     <string name="selecionar_periodo">Sélectionner la période</string>
 
-
     <string name="language">Langue</string>
-
 
     <string name="guardado_com_sucesso">Enregistré avec succès</string>
     <string name="campo_obrigatorio">Champ obligatoire</string>
 
-
     <string name="email_redefinicao_enviado">Email de réinitialisation envoyé. Vérifiez votre boîte de réception.</string>
-
-
 
     <string name="dark_mode">Mode</string>
     <string name="light">Clair</string>
@@ -133,8 +128,6 @@
 
     <string name="public_profile">Profil Public</string>
     <string name="public_profile_subtitle">Pays, nom d\'affichage, utilisateur</string>
-
-
 
     <string name="contact_information">Informations de Contact</string>
     <string name="contact_information_subtitle">Nom, e-mail, téléphone</string>
@@ -148,70 +141,22 @@
     <string name="account">Compte</string>
     <string name="account_subtitle">Connexion, confidentialité, suppression</string>
 
-
-
     <string name="foto_atualizada">Photo mise à jour avec succès</string>
-
-
-
-
 
     <string name="theme_system">Système</string>
 
-
-
-
     <string name="apagando_dados_e_conta">Suppression des données et du compte...</string>
 
-
-
-
-
-
-
-
-
-
     <string name="conta_e_dados_apagados_com_sucesso">Compte et données supprimés avec succès.</string>
-
-
 
     <string name="deseja_realmente_apagar_a_sua_conta_esta_acao_nao">Voulez-vous vraiment supprimer votre compte ? Cette action ne peut pas être annulée.</string>
     <string name="deseja_realmente_sair_da_sua_conta">Voulez-vous vraiment vous déconnecter de votre compte ?</string>
 
-
-
     <string name="erro_ao_apagar_conta">Erreur lors de la suppression du compte</string>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     <string name="sair_da_conta">Se déconnecter</string>
 
-
-
-
-
-
-
-
-
     <string name="usuario_nao_esta_logado">L\'utilisateur n\'est pas connecté</string>
-
-
 
     <string name="perfil_resumo_profissional_titulo">Résumé professionnel</string>
     <string name="perfil_resumo_placeholder">—</string>
@@ -231,10 +176,7 @@
     <string name="acao_salvar">Enregistrer</string>
     <string name="acao_anexar_pdf">Joindre un PDF</string>
 
-
-
     <string name="acao_salvar_especialidade">Enregistrer la spécialité</string>
-
 
     <string name="dialogo_apagar_titulo">Supprimer l\'enregistrement ?</string>
     <string name="dialogo_apagar_mensagem">Cette action est irréversible.</string>
@@ -254,9 +196,7 @@
     <string name="erro_preencher_campos_pdf">Remplissez tous les champs et joignez le PDF</string>
     <string name="erro_preencher_campos">Remplissez tous les champs</string>
 
-
     <string name="erro_salvar_especialidade">Erreur lors de l\'enregistrement de la spécialité</string>
-
 
     <string name="avaliacao_nova_titulo">Nouvelle évaluation</string>
     <string name="lista_vazia_avaliacoes">Aucune évaluation disponible</string>
@@ -274,8 +214,6 @@
     <string name="escalao_registar_mudanca">Enregistrer un changement</string>
     <string name="escalao_sem_registos">Aucun changement de catégorie enregistré pour l\'instant.</string>
 
-
-
     <string name="especialidade_mudar_titulo">Changer de spécialité</string>
     <string name="especialidade_matematica">Mathématiques</string>
     <string name="especialidade_portugues">Portugais</string>
@@ -290,39 +228,11 @@
     <string name="especialidade_educacao_fisica">Éducation physique</string>
     <string name="especialidade_outra">Autre</string>
 
-
     <string name="privacidade_titulo">Type de données</string>
     <string name="privacidade_particular_titulo">Privé</string>
     <string name="privacidade_particular_descricao">Vous seul pouvez voir et modifier</string>
     <string name="privacidade_compartilhado_titulo">Partagé</string>
     <string name="privacidade_compartilhado_descricao">Toute personne ayant le lien peut voir</string>
-
-
-
-
-
-
-
-
-
-
-    <!-- Écran : Paramètres -->
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     <!-- Écran : Compte -->
     <string name="alterar_palavra_passe">Modifier le mot de passe</string>
@@ -330,9 +240,7 @@
     <string name="terminar_sessao">Se déconnecter</string>
     <string name="eliminar_conta">Supprimer le compte</string>
 
-
     <string name="sair">Se déconnecter</string>
-
 
     <!-- Écran : Données personnelles -->
     <string name="especialidade">Spécialité</string>
@@ -351,15 +259,12 @@
     <string name="nome_completo">Nom complet</string>
     <string name="nome_utilizador">Nom d\'utilisateur</string>
 
-
     <!-- Composants partagés -->
     <string name="guardar">Enregistrer</string>
-
 
     <string name="usuario_nao_autenticado">Utilisateur non authentifié</string>
     <string name="erro_prefixo">Erreur : %1$s</string>
     <string name="erro_ao_guardar">Erreur lors de l\'enregistrement</string>
-
 
     <!-- TurmaViewModel / Repository (Erreurs & Exceptions) -->
     <string name="erro_carregar_turmas">Erreur lors du chargement des classes : %1$s</string>
@@ -448,8 +353,6 @@
     <!-- PerfilDialogHelper -->
     <string name="erro_ao_deletar_conta_param">Erreur lors de la suppression du compte : %1$s</string>
     <string name="erro_ao_apagar_dados_param">Erreur lors de la suppression des données : %1$s</string>
-
-
 
     <!-- Noms des Plans -->
     <string name="plano_individual_nome">Individuel</string>
@@ -759,7 +662,6 @@
     <string name="pdf_gerado_em_data">Généré le %1$s</string>
     <string name="pdf_appauta_rodape">APPauta  •  Document généré automatiquement</string>
 
-
     <string name="app_name_tesouro">Trésor de la Gestion Scolaire</string>
     <string name="welcome_slogan">Organiser, Gérer, Élever</string>
     <string name="welcome_description">La solution complète pour simplifier l\'administration scolaire, le suivi des élèves et la gestion académique.</string>
@@ -767,9 +669,6 @@
     <string name="btn_continuar">Continuer</string>
     <string name="cd_modo_claro">Activer le mode clair</string>
     <string name="cd_modo_escuro">Activer le mode sombre</string>
-
-
-
 
     <!-- Card Mapas Topo -->
     <string name="disciplinas_fechar_sugestao">Dismiss suggestion</string>
@@ -857,7 +756,6 @@
     <string name="escola_erro_criar_escola">Erreur lors de la création de l\'école</string>
     <string name="escola_usuario_padrao">Utilisateur</string>
 
-
     <!-- Onglets et Navigation -->
     <string name="estatisticas">Statistiques</string>
     <string name="orfaos">Orphelins</string>
@@ -870,8 +768,6 @@
     <string name="erro_resposta_invalida_criar_escola">Réponse non valide da Function criarEscola</string>
     <string name="erro_escola_id_ausente">escola absent na resposta</string>
     <string name="erro_resposta_invalida">Réponse não valide</string>
-    <!-- Titres et Sections -->
-
 
     <!-- ExamesScreen -->
     <string name="selecione_a_disciplina">Sélectionnez la matière</string>
@@ -884,7 +780,6 @@
     <string name="erro_numero_invalido">Numéro non valide</string>
     <string name="erro_nota_intervalo">Note entre 0 et 20</string>
     <string name="erro_primeira_chamada_realizada">1ère session déjà effectuée</string>
-
 
     <string name="mapa_de_aproveitamento">Rapport de Performance</string>
     <string name="aproveitamento_pedagogico">Performance pédagogique</string>
@@ -939,8 +834,6 @@
     <string name="genero_h">H</string>
     <string name="genero_m">F</string>
     <string name="genero_hm">HF</string>
-
-
 
     <!-- Home / Presse-papiers et Notification -->
     <string name="codigo_copiado">Code copié</string>
@@ -1129,9 +1022,9 @@
 
     <!-- En-têtes et Colonnes du PDF -->
     <string name="pdf_mapa_titulo_aproveitamento">RAPPORT DE RENDEMENT PÉDAGOGIQUE</string>
-    <string name="pdf_mapa_subtitulo">Classe: %1$s   |   Année Scolaire %2$d   |   %3$s</string>
+    <string name="pdf_mapa_subtitulo">Classe: %1$s    |    Année Scolaire %2$d    |    %3$s</string>
     <string name="pdf_mapa_titulo_resultado">RÉSULTATS D\'ÉVALUATION</string>
-    <string name="pdf_mapa_titulo_nivel">TAUX D\'EXÉCUTION DES PROGRAMMES D\'ENSEIGNEMENT</string>
+    <string name="pdf_mapa_titulo_nivel">TAUX D\'EXÉCUTION des PROGRAMMES D\'ENSEIGNEMENT</string>
     <string name="pdf_mapa_col_classe">CLASSE</string>
     <string name="pdf_mapa_col_matriculados">ÉLÈVES\nINSCRITS\nJusqu\'au 03/03</string>
     <string name="pdf_mapa_col_entradas">ENTRÉES\naprès o 03/03</string>
@@ -1217,9 +1110,9 @@
     <string name="pdf_subtitulo_info">Classe: %1$s | Année Scolaire %2$d | %3$s</string>
 
     <string name="pdf_totais_caps">TOTAUX</string>
-    <string name="pdf_titulo_resultado">RÉSULTATS D\'ÉVALUATION</string>
+    <string name="pdf_titulo_resultado">RÉSULTATS d\'ÉVALUATION</string>
 
-    <string name="pdf_titulo_nivel">TAUX D\'EXÉCUTION DES PROGRAMMES D\'ENSEIGNEMENT</string>
+    <string name="pdf_titulo_nivel">TAUX D\'EXÉCUTION des PROGRAMMES D\'ENSEIGNEMENT</string>
     <string name="pdf_col_disciplinas_caps">MATIÈRES</string>
 
     <string name="pdf_col_total_caps">TOTAL</string>
@@ -1240,7 +1133,7 @@
     <string name="btn_criar">Créer</string>
 
     <!-- Onboarding: Barre Supérieure et Navigation -->
-    <string name="onboarding_passo_contador">Étape %1$d sur %2$d</string>
+    <string name="onboarding_passo_contador">Étape %1$s sur %2$s</string> <!-- Ajustado para formato seguro caso necessário -->
     <string name="onboarding_btn_agora_nao">Pas maintenant</string>
     <string name="onboarding_btn_fechar">Fermer</string>
     <string name="onboarding_btn_continuar">Continuer</string>
@@ -1290,8 +1183,7 @@
     <string name="nao_foi_possivel_abrir_stream_saida">Impossible d\'ouvrir le flux de sortie pour enregistrer le PDF.</string>
     <string name="bilhetinhos_gerados_com_sucesso">Petits mots générés avec succès !</string>
 
-
-<!-- Étiquettes d'évaluation / Bulletin -->
+    <!-- Étiquettes d'évaluation / Bulletin -->
     <string name="media_label">Moyenne : %1$s</string>
     <string name="media_com_acento_label">Moyenne : %1$s</string>
     <string name="resultado_aprovado">ADMIS</string>
@@ -1420,13 +1312,6 @@
     <string name="msg_perfil_nao_encontrado">Profil non trouvé</string>
     <string name="usuario_padrao">Utilisateur</string>
 
-    <!-- Bottom Sheets & Profil Actions -->
-
-
-
-
-
-
     <string name="horario_sem_horario">Pas d\'horaire</string>
     <string name="horario_sem_aulas_hoje">Pas de cours aujourd\'hui</string>
     <string name="horario_proxima">Suivant : %1$s (%2$s)</string>
@@ -1434,8 +1319,8 @@
     <string name="horario_agora">Actuellement : %1$s</string>
     <string name="horario_intervalo_ate">Pause jusqu\'à %1$s</string>
 
-  <string name="escola_vazia_titulo">Voici où seront les classes de l'école</string>
-    <string name="escola_vazia_subtitulo">Vous pouvez ajouter des professeurs à l'école lorsqu'elle est vide.</string>
-
+    <!-- Linhas 820 e 1426 corrigidas com escape correto (ou aspas duplas) -->
+    <string name="escola_vazia_titulo">Voici où seront les classes de l\'école</string>
+    <string name="escola_vazia_subtitulo">Vous pouvez ajouter des professeurs à l\'école lorsqu\'elle est vide.</string>
 
 </resources>
