@@ -1434,9 +1434,8 @@
     <string name="horario_agora">Actuellement : %1$s</string>
     <string name="horario_intervalo_ate">Pause jusqu\'à %1$s</string>
 
-   <string name="escola_vazia_titulo">Voici où seront les classes de l'école</string>
+  <string name="escola_vazia_titulo">Voici où seront les classes de l'école</string>
     <string name="escola_vazia_subtitulo">Vous pouvez ajouter des professeurs à l'école lorsqu'elle est vide.</string>
-
 
 
 </resources>
