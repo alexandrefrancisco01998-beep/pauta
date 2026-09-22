@@ -9,7 +9,6 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -189,6 +188,7 @@ fun PerfilScreen(
                 // Seção 2 — Vitrine Profissional (Cards Interativos)
                 InteracaoCard(
                     userId = perfilUserId,
+                    isDono = uiState.donoDoPerfil, // <--- PARÂMETRO ADICIONADO AQUI
                     onAbrirCard = { card, data ->
                         perfilProfessorData = data
                         cardInteracaoSelecionado = card

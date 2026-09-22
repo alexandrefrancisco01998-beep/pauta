@@ -5,7 +5,7 @@
   <string name="default_web_client_id">1037826423700-6dci7unsbv9o6684g0dn09auel8fug4l.apps.googleusercontent.com</string>
 
     <string name="language">Idioma</string>
-
+<string name="mapas_sala_nao_encontrada_mensagem">Sala não encontrada.</string>
     <string name="guardado_com_sucesso">Guardado com sucesso</string>
     <string name="campo_obrigatorio">Campo obrigatório</string>
 
