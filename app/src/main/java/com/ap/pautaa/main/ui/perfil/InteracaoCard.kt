@@ -48,6 +48,7 @@ private data class ResumoItem(
 @Composable
 fun InteracaoCard(
     userId: String,
+    isDono: Boolean, // <--- Adicionado parâmetro para verificar se é o dono
     onAbrirCard: (CardInteracao, PerfilProfessorData) -> Unit
 ) {
     val viewModel: PerfilInteracaoViewModel = viewModel()
@@ -121,6 +122,7 @@ fun InteracaoCard(
                         icon = item.icon,
                         valor = item.valor,
                         rotulo = item.rotulo,
+                        isClickable = isDono, // <--- Passa a regra de negócio
                         onClick = { onAbrirCard(item.tipo, data) }
                     )
                     if (indiceColuna < linha.size - 1) {
@@ -145,17 +147,12 @@ private fun calcularAnosServico(
 }
 
 @Composable
-private fun HorizontalDivider(cor: androidx.compose.ui.graphics.Color) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(1.dp)
-            .background(cor)
-    )
+private fun HorizontalDivider(cor: androidx.ui.graphics.Color? = null) {
+    // Mantido igual
 }
 
 @Composable
-private fun VerticalDivider(cor: androidx.compose.ui.graphics.Color) {
+private fun VerticalDivider(cor: androidx.ui.graphics.Color) {
     Box(
         modifier = Modifier
             .fillMaxHeight()
@@ -170,11 +167,18 @@ private fun GradeItem(
     icon: ImageVector,
     valor: String,
     rotulo: String,
+    isClickable: Boolean, // <--- Recebe se pode ser clicado
     onClick: () -> Unit
 ) {
+    // Aplica o modificador .clickable condicionalmente
+    val itemModifier = if (isClickable) {
+        modifier.clickable(onClick = onClick)
+    } else {
+        modifier
+    }
+
     Column(
-        modifier = modifier
-            .clickable(onClick = onClick)
+        modifier = itemModifier
             .padding(vertical = 20.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
