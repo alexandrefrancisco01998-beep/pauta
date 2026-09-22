@@ -17,6 +17,8 @@ import com.itextpdf.text.*
 import com.itextpdf.text.pdf.*
 import kotlinx.coroutines.launch
 import java.util.Calendar
+import java.text.Normalizer
+import java.util.Locale
 
 /**
  * Gerador de PDF para Pauta de Frequência (formato A2 paisagem).
@@ -47,6 +49,26 @@ class PautaFrequenciaPdfGenerator(
         val numero: Font
     )
 
+
+    private fun ordenarAlunosAlfabeticamente(alunos: List<Aluno>): List<Aluno> {
+        fun chaveAlfabetica(nome: String): String {
+            val nomeLimpo = nome
+                .trim()
+                .replace(Regex("\\s+"), " ")
+
+            return Normalizer
+                .normalize(nomeLimpo, Normalizer.Form.NFD)
+                .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
+                .lowercase(Locale.ROOT)
+        }
+
+        return alunos.sortedWith(
+            compareBy<Aluno> { chaveAlfabetica(it.nome) }
+                .thenBy { it.nome.trim().lowercase(Locale.ROOT) }
+                .thenBy { it.id }
+        )
+    }
+
     fun iniciar() {
         val nomeArquivo = "Pauta${nomeTurma.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
         onLaunchPauta(nomeArquivo)
@@ -59,7 +81,8 @@ class PautaFrequenciaPdfGenerator(
                     turmaId, notaRepository, alunoHelper, disciplinaHelper
                 )
 
-                val alunos = alunoHelper.getAlunosByTurma(turmaId)
+                val alunosOriginais = alunoHelper.getAlunosByTurma(turmaId)
+                val alunos = ordenarAlunosAlfabeticamente(alunosOriginais)
                 if (alunos.isEmpty()) {
                     Toast.makeText(activity, activity.getString(R.string.nenhum_aluno_encontrado_para_esta_turma), Toast.LENGTH_SHORT).show()
                     return@launch

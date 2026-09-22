@@ -28,6 +28,8 @@ import com.itextpdf.text.*
 import com.itextpdf.text.pdf.*
 import kotlinx.coroutines.launch
 import java.util.Calendar
+import java.text.Normalizer
+import java.util.Locale
 import kotlin.math.round
 
 /**
@@ -53,6 +55,26 @@ class PautaExamesPdfGenerator(
     var preferenciasEdFisica = false
     var preferenciasComportamento = false
     var preferenciasFaltou = true
+
+
+    private fun ordenarAlunosAlfabeticamente(alunos: List<Aluno>): List<Aluno> {
+        fun chaveAlfabetica(nome: String): String {
+            val nomeLimpo = nome
+                .trim()
+                .replace(Regex("\\s+"), " ")
+
+            return Normalizer
+                .normalize(nomeLimpo, Normalizer.Form.NFD)
+                .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
+                .lowercase(Locale.ROOT)
+        }
+
+        return alunos.sortedWith(
+            compareBy<Aluno> { chaveAlfabetica(it.nome) }
+                .thenBy { it.nome.trim().lowercase(Locale.ROOT) }
+                .thenBy { it.id }
+        )
+    }
 
     fun iniciarDialogo() {
         activity.mostrarDialogoCompose { fecharDialogo ->
@@ -116,7 +138,8 @@ class PautaExamesPdfGenerator(
                     turmaId, notaRepository, alunoHelper, disciplinaHelper
                 )
 
-                val alunos = alunoHelper.getAlunosByTurma(turmaId)
+                val alunosOriginais = alunoHelper.getAlunosByTurma(turmaId)
+                val alunos = ordenarAlunosAlfabeticamente(alunosOriginais)
 
                 if (alunos.isEmpty()) {
                     Toast.makeText(activity, activity.getString(R.string.nenhum_aluno_encontrado_para_esta_turma), Toast.LENGTH_SHORT).show()
