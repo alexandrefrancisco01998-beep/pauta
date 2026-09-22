@@ -22,7 +22,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +35,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -106,6 +110,7 @@ import com.ap.pautaa.main.ui.presenca.PresencaScreen
 import com.ap.pautaa.main.ui.professores.PerfilProfessorScreen
 import com.ap.pautaa.main.ui.professores.TodosProfessoresScreen
 import com.ap.pautaa.main.ui.seguidores.SeguidoresScreen
+import com.ap.pautaa.pro.ProStatusChecker
 import com.ap.pautaa.update.InAppUpdateManager
 import com.ap.pautaa.update.InAppUpdateSnackbar
 import com.google.firebase.auth.FirebaseAuth
@@ -192,6 +197,9 @@ fun App(
         mutableStateOf(com.ap.pautaa.EscolaHelper(context).getNomeEscola().orEmpty())
     }
 
+    // Estado para controlar a exibição do diálogo PRO ao tentar restaurar turmas
+    var mostrarDialogoProRestaurar by remember { mutableStateOf(false) }
+
     LaunchedEffect(Unit) {
         carregarPerfilDoFirestore { doc ->
             val novaEscola = doc.getString("nomeEscola") ?: escolaNome
@@ -242,7 +250,20 @@ fun App(
                                     perfilCorTema = novaCor
                                     TemaPrefs.guardar(context, novaCor)
                                 },
-                                onRestaurarTurmas = { restaurarBackupViewModel.pedirConfirmacao() },
+                                onRestaurarTurmas = {
+                                    val user = FirebaseAuth.getInstance().currentUser
+                                    if (user == null) {
+                                        navController.navigate(Perfil)
+                                    } else {
+                                        ProStatusChecker.isPro(user.uid) { isPro ->
+                                            if (isPro) {
+                                                restaurarBackupViewModel.pedirConfirmacao()
+                                            } else {
+                                                mostrarDialogoProRestaurar = true
+                                            }
+                                        }
+                                    }
+                                },
                                 onAbrirApoioTecnico = { apoioTecnicoAberto = true },
                                 onAbrirPerfil = { navController.navigate(Perfil) },
                                 onAbrirConfiguracoes = { navController.navigate(Configuracoes) },
@@ -651,6 +672,29 @@ fun App(
                 onConcluido = { turmasRestauradasVersion++ }
             )
 
+            // Diálogo informativo para utilizadores que não são PRO ao tentar restaurar turmas
+            if (mostrarDialogoProRestaurar) {
+                AlertDialog(
+                    onDismissRequest = { mostrarDialogoProRestaurar = false },
+                    icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                    title = { Text(stringResource(R.string.dialogo_pro_titulo)) },
+                    text = { Text(stringResource(R.string.dialogo_pro_texto)) },
+                    confirmButton = {
+                        Button(onClick = {
+                            mostrarDialogoProRestaurar = false
+                            navController.navigate(Payment)
+                        }) {
+                            Text(stringResource(R.string.btn_obter_pro))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { mostrarDialogoProRestaurar = false }) {
+                            Text(stringResource(R.string.btn_cancelar))
+                        }
+                    }
+                )
+            }
+
             if (apoioTecnicoAberto) {
                 ModalBottomSheet(onDismissRequest = { apoioTecnicoAberto = false }) {
                     Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
@@ -812,7 +856,7 @@ object PerfilFotoPrefs {
             .getString(CHAVE_URL, "") ?: ""
     }
 
-    fun guardar(context: android.content.Context, url: String) {
+    fn guardar(context: android.content.Context, url: String) {
         context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
             .edit()
             .putString(CHAVE_URL, url)

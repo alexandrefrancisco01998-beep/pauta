@@ -2,6 +2,7 @@ package com.ap.pautaa.main.ui.alunos
 
 import android.content.Context
 import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -10,6 +11,8 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,6 +27,8 @@ import androidx.compose.ui.unit.sp
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.R
+import com.ap.pautaa.pro.ProStatusChecker
+import com.google.firebase.auth.FirebaseAuth
 import com.itextpdf.text.BaseColor
 import com.itextpdf.text.Chunk
 import com.itextpdf.text.Document
@@ -486,9 +491,13 @@ private fun adicionarSecaoDeficientes(context: Context, documento: Document, def
 @Composable
 fun MapaTurmaConteudo(
     estado: MapaTurmaState,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onAbrirPagamento: () -> Unit = {}
 ) {
+    val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    var mostrarDialogoPro by remember { mutableStateOf(false) }
+
     val abasMapaTurma = listOf(
         stringResource(R.string.alunos_aba_estatisticas),
         stringResource(R.string.alunos_aba_orfaos),
@@ -496,31 +505,75 @@ fun MapaTurmaConteudo(
     )
     val pagerState = rememberPagerState(pageCount = { abasMapaTurma.size })
 
-    Column(modifier = modifier.fillMaxSize()) {
-        TabRow(selectedTabIndex = pagerState.currentPage) {
-            abasMapaTurma.forEachIndexed { index, titulo ->
-                Tab(
-                    selected = pagerState.currentPage == index,
-                    onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index) } },
-                    text = { Text(titulo) }
-                )
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            TabRow(selectedTabIndex = pagerState.currentPage) {
+                abasMapaTurma.forEachIndexed { index, titulo ->
+                    Tab(
+                        selected = pagerState.currentPage == index,
+                        onClick = { coroutineScope.launch { pagerState.animateScrollToPage(index) } },
+                        text = { Text(titulo) }
+                    )
+                }
+            }
+
+            if (estado.carregando) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
+            } else {
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.fillMaxSize()
+                ) { page ->
+                    when (page) {
+                        0 -> AbaEstatisticas(alunos = estado.alunos)
+                        1 -> AbaOrfaos(orfaosHomens = estado.orfaosHomens, orfaosMulheres = estado.orfaosMulheres)
+                        2 -> AbaDeficientes(alunos = estado.deficientes)
+                    }
+                }
             }
         }
 
-        if (estado.carregando) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
-            }
-        } else {
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier.fillMaxSize()
-            ) { page ->
-                when (page) {
-                    0 -> AbaEstatisticas(alunos = estado.alunos)
-                    1 -> AbaOrfaos(orfaosHomens = estado.orfaosHomens, orfaosMulheres = estado.orfaosMulheres)
-                    2 -> AbaDeficientes(alunos = estado.deficientes)
+        if (mostrarDialogoPro) {
+            AlertDialog(
+                onDismissRequest = { mostrarDialogoPro = false },
+                icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                title = { Text(stringResource(R.string.dialogo_pro_titulo)) },
+                text = { Text(stringResource(R.string.dialogo_pro_texto)) },
+                confirmButton = {
+                    Button(onClick = {
+                        mostrarDialogoPro = false
+                        onAbrirPagamento()
+                    }) {
+                        Text(stringResource(R.string.btn_obter_pro))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { mostrarDialogoPro = false }) {
+                        Text(stringResource(R.string.btn_cancelar))
+                    }
                 }
+            )
+        }
+    }
+}
+
+// Função auxiliar para envolver a exportação com verificação PRO (caso seja invocada externamente)
+fun verificarProEExportarMapa(
+    context: android.content.Context,
+    onExportar: () -> Unit,
+    onAbrirPagamento: () -> Unit
+) {
+    val user = FirebaseAuth.getInstance().currentUser
+    if (user == null) {
+        Toast.makeText(context, context.getString(R.string.erro_agente), Toast.LENGTH_SHORT).show()
+    } else {
+        ProStatusChecker.isPro(user.uid) { isPro ->
+            if (isPro) {
+                onExportar()
+            } else {
+                onAbrirPagamento()
             }
         }
     }

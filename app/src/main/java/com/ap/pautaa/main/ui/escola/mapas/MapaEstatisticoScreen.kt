@@ -13,6 +13,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -28,6 +29,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.R
+import com.ap.pautaa.pro.ProStatusChecker
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldPath
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
@@ -95,7 +98,8 @@ private fun montarEstadoEscola(
 @Composable
 fun MapaEstatisticoScreen(
     escolaId: String,
-    onVoltar: () -> Unit
+    onVoltar: () -> Unit,
+    onAbrirPagamento: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -105,6 +109,7 @@ fun MapaEstatisticoScreen(
     var erroCarregamento by remember { mutableStateOf<String?>(null) }
     var estadoEscola by remember { mutableStateOf(MapaEscolaState()) }
     var tentativa by remember { mutableIntStateOf(0) }
+    var mostrarDialogoPro by remember { mutableStateOf(false) }
 
     val msgSucessoPdf = stringResource(R.string.mapa_exportado_sucesso)
     val msgErroGuardar = stringResource(R.string.erro_guardar_ficheiro)
@@ -139,7 +144,7 @@ fun MapaEstatisticoScreen(
         }
     }
 
-    fun baixarMapaEscola() {
+    fun executarBaixarMapa() {
         exportandoMapa = true
         val slug = estadoEscola.escolaNome
             .replace(" ", "_")
@@ -147,6 +152,21 @@ fun MapaEstatisticoScreen(
             .take(40)
             .ifBlank { "escola" }
         criarDocumentoMapaLauncher.launch("Mapa_${slug}.pdf")
+    }
+
+    fun baixarMapaEscola() {
+        val user = FirebaseAuth.getInstance().currentUser
+        if (user == null) {
+            Toast.makeText(context, context.getString(R.string.erro_agente), Toast.LENGTH_SHORT).show()
+        } else {
+            ProStatusChecker.isPro(user.uid) { isPro ->
+                if (isPro) {
+                    executarBaixarMapa()
+                } else {
+                    mostrarDialogoPro = true
+                }
+            }
+        }
     }
 
     DisposableEffect(escolaId, tentativa) {
@@ -285,6 +305,28 @@ fun MapaEstatisticoScreen(
                     }
                 }
             }
+        }
+
+        if (mostrarDialogoPro) {
+            AlertDialog(
+                onDismissRequest = { mostrarDialogoPro = false },
+                icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                title = { Text(stringResource(R.string.dialogo_pro_titulo)) },
+                text = { Text(stringResource(R.string.dialogo_pro_texto)) },
+                confirmButton = {
+                    Button(onClick = {
+                        mostrarDialogoPro = false
+                        onAbrirPagamento()
+                    }) {
+                        Text(stringResource(R.string.btn_obter_pro))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { mostrarDialogoPro = false }) {
+                        Text(stringResource(R.string.btn_cancelar))
+                    }
+                }
+            )
         }
     }
 }

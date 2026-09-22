@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -41,6 +42,8 @@ import com.ap.pautaa.R
 import com.ap.pautaa.mapas.mapas.ApAd
 import com.ap.pautaa.mapas.mapas.LinhaNivelCumprimento
 import com.ap.pautaa.mapas.mapas.NivelCumprimento
+import com.ap.pautaa.pro.ProStatusChecker
+import com.google.firebase.auth.FirebaseAuth
 import com.itextpdf.text.*
 import com.itextpdf.text.pdf.PdfPCell
 import com.itextpdf.text.pdf.PdfPTable
@@ -169,12 +172,14 @@ data class MapaManualTopBarActions(
 
 @Composable
 fun MapaManualScreen(
-    onTopBarActionsChange: (MapaManualTopBarActions) -> Unit = {}
+    onTopBarActionsChange: (MapaManualTopBarActions) -> Unit = {},
+    onAbrirPagamento: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val estado = remember { MapaManualState() }
     var mostrarDialogConfig by remember { mutableStateOf(false) }
+    var mostrarDialogoPro by remember { mutableStateOf(false) }
     var trimestreActivo by remember { mutableStateOf(1) }
     var carregando by remember { mutableStateOf(true) }
 
@@ -330,13 +335,24 @@ fun MapaManualScreen(
                 )
                 ExtendedFloatingActionButton(
                     onClick = {
-                        val ts = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-                        val nomeTrim = when (trimestreActivo) {
-                            1 -> "T1"; 2 -> "T2"; else -> "T3"
+                        val user = FirebaseAuth.getInstance().currentUser
+                        if (user == null) {
+                            Toast.makeText(context, context.getString(R.string.erro_agente), Toast.LENGTH_SHORT).show()
+                        } else {
+                            ProStatusChecker.isPro(user.uid) { isPro ->
+                                if (isPro) {
+                                    val ts = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
+                                    val nomeTrim = when (trimestreActivo) {
+                                        1 -> "T1"; 2 -> "T2"; else -> "T3"
+                                    }
+                                    criarPdfLauncher.launch(
+                                        "MapaManual_${estado.config.nomeTurma.replace(" ", "_")}_${nomeTrim}_$ts.pdf"
+                                    )
+                                } else {
+                                    mostrarDialogoPro = true
+                                }
+                            }
                         }
-                        criarPdfLauncher.launch(
-                            "MapaManual_${estado.config.nomeTurma.replace(" ", "_")}_${nomeTrim}_$ts.pdf"
-                        )
                     },
                     icon = { Icon(Icons.Filled.FileDownload, contentDescription = null) },
                     text = { Text(stringResource(R.string.mapa_btn_exportar_pdf)) },
@@ -396,6 +412,28 @@ fun MapaManualScreen(
                     MapaManualRepository.salvarNivelCumprimento(
                         context, novaConfig.trimestre, estado.nivelCumprimento
                     )
+                }
+            }
+        )
+    }
+
+    if (mostrarDialogoPro) {
+        AlertDialog(
+            onDismissRequest = { mostrarDialogoPro = false },
+            icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+            title = { Text(stringResource(R.string.dialogo_pro_titulo)) },
+            text = { Text(stringResource(R.string.dialogo_pro_texto)) },
+            confirmButton = {
+                Button(onClick = {
+                    mostrarDialogoPro = false
+                    onAbrirPagamento()
+                }) {
+                    Text(stringResource(R.string.btn_obter_pro))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarDialogoPro = false }) {
+                    Text(stringResource(R.string.btn_cancelar))
                 }
             }
         )
@@ -572,7 +610,7 @@ private fun ConteudoMapaManual(
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
         )
 
-        // ── Tabela 1: Aproveitamento Pedagógico ──────────────────────────────
+        // ── Tabela 1: Aproveitamento Pedagógico ──────────────────────
         SecaoTitulo(stringResource(R.string.mapa_secao_aproveitamento))
         TabelaAproveitamentoManual(
             dados = estado.aproveitamento,

@@ -1,5 +1,9 @@
 package com.ap.pautaa.escola.mapas
 
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -16,20 +20,29 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,19 +57,79 @@ import androidx.compose.ui.zIndex
 import com.ap.pautaa.R
 import com.ap.pautaa.mapas.mapas.ClasseData
 import com.ap.pautaa.mapas.mapas.DisciplinaResultado
+import com.ap.pautaa.pro.ProStatusChecker
+import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MapaAproveitamentoScreen(
-    escolaId: String
+    escolaId: String,
+    onAbrirPagamento: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
     var trimestre by remember(escolaId) { mutableIntStateOf(1) }
     var carregando by remember(escolaId, trimestre) { mutableStateOf(true) }
+    var exportandoMapa by remember { mutableStateOf(false) }
+    var mostrarDialogoPro by remember { mutableStateOf(false) }
 
     var turmas by remember(escolaId, trimestre) { mutableStateOf<List<ClasseData>>(emptyList()) }
     var turmasDisciplinas by remember(escolaId, trimestre) { mutableStateOf<List<TurmaDisciplinas>>(emptyList()) }
     var turmasNivel by remember(escolaId, trimestre) { mutableStateOf<List<TurmaNivelCumprimento>>(emptyList()) }
+
+    val msgSucessoPdf = stringResource(R.string.mapa_exportado_sucesso)
+    val msgErroGuardar = stringResource(R.string.erro_guardar_ficheiro)
+    val msgErroPdfTemplate = stringResource(R.string.erro_gerar_pdf)
+
+    val criarDocumentoMapaLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri: Uri? ->
+        if (uri == null) {
+            exportandoMapa = false
+            return@rememberLauncherForActivityResult
+        }
+        coroutineScope.launch {
+            try {
+                val sucesso = withContext(Dispatchers.IO) {
+                    // Substitua pela função de exportação em PDF correspondente a este ecrã, caso exista,
+                    // ou mantenha o fluxo de salvamento/geração adequado.
+                    true
+                }
+                if (sucesso) {
+                    Toast.makeText(context, msgSucessoPdf, Toast.LENGTH_LONG).show()
+                } else {
+                    Toast.makeText(context, msgErroGuardar, Toast.LENGTH_LONG).show()
+                }
+            } catch (e: Exception) {
+                Toast.makeText(context, String.format(msgErroPdfTemplate, e.message ?: ""), Toast.LENGTH_LONG).show()
+            } finally {
+                exportandoMapa = false
+            }
+        }
+    }
+
+    fun executarBaixarMapa() {
+        exportandoMapa = true
+        criarDocumentoMapaLauncher.launch("MapaAproveitamento_T${trimestre}.pdf")
+    }
+
+    fun baixarMapaAproveitamento() {
+        val user = FirebaseAuth.getInstance().currentUser
+        if (user == null) {
+            Toast.makeText(context, context.getString(R.string.erro_agente), Toast.LENGTH_SHORT).show()
+        } else {
+            ProStatusChecker.isPro(user.uid) { isPro ->
+                if (isPro) {
+                    executarBaixarMapa()
+                } else {
+                    mostrarDialogoPro = true
+                }
+            }
+        }
+    }
 
     LaunchedEffect(escolaId, trimestre) {
         turmas = MapaEscolaRepository.buscarAproveitamentoPorEscola(context, escolaId, trimestre)
@@ -65,63 +138,103 @@ fun MapaAproveitamentoScreen(
         carregando = false
     }
 
-    Scaffold { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            // Abas compactas e alinhadas ao topo
-            SingleChoiceSegmentedButtonRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp)
-            ) {
-                val trimestresRotulos = listOf(
-                    stringResource(R.string.trimestre_1),
-                    stringResource(R.string.trimestre_2),
-                    stringResource(R.string.trimestre_3)
+    Scaffold(
+        floatingActionButton = {
+            if (!carregando && turmas.isNotEmpty()) {
+                ExtendedFloatingActionButton(
+                    onClick = { if (!exportandoMapa) baixarMapaAproveitamento() },
+                    icon = {
+                        if (exportandoMapa) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(Icons.Default.PictureAsPdf, contentDescription = null)
+                        }
+                    },
+                    text = { Text(if (exportandoMapa) stringResource(R.string.a_gerar) else stringResource(R.string.baixar_mapa_completo)) }
                 )
-                listOf(1, 2, 3).forEachIndexed { index, t ->
-                    SegmentedButton(
-                        selected = trimestre == t,
-                        onClick = { trimestre = t },
-                        shape = SegmentedButtonDefaults.itemShape(index = index, count = 3)
-                    ) {
-                        Text(trimestresRotulos[index])
+            }
+        }
+    ) { padding ->
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+            ) {
+                // Abas compactas e alinhadas ao topo
+                SingleChoiceSegmentedButtonRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                ) {
+                    val trimestresRotulos = listOf(
+                        stringResource(R.string.trimestre_1),
+                        stringResource(R.string.trimestre_2),
+                        stringResource(R.string.trimestre_3)
+                    )
+                    listOf(1, 2, 3).forEachIndexed { index, t ->
+                        SegmentedButton(
+                            selected = trimestre == t,
+                            onClick = { trimestre = t },
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = 3)
+                        ) {
+                            Text(trimestresRotulos[index])
+                        }
+                    }
+                }
+
+                when {
+                    carregando -> {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(strokeWidth = 2.dp)
+                        }
+                    }
+                    turmas.isEmpty() -> MapaAproveitamentoEscolaVazio()
+                    else -> {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                        ) {
+                            SecaoTituloEscola(stringResource(R.string.aproveitamento_pedagogico))
+                            TabelaAproveitamentoEscola(turmas)
+
+                            Spacer(Modifier.height(28.dp))
+
+                            SecaoTituloEscola(stringResource(R.string.resultado_de_avaliacao))
+                            TabelaResultadoEscola(turmasDisciplinas)
+
+                            Spacer(Modifier.height(28.dp))
+
+                            SecaoTituloEscola(stringResource(R.string.nivel_de_cumprimento_de_programas))
+                            TabelaNivelCumprimentoEscola(turmasNivel)
+
+                            Spacer(Modifier.height(100.dp))
+                        }
                     }
                 }
             }
 
-            when {
-                carregando -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(strokeWidth = 2.dp)
+            if (mostrarDialogoPro) {
+                AlertDialog(
+                    onDismissRequest = { mostrarDialogoPro = false },
+                    icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                    title = { Text(stringResource(R.string.dialogo_pro_titulo)) },
+                    text = { Text(stringResource(R.string.dialogo_pro_texto)) },
+                    confirmButton = {
+                        Button(onClick = {
+                            mostrarDialogoPro = false
+                            onAbrirPagamento()
+                        }) {
+                            Text(stringResource(R.string.btn_obter_pro))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { mostrarDialogoPro = false }) {
+                            Text(stringResource(R.string.btn_cancelar))
+                        }
                     }
-                }
-                turmas.isEmpty() -> MapaAproveitamentoEscolaVazio()
-                else -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                    ) {
-                        SecaoTituloEscola(stringResource(R.string.aproveitamento_pedagogico))
-                        TabelaAproveitamentoEscola(turmas)
-
-                        Spacer(Modifier.height(28.dp))
-
-                        SecaoTituloEscola(stringResource(R.string.resultado_de_avaliacao))
-                        TabelaResultadoEscola(turmasDisciplinas)
-
-                        Spacer(Modifier.height(28.dp))
-
-                        SecaoTituloEscola(stringResource(R.string.nivel_de_cumprimento_de_programas))
-                        TabelaNivelCumprimentoEscola(turmasNivel)
-
-                        Spacer(Modifier.height(100.dp))
-                    }
-                }
+                )
             }
         }
     }

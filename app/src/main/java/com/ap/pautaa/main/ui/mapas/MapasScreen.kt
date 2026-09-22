@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material3.*
@@ -33,7 +34,9 @@ import com.ap.pautaa.AppDatabase
 import com.ap.pautaa.DisciplinaHelper
 import com.ap.pautaa.R
 import com.ap.pautaa.mapas.mapas.*
+import com.ap.pautaa.pro.ProStatusChecker
 import com.ap.pautaa.repositorio.NotaRepository
+import com.google.firebase.auth.FirebaseAuth
 import com.itextpdf.text.*
 import com.itextpdf.text.pdf.PdfPCell
 import com.itextpdf.text.pdf.PdfPTable
@@ -53,7 +56,8 @@ fun MapasScreen(
     trimestre: Int = 1,
     abrirRegras: Boolean = false,
     onRegrasAbertas: () -> Unit = {},
-    onTopBarActionsChange: (MapasTopBarActions) -> Unit = {}
+    onTopBarActionsChange: (MapasTopBarActions) -> Unit = {},
+    onAbrirPagamento: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val turmaIdLong = turmaId?.toLongOrNull() ?: -1L
@@ -241,7 +245,8 @@ fun MapasScreen(
                 },
                 onSalvarNivelCumprimento = { novoNivel, disciplina, classeIndex, ap, ad ->
                     salvarCelulaNivelCumprimento(trimestre, novoNivel, disciplina, classeIndex, ap, ad)
-                }
+                },
+                onAbrirPagamento = onAbrirPagamento
             )
         }
     }
@@ -567,10 +572,13 @@ fun MapaConteudoComFab(
     onRegrasAbertas: () -> Unit,
     onExportarPdf: () -> Unit,
     onSalvarRegras: (RegrasAvaliacaoTurma) -> Unit,
-    onSalvarNivelCumprimento: OnSalvarCelulaNivel
+    onSalvarNivelCumprimento: OnSalvarCelulaNivel,
+    onAbrirPagamento: () -> Unit = {}
 ) {
     var mostrarConfiguracoes by remember { mutableStateOf(false) }
+    var mostrarDialogoPro by remember { mutableStateOf(false) }
     val corTexto = MaterialTheme.colorScheme.onSurface
+    val context = LocalContext.current
 
     LaunchedEffect(abrirRegras) {
         if (abrirRegras) {
@@ -584,7 +592,22 @@ fun MapaConteudoComFab(
         TrimestreConteudo(estado, turmaNome, onSalvarNivelCumprimento)
 
         ExtendedFloatingActionButton(
-            onClick = { if (pronto) onExportarPdf() },
+            onClick = {
+                if (pronto) {
+                    val user = FirebaseAuth.getInstance().currentUser
+                    if (user == null) {
+                        Toast.makeText(context, context.getString(R.string.erro_agente), Toast.LENGTH_SHORT).show()
+                    } else {
+                        ProStatusChecker.isPro(user.uid) { isPro ->
+                            if (isPro) {
+                                onExportarPdf()
+                            } else {
+                                mostrarDialogoPro = true
+                            }
+                        }
+                    }
+                }
+            },
             icon = { Icon(Icons.Filled.FileDownload, contentDescription = null) },
             text = { Text(stringResource(R.string.mapa_btn_exportar_pdf)) },
             containerColor = if (pronto) MaterialTheme.colorScheme.primary
@@ -604,6 +627,28 @@ fun MapaConteudoComFab(
             onSalvar = { novasRegras ->
                 onSalvarRegras(novasRegras)
                 mostrarConfiguracoes = false
+            }
+        )
+    }
+
+    if (mostrarDialogoPro) {
+        AlertDialog(
+            onDismissRequest = { mostrarDialogoPro = false },
+            icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+            title = { Text(stringResource(R.string.dialogo_pro_titulo)) },
+            text = { Text(stringResource(R.string.dialogo_pro_texto)) },
+            confirmButton = {
+                Button(onClick = {
+                    mostrarDialogoPro = false
+                    onAbrirPagamento()
+                }) {
+                    Text(stringResource(R.string.btn_obter_pro))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarDialogoPro = false }) {
+                    Text(stringResource(R.string.btn_cancelar))
+                }
             }
         )
     }
