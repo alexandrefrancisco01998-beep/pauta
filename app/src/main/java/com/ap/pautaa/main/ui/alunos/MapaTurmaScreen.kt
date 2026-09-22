@@ -3,6 +3,8 @@ package com.ap.pautaa.main.ui.alunos
 import android.content.Context
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
