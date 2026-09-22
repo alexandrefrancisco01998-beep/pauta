@@ -9,6 +9,7 @@ import com.ap.pautaa.DisciplinaHelper
 import com.ap.pautaa.MTData
 import com.ap.pautaa.MTHelper
 import com.ap.pautaa.R
+import com.ap.pautaa.Aluno
 import com.ap.pautaa.repositorio.NotaRepository
 import com.itextpdf.text.*
 import com.itextpdf.text.pdf.*
