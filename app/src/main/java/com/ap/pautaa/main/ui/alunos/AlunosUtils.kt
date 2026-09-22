@@ -1,7 +1,6 @@
 package com.ap.pautaa.main.ui.alunos
 
 import java.text.Collator
-import java.util.Locale
 import android.content.Context
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.R
