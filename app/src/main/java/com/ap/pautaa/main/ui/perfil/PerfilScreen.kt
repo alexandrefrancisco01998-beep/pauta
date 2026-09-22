@@ -1,5 +1,5 @@
 package com.ap.pautaa.main.ui.perfil
-
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
