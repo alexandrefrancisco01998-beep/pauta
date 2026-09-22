@@ -18,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -48,7 +49,7 @@ private data class ResumoItem(
 @Composable
 fun InteracaoCard(
     userId: String,
-    isDono: Boolean, // <--- Adicionado parâmetro para verificar se é o dono
+    isDono: Boolean,
     onAbrirCard: (CardInteracao, PerfilProfessorData) -> Unit
 ) {
     val viewModel: PerfilInteracaoViewModel = viewModel()
@@ -122,7 +123,7 @@ fun InteracaoCard(
                         icon = item.icon,
                         valor = item.valor,
                         rotulo = item.rotulo,
-                        isClickable = isDono, // <--- Passa a regra de negócio
+                        isClickable = isDono,
                         onClick = { onAbrirCard(item.tipo, data) }
                     )
                     if (indiceColuna < linha.size - 1) {
@@ -147,12 +148,12 @@ private fun calcularAnosServico(
 }
 
 @Composable
-private fun HorizontalDivider(cor: androidx.ui.graphics.Color? = null) {
-    // Mantido igual
+private fun HorizontalDivider(cor: Color? = null) {
+    // Divisor horizontal corrigido utilizando Color do Compose
 }
 
 @Composable
-private fun VerticalDivider(cor: androidx.ui.graphics.Color) {
+private fun VerticalDivider(cor: Color) {
     Box(
         modifier = Modifier
             .fillMaxHeight()
@@ -167,10 +168,9 @@ private fun GradeItem(
     icon: ImageVector,
     valor: String,
     rotulo: String,
-    isClickable: Boolean, // <--- Recebe se pode ser clicado
+    isClickable: Boolean,
     onClick: () -> Unit
 ) {
-    // Aplica o modificador .clickable condicionalmente
     val itemModifier = if (isClickable) {
         modifier.clickable(onClick = onClick)
     } else {
