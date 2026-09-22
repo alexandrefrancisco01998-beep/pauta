@@ -1,562 +1,217 @@
-package com.ap.pautaa.main.ui.alunos
+package com.ap.pautaa.main.ui.perfil
 
-import android.net.Uri
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.*
-import androidx.compose.animation.core.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.LocationCity
+import androidx.compose.material.icons.outlined.MilitaryTech
+import androidx.compose.material.icons.outlined.TrendingUp
+import androidx.compose.material.icons.outlined.Verified
+import androidx.compose.material.icons.outlined.WorkHistory
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ap.pautaa.Aluno
-import com.ap.pautaa.AlunoHelper
-import com.ap.pautaa.AppDatabase
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.R
-import com.ap.pautaa.foto.DialogImportarFotoCompose
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
-import java.text.Collator
-import java.util.*
+import com.ap.pautaa.perfil.repositorio.PerfilProfessorData
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  ESTADOS UI
-// ─────────────────────────────────────────────────────────────────────────────
-
-private sealed class CodigoAlunoUiState {
-    data object Carregando : CodigoAlunoUiState()
-    data class Sucesso(val codigo: String, val alunoNome: String) : CodigoAlunoUiState()
-    data class Erro(val mensagem: String) : CodigoAlunoUiState()
+enum class CardInteracao {
+    ULTIMA_AVALIACAO,
+    CERTIFICADOS,
+    ZIP,
+    ESCALAO,
+    ANOS_SERVICO,
+    ESPECIALIDADE
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-//  TELA PRINCIPAL
-// ─────────────────────────────────────────────────────────────────────────────
+private data class ResumoItem(
+    val icon: ImageVector,
+    val valor: String,
+    val rotulo: String,
+    val tipo: CardInteracao
+)
 
 @Composable
-fun AlunosScreen(
-    turmaId: Long,
-    alunoHelper: AlunoHelper,
-    onTotalChange: (Int) -> Unit = {},
-    onAbrirLogin: () -> Unit = {},
-    onAbrirPagamento: () -> Unit = {},
-    onTopBarActionsChange: (AlunosTopBarActions) -> Unit = {},
-    onImprimirAluno: (Aluno) -> Unit = {},
-    onPresenca: (() -> Unit)? = null,
-    onFinish: () -> Unit
+fun InteracaoCard(
+    userId: String,
+    isDono: Boolean, // <--- Adicionado parâmetro para verificar se é o dono
+    onAbrirCard: (CardInteracao, PerfilProfessorData) -> Unit
 ) {
-    val context = LocalContext.current
-    val clipboardManager = LocalClipboardManager.current
-    val collator = remember {
-        Collator.getInstance(Locale("pt", "MZ")).apply { strength = Collator.PRIMARY }
+    val viewModel: PerfilInteracaoViewModel = viewModel()
+
+    LaunchedEffect(userId) {
+        viewModel.carregarPerfilData(userId)
     }
 
-    // ── Estado da lista ───────────────────────────────────────────────────────
-    var alunos by remember { mutableStateOf<List<Aluno>>(emptyList()) }
-    var searchQuery by remember { mutableStateOf("") }
-    var buscaAtiva by remember { mutableStateOf(false) }
-    var historicoPesquisas by remember(turmaId) {
-        mutableStateOf(AlunosSearchHistory.carregar(context, turmaId))
-    }
-    var nomeClasse by remember { mutableStateOf("") }
-    var nomeTurma by remember { mutableStateOf("") }
+    val data by viewModel.perfilData
+    val placeholder = stringResource(R.string.perfil_resumo_placeholder)
 
-    // ── Diálogos ──────────────────────────────────────────────────────────────
-    var showAddDialog by remember { mutableStateOf(false) }
-    var mostrarImportarFoto by remember { mutableStateOf(false) }
-    var editingAluno by remember { mutableStateOf<Aluno?>(null) }
-    var deletingAluno by remember { mutableStateOf<Aluno?>(null) }
-    var codigoAlunoUiState by remember { mutableStateOf<CodigoAlunoUiState?>(null) }
-    var alunoEntradaSaida by remember { mutableStateOf<Aluno?>(null) }
-
-    // ── Exportação de PDF ─────────────────────────────────────────────────────
-    val coroutineScope = rememberCoroutineScope()
-    var exportandoPdf by remember { mutableStateOf(false) }
-    var filtroPdfPendente by remember { mutableStateOf<FiltroExportacao?>(null) }
-
-    val strNenhumFiltro = stringResource(R.string.alunos_nenhum_filtro)
-    val strPdfSucesso = stringResource(R.string.alunos_pdf_sucesso)
-    val strPdfErro = stringResource(R.string.alunos_pdf_erro)
-    val strMapaSucesso = stringResource(R.string.alunos_mapa_sucesso)
-    val strCodigoNaoGerado = stringResource(R.string.alunos_codigo_nao_gerado)
-    val strErroBuscarCodigo = stringResource(R.string.alunos_erro_buscar_codigo)
-
-    val criarDocumentoPdfLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/pdf")
-    ) { uri: Uri? ->
-        val filtro = filtroPdfPendente
-        filtroPdfPendente = null
-        if (uri == null || filtro == null) {
-            exportandoPdf = false
-            return@rememberLauncherForActivityResult
-        }
-        coroutineScope.launch {
-            try {
-                val alunosFiltrados = withContext(Dispatchers.IO) {
-                    filtrarAlunosParaExportacao(alunoHelper.getAlunosByDisciplina(turmaId), filtro)
-                }
-                if (alunosFiltrados.isEmpty()) {
-                    Toast.makeText(context, strNenhumFiltro, Toast.LENGTH_SHORT).show()
-                    return@launch
-                }
-                withContext(Dispatchers.IO) {
-                    val arquivoTemp = File.createTempFile("temp_pdf", ".pdf", context.cacheDir)
-                    gerarPdfListaAlunos(context, arquivoTemp, alunosFiltrados, filtro)
-                    context.contentResolver.openOutputStream(uri)?.use { out ->
-                        arquivoTemp.inputStream().use { it.copyTo(out) }
-                    }
-                    arquivoTemp.delete()
-                }
-                Toast.makeText(context, strPdfSucesso, Toast.LENGTH_LONG).show()
-            } catch (e: Exception) {
-                Toast.makeText(context, String.format(strPdfErro, e.message ?: ""), Toast.LENGTH_LONG).show()
-            } finally {
-                exportandoPdf = false
-            }
-        }
-    }
-
-    fun exportarPdf(filtro: FiltroExportacao) {
-        exportandoPdf = true
-        filtroPdfPendente = filtro
-        criarDocumentoPdfLauncher.launch(nomeExportacao(nomeClasse, "", filtro))
-    }
-
-    var filtroLista by remember { mutableStateOf(FiltroListaAlunos.TODOS) }
-
-    // ── Código do aluno via Firestore ─────────────────────────────────────────
-    suspend fun buscarCodigoAluno(aluno: Aluno) {
-        codigoAlunoUiState = CodigoAlunoUiState.Carregando
-        try {
-            val alunoAtual = withContext(Dispatchers.IO) {
-                AlunoHelper(context).getAlunoById(aluno.id)
-            } ?: aluno
-
-            val codigo = alunoAtual.codigoUnicoAluno
-            codigoAlunoUiState = if (codigo.isNullOrBlank()) {
-                CodigoAlunoUiState.Erro(
-                    String.format(strCodigoNaoGerado, aluno.nome)
-                )
-            } else {
-                CodigoAlunoUiState.Sucesso(
-                    codigo = codigo,
-                    alunoNome = alunoAtual.nome
-                )
-            }
-        } catch (e: Exception) {
-            codigoAlunoUiState = CodigoAlunoUiState.Erro(String.format(strErroBuscarCodigo, e.message ?: ""))
-        }
-    }
-
-    // ── FAB: expande ao rolar para baixo, encolhe ao rolar para cima ──────────
-    val listState = rememberLazyListState()
-    var fabExpandido by remember { mutableStateOf(true) }
-
-    LaunchedEffect(listState) {
-        var ultimoIndice = 0
-        var ultimoOffset = 0
-        snapshotFlow {
-            listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
-        }
-            .distinctUntilChanged()
-            .collect { (indice, offset) ->
-                val rolouParaBaixo = indice > ultimoIndice ||
-                        (indice == ultimoIndice && offset > ultimoOffset)
-                fabExpandido = rolouParaBaixo
-                ultimoIndice = indice
-                ultimoOffset = offset
-            }
-    }
-
-    // ── Recarregar lista ──────────────────────────────────────────────────────
-    fun reload() {
-        val lista = alunoHelper.getAlunosByDisciplina(turmaId)
-            .sortedWith { a, b -> collator.compare(a.nome.trim(), b.nome.trim()) }
-        alunos = lista
-        onTotalChange(lista.size)
-    }
-
-    LaunchedEffect(turmaId) {
-        reload()
-        withContext(Dispatchers.IO) {
-            val turmaDao = AppDatabase.getDatabase(context).turmaDao()
-            val turma = turmaDao.getTurmaById(turmaId)
-            nomeClasse = turma?.classe ?: ""
-            nomeTurma = turma?.nome ?: ""
-        }
-    }
-
-    // ── Lista filtrada (busca + filtro de categoria) ───────────────────────────
-    val filteredAlunos = remember(alunos, searchQuery, filtroLista) {
-        val porBusca = if (searchQuery.isBlank()) alunos
-        else alunos.filter { it.nome.contains(searchQuery, ignoreCase = true) }
-        when (filtroLista) {
-            FiltroListaAlunos.DEFICIENCIA -> porBusca.filter { it.temDeficiencia }
-            FiltroListaAlunos.ORFAOS      -> porBusca.filter { it.ehOrfao }
-            FiltroListaAlunos.SAIDAS      -> porBusca.filter { it.statusSaida == "saiu" }
-            else                          -> porBusca
-        }
-    }
-
-    // ── Top bar ───────────────────────────────────────────────────────────────
-    LaunchedEffect(searchQuery, exportandoPdf, buscaAtiva, historicoPesquisas, alunos, filtroLista) {
-        onTopBarActionsChange(
-            AlunosTopBarActions(
-                ativo = true,
-                total = alunos.count { it.statusSaida != "saiu" },
-                orfaos = alunos.count { it.ehOrfao },
-                deficientes = alunos.count { it.temDeficiencia },
-                saidas = alunos.count { it.statusSaida == "saiu" },
-                searchQuery = searchQuery,
-                mostrarBuscaEPdf = true,
-                buscaAtiva = buscaAtiva,
-                onBuscaAtivaChange = { buscaAtiva = it },
-                onSearchChange = { searchQuery = it },
-                historicoPesquisas = historicoPesquisas,
-                onSelecionarHistorico = { termo -> searchQuery = termo },
-                onGuardarHistorico = { termo ->
-                    historicoPesquisas = AlunosSearchHistory.adicionar(context, turmaId, termo)
-                },
-                exportando = exportandoPdf,
-                onExportarPdf = { filtro -> exportarPdf(filtro) },
-                filtroLista = filtroLista,
-                onFiltroListaChange = { filtroLista = it }
-            )
+    val itens = listOf(
+        ResumoItem(
+            icon = Icons.Outlined.TrendingUp,
+            valor = data.ultimaAvaliacaoNota.ifBlank { placeholder },
+            rotulo = stringResource(R.string.perfil_card_ultima_avaliacao),
+            tipo = CardInteracao.ULTIMA_AVALIACAO
+        ),
+        ResumoItem(
+            icon = Icons.Outlined.Verified,
+            valor = data.totalCertificados.toString(),
+            rotulo = stringResource(R.string.perfil_card_certificados),
+            tipo = CardInteracao.CERTIFICADOS
+        ),
+        ResumoItem(
+            icon = Icons.Outlined.LocationCity,
+            valor = data.nomeZip.ifBlank { placeholder },
+            rotulo = stringResource(R.string.perfil_card_minha_zip),
+            tipo = CardInteracao.ZIP
+        ),
+        ResumoItem(
+            icon = Icons.Outlined.MilitaryTech,
+            valor = data.escalaoAtual.ifBlank { placeholder },
+            rotulo = stringResource(R.string.perfil_card_categoria),
+            tipo = CardInteracao.ESCALAO
+        ),
+        ResumoItem(
+            icon = Icons.Outlined.WorkHistory,
+            valor = calcularAnosServico(data.anoInicioServico, placeholder),
+            rotulo = stringResource(R.string.perfil_card_anos_servico),
+            tipo = CardInteracao.ANOS_SERVICO
+        ),
+        ResumoItem(
+            icon = Icons.Outlined.EmojiEvents,
+            valor = data.especialidade.ifBlank { placeholder },
+            rotulo = stringResource(R.string.perfil_card_especialidade),
+            tipo = CardInteracao.ESPECIALIDADE
         )
-    }
-
-    // ── Mapa da Turma ─────────────────────────────────────────────────────────
-    val mapaTurmaEstado = rememberMapaTurmaState(
-        turmaId = turmaId,
-        alunoHelper = alunoHelper,
-        alunosIniciais = alunos
     )
-    var exportandoMapa by remember { mutableStateOf(false) }
 
-    val criarDocumentoMapaLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/pdf")
-    ) { uri: Uri? ->
-        if (uri == null) {
-            exportandoMapa = false
-            return@rememberLauncherForActivityResult
-        }
-        coroutineScope.launch {
-            try {
-                withContext(Dispatchers.IO) {
-                    exportarMapaCompleto(
-                        context = context,
-                        uri = uri,
-                        nomeTurma = nomeTurma,
-                        nomeClasse = nomeClasse,
-                        estado = mapaTurmaEstado
+    Column(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = stringResource(R.string.perfil_resumo_profissional_titulo),
+            fontSize = 18.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+        )
+
+        val linhaCor = MaterialTheme.colorScheme.outlineVariant
+
+        HorizontalDivider(linhaCor)
+
+        itens.chunked(3).forEachIndexed { _, linha ->
+            Row(modifier = Modifier.fillMaxWidth()) {
+                linha.forEachIndexed { indiceColuna, item ->
+                    GradeItem(
+                        modifier = Modifier.weight(1f),
+                        icon = item.icon,
+                        valor = item.valor,
+                        rotulo = item.rotulo,
+                        isClickable = isDono, // <--- Passa a regra de negócio
+                        onClick = { onAbrirCard(item.tipo, data) }
                     )
-                }
-                Toast.makeText(context, strMapaSucesso, Toast.LENGTH_LONG).show()
-            } catch (e: Exception) {
-                Toast.makeText(context, String.format(strPdfErro, e.message ?: ""), Toast.LENGTH_LONG).show()
-            } finally {
-                exportandoMapa = false
-            }
-        }
-    }
-
-    fun baixarMapaCompleto() {
-        exportandoMapa = true
-        criarDocumentoMapaLauncher.launch(nomeMapaCompletoExportacao(nomeClasse, nomeTurma))
-    }
-
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        floatingActionButton = {
-            when (filtroLista) {
-                FiltroListaAlunos.IDADE -> {
-                    ExtendedFloatingActionButton(
-                        onClick = { if (!exportandoMapa) baixarMapaCompleto() },
-                        icon = {
-                            if (exportandoMapa) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(20.dp),
-                                    strokeWidth = 2.dp
-                                )
-                            } else {
-                                Icon(Icons.Default.PictureAsPdf, contentDescription = null)
-                            }
-                        },
-                        text = { Text(if (exportandoMapa) stringResource(R.string.alunos_gerando) else stringResource(R.string.alunos_baixar_mapa_completo)) }
-                    )
-                }
-                else -> {
-                    Column(horizontalAlignment = Alignment.End) {
-                        ExtendedFloatingActionButton(
-                            onClick = { mostrarImportarFoto = true },
-                            expanded = fabExpandido,
-                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                            icon = { Icon(Icons.Default.CameraAlt, contentDescription = null) },
-                            text = { Text(stringResource(R.string.alunos_importar_foto)) }
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        ExtendedFloatingActionButton(
-                            onClick = { showAddDialog = true },
-                            expanded = fabExpandido,
-                            icon = { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.alunos_adicionar_aluno)) },
-                            text = { Text(stringResource(R.string.alunos_adicionar)) }
-                        )
+                    if (indiceColuna < linha.size - 1) {
+                        VerticalDivider(linhaCor)
                     }
                 }
             }
-        }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            if (filtroLista == FiltroListaAlunos.IDADE) {
-                MapaTurmaConteudo(estado = mapaTurmaEstado)
-            } else {
-                ListaAlunosContent(
-                    alunos = filteredAlunos,
-                    onEditAluno = { editingAluno = it },
-                    onDeleteAluno = { deletingAluno = it },
-                    onVerCodigoAluno = { aluno ->
-                        coroutineScope.launch { buscarCodigoAluno(aluno) }
-                    },
-                    onImprimirAluno = onImprimirAluno,
-                    onEditarSituacao = { aluno -> alunoEntradaSaida = aluno },
-                    onMarcarPresenca = onPresenca,
-                    listState = listState
-                )
-                AnimatedVisibility(
-                    visible = filteredAlunos.isEmpty(),
-                    enter = fadeIn(tween(300)),
-                    exit = fadeOut(tween(150)),
-                    modifier = Modifier.align(Alignment.Center)
-                ) {
-                    EmptyState(isSearching = searchQuery.isNotBlank())
-                }
-            }
+            HorizontalDivider(linhaCor)
         }
     }
+}
 
-    if (mostrarImportarFoto) {
-        DialogImportarFotoCompose(
-            disciplinaId = turmaId,
-            onDismiss = { mostrarImportarFoto = false },
-            onNomesImportados = { nomes ->
-                massAddAlunos(alunoHelper, turmaId, nomeClasse, nomes) { reload() }
-            },
-            onAbrirLogin = onAbrirLogin,
-            onAbrirPagamento = onAbrirPagamento
-        )
-    }
+private fun calcularAnosServico(
+    anoInicio: String,
+    placeholder: String
+): String {
+    val ano = anoInicio.toIntOrNull() ?: return placeholder
+    val anoAtual = java.util.Calendar.getInstance()
+        .get(java.util.Calendar.YEAR)
 
-    if (showAddDialog) {
-        AlunoFormDialog(
-            title = stringResource(R.string.alunos_adicionar_aluno_titulo),
-            initial = null,
-            onDismiss = { showAddDialog = false },
-            onConfirm = { nome, genero, idade, temDef, tipoDef, ehOrfao, tipoOrfao ->
-                alunoHelper.addAluno(
-                    Aluno(
-                        id = 0,
-                        nome = nome,
-                        genero = genero,
-                        idade = idade,
-                        disciplinaId = turmaId,
-                        temDeficiencia = temDef,
-                        tipoDeficiencia = tipoDef,
-                        ehOrfao = ehOrfao,
-                        tipoOrfao = tipoOrfao
-                    )
-                )
-                reload()
-                showAddDialog = false
-            }
-        )
-    }
-
-    editingAluno?.let { aluno ->
-        AlunoFormDialog(
-            title = stringResource(R.string.alunos_editar_aluno_titulo),
-            initial = aluno,
-            onDismiss = { editingAluno = null },
-            onConfirm = { nome, genero, idade, temDef, tipoDef, ehOrfao, tipoOrfao ->
-                alunoHelper.updateAluno(
-                    aluno.copy(
-                        nome = nome,
-                        genero = genero,
-                        idade = idade,
-                        temDeficiencia = temDef,
-                        tipoDeficiencia = tipoDef,
-                        ehOrfao = ehOrfao,
-                        tipoOrfao = tipoOrfao
-                    )
-                )
-                reload()
-                editingAluno = null
-            }
-        )
-    }
-
-    deletingAluno?.let { aluno ->
-        AlertDialog(
-            onDismissRequest = { deletingAluno = null },
-            icon = {
-                Icon(
-                    Icons.Default.Delete,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error
-                )
-            },
-            title = { Text(stringResource(R.string.alunos_excluir_titulo)) },
-            text = { Text(stringResource(R.string.alunos_excluir_mensagem, aluno.nome)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    alunoHelper.deleteAluno(aluno.id)
-                    reload()
-                    deletingAluno = null
-                }) { Text(stringResource(R.string.alunos_excluir_btn), color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = {
-                TextButton(onClick = { deletingAluno = null }) { Text(stringResource(R.string.alunos_cancelar_btn)) }
-            }
-        )
-    }
-
-    codigoAlunoUiState?.let { estado ->
-        DialogoCodigoAluno(
-            estado = estado,
-            onDismiss = { codigoAlunoUiState = null },
-            onCopiar = { codigo -> clipboardManager.setText(AnnotatedString(codigo)) }
-        )
-    }
-
-    alunoEntradaSaida?.let { aluno ->
-        DialogoEntradaSaida(
-            aluno = aluno,
-            onDismiss = { alunoEntradaSaida = null },
-            onSalvarEntrada = {
-                alunoHelper.updateEntradaTardia(aluno.id, entradaTardia = true)
-                reload()
-            },
-            onSalvarSaida = { motivo ->
-                alunoHelper.updateStatusSaida(aluno.id, status = "saiu", motivo = motivo.label)
-                reload()
-            }
-        )
-    }
+    return (anoAtual - ano).coerceAtLeast(0).toString()
 }
 
 @Composable
-private fun DialogoCodigoAluno(
-    estado: CodigoAlunoUiState,
-    onDismiss: () -> Unit,
-    onCopiar: (String) -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Default.QrCode, contentDescription = null) },
-        title = { Text(stringResource(R.string.alunos_codigo_titulo)) },
-        text = {
-            when (estado) {
-                is CodigoAlunoUiState.Carregando -> {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            strokeWidth = 2.dp
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Text(stringResource(R.string.alunos_buscando_codigo))
-                    }
-                }
-                is CodigoAlunoUiState.Sucesso -> {
-                    Column {
-                        Text(estado.alunoNome, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            estado.codigo,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-                is CodigoAlunoUiState.Erro -> {
-                    Text(estado.mensagem)
-                }
-            }
-        },
-        confirmButton = {
-            if (estado is CodigoAlunoUiState.Sucesso) {
-                TextButton(onClick = { onCopiar(estado.codigo); onDismiss() }) {
-                    Text(stringResource(R.string.alunos_copiar_fechar))
-                }
-            } else {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.alunos_ok)) }
-            }
-        },
-        dismissButton = {
-            if (estado is CodigoAlunoUiState.Sucesso) {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.alunos_fechar)) }
-            }
-        }
+private fun HorizontalDivider(cor: androidx.ui.graphics.Color? = null) {
+    // Mantido igual
+}
+
+@Composable
+private fun VerticalDivider(cor: androidx.ui.graphics.Color) {
+    Box(
+        modifier = Modifier
+            .fillMaxHeight()
+            .width(1.dp)
+            .background(cor)
     )
 }
 
-private fun massAddAlunos(
-    alunoHelper: AlunoHelper,
-    turmaId: Long,
-    nomeClasse: String,
-    nomes: List<Pair<String, String>>,
-    onDone: () -> Unit
+@Composable
+private fun GradeItem(
+    modifier: Modifier = Modifier,
+    icon: ImageVector,
+    valor: String,
+    rotulo: String,
+    isClickable: Boolean, // <--- Recebe se pode ser clicado
+    onClick: () -> Unit
 ) {
-    val numClasse = Regex("\\d+").find(nomeClasse)?.value?.toIntOrNull() ?: 0
-
-    fun gerarIdade(classe: Int): Int = when (classe) {
-        in 1..2  -> (6..8).random()
-        in 3..5  -> (9..11).random()
-        in 6..7  -> (12..14).random()
-        in 8..12 -> (15..19).random()
-        else     -> (10..14).random()
+    // Aplica o modificador .clickable condicionalmente
+    val itemModifier = if (isClickable) {
+        modifier.clickable(onClick = onClick)
+    } else {
+        modifier
     }
 
-    val existentes = alunoHelper.getAlunosByDisciplina(turmaId)
-        .map { it.nome.trim().lowercase() }
-        .toSet()
-    val jaAdicionados = mutableSetOf<String>()
+    Column(
+        modifier = itemModifier
+            .padding(vertical = 20.dp, horizontal = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = rotulo,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(28.dp)
+        )
 
-    nomes.forEach { (nomeRaw, genero) ->
-        val nome = nomeRaw.trim()
-        val lower = nome.lowercase()
-        if (lower.isNotEmpty() && lower !in existentes && lower !in jaAdicionados) {
-            jaAdicionados += lower
-            alunoHelper.addAluno(
-                Aluno(
-                    id = 0,
-                    nome = nome,
-                    idade = gerarIdade(numClasse),
-                    genero = genero,
-                    disciplinaId = turmaId
-                )
-            )
-        }
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Text(
+            text = valor,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(modifier = Modifier.height(2.dp))
+
+        Text(
+            text = rotulo,
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
-    onDone()
 }
