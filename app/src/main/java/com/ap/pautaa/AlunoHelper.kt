@@ -1,409 +1,464 @@
-package com.ap.pautaa
+package com.ap.pautaa.main.ui.alunos
 
-import android.content.ContentValues
 import android.content.Context
-import android.database.sqlite.SQLiteDatabase
-import android.database.sqlite.SQLiteOpenHelper
+import com.ap.pautaa.Aluno
+import com.ap.pautaa.R
+import com.itextpdf.text.BaseColor
+import com.itextpdf.text.Document
+import com.itextpdf.text.Element
+import com.itextpdf.text.Font
+import com.itextpdf.text.PageSize
+import com.itextpdf.text.Paragraph
+import com.itextpdf.text.Phrase
+import com.itextpdf.text.pdf.ColumnText
+import com.itextpdf.text.pdf.PdfPCell
+import com.itextpdf.text.pdf.PdfPTable
+import com.itextpdf.text.pdf.PdfWriter
+import com.itextpdf.text.pdf.draw.LineSeparator
+import java.io.File
+import java.io.FileOutputStream
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import com.ap.pautaa.AlunoHelper
+fun timestamp(): String =
+    SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
 
-class AlunoHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
-
-    companion object {
-        private const val DATABASE_NAME    = "alunos.db"
-        private const val DATABASE_VERSION = 5
-
-        const val TABLE_ALUNO                    = "aluno"
-        private const val COLUMN_ID              = "id"
-        private const val COLUMN_NOME            = "nome"
-        private const val COLUMN_GENERO          = "genero"
-        private const val COLUMN_IDADE           = "idade"
-        const val COLUMN_DISCIPLINA_ID           = "disciplina_id"
-        private const val COLUMN_NUMERO          = "numero"
-        private const val COLUMN_TEM_DEFICIENCIA  = "tem_deficiencia"
-        private const val COLUMN_TIPO_DEFICIENCIA = "tipo_deficiencia"
-        private const val COLUMN_EH_ORFAO        = "eh_orfao"
-        private const val COLUMN_TIPO_ORFAO      = "tipo_orfao"
-        private const val COLUMN_STATUS_SAIDA    = "status_saida"
-        private const val COLUMN_MOTIVO_SAIDA    = "motivo_saida"
-        private const val COLUMN_ENTRADA_TARDIA  = "entrada_tardia"
-        private const val COLUMN_CODIGO_UNICO    = "codigo_unico_aluno"
+fun nomeExportacao(nomeClasse: String, nomeTurma: String, filtro: FiltroExportacao): String {
+    val sufixo = when (filtro) {
+        FiltroExportacao.TODOS      -> "todos"
+        FiltroExportacao.MASCULINO  -> "masculino"
+        FiltroExportacao.FEMININO   -> "feminino"
     }
+    val base = nomeClasse.ifBlank { nomeTurma }.ifBlank { "turma" }.replace(" ", "")
+    return "lista_${base}_${sufixo}_${timestamp()}.pdf"
+}
 
-    override fun onCreate(db: SQLiteDatabase?) {
-        val createTable = """
-            CREATE TABLE $TABLE_ALUNO (
-                $COLUMN_ID INTEGER PRIMARY KEY AUTOINCREMENT,
-                $COLUMN_NOME TEXT,
-                $COLUMN_GENERO TEXT,
-                $COLUMN_IDADE INTEGER,
-                $COLUMN_DISCIPLINA_ID INTEGER,
-                $COLUMN_NUMERO INTEGER,
-                $COLUMN_TEM_DEFICIENCIA INTEGER DEFAULT 0,
-                $COLUMN_TIPO_DEFICIENCIA TEXT DEFAULT '',
-                $COLUMN_EH_ORFAO INTEGER DEFAULT 0,
-                $COLUMN_TIPO_ORFAO TEXT DEFAULT '',
-                $COLUMN_STATUS_SAIDA TEXT DEFAULT 'entrou',
-                $COLUMN_MOTIVO_SAIDA TEXT DEFAULT '',
-                $COLUMN_ENTRADA_TARDIA INTEGER DEFAULT 0,
-                $COLUMN_CODIGO_UNICO TEXT DEFAULT NULL
+fun ordenarAlunosAlfabeticamente(alunos: List<Aluno>): List<Aluno> =
+    alunos.sortedWith(
+        compareBy(String.CASE_INSENSITIVE_ORDER) { it.nome.trim() }
+    )
+
+fun filtrarAlunosParaExportacao(alunos: List<Aluno>, filtro: FiltroExportacao): List<Aluno> =
+    ordenarAlunosAlfabeticamente(
+        when (filtro) {
+            FiltroExportacao.TODOS      -> alunos
+            FiltroExportacao.MASCULINO  -> alunos.filter { it.genero.equals("H", ignoreCase = true) }
+            FiltroExportacao.FEMININO   -> alunos.filter { it.genero.equals("M", ignoreCase = true) }
+        }
+    )
+
+private val pdfCorPrincipal  = BaseColor.BLACK
+private val pdfCorSecundaria = BaseColor.WHITE
+private val pdfCorHeader      = BaseColor.BLACK
+private val pdfCorZebra       = BaseColor.WHITE
+
+fun gerarPdfListaAlunos(context: Context, arquivo: File, alunos: List<Aluno>, filtro: FiltroExportacao) {
+    val alunosOrdenados = ordenarAlunosAlfabeticamente(alunos)
+    val documento = Document(PageSize.A4)
+    documento.setMargins(36f, 36f, 50f, 50f)
+
+    val writer = PdfWriter.getInstance(documento, FileOutputStream(arquivo))
+    writer.setPageEvent(object : com.itextpdf.text.pdf.PdfPageEventHelper() {
+        override fun onEndPage(writer: PdfWriter, document: Document) {
+            val font   = Font(Font.FontFamily.HELVETICA, 8f, Font.ITALIC, BaseColor.GRAY)
+            val phrase = Phrase(context.getString(R.string.pdf_pagina, writer.pageNumber), font)
+            val cb     = writer.directContent
+            ColumnText.showTextAligned(
+                cb, Element.ALIGN_CENTER, phrase,
+                (document.right() - document.left()) / 2 + document.leftMargin(),
+                document.bottom() - 10, 0f
             )
-        """.trimIndent()
-        db?.execSQL(createTable)
+        }
+    })
+
+    documento.open()
+
+    val tipoFiltro = when (filtro) {
+        FiltroExportacao.MASCULINO -> context.getString(R.string.pdf_homens)
+        FiltroExportacao.FEMININO  -> context.getString(R.string.pdf_mulheres)
+        FiltroExportacao.TODOS     -> context.getString(R.string.pdf_total)
+    }
+    pdfAdicionarCabecalho(context, documento, tipoFiltro)
+    pdfAdicionarEstatisticas(context, documento, alunosOrdenados)
+    pdfAdicionarLegendas(context, documento)
+    pdfAdicionarTabela(context, documento, alunosOrdenados)
+    pdfAdicionarRodape(context, documento)
+
+    documento.close()
+}
+
+private fun pdfAdicionarCabecalho(context: Context, documento: Document, filtro: String) {
+    documento.add(Paragraph(context.getString(R.string.pdf_lista_alunos, filtro),
+        Font(Font.FontFamily.HELVETICA, 18f, Font.BOLD, BaseColor.BLACK)).apply {
+        alignment    = Element.ALIGN_CENTER
+        spacingAfter = 10f
+    })
+    val dataFormatada = SimpleDateFormat("dd/MM/yyyy 'as' HH:mm", Locale.getDefault()).format(Date())
+    documento.add(Paragraph(context.getString(R.string.pdf_relatorio_gerado_em, dataFormatada),
+        Font(Font.FontFamily.HELVETICA, 10f, Font.ITALIC, BaseColor.GRAY)).apply {
+        alignment    = Element.ALIGN_RIGHT
+        spacingAfter = 15f
+    })
+}
+
+private fun pdfAdicionarEstatisticas(context: Context, documento: Document, alunos: List<Aluno>) {
+    documento.add(Paragraph(context.getString(R.string.pdf_estatisticas),
+        Font(Font.FontFamily.HELVETICA, 14f, Font.BOLD, pdfCorHeader)).apply {
+        spacingBefore = 10f; spacingAfter = 10f
+    })
+
+    val tabela = PdfPTable(5).apply {
+        widthPercentage = 100f
+        setWidths(floatArrayOf(1f, 1f, 1f, 1f, 1f))
+        spacingAfter = 15f
     }
 
-    override fun onUpgrade(db: SQLiteDatabase?, oldVersion: Int, newVersion: Int) {
-        if (oldVersion < 2) {
-            db?.execSQL("ALTER TABLE $TABLE_ALUNO ADD COLUMN $COLUMN_TEM_DEFICIENCIA INTEGER DEFAULT 0")
-            db?.execSQL("ALTER TABLE $TABLE_ALUNO ADD COLUMN $COLUMN_TIPO_DEFICIENCIA TEXT DEFAULT ''")
-            db?.execSQL("ALTER TABLE $TABLE_ALUNO ADD COLUMN $COLUMN_EH_ORFAO INTEGER DEFAULT 0")
-            db?.execSQL("ALTER TABLE $TABLE_ALUNO ADD COLUMN $COLUMN_TIPO_ORFAO TEXT DEFAULT ''")
+    val fonteH = Font(Font.FontFamily.HELVETICA, 10f, Font.BOLD, BaseColor.WHITE)
+    val fonteV = Font(Font.FontFamily.HELVETICA, 14f, Font.BOLD, pdfCorHeader)
+
+    listOf(
+        context.getString(R.string.pdf_total),
+        context.getString(R.string.pdf_homens),
+        context.getString(R.string.pdf_mulheres),
+        context.getString(R.string.pdf_orfaos),
+        context.getString(R.string.pdf_deficiencia)
+    ).forEach { titulo ->
+        tabela.addCell(PdfPCell(Paragraph(titulo, fonteH)).apply {
+            backgroundColor     = BaseColor.WHITE
+            horizontalAlignment = Element.ALIGN_CENTER
+            verticalAlignment   = Element.ALIGN_MIDDLE
+            setPadding(8f)
+            borderColor         = BaseColor.BLACK
+            borderWidth         = 0.75f
+        })
+    }
+
+    listOf(
+        alunos.size,
+        alunos.count { it.genero.equals("H", ignoreCase = true) },
+        alunos.count { it.genero.equals("M", ignoreCase = true) },
+        alunos.count { it.ehOrfao },
+        alunos.count { it.temDeficiencia }
+    ).forEach { valor ->
+        tabela.addCell(PdfPCell(Paragraph(valor.toString(), fonteV)).apply {
+            backgroundColor     = BaseColor.WHITE
+            horizontalAlignment = Element.ALIGN_CENTER
+            verticalAlignment   = Element.ALIGN_MIDDLE
+            setPadding(10f)
+            borderColor         = BaseColor.BLACK
+            borderWidth         = 0.75f
+        })
+    }
+    documento.add(tabela)
+}
+
+private fun pdfAdicionarLegendas(context: Context, documento: Document) {
+    documento.add(Paragraph(context.getString(R.string.pdf_legendas),
+        Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, pdfCorHeader)).apply {
+        spacingBefore = 10f; spacingAfter = 8f
+    })
+    val fonte  = Font(Font.FontFamily.HELVETICA, 10f)
+    val tabela = PdfPTable(2).apply {
+        widthPercentage     = 60f
+        setWidths(floatArrayOf(1f, 4f))
+        horizontalAlignment = Element.ALIGN_LEFT
+        spacingAfter        = 15f
+    }
+    pdfAddCellLegenda(tabela, "H", context.getString(R.string.pdf_legenda_h), fonte)
+    pdfAddCellLegenda(tabela, "M", context.getString(R.string.pdf_legenda_m), fonte)
+    documento.add(tabela)
+}
+
+private fun pdfAddCellLegenda(tabela: PdfPTable, codigo: String, descricao: String, fonte: Font) {
+    tabela.addCell(PdfPCell(Paragraph(codigo,
+        Font(Font.FontFamily.HELVETICA, 10f, Font.BOLD))).apply {
+        horizontalAlignment = Element.ALIGN_CENTER
+        backgroundColor     = pdfCorSecundaria
+        setPadding(5f); borderWidth = 0.5f; borderColor = BaseColor.BLACK
+    })
+    tabela.addCell(PdfPCell(Paragraph(descricao, fonte)).apply {
+        setPadding(5f); borderWidth = 0.5f; borderColor = BaseColor.BLACK
+    })
+}
+
+private fun pdfAdicionarTabela(context: Context, documento: Document, alunos: List<Aluno>) {
+    documento.add(Paragraph(context.getString(R.string.pdf_lista_detalhada),
+        Font(Font.FontFamily.HELVETICA, 14f, Font.BOLD, pdfCorHeader)).apply {
+        spacingBefore = 10f; spacingAfter = 10f
+    })
+
+    val tabela = PdfPTable(5).apply {
+        widthPercentage = 100f
+        setWidths(floatArrayOf(0.8f, 3.5f, 1f, 1f, 3f))
+        spacingBefore = 5f
+    }
+
+    val fonteHeader  = Font(Font.FontFamily.HELVETICA, 11f, Font.BOLD, BaseColor.WHITE)
+    val fonteNormal  = Font(Font.FontFamily.HELVETICA, 9f)
+    val fonteNegrito = Font(Font.FontFamily.HELVETICA, 9f, Font.BOLD)
+
+    listOf(
+        context.getString(R.string.pdf_col_no),
+        context.getString(R.string.pdf_col_nome),
+        context.getString(R.string.pdf_col_genero),
+        context.getString(R.string.pdf_col_idade),
+        context.getString(R.string.pdf_col_obs)
+    ).forEach {
+        pdfAddCellHeader(tabela, it, fonteHeader)
+    }
+
+    alunos.forEachIndexed { index, aluno ->
+        val corFundo = BaseColor.WHITE
+        pdfAddCell(tabela, (index + 1).toString(), fonteNegrito, corFundo, Element.ALIGN_CENTER)
+        pdfAddCell(tabela, aluno.nome, fonteNormal, corFundo, Element.ALIGN_LEFT)
+        pdfAddCell(tabela, if (aluno.genero.equals("H", true)) "M" else "F", fonteNegrito, corFundo, Element.ALIGN_CENTER)
+        pdfAddCell(tabela, context.getString(R.string.pdf_anos, aluno.idade), fonteNormal, corFundo, Element.ALIGN_CENTER)
+        val obs = StringBuilder()
+        if (aluno.temDeficiencia) obs.append(context.getString(R.string.pdf_deficiencia_fmt, aluno.tipoDeficiencia))
+        if (aluno.ehOrfao) {
+            if (obs.isNotEmpty()) obs.append("\n")
+            obs.append(context.getString(R.string.pdf_orfao_fmt, aluno.tipoOrfao))
         }
-        if (oldVersion < 3) {
-            db?.execSQL("ALTER TABLE $TABLE_ALUNO ADD COLUMN $COLUMN_STATUS_SAIDA TEXT DEFAULT 'entrou'")
-            db?.execSQL("ALTER TABLE $TABLE_ALUNO ADD COLUMN $COLUMN_MOTIVO_SAIDA TEXT DEFAULT ''")
+        pdfAddCell(tabela, obs.toString(), fonteNormal, corFundo, Element.ALIGN_LEFT)
+    }
+    documento.add(tabela)
+}
+
+private fun pdfAdicionarRodape(context: Context, documento: Document) {
+    documento.add(Paragraph(" ", Font(Font.FontFamily.HELVETICA, 10f)))
+    documento.add(LineSeparator(1f, 100f, BaseColor.BLACK, Element.ALIGN_CENTER, -5f))
+    documento.add(Paragraph(
+        context.getString(R.string.pdf_rodape_gerado, Calendar.getInstance().get(Calendar.YEAR)),
+        Font(Font.FontFamily.HELVETICA, 8f, Font.ITALIC, BaseColor.GRAY)
+    ).apply { alignment = Element.ALIGN_CENTER; spacingBefore = 8f })
+}
+
+private fun pdfAddCellHeader(tabela: PdfPTable, texto: String, fonte: Font) {
+    val fontePreta = Font(
+        Font.FontFamily.HELVETICA,
+        fonte.size,
+        Font.BOLD,
+        BaseColor.BLACK
+    )
+
+    tabela.addCell(PdfPCell(Paragraph(texto, fontePreta)).apply {
+        horizontalAlignment = Element.ALIGN_CENTER
+        verticalAlignment   = Element.ALIGN_MIDDLE
+        setPadding(8f)
+        backgroundColor     = BaseColor.WHITE
+        borderColor         = BaseColor.BLACK
+        borderWidth         = 0.75f
+    })
+}
+
+private fun pdfAddCell(tabela: PdfPTable, texto: String, fonte: Font, corFundo: BaseColor, alinhamento: Int) {
+    tabela.addCell(PdfPCell(Paragraph(texto, fonte)).apply {
+        setPadding(6f)
+        backgroundColor     = corFundo
+        horizontalAlignment = alinhamento
+        verticalAlignment   = Element.ALIGN_MIDDLE
+        borderColor         = BaseColor.BLACK
+        borderWidth         = 0.75f
+    })
+}
+
+fun nomeMapaCompletoExportacao(nomeClasse: String, nomeTurma: String): String {
+    val base = nomeClasse.ifBlank { nomeTurma }.ifBlank { "turma" }.replace(" ", "")
+    return "mapa_completo_${base}_${timestamp()}.pdf"
+}
+
+fun gerarPdfMapaCompleto(
+    context: Context,
+    arquivo: File,
+    nomeTurma: String,
+    nomeClasse: String,
+    todosAlunos: List<Aluno>,
+    orfaosHomens: List<Aluno>,
+    orfaosMulheres: List<Aluno>,
+    deficientes: List<Aluno>
+) {
+    val alunosOrdenados = ordenarAlunosAlfabeticamente(todosAlunos)
+    val orfaosHomensOrdenados = ordenarAlunosAlfabeticamente(orfaosHomens)
+    val orfaosMulheresOrdenados = ordenarAlunosAlfabeticamente(orfaosMulheres)
+    val deficientesOrdenados = ordenarAlunosAlfabeticamente(deficientes)
+
+    val documento = Document(PageSize.A4)
+    documento.setMargins(36f, 36f, 50f, 50f)
+
+    val writer = PdfWriter.getInstance(documento, FileOutputStream(arquivo))
+    writer.setPageEvent(object : com.itextpdf.text.pdf.PdfPageEventHelper() {
+        override fun onEndPage(writer: PdfWriter, document: Document) {
+            val font   = Font(Font.FontFamily.HELVETICA, 8f, Font.ITALIC, BaseColor.GRAY)
+            val phrase = Phrase(context.getString(R.string.pdf_pagina, writer.pageNumber), font)
+            val cb     = writer.directContent
+            ColumnText.showTextAligned(
+                cb, Element.ALIGN_CENTER, phrase,
+                (document.right() - document.left()) / 2 + document.leftMargin(),
+                document.bottom() - 10, 0f
+            )
         }
-        if (oldVersion < 4) {
-            db?.execSQL("ALTER TABLE $TABLE_ALUNO ADD COLUMN $COLUMN_ENTRADA_TARDIA INTEGER DEFAULT 0")
+    })
+
+    documento.open()
+
+    val titleFont    = Font(Font.FontFamily.HELVETICA, 18f, Font.BOLD, BaseColor.BLACK)
+    val subtitleFont = Font(Font.FontFamily.HELVETICA, 12f, Font.NORMAL, BaseColor.GRAY)
+    val sectionFont  = Font(Font.FontFamily.HELVETICA, 14f, Font.BOLD, pdfCorHeader)
+
+    documento.add(Paragraph(context.getString(R.string.pdf_mapa_turma), titleFont).apply {
+        alignment = Element.ALIGN_CENTER; spacingAfter = 6f
+    })
+    documento.add(Paragraph("$nomeClasse - $nomeTurma", subtitleFont).apply {
+        alignment = Element.ALIGN_CENTER; spacingAfter = 4f
+    })
+    val dataFormatada = SimpleDateFormat("dd/MM/yyyy 'as' HH:mm", Locale.getDefault()).format(Date())
+    documento.add(Paragraph(context.getString(R.string.pdf_relatorio_gerado_em, dataFormatada),
+        Font(Font.FontFamily.HELVETICA, 10f, Font.ITALIC, BaseColor.GRAY)).apply {
+        alignment = Element.ALIGN_CENTER; spacingAfter = 18f
+    })
+
+    //── Secção 1: Estatísticas ──────────────────────────────────────────
+    documento.add(Paragraph(context.getString(R.string.pdf_estatisticas), sectionFont).apply { spacingAfter = 10f })
+    val homens   = alunosOrdenados.count { it.genero.equals("H", true) }
+    val mulheres = alunosOrdenados.count { it.genero.equals("M", true) }
+    val tabelaTotais = PdfPTable(3).apply { widthPercentage = 60f; spacingAfter = 12f }
+    listOf(context.getString(R.string.pdf_total), context.getString(R.string.pdf_homens), context.getString(R.string.pdf_mulheres)).forEach {
+        tabelaTotais.addCell(PdfPCell(Paragraph(it, Font(Font.FontFamily.HELVETICA, 10f, Font.BOLD, BaseColor.WHITE))).apply {
+            backgroundColor = BaseColor.WHITE
+            horizontalAlignment = Element.ALIGN_CENTER
+            verticalAlignment = Element.ALIGN_MIDDLE
+            setPadding(8f)
+            borderColor = BaseColor.BLACK
+            borderWidth = 0.75f
+        })
+    }
+    listOf(alunosOrdenados.size, homens, mulheres).forEach {
+        tabelaTotais.addCell(PdfPCell(Paragraph(it.toString(), Font(Font.FontFamily.HELVETICA, 14f, Font.BOLD, pdfCorHeader))).apply {
+            backgroundColor = BaseColor.WHITE
+            horizontalAlignment = Element.ALIGN_CENTER
+            verticalAlignment = Element.ALIGN_MIDDLE
+            setPadding(10f)
+            borderColor = BaseColor.BLACK
+            borderWidth = 0.75f
+        })
+    }
+    documento.add(tabelaTotais)
+
+    val idadesGenero = alunosOrdenados.groupBy { it.idade }.toSortedMap()
+    if (idadesGenero.isNotEmpty()) {
+        val tabelaIdades = PdfPTable(idadesGenero.size + 1).apply { widthPercentage = 100f; spacingAfter = 18f }
+        val fonteHeaderIdade = Font(Font.FontFamily.HELVETICA, 9f, Font.BOLD, BaseColor.WHITE)
+        val fonteValorIdade  = Font(Font.FontFamily.HELVETICA, 9f, Font.NORMAL, pdfCorHeader)
+        pdfAddCellHeader(tabelaIdades, context.getString(R.string.pdf_col_idade), fonteHeaderIdade)
+        idadesGenero.keys.forEach { pdfAddCellHeader(tabelaIdades, context.getString(R.string.pdf_anos, it), fonteHeaderIdade) }
+        pdfAddCell(tabelaIdades, "H", fonteValorIdade, pdfCorZebra, Element.ALIGN_CENTER)
+        idadesGenero.values.forEach { lista ->
+            pdfAddCell(tabelaIdades, lista.count { it.genero.equals("H", true) }.toString(), fonteValorIdade, pdfCorZebra, Element.ALIGN_CENTER)
         }
-        if (oldVersion < 5) {
-            db?.execSQL("ALTER TABLE $TABLE_ALUNO ADD COLUMN $COLUMN_CODIGO_UNICO TEXT DEFAULT NULL")
+        pdfAddCell(tabelaIdades, "M", fonteValorIdade, BaseColor.WHITE, Element.ALIGN_CENTER)
+        idadesGenero.values.forEach { lista ->
+            pdfAddCell(tabelaIdades, lista.count { it.genero.equals("M", true) }.toString(), fonteValorIdade, BaseColor.WHITE, Element.ALIGN_CENTER)
+        }
+        documento.add(tabelaIdades)
+    }
+
+    // ── Secção 2: Órfãos ─────────────────────────────────────────────────
+    documento.add(Paragraph(context.getString(R.string.pdf_orfaos), sectionFont).apply { spacingBefore = 10f; spacingAfter = 10f })
+    if (orfaosHomens.isEmpty() && orfaosMulheres.isEmpty()) {
+        documento.add(Paragraph(context.getString(R.string.pdf_nenhum_orfao),
+            Font(Font.FontFamily.HELVETICA, 10f, Font.ITALIC, BaseColor.GRAY)).apply { spacingAfter = 14f })
+    } else {
+        if (orfaosHomens.isNotEmpty()) {
+            documento.add(Paragraph(context.getString(R.string.pdf_orfaos_masculinos, orfaosHomens.size),
+                Font(Font.FontFamily.HELVETICA, 11f, Font.BOLD, pdfCorHeader)).apply { spacingAfter = 6f })
+            documento.add(pdfTabelaComObservacao(context, orfaosHomensOrdenados) { it.tipoOrfao.ifEmpty { context.getString(R.string.pdf_nao_especificado) } })
+            documento.add(Paragraph(" "))
+        }
+        if (orfaosMulheres.isNotEmpty()) {
+            documento.add(Paragraph(context.getString(R.string.pdf_orfaos_femininos, orfaosMulheres.size),
+                Font(Font.FontFamily.HELVETICA, 11f, Font.BOLD, pdfCorHeader)).apply { spacingAfter = 6f })
+            documento.add(pdfTabelaComObservacao(context, orfaosMulheresOrdenados) { it.tipoOrfao.ifEmpty { context.getString(R.string.pdf_nao_especificado) } })
         }
     }
 
-    private fun cursorToAluno(cursor: android.database.Cursor, disciplinaId: Long): Aluno {
-        val id     = cursor.getLong(cursor.getColumnIndexOrThrow(COLUMN_ID))
-        val nome   = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_NOME))
-        val genero = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_GENERO))
-        val idade  = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_IDADE))
-        val numero = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_NUMERO))
-
-        val temDeficiencia = cursor.getColumnIndex(COLUMN_TEM_DEFICIENCIA)
-            .takeIf { it >= 0 }?.let { cursor.getInt(it) == 1 } ?: false
-        val tipoDeficiencia = cursor.getColumnIndex(COLUMN_TIPO_DEFICIENCIA)
-            .takeIf { it >= 0 }?.let { cursor.getString(it) ?: "" } ?: ""
-        val ehOrfao = cursor.getColumnIndex(COLUMN_EH_ORFAO)
-            .takeIf { it >= 0 }?.let { cursor.getInt(it) == 1 } ?: false
-        val tipoOrfao = cursor.getColumnIndex(COLUMN_TIPO_ORFAO)
-            .takeIf { it >= 0 }?.let { cursor.getString(it) ?: "" } ?: ""
-        val statusSaida = cursor.getColumnIndex(COLUMN_STATUS_SAIDA)
-            .takeIf { it >= 0 }?.let { cursor.getString(it) ?: "entrou" } ?: "entrou"
-        val motivoSaida = cursor.getColumnIndex(COLUMN_MOTIVO_SAIDA)
-            .takeIf { it >= 0 }?.let { cursor.getString(it) ?: "" } ?: ""
-        val entradaTardia = cursor.getColumnIndex(COLUMN_ENTRADA_TARDIA)
-            .takeIf { it >= 0 }?.let { cursor.getInt(it) == 1 } ?: false
-        val codigoUnicoAluno = cursor.getColumnIndex(COLUMN_CODIGO_UNICO)
-            .takeIf { it >= 0 }?.let { cursor.getString(it) }
-
-        return Aluno(
-            id, nome, genero, idade, disciplinaId, numero,
-            temDeficiencia, tipoDeficiencia, ehOrfao, tipoOrfao,
-            codigoUnicoAluno = codigoUnicoAluno,
-            statusSaida = statusSaida, motivoSaida = motivoSaida,
-            entradaTardia = entradaTardia
-        )
+    // ── Secção 3: Deficientes ────────────────────────────────────────────
+    documento.add(Paragraph(context.getString(R.string.pdf_deficiencia), sectionFont).apply { spacingBefore = 10f; spacingAfter = 10f })
+    if (deficientes.isEmpty()) {
+        documento.add(Paragraph(context.getString(R.string.pdf_nenhum_deficiente),
+            Font(Font.FontFamily.HELVETICA, 10f, Font.ITALIC, BaseColor.GRAY)))
+    } else {
+        documento.add(Paragraph(context.getString(R.string.pdf_total_fmt, deficientes.size),
+            Font(Font.FontFamily.HELVETICA, 11f, Font.BOLD, pdfCorHeader)).apply { spacingAfter = 6f })
+        documento.add(pdfTabelaComObservacao(context, deficientesOrdenados) { it.tipoDeficiencia.ifEmpty { context.getString(R.string.pdf_nao_especificado) } })
     }
 
-    fun getAlunoById(id: Long): Aluno? {
-        val db = readableDatabase
-        return db.query(
-            TABLE_ALUNO, null,
-            "$COLUMN_ID = ?", arrayOf(id.toString()),
-            null, null, null
-        ).use { cursor ->
-            if (cursor.moveToFirst()) {
-                val disciplinaId = cursor.getLong(cursor.getColumnIndexOrThrow(COLUMN_DISCIPLINA_ID))
-                cursorToAluno(cursor, disciplinaId)
-            } else null
-        }
+    documento.add(Paragraph(" ", Font(Font.FontFamily.HELVETICA, 10f)))
+    documento.add(LineSeparator(1f, 100f, BaseColor.BLACK, Element.ALIGN_CENTER, -5f))
+    documento.add(Paragraph(
+        context.getString(R.string.pdf_rodape_gerado, Calendar.getInstance().get(Calendar.YEAR)),
+        Font(Font.FontFamily.HELVETICA, 8f, Font.ITALIC, BaseColor.GRAY)
+    ).apply { alignment = Element.ALIGN_CENTER; spacingBefore = 8f })
+
+    documento.close()
+}
+
+private fun pdfTabelaComObservacao(context: Context, alunos: List<Aluno>, observacao: (Aluno) -> String): PdfPTable {
+    val alunosOrdenados = ordenarAlunosAlfabeticamente(alunos)
+
+    val tabela = PdfPTable(4).apply {
+        widthPercentage = 100f
+        setWidths(floatArrayOf(0.6f, 3f, 0.8f, 2f))
+        spacingAfter = 12f
     }
-
-    fun getAlunosByDisciplina(disciplinaId: Long): List<Aluno> {
-        val db     = readableDatabase
-        val alunos = mutableListOf<Aluno>()
-        db.query(
-            TABLE_ALUNO, null,
-            "$COLUMN_DISCIPLINA_ID = ?", arrayOf(disciplinaId.toString()),
-            null, null, "$COLUMN_NOME ASC"
-        ).use { cursor ->
-            while (cursor.moveToNext()) alunos.add(cursorToAluno(cursor, disciplinaId))
-        }
-        return alunos
+    val fonteHeader = Font(Font.FontFamily.HELVETICA, 9f, Font.BOLD, BaseColor.WHITE)
+    val fonteNormal = Font(Font.FontFamily.HELVETICA, 9f, Font.NORMAL, pdfCorHeader)
+    listOf(
+        context.getString(R.string.pdf_col_no),
+        context.getString(R.string.pdf_col_nome),
+        context.getString(R.string.pdf_col_idade),
+        context.getString(R.string.pdf_col_obs)
+    ).forEach { pdfAddCellHeader(tabela, it, fonteHeader) }
+    alunosOrdenados.forEachIndexed { index, aluno ->
+        val corFundo = BaseColor.WHITE
+        pdfAddCell(tabela, aluno.numero.toString(), fonteNormal, corFundo, Element.ALIGN_CENTER)
+        pdfAddCell(tabela, aluno.nome, fonteNormal, corFundo, Element.ALIGN_LEFT)
+        pdfAddCell(tabela, "${aluno.idade}", fonteNormal, corFundo, Element.ALIGN_CENTER)
+        pdfAddCell(tabela, observacao(aluno), fonteNormal, corFundo, Element.ALIGN_LEFT)
     }
+    return tabela
+}
 
-    fun getAlunosByTurma(turmaId: Long): List<Aluno> = getAlunosByDisciplina(turmaId)
-
-    fun getAlunoByCodigoUnico(codigoUnico: String): Aluno? {
-        val db = readableDatabase
-        return db.query(
-            TABLE_ALUNO, null,
-            "$COLUMN_CODIGO_UNICO = ?", arrayOf(codigoUnico),
-            null, null, null
-        ).use { cursor ->
-            if (cursor.moveToFirst()) {
-                val disciplinaId = cursor.getLong(cursor.getColumnIndexOrThrow(COLUMN_DISCIPLINA_ID))
-                cursorToAluno(cursor, disciplinaId)
-            } else null
-        }
+fun handleMassAdd(
+    alunoHelper: AlunoHelper,
+    turmaId: Long,
+    nomeClasse: String,
+    nomes: List<Pair<String, String>>,
+    onDone: () -> Unit
+) {
+    val numClasse = Regex("\\d+").find(nomeClasse)?.value?.toIntOrNull() ?: 0
+    fun gerarIdade(classe: Int): Int = when (classe) {
+        in 1..2  -> (6..8).random()
+        in 3..5  -> (9..11).random()
+        in 6..7  -> (12..14).random()
+        in 8..12 -> (15..19).random()
+        else     -> (10..14).random()
     }
-
-    fun getCodigoUnicoAluno(alunoId: Long): String? {
-        val db = readableDatabase
-        return db.query(
-            TABLE_ALUNO, arrayOf(COLUMN_CODIGO_UNICO),
-            "$COLUMN_ID = ?", arrayOf(alunoId.toString()),
-            null, null, null
-        ).use { cursor ->
-            if (cursor.moveToFirst()) cursor.getString(0) else null
-        }
-    }
-
-    fun alunoSemCodigoExiste(nome: String, disciplinaId: Long): Boolean {
-        val db = readableDatabase
-        return db.query(
-            TABLE_ALUNO, arrayOf(COLUMN_ID),
-            "$COLUMN_NOME = ? AND $COLUMN_DISCIPLINA_ID = ? AND ($COLUMN_CODIGO_UNICO IS NULL OR $COLUMN_CODIGO_UNICO = '')",
-            arrayOf(nome, disciplinaId.toString()),
-            null, null, null
-        ).use { it.count > 0 }
-    }
-
-    fun atualizarCodigoUnicoAluno(alunoId: Long, codigoUnico: String): Int {
-        val db = writableDatabase
-        val values = ContentValues().apply {
-            put(COLUMN_CODIGO_UNICO, codigoUnico)
-        }
-        return db.update(TABLE_ALUNO, values, "$COLUMN_ID = ?", arrayOf(alunoId.toString()))
-    }
-
-    fun addAluno(aluno: Aluno): Long {
-        val db = writableDatabase
-
-        val nextNumero = db.rawQuery(
-            "SELECT MAX($COLUMN_NUMERO) FROM $TABLE_ALUNO WHERE $COLUMN_DISCIPLINA_ID = ?",
-            arrayOf(aluno.disciplinaId.toString())
-        ).use { c -> if (c.moveToFirst()) c.getInt(0) + 1 else 1 }
-
-        val values = ContentValues().apply {
-            put(COLUMN_NOME,            aluno.nome)
-            put(COLUMN_GENERO,          aluno.genero)
-            put(COLUMN_IDADE,           aluno.idade)
-            put(COLUMN_DISCIPLINA_ID,   aluno.disciplinaId)
-            put(COLUMN_NUMERO,          nextNumero)
-            put(COLUMN_TEM_DEFICIENCIA, if (aluno.temDeficiencia) 1 else 0)
-            put(COLUMN_TIPO_DEFICIENCIA,aluno.tipoDeficiencia)
-            put(COLUMN_EH_ORFAO,        if (aluno.ehOrfao) 1 else 0)
-            put(COLUMN_TIPO_ORFAO,      aluno.tipoOrfao)
-            put(COLUMN_STATUS_SAIDA,    aluno.statusSaida)
-            put(COLUMN_MOTIVO_SAIDA,    aluno.motivoSaida)
-            put(COLUMN_ENTRADA_TARDIA,  if (aluno.entradaTardia) 1 else 0)
-            put(COLUMN_CODIGO_UNICO,    aluno.codigoUnicoAluno)
-        }
-        return db.insert(TABLE_ALUNO, null, values)
-    }
-
-    fun updateAluno(aluno: Aluno): Int {
-        val db = writableDatabase
-        val values = ContentValues().apply {
-            put(COLUMN_NOME,            aluno.nome)
-            put(COLUMN_GENERO,          aluno.genero)
-            put(COLUMN_IDADE,           aluno.idade)
-            put(COLUMN_TEM_DEFICIENCIA, if (aluno.temDeficiencia) 1 else 0)
-            put(COLUMN_TIPO_DEFICIENCIA,aluno.tipoDeficiencia)
-            put(COLUMN_EH_ORFAO,        if (aluno.ehOrfao) 1 else 0)
-            put(COLUMN_TIPO_ORFAO,      aluno.tipoOrfao)
-            put(COLUMN_STATUS_SAIDA,    aluno.statusSaida)
-            put(COLUMN_MOTIVO_SAIDA,    aluno.motivoSaida)
-            put(COLUMN_ENTRADA_TARDIA,  if (aluno.entradaTardia) 1 else 0)
-        }
-        return db.update(TABLE_ALUNO, values, "$COLUMN_ID = ?", arrayOf(aluno.id.toString()))
-    }
-
-    fun updateStatusSaida(alunoId: Long, status: String, motivo: String): Int {
-        val db = writableDatabase
-        val values = ContentValues().apply {
-            put(COLUMN_STATUS_SAIDA, status)
-            put(COLUMN_MOTIVO_SAIDA, motivo)
-        }
-        return db.update(TABLE_ALUNO, values, "$COLUMN_ID = ?", arrayOf(alunoId.toString()))
-    }
-
-    fun updateEntradaTardia(alunoId: Long, entradaTardia: Boolean): Int {
-        val db = writableDatabase
-        val values = ContentValues().apply {
-            put(COLUMN_ENTRADA_TARDIA, if (entradaTardia) 1 else 0)
-            put(COLUMN_STATUS_SAIDA, "entrou")
-            put(COLUMN_MOTIVO_SAIDA, "")
-        }
-        return db.update(TABLE_ALUNO, values, "$COLUMN_ID = ?", arrayOf(alunoId.toString()))
-    }
-
-    fun getStatusSaida(alunoId: Long): Pair<String, String> {
-        val db = readableDatabase
-        return db.query(
-            TABLE_ALUNO,
-            arrayOf(COLUMN_STATUS_SAIDA, COLUMN_MOTIVO_SAIDA),
-            "$COLUMN_ID = ?", arrayOf(alunoId.toString()),
-            null, null, null
-        ).use { cursor ->
-            if (cursor.moveToFirst()) {
-                val status = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_STATUS_SAIDA)) ?: "entrou"
-                val motivo = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_MOTIVO_SAIDA)) ?: ""
-                Pair(status, motivo)
-            } else Pair("entrou", "")
-        }
-    }
-
-    fun deleteAluno(alunoId: Long) {
-        val db = writableDatabase
-
-        val disciplinaId = db.query(
-            TABLE_ALUNO, arrayOf(COLUMN_DISCIPLINA_ID),
-            "$COLUMN_ID = ?", arrayOf(alunoId.toString()),
-            null, null, null
-        ).use { c ->
-            if (c.moveToFirst()) c.getLong(c.getColumnIndexOrThrow(COLUMN_DISCIPLINA_ID)) else -1L
-        }
-
-        db.delete(TABLE_ALUNO, "$COLUMN_ID = ?", arrayOf(alunoId.toString()))
-
-        if (disciplinaId != -1L) {
-            getAlunosByDisciplina(disciplinaId).forEachIndexed { index, aluno ->
-                db.update(
-                    TABLE_ALUNO,
-                    ContentValues().apply { put(COLUMN_NUMERO, index + 1) },
-                    "$COLUMN_ID = ?", arrayOf(aluno.id.toString())
+    val existentes = alunoHelper.getAlunosByDisciplina(turmaId).map { it.nome.trim().lowercase() }.toSet()
+    val jaAdicionados = mutableSetOf<String>()
+    nomes.forEach { (nomeRaw, genero) ->
+        val nome = nomeRaw.trim()
+        val lower = nome.lowercase()
+        if (lower.isNotEmpty() && lower !in existentes && lower !in jaAdicionados) {
+            jaAdicionados += lower
+            alunoHelper.addAluno(
+                Aluno(
+                    id = 0, nome = nome, idade = gerarIdade(numClasse), genero = genero,
+                    disciplinaId = turmaId
                 )
-            }
+            )
         }
     }
-
-    fun deleteAlunosByTurma(turmaId: Long): Int {
-        val db = writableDatabase
-        return db.delete(TABLE_ALUNO, "$COLUMN_DISCIPLINA_ID = ?", arrayOf(turmaId.toString()))
-    }
-
-    fun corrigirVinculoAlunos(disciplinaIdErrado: Long, turmaIdCorreto: Long): Int {
-        if (disciplinaIdErrado == turmaIdCorreto) return 0
-
-        val db = writableDatabase
-        var movidos = 0
-
-        db.beginTransaction()
-        try {
-            val alunosParaMover = getAlunosByDisciplina(disciplinaIdErrado)
-            for (aluno in alunosParaMover) {
-                val jaExisteNoDestino = alunoComNomeExiste(aluno.nome, turmaIdCorreto)
-                if (jaExisteNoDestino) continue
-
-                val nextNumero = db.rawQuery(
-                    "SELECT MAX($COLUMN_NUMERO) FROM $TABLE_ALUNO WHERE $COLUMN_DISCIPLINA_ID = ?",
-                    arrayOf(turmaIdCorreto.toString())
-                ).use { c -> if (c.moveToFirst()) c.getInt(0) + 1 else 1 }
-
-                val values = ContentValues().apply {
-                    put(COLUMN_DISCIPLINA_ID, turmaIdCorreto)
-                    put(COLUMN_NUMERO, nextNumero)
-                }
-                val linhasAfetadas = db.update(
-                    TABLE_ALUNO, values,
-                    "$COLUMN_ID = ?", arrayOf(aluno.id.toString())
-                )
-                if (linhasAfetadas > 0) movidos++
-            }
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
-        }
-
-        return movidos
-    }
-
-    fun alunoComNomeExiste(nome: String, disciplinaId: Long): Boolean {
-        val db = readableDatabase
-        return db.query(
-            TABLE_ALUNO, arrayOf(COLUMN_ID),
-            "$COLUMN_NOME = ? AND $COLUMN_DISCIPLINA_ID = ?",
-            arrayOf(nome, disciplinaId.toString()),
-            null, null, null
-        ).use { it.count > 0 }
-    }
-
-    fun temAlunoCriada(): Boolean {
-        val db = readableDatabase
-        return db.rawQuery("SELECT COUNT(*) FROM $TABLE_ALUNO", null)
-            .use { c -> if (c.moveToFirst()) c.getInt(0) >= 45 else false }
-    }
-
-    fun getEstatisticasPorSexoEIdade(disciplinaId: Long): Map<String, Map<Int, Int>> {
-        val db        = readableDatabase
-        val resultado = mutableMapOf<String, MutableMap<Int, Int>>()
-        val query = """
-            SELECT $COLUMN_GENERO, $COLUMN_IDADE, COUNT(*) as total
-            FROM $TABLE_ALUNO
-            WHERE $COLUMN_DISCIPLINA_ID = ?
-            GROUP BY $COLUMN_GENERO, $COLUMN_IDADE
-        """.trimIndent()
-        db.rawQuery(query, arrayOf(disciplinaId.toString())).use { c ->
-            while (c.moveToNext()) {
-                val genero = c.getString(c.getColumnIndexOrThrow(COLUMN_GENERO))
-                val idade  = c.getInt(c.getColumnIndexOrThrow(COLUMN_IDADE))
-                val total  = c.getInt(c.getColumnIndexOrThrow("total"))
-                resultado.getOrPut(genero) { mutableMapOf() }[idade] = total
-            }
-        }
-        return resultado
-    }
-
-    fun getEstatisticasDeficiencia(disciplinaId: Long): Map<String, Int> {
-        val db        = readableDatabase
-        val resultado = mutableMapOf<String, Int>()
-        val query = """
-            SELECT $COLUMN_TIPO_DEFICIENCIA, COUNT(*) as total
-            FROM $TABLE_ALUNO
-            WHERE $COLUMN_DISCIPLINA_ID = ? AND $COLUMN_TEM_DEFICIENCIA = 1
-            GROUP BY $COLUMN_TIPO_DEFICIENCIA
-        """.trimIndent()
-        db.rawQuery(query, arrayOf(disciplinaId.toString())).use { c ->
-            while (c.moveToNext()) {
-                resultado[c.getString(c.getColumnIndexOrThrow(COLUMN_TIPO_DEFICIENCIA))] =
-                    c.getInt(c.getColumnIndexOrThrow("total"))
-            }
-        }
-        return resultado
-    }
-
-    fun getEstatisticasOrfandade(disciplinaId: Long): Map<String, Int> {
-        val db        = readableDatabase
-        val resultado = mutableMapOf<String, Int>()
-        val query = """
-            SELECT $COLUMN_TIPO_ORFAO, COUNT(*) as total
-            FROM $TABLE_ALUNO
-            WHERE $COLUMN_DISCIPLINA_ID = ? AND $COLUMN_EH_ORFAO = 1
-            GROUP BY $COLUMN_TIPO_ORFAO
-        """.trimIndent()
-        db.rawQuery(query, arrayOf(disciplinaId.toString())).use { c ->
-            while (c.moveToNext()) {
-                resultado[c.getString(c.getColumnIndexOrThrow(COLUMN_TIPO_ORFAO))] =
-                    c.getInt(c.getColumnIndexOrThrow("total"))
-            }
-        }
-        return resultado
-    }
-
-    fun getEstatisticasSaidas(disciplinaId: Long): Map<String, Int> {
-        val db        = readableDatabase
-        val resultado = mutableMapOf<String, Int>()
-        val query = """
-            SELECT $COLUMN_MOTIVO_SAIDA, COUNT(*) as total
-            FROM $TABLE_ALUNO
-            WHERE $COLUMN_DISCIPLINA_ID = ? AND $COLUMN_STATUS_SAIDA = 'saiu'
-            GROUP BY $COLUMN_MOTIVO_SAIDA
-        """.trimIndent()
-        db.rawQuery(query, arrayOf(disciplinaId.toString())).use { c ->
-            while (c.moveToNext()) {
-                resultado[c.getString(c.getColumnIndexOrThrow(COLUMN_MOTIVO_SAIDA))] =
-                    c.getInt(c.getColumnIndexOrThrow("total"))
-            }
-        }
-        return resultado
-    }
+    onDone()
 }
