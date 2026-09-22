@@ -264,7 +264,10 @@ fun MapaEstatisticoScreen(
                     onVoltar          = onVoltar
                 )
                 else -> Column(modifier = Modifier.fillMaxSize()) {
-                    TabRow(selectedTabIndex = pagerState.currentPage) {
+                    TabRow(
+                        selectedTabIndex = pagerState.currentPage,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         abasMapaEscola.forEachIndexed { index, titulo ->
                             Tab(
                                 selected = pagerState.currentPage == index,

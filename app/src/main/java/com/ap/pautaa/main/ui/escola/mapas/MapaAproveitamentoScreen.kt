@@ -66,9 +66,16 @@ fun MapaAproveitamentoScreen(
     }
 
     Scaffold { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) {
+            // Abas compactas e alinhadas ao topo
             SingleChoiceSegmentedButtonRow(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
             ) {
                 val trimestresRotulos = listOf(
                     stringResource(R.string.trimestre_1),
@@ -94,7 +101,11 @@ fun MapaAproveitamentoScreen(
                 }
                 turmas.isEmpty() -> MapaAproveitamentoEscolaVazio()
                 else -> {
-                    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                    ) {
                         SecaoTituloEscola(stringResource(R.string.aproveitamento_pedagogico))
                         TabelaAproveitamentoEscola(turmas)
 
@@ -119,7 +130,9 @@ fun MapaAproveitamentoScreen(
 @Composable
 private fun MapaAproveitamentoEscolaVazio() {
     Box(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
