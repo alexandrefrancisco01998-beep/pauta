@@ -364,11 +364,11 @@ fun App(
                                 MapaEstatisticoScreen(escolaId = rota.escolaId, onVoltar = { navController.popBackStack() })
                             }
 
-                            composable<MapaAproveitamento> { backStackEntry ->
+                           
+composable<MapaAproveitamento> { backStackEntry ->
                                 val rota: MapaAproveitamento = backStackEntry.toRoute()
-                                MapaAproveitamentoScreen(escolaId = rota.escolaId, onVoltar = { navController.popBackStack() })
+                                MapaAproveitamentoScreen(escolaId = rota.escolaId)
                             }
-
                             composable<MapaManual> {
                                 MapaManualScreen(onTopBarActionsChange = { mapaManualActions = it })
                             }
