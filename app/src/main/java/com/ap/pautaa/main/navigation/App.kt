@@ -856,7 +856,7 @@ object PerfilFotoPrefs {
             .getString(CHAVE_URL, "") ?: ""
     }
 
-    fn guardar(context: android.content.Context, url: String) {
+    fun guardar(context: android.content.Context, url: String) {
         context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE)
             .edit()
             .putString(CHAVE_URL, url)
