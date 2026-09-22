@@ -189,7 +189,7 @@ fun PerfilScreen(
                 // Seção 2 — Vitrine Profissional (Cards Interativos)
                 InteracaoCard(
                     userId = perfilUserId,
-                    isDono = uiState.donoDoPerfil, // <--- PARÂMETRO ADICIONADO AQUI
+                    isDono = uiState.donoDoPerfil,
                     onAbrirCard = { card, data ->
                         perfilProfessorData = data
                         cardInteracaoSelecionado = card
@@ -198,7 +198,7 @@ fun PerfilScreen(
 
                 Spacer(Modifier.height(PerfilSpacing.secao))
 
-                // Seção 3 — hTabs + Conteúdo Fluído
+                // Seção 3 — Tabs + Conteúdo Fluído
                 PerfilTabs(
                     abaSelecionada = uiState.abaSelecionada,
                     onAbaSelecionada = { viewModel.selecionarAba(it) }
