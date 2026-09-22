@@ -1,5 +1,7 @@
 package com.ap.pautaa.main.ui.alunos
 
+import java.text.Collator
+import java.util.Locale
 import android.content.Context
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.R
@@ -35,10 +37,29 @@ fun nomeExportacao(nomeClasse: String, nomeTurma: String, filtro: FiltroExportac
     return "lista_${base}_${sufixo}_${timestamp()}.pdf"
 }
 
-fun ordenarAlunosAlfabeticamente(alunos: List<Aluno>): List<Aluno> =
-    alunos.sortedWith(
-        compareBy(String.CASE_INSENSITIVE_ORDER) { it.nome.trim() }
-    )
+fun ordenarAlunosAlfabeticamente(alunos: List<Aluno>): List<Aluno> {
+    val collator = Collator.getInstance(Locale("pt", "PT")).apply {
+        // Ignora maiúsculas/minúsculas e acentos para a ordenação.
+        // Ex.: Ângela, Angela e ângela ficam no mesmo grupo alfabético.
+        strength = Collator.PRIMARY
+        decomposition = Collator.CANONICAL_DECOMPOSITION
+    }
+
+    return alunos.sortedWith { alunoA, alunoB ->
+        val nomeA = alunoA.nome.trim()
+        val nomeB = alunoB.nome.trim()
+
+        val resultado = collator.compare(nomeA, nomeB)
+
+        // Se os nomes forem equivalentes pela ordenação portuguesa,
+        // usa uma segunda comparação estável para desempatar.
+        if (resultado != 0) {
+            resultado
+        } else {
+            nomeA.lowercase(Locale.ROOT).compareTo(nomeB.lowercase(Locale.ROOT))
+        }
+    }
+}
 
 fun filtrarAlunosParaExportacao(alunos: List<Aluno>, filtro: FiltroExportacao): List<Aluno> =
     ordenarAlunosAlfabeticamente(
