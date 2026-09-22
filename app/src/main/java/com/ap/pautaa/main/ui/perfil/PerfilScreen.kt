@@ -1,4 +1,5 @@
 package com.ap.pautaa.main.ui.perfil
+import com.ap.pautaa.entity.PublicacaoEntity as Publicacao
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.AnimatedVisibility

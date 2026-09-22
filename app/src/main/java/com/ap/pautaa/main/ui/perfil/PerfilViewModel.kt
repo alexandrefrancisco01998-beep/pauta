@@ -149,7 +149,7 @@ private fun calcularAnosServico(
 
 @Composable
 private fun HorizontalDivider(cor: Color? = null) {
-    // Mantido estruturado para divisões horizontais se necessário
+    // Divisor estrutural limpo
 }
 
 @Composable
