@@ -30,6 +30,12 @@
     <string name="account">Conta</string>
     <string name="account_subtitle">Login, privacidade, exclusão</string>
 
+
+
+<string name="fase_salvando_titulo">A adicionar estudantes</string>
+<string name="fase_salvando_subtitulo">Por favor, aguarde um momento</string>
+<string name="fase_salvando_status">A gravar os dados ...</string>
+
     <string name="foto_atualizada">Foto atualizada com sucesso</string>
 
     <string name="theme_system">Sistema</string>

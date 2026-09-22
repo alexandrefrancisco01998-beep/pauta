@@ -1249,6 +1249,12 @@
     <string name="login_nao_tem_conta">Don\'t have an account? Create one</string>
     <string name="login_fechar_dialogo">Close dialog</string>
 
+
+
+<string name="fase_salvando_titulo">Adding students</string>
+<string name="fase_salvando_subtitulo">Please wait a moment</string>
+<string name="fase_salvando_status">Saving data ...</string>
+
     <!-- Mensagens de Validação e Erro no Login (Essenciais para o ViewModel não falhar) -->
     <string name="erro_credencial_nao_suportada">Credential not supported</string>
     <string name="erro_falha_google">Google authentication failed: %1$s</string>

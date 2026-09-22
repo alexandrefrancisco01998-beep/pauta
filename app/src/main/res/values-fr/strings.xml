@@ -23,7 +23,9 @@
     <string name="chamada_2_data">2ÈME SESSION : _____________ Date : ___/___/%1$d</string>
     <string name="assinatura_e_carimbo">Signature et Tampon</string>
     <string name="o_director_adjunto_pedagogico">LE DIRECTEUR ADJOINT PÉDAGOGIQUE</string>
-
+<string name="fase_salvando_titulo">Ajout des étudiants</string>
+<string name="fase_salvando_subtitulo">Veuillez patienter un moment</string>
+<string name="fase_salvando_status">Enregistrement des données ...</string>
     <!-- Feuille Vierge / Éditeur -->
     <string name="pauta_em_branco">Feuille vierge</string>
     <string name="formato">Format</string>

@@ -1,417 +1,387 @@
 package com.ap.pautaa.foto
 
-import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.net.Uri
-import android.util.Base64
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.outlined.Female
+import androidx.compose.material.icons.outlined.Male
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.R
-import com.ap.pautaa.pro.ProStatusChecker
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.functions.FirebaseFunctionsException
-import com.google.firebase.functions.ktx.functions
-import com.google.firebase.ktx.Firebase
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
-import kotlinx.coroutines.withContext
-import org.json.JSONObject
-import java.io.ByteArrayOutputStream
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import java.io.File
 
-// Fases do fluxo
-sealed class FaseImportacao {
-    object Antecipacao : FaseImportacao()
-    object Metodos : FaseImportacao()
-    object Processando : FaseImportacao()
-    data class Recompensa(val nomes: List<NomeDetectado>) : FaseImportacao()
-    data class Erro(val mensagem: String) : FaseImportacao()
-}
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DialogImportarFotoCompose(
+    disciplinaId: Long,
+    abrirCameraDirectamente: Boolean = false,
+    abrirGaleriaDirectamente: Boolean = false,
+    onDismiss: () -> Unit,
+    onNomesImportados: (List<Pair<String, String>>) -> Unit,
+    onAbrirLogin: () -> Unit = {},
+    onAbrirPagamento: () -> Unit = {},
+    viewModel: ImportarFotoViewModel = viewModel()
+) {
+    val context = LocalContext.current
+    val uiState by viewModel.uiState.collectAsState()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-data class NomeDetectado(
-    val nome: String,
-    val genero: String, // "H", "M" ou ""
-    val selecionado: Boolean = true
-)
+    var fotoUri by remember { mutableStateOf<Uri?>(null) }
 
-data class ImportarFotoUiState(
-    val fase: FaseImportacao = FaseImportacao.Antecipacao,
-    val tituloFase: String = "",
-    val subtituloFase: String = "",
-    val statusTexto: String = "",
-    val mostrarProgresso: Boolean = false,
-    val mostrarDialogoPro: Boolean = false
-)
-
-// Textos por fase via Context
-object Fase {
-    fun antecipacaoTitulo(context: Context): String = context.getString(R.string.fase_antecipacao_titulo)
-    fun antecipacaoSubtitulo(context: Context): String = context.getString(R.string.fase_antecipacao_subtitulo)
-
-    fun acaoTitulo(context: Context): String = context.getString(R.string.fase_acao_titulo)
-    fun acaoSubtitulo(context: Context): String = context.getString(R.string.fase_acao_subtitulo)
-
-    fun iaTitulo(context: Context): String = context.getString(R.string.fase_ia_titulo)
-    fun iaSubtitulo(context: Context): String = context.getString(R.string.fase_ia_subtitulo)
-
-    fun iaEstados(context: Context): List<String> = listOf(
-        context.getString(R.string.ia_estado_enviando),
-        context.getString(R.string.ia_estado_manuscritos),
-        context.getString(R.string.ia_estado_linguisticas),
-        context.getString(R.string.ia_estado_genero),
-        context.getString(R.string.ia_estado_consolidando)
-    )
-
-    fun recompensaTitulo(context: Context, total: Int): String = when {
-        total == 1  -> context.getString(R.string.recompensa_titulo_1)
-        total <= 5  -> context.getString(R.string.recompensa_titulo_poucos, total)
-        total <= 15 -> context.getString(R.string.recompensa_titulo_medios, total)
-        else        -> context.getString(R.string.recompensa_titulo_muitos, total)
+    val cameraLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { success ->
+        if (success) fotoUri?.let { viewModel.processarFoto(context, it) }
+        else viewModel.resetarParaInicio(context)
     }
 
-    fun recompensaSubtitulo(context: Context, total: Int): String = when {
-        total == 1  -> context.getString(R.string.recompensa_subtitulo_1)
-        total <= 5  -> context.getString(R.string.recompensa_subtitulo_poucos)
-        total <= 15 -> context.getString(R.string.recompensa_subtitulo_medios)
-        else        -> context.getString(R.string.recompensa_subtitulo_muitos)
-    }
-
-    fun btnConsolidar(context: Context): String = context.getString(R.string.btn_consolidar)
-
-    fun erroTitulo(context: Context): String = context.getString(R.string.erro_titulo)
-    fun erroSubtitulo(context: Context): String = context.getString(R.string.erro_subtitulo)
-    fun erroAgente(context: Context): String = context.getString(R.string.erro_agente)
-    fun erroLimite(context: Context): String = context.getString(R.string.erro_limite)
-    fun erroInternet(context: Context): String = context.getString(R.string.erro_internet)
-    fun erroVazio(context: Context): String = context.getString(R.string.erro_vazio)
-}
-
-class ImportarFotoViewModel : ViewModel() {
-
-    private val _uiState = MutableStateFlow(ImportarFotoUiState())
-    val uiState: StateFlow<ImportarFotoUiState> = _uiState.asStateFlow()
-
-    private var nomesDetectados: List<NomeDetectado> = emptyList()
-
-    companion object {
-        private const val PREFS_NAME      = "importar_foto_prefs"
-        private const val KEY_DATA_ULTIMO = "data_ultimo_uso"
-        private const val KEY_USOS_HOJE   = "usos_hoje"
-        private const val LIMITE_DIARIO   = 20
-
-        private fun dataHoje(): String =
-            SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-
-        fun podeUsar(context: Context): Boolean {
-            val prefs     = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val dataGuard = prefs.getString(KEY_DATA_ULTIMO, "") ?: ""
-            val hoje      = dataHoje()
-            return if (dataGuard != hoje) true
-            else prefs.getInt(KEY_USOS_HOJE, 0) < LIMITE_DIARIO
-        }
-
-        private fun registarUso(context: Context) {
-            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val hoje  = dataHoje()
-            val usos  = if (prefs.getString(KEY_DATA_ULTIMO, "") == hoje)
-                prefs.getInt(KEY_USOS_HOJE, 0) + 1
-            else 1
-            prefs.edit()
-                .putString(KEY_DATA_ULTIMO, hoje)
-                .putInt(KEY_USOS_HOJE, usos)
-                .apply()
+    val galleryLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            fotoUri = uri
+            viewModel.processarFoto(context, uri)
+        } else {
+            viewModel.resetarParaInicio(context)
         }
     }
 
-    fun resetarParaInicio(context: Context) {
-        nomesDetectados = emptyList()
-        _uiState.update {
-            ImportarFotoUiState(
-                fase = FaseImportacao.Antecipacao,
-                tituloFase = Fase.antecipacaoTitulo(context),
-                subtituloFase = Fase.antecipacaoSubtitulo(context)
-            )
+    fun abrirCamera() {
+        val fotoFile = File(context.cacheDir, "lista_${System.currentTimeMillis()}.jpg")
+        val uri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            fotoFile
+        )
+        fotoUri = uri
+        cameraLauncher.launch(uri)
+    }
+
+    LaunchedEffect(Unit) {
+        when {
+            abrirCameraDirectamente -> abrirCamera()
+            abrirGaleriaDirectamente -> galleryLauncher.launch("image/*")
         }
     }
 
-    fun mostrarMetodos(context: Context) {
-        _uiState.update {
-            it.copy(
-                fase = FaseImportacao.Metodos,
-                tituloFase = Fase.acaoTitulo(context),
-                subtituloFase = Fase.acaoSubtitulo(context)
-            )
-        }
-    }
-
-    fun processarFoto(context: Context, uri: Uri) {
-        val appContext = context.applicationContext
-        if (!temInternet(appContext)) {
-            mostrarErro(appContext, Fase.erroInternet(appContext))
-            return
-        }
-        if (!podeUsar(appContext)) {
-            mostrarErro(appContext, Fase.erroLimite(appContext))
-            return
-        }
-        registarUso(appContext)
-        executarProcessamento(appContext, uri)
-    }
-
-    fun alternarSelecao(nome: String) {
-        nomesDetectados = nomesDetectados.map {
-            if (it.nome == nome) it.copy(selecionado = !it.selecionado) else it
-        }
-        val faseAtual = _uiState.value.fase
-        if (faseAtual is FaseImportacao.Recompensa) {
-            _uiState.update { it.copy(fase = FaseImportacao.Recompensa(nomesDetectados)) }
-        }
-    }
-
-    fun confirmarImportacao(
-        onSemUtilizador: () -> Unit,
-        onImportar: (List<Pair<String, String>>) -> Unit
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        dragHandle = { BottomSheetDefaults.DragHandle() }
     ) {
-        val selecionados = nomesDetectados
-            .filter { it.selecionado && it.nome.isNotBlank() }
-            .map { Pair(it.nome, it.genero) }
-
-        if (selecionados.isEmpty()) return
-
-        val user = FirebaseAuth.getInstance().currentUser
-        if (user == null) {
-            onSemUtilizador()
-            return
-        }
-
-        ProStatusChecker.isPro(user.uid) { isPro ->
-            if (isPro) {
-                onImportar(selecionados)
-            } else {
-                _uiState.update { it.copy(mostrarDialogoPro = true) }
-            }
-        }
-    }
-
-    fun fecharDialogoPro() {
-        _uiState.update { it.copy(mostrarDialogoPro = false) }
-    }
-
-    private fun executarProcessamento(context: Context, uri: Uri) {
-        val estados = Fase.iaEstados(context)
-        _uiState.update {
-            it.copy(
-                fase = FaseImportacao.Processando,
-                tituloFase = Fase.iaTitulo(context),
-                subtituloFase = Fase.iaSubtitulo(context),
-                mostrarProgresso = true,
-                statusTexto = estados.first()
-            )
-        }
-
-        viewModelScope.launch {
-            val cicloJob = launch { ciclarEstados(context) }
-            try {
-                // Execução totalmente isolada na Thread de IO para evitar congelamentos na UI
-                val base64 = uriParaBase64(context, uri)
-                val texto  = chamarFunctionExtrairNomes(base64)
-                val nomes  = withContext(Dispatchers.Default) { interpretarRespostaGemini(texto) }
-
-                cicloJob.cancel()
-
-                if (nomes.isEmpty()) {
-                    mostrarErro(context, Fase.erroVazio(context))
-                    return@launch
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 32.dp)
+        ) {
+            // Cabeçalho Principal
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.AutoAwesome,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
                 }
-
-                nomesDetectados = nomes
-                _uiState.update {
-                    it.copy(
-                        fase = FaseImportacao.Recompensa(nomes),
-                        tituloFase = Fase.recompensaTitulo(context, nomes.size),
-                        subtituloFase = Fase.recompensaSubtitulo(context, nomes.size),
-                        mostrarProgresso = false,
-                        statusTexto = ""
+                Column {
+                    Text(
+                        text = uiState.tituloFase,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = uiState.subtituloFase,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-            } catch (e: Exception) {
-                cicloJob.cancel()
-                mostrarErro(context, traduzirErro(context, e))
+            }
+
+            Spacer(Modifier.height(24.dp))
+
+            // Conteúdo dinâmico com Animações
+            AnimatedContent(
+                targetState = uiState.fase,
+                label = "FaseImportacaoTransition"
+            ) { fase ->
+                when (fase) {
+                    is FaseImportacao.Antecipacao, is FaseImportacao.Metodos -> {
+                        PainelCaptura(
+                            onTirarFoto = { abrirCamera() },
+                            onGaleria = { galleryLauncher.launch("image/*") }
+                        )
+                    }
+
+                    is FaseImportacao.Processando -> {
+                        PainelProcessamento(statusText = uiState.statusTexto)
+                    }
+
+                    is FaseImportacao.Recompensa -> {
+                        PainelResultado(
+                            nomes = fase.nomes,
+                            onToggle = { viewModel.alternarSelecao(it) },
+                            onConfirmar = {
+                                viewModel.iniciarSalvamento(context)
+                                viewModel.confirmarImportacao(
+                                    onSemUtilizador = {
+                                        onDismiss()
+                                        onAbrirLogin()
+                                    },
+                                    onImportar = { selecionados ->
+                                        onNomesImportados(selecionados)
+                                        onDismiss()
+                                    }
+                                )
+                            }
+                        )
+                    }
+
+                    is FaseImportacao.Salvando -> {
+                        PainelProcessamento(statusText = uiState.statusTexto)
+                    }
+
+                    is FaseImportacao.Erro -> {
+                        PainelErro(
+                            mensagem = fase.mensagem,
+                            onTirarFoto = { abrirCamera() },
+                            onGaleria = { galleryLauncher.launch("image/*") }
+                        )
+                    }
+                }
             }
         }
     }
 
-    private suspend fun ciclarEstados(context: Context) {
-        val estados = Fase.iaEstados(context)
-        var index = 0
-        while (true) {
-            _uiState.update { it.copy(statusTexto = estados[index % estados.size]) }
-            index++
-            delay(1800)
+    if (uiState.mostrarDialogoPro) {
+        DialogoPro(
+            onDismiss = {
+                viewModel.fecharDialogoPro()
+                onDismiss()
+            },
+            onUpgrade = {
+                viewModel.fecharDialogoPro()
+                onDismiss()
+                onAbrirPagamento()
+            }
+        )
+    }
+}
+
+@Composable
+private fun PainelCaptura(
+    onTirarFoto: () -> Unit,
+    onGaleria: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Button(
+            onClick = onTirarFoto,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = RoundedCornerShape(14.dp)
+        ) {
+            Icon(Icons.Default.CameraAlt, contentDescription = null)
+            Spacer(Modifier.width(10.dp))
+            Text(stringResource(R.string.btn_digitalizar_camara), style = MaterialTheme.typography.titleMedium)
+        }
+
+        OutlinedButton(
+            onClick = onGaleria,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp),
+            shape = RoundedCornerShape(14.dp)
+        ) {
+            Icon(Icons.Default.PhotoLibrary, contentDescription = null)
+            Spacer(Modifier.width(10.dp))
+            Text(stringResource(R.string.btn_escolher_galeria), style = MaterialTheme.typography.titleMedium)
         }
     }
+}
 
-    private fun mostrarErro(context: Context, mensagem: String) {
-        nomesDetectados = emptyList()
-        _uiState.update {
-            it.copy(
-                fase = FaseImportacao.Erro(mensagem),
-                tituloFase = Fase.erroTitulo(context),
-                subtituloFase = Fase.erroSubtitulo(context),
-                statusTexto = mensagem,
-                mostrarProgresso = false
+@Composable
+private fun PainelProcessamento(statusText: String) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(24.dp)
+        ) {
+            CircularProgressIndicator(strokeWidth = 3.dp)
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = statusText,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
+}
 
-    private suspend fun chamarFunctionExtrairNomes(base64Image: String): String {
-        try {
-            val resultado = Firebase.functions
-                .getHttpsCallable("extrairNomesFoto")
-                .call(hashMapOf("base64Image" to base64Image))
-                .await()
+@Composable
+private fun PainelResultado(
+    nomes: List<NomeDetectado>,
+    onToggle: (String) -> Unit,
+    onConfirmar: () -> Unit
+) {
+    val selecionadosCount = nomes.count { it.selecionado }
 
-            @Suppress("UNCHECKED_CAST")
-            val dados = resultado.getData() as? Map<String, Any>
-                ?: throw Exception("Resposta vazia")
-
-            return dados["texto"] as? String
-                ?: throw Exception("Resposta vazia")
-        } catch (e: FirebaseFunctionsException) {
-            throw when (e.code) {
-                FirebaseFunctionsException.Code.UNAVAILABLE -> Exception("503")
-                FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED -> Exception("429")
-                FirebaseFunctionsException.Code.UNAUTHENTICATED -> Exception("401")
-                else -> Exception(e.message ?: "Erro na função")
-            }
-        }
-    }
-
-    private fun interpretarRespostaGemini(textoResposta: String): List<NomeDetectado> {
-        val texto = textoResposta
-            .trim()
-            .replace(Regex("```json|```"), "")
-            .trim()
-
-        val array = JSONObject(texto).getJSONArray("nomes")
-        val resultado = mutableListOf<NomeDetectado>()
-        val nomesVistos = mutableSetOf<String>()
-
-        for (i in 0 until array.length()) {
-            val obj    = array.getJSONObject(i)
-            val nome   = obj.optString("nome", "").trim()
-            val genero = obj.optString("genero", "").uppercase()
-                .let { if (it == "H" || it == "M") it else "" }
-
-            if (nome.isBlank() || !isProvavelmenteNome(nome)) continue
-            val chave = nome.lowercase()
-            if (chave in nomesVistos) continue
-            nomesVistos.add(chave)
-
-            resultado.add(NomeDetectado(nome = nome, genero = genero))
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.label_selecionados_count, selecionadosCount, nomes.size),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
         }
 
-        return resultado
-    }
+        LazyColumn(
+            modifier = Modifier
+                .heightIn(max = 320.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+        ) {
+            items(
+                items = nomes,
+                key = { "${it.nome}_${it.genero}" }
+            ) { item ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onToggle(item.nome) }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = item.selecionado,
+                        onCheckedChange = null
+                    )
+                    Spacer(Modifier.width(8.dp))
 
-    private fun isProvavelmenteNome(linha: String): Boolean {
-        if (linha.length !in 3..80) return false
+                    val (icon, tint) = when (item.genero) {
+                        "H" -> Icons.Outlined.Male to MaterialTheme.colorScheme.primary
+                        "M" -> Icons.Outlined.Female to MaterialTheme.colorScheme.tertiary
+                        else -> null to MaterialTheme.colorScheme.outline
+                    }
 
-        // Substituídas verificações Regex lentas por checagem direta
-        if (linha.any { it in "@#%&*=;" }) return false
-        if (linha.all { it.isDigit() || it.isWhitespace() || it == '.' || it == ',' }) return false
+                    if (icon != null) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = tint,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    }
 
-        val palavras = linha.split(" ").filter { it.length > 1 }
-        val comMaiuscula = palavras.count { it.firstOrNull()?.isUpperCase() == true }
-        return palavras.isNotEmpty() && comMaiuscula >= 1
-    }
-
-    private fun traduzirErro(context: Context, e: Exception): String {
-        val msg = e.message ?: ""
-        return when {
-            msg.contains("503") || msg.contains("UNAVAILABLE") ||
-                    msg.contains("high demand") || msg.contains("overloaded") ->
-                Fase.erroAgente(context)
-            msg.contains("429") || msg.contains("RESOURCE_EXHAUSTED") ->
-                Fase.erroAgente(context)
-            msg.contains("401") || msg.contains("403") ||
-                    msg.contains("API_KEY") ->
-                Fase.erroAgente(context)
-            msg.contains("timeout") || msg.contains("SocketTimeout") ||
-                    msg.contains("connect") ->
-                context.getString(R.string.erro_sem_resposta)
-            msg.contains("Resposta vazia") ->
-                Fase.erroAgente(context)
-            else ->
-                Fase.erroAgente(context)
-        }
-    }
-
-    private fun temInternet(context: Context): Boolean {
-        val cm      = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val network = cm.activeNetwork ?: return false
-        val caps    = cm.getNetworkCapabilities(network) ?: return false
-        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-    }
-
-    // Carregamento otimizado de Bitmap para evitar travamentos e Memory Leaks
-    private suspend fun uriParaBase64(context: Context, uri: Uri): String = withContext(Dispatchers.IO) {
-        val appContext = context.applicationContext
-
-        // 1. Ler apenas as dimensões sem alocar na RAM
-        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        appContext.contentResolver.openInputStream(uri)?.use { stream ->
-            BitmapFactory.decodeStream(stream, null, options)
-        }
-
-        // 2. Calcular o fator de subamostragem (inSampleSize)
-        val maxWidth = 2048
-        var inSampleSize = 1
-        if (options.outWidth > maxWidth || options.outHeight > maxWidth) {
-            val halfWidth = options.outWidth / 2
-            val halfHeight = options.outHeight / 2
-            while ((halfWidth / inSampleSize) >= maxWidth && (halfHeight / inSampleSize) >= maxWidth) {
-                inSampleSize *= 2
+                    Text(
+                        text = item.nome,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             }
         }
 
-        // 3. Descodificar apenas a versão reduzida
-        val decodeOptions = BitmapFactory.Options().apply {
-            this.inSampleSize = inSampleSize
-            inPreferredConfig = Bitmap.Config.ARGB_8888
+        Spacer(Modifier.height(20.dp))
+
+        Button(
+            onClick = onConfirmar,
+            enabled = selecionadosCount > 0,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Icon(Icons.Default.CheckCircle, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.btn_importar_estudantes, selecionadosCount))
         }
-
-        val bitmap = appContext.contentResolver.openInputStream(uri)?.use { stream ->
-            BitmapFactory.decodeStream(stream, null, decodeOptions)
-        } ?: throw Exception(appContext.getString(R.string.erro_imagem_processamento))
-
-        // 4. Redimensionar para tamanho exato se ainda ultrapassar
-        val reduzido = if (bitmap.width > maxWidth) {
-            val ratio  = maxWidth.toFloat() / bitmap.width
-            val height = (bitmap.height * ratio).toInt()
-            Bitmap.createScaledBitmap(bitmap, maxWidth, height, true).also {
-                if (it != bitmap) bitmap.recycle()
-            }
-        } else {
-            bitmap
-        }
-
-        // 5. Comprimir em JPEG Base64
-        val out = ByteArrayOutputStream()
-        reduzido.compress(Bitmap.CompressFormat.JPEG, 85, out)
-        reduzido.recycle() // Liberta a memória do Bitmap nativo imediatamente
-
-        return@withContext Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
     }
+}
+
+@Composable
+private fun PainelErro(
+    mensagem: String,
+    onTirarFoto: () -> Unit,
+    onGaleria: () -> Unit
+) {
+    Column {
+        Surface(
+            color = MaterialTheme.colorScheme.errorContainer,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = mensagem,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(16.dp)
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+        PainelCaptura(onTirarFoto = onTirarFoto, onGaleria = onGaleria)
+    }
+}
+
+@Composable
+private fun DialogoPro(
+    onDismiss: () -> Unit,
+    onUpgrade: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+        title = { Text(stringResource(R.string.dialogo_pro_titulo)) },
+        text = { Text(stringResource(R.string.dialogo_pro_texto)) },
+        confirmButton = {
+            Button(onClick = onUpgrade) { Text(stringResource(R.string.btn_obter_pro)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.btn_cancelar)) }
+        }
+    )
 }
