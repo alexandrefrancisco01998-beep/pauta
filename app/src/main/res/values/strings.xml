@@ -1339,6 +1339,7 @@
 
     <!-- Mensagens de Validação e Erro no Login -->
     <string name="erro_credencial_nao_suportada">Credencial não suportada</string>
+    <string name="erro_nenhuma_conta_google">Nenhuma conta Google encontrada no aparelho. Adicione uma conta Google nas configurações do sistema.</string>
     <string name="erro_falha_google">Falha na autenticação com Google: %1$s</string>
     <string name="erro_nome_curto">Nome deve ter pelo menos 3 caracteres</string>
     <string name="erro_email_vazio">Insira seu email</string>

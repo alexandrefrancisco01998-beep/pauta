@@ -1290,6 +1290,7 @@
 
     <!-- Messages de Validation et d'Erreur -->
     <string name="erro_credencial_nao_suportada">Identifiant non pris en charge</string>
+    <string name="erro_nenhuma_conta_google">Aucun compte Google trouvé sur cet appareil. Ajoutez un compte Google dans les paramètres système.</string>
     <string name="erro_falha_google">Échec de l\'authentification Google : %1$s</string>
     <string name="erro_nome_curto">Le nom doit contenir au moins 3 caractères</string>
     <string name="erro_email_vazio">Veuillez saisir votre e-mail</string>

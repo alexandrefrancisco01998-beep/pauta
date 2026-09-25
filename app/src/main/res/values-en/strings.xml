@@ -1257,6 +1257,7 @@
 
     <!-- Mensagens de Validação e Erro no Login (Essenciais para o ViewModel não falhar) -->
     <string name="erro_credencial_nao_suportada">Credential not supported</string>
+    <string name="erro_nenhuma_conta_google">No Google account found on this device. Add a Google account in system settings.</string>
     <string name="erro_falha_google">Google authentication failed: %1$s</string>
     <string name="erro_nome_curto">Name must be at least 3 characters long</string>
     <string name="erro_email_vazio">Please enter your email</string>
