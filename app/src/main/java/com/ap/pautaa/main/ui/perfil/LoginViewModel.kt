@@ -96,6 +96,10 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(carregandoGoogle = false, mensagemErroGeral = mensagem) }
     }
 
+    fun definirCarregandoGoogle(carregando: Boolean) {
+        _uiState.update { it.copy(carregandoGoogle = carregando) }
+    }
+
     private fun validarCampos(context: Context): Boolean {
         limparErros()
         val state = _uiState.value

@@ -1,6 +1,8 @@
 package com.ap.pautaa.main.ui.perfil
 
 import android.app.Activity
+import android.util.Base64
+import android.view.MutableContextWrapper
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
@@ -67,11 +69,15 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.R
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import kotlinx.coroutines.launch
+import java.security.SecureRandom
 
 @Composable
 fun Modifier.bounceClick(
@@ -115,6 +121,13 @@ fun LoginScreen(
     val uiState by viewModel.uiState.collectAsState()
     var dialogoEmailAberto by remember { mutableStateOf(false) }
 
+    // Evita memory leak em rotação de tela e garante que o bottomsheet
+    // sempre tenha um contexto de Activity válido.
+    val activityContextWrapper = remember { MutableContextWrapper(context) }
+    LaunchedEffect(context) {
+        (context as? Activity)?.let { activityContextWrapper.baseContext = it }
+    }
+
     val msgErroSuporte = stringResource(R.string.erro_credencial_nao_suportada)
     val msgErroGoogleFmt = stringResource(R.string.erro_falha_google)
 
@@ -124,40 +137,108 @@ fun LoginScreen(
         }
     }
 
+    fun gerarNonce(): String {
+        val bytes = ByteArray(32)
+        SecureRandom().nextBytes(bytes)
+        return Base64.encodeToString(bytes, Base64.NO_WRAP or Base64.URL_SAFE or Base64.NO_PADDING)
+    }
+
+    fun construirRequestGoogleId(filtrarAutorizadas: Boolean): GetCredentialRequest {
+        val googleIdOption = GetGoogleIdOption.Builder()
+            .setFilterByAuthorizedAccounts(filtrarAutorizadas)
+            .setServerClientId(context.getString(R.string.default_web_client_id))
+            .setAutoSelectEnabled(false)
+            .setNonce(gerarNonce())
+            .build()
+
+        return GetCredentialRequest.Builder()
+            .addCredentialOption(googleIdOption)
+            .build()
+    }
+
+    fun construirRequestBotaoGoogle(): GetCredentialRequest {
+        val signInOption = GetSignInWithGoogleOption.Builder(
+            serverClientId = context.getString(R.string.default_web_client_id)
+        )
+            .setNonce(gerarNonce())
+            .build()
+
+        return GetCredentialRequest.Builder()
+            .addCredentialOption(signInOption)
+            .build()
+    }
+
+    suspend fun obterCredencial(
+        credentialManager: CredentialManager,
+        request: GetCredentialRequest
+    ) = credentialManager.getCredential(request = request, context = activityContextWrapper)
+
+    fun processarCredencial(credential: androidx.credentials.Credential) {
+        if (credential is CustomCredential &&
+            credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+        ) {
+            val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
+            viewModel.autenticarComGoogleToken(idToken)
+        } else {
+            viewModel.definirErroGeral(msgErroSuporte)
+        }
+    }
+
     fun dispararLoginGoogle() {
         viewModel.limparErros()
+        viewModel.definirCarregandoGoogle(true)
         scope.launch {
+            val credentialManager = CredentialManager.create(context)
+
+            suspend fun tentativaFinalComBotao() {
+                // 3ª tentativa: fluxo "botão" (GetSignInWithGoogleOption), que não
+                // depende do caminho de "contas autorizadas do sistema" e por isso
+                // contorna o NoCredentialException falso-positivo causado por dados
+                // corrompidos do Google Play Services, mesmo havendo contas no aparelho.
+                try {
+                    val result = obterCredencial(credentialManager, construirRequestBotaoGoogle())
+                    processarCredencial(result.credential)
+                } catch (_: GetCredentialCancellationException) {
+                    viewModel.definirCarregandoGoogle(false)
+                } catch (_: NoCredentialException) {
+                    // Realmente não há nenhuma conta Google no aparelho
+                    viewModel.definirErroGeral(context.getString(R.string.erro_nenhuma_conta_google))
+                } catch (e: GetCredentialException) {
+                    viewModel.definirErroGeral(String.format(msgErroGoogleFmt, e.message))
+                } catch (e: Exception) {
+                    viewModel.definirErroGeral(String.format(msgErroGoogleFmt, e.message))
+                }
+            }
+
+            suspend fun tentativaSemFiltro() {
+                // 2ª tentativa: todas as contas do aparelho, não só as já autorizadas
+                try {
+                    val result = obterCredencial(credentialManager, construirRequestGoogleId(filtrarAutorizadas = false))
+                    processarCredencial(result.credential)
+                } catch (_: GetCredentialCancellationException) {
+                    viewModel.definirCarregandoGoogle(false)
+                } catch (_: NoCredentialException) {
+                    tentativaFinalComBotao()
+                } catch (_: GetCredentialException) {
+                    tentativaFinalComBotao()
+                } catch (_: Exception) {
+                    tentativaFinalComBotao()
+                }
+            }
+
             try {
-                val credentialManager = CredentialManager.create(context)
-                val googleIdOption = GetGoogleIdOption.Builder()
-                    .setFilterByAuthorizedAccounts(false)
-                    .setServerClientId(context.getString(R.string.default_web_client_id))
-                    .setAutoSelectEnabled(false)
-                    .build()
-
-                val request = GetCredentialRequest.Builder()
-                    .addCredentialOption(googleIdOption)
-                    .build()
-
-                val activity = context as? Activity
-                val result = if (activity != null) {
-                    credentialManager.getCredential(request = request, context = activity)
-                } else {
-                    credentialManager.getCredential(request = request, context = context)
-                }
-
-                val credential = result.credential
-                if (credential is CustomCredential &&
-                    credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
-                ) {
-                    val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
-                    viewModel.autenticarComGoogleToken(idToken)
-                } else {
-                    viewModel.definirErroGeral(msgErroSuporte)
-                }
+                // 1ª tentativa: só contas já usadas com o app (bottomsheet mais rápido/limpo)
+                val result = obterCredencial(credentialManager, construirRequestGoogleId(filtrarAutorizadas = true))
+                processarCredencial(result.credential)
             } catch (_: GetCredentialCancellationException) {
-            } catch (e: Exception) {
-                viewModel.definirErroGeral(String.format(msgErroGoogleFmt, e.message))
+                // Usuário fechou o bottomsheet: não é erro, só desliga o carregando
+                viewModel.definirCarregandoGoogle(false)
+            } catch (_: NoCredentialException) {
+                tentativaSemFiltro()
+            } catch (_: GetCredentialException) {
+                tentativaSemFiltro()
+            } catch (_: Exception) {
+                tentativaSemFiltro()
             }
         }
     }
@@ -264,9 +345,6 @@ fun LoginScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp)
-                        .bounceClick(enabled = !uiState.carregandoGoogle) {
-                            dispararLoginGoogle()
-                        }
                 ) {
                     if (uiState.carregandoGoogle) {
                         CircularProgressIndicator(
