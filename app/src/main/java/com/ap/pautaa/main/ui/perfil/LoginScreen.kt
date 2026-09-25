@@ -2,7 +2,7 @@ package com.ap.pautaa.main.ui.perfil
 
 import android.app.Activity
 import android.util.Base64
-import android.view.MutableContextWrapper
+import android.content.MutableContextWrapper
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
