@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,20 +19,26 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,6 +84,10 @@ private fun OnboardingHost(
     onPularPasso: () -> Unit,
     onFinalizar: () -> Unit
 ) {
+    // Ação "Continuar" do passo atualmente visível — cada Passo regista a sua
+    // aqui via PassoAcaoContinuar, já que o botão deixou de viver dentro do PassoScaffold.
+    var acaoContinuar by remember { mutableStateOf<PassoAcaoContinuar?>(null) }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -88,8 +99,12 @@ private fun OnboardingHost(
                 passoAtual = estado.passo.ordinal,
                 totalPassos = OnboardingPasso.entries.size,
                 podePular = estado.passo != OnboardingPasso.CONCLUIDO,
+                continuarHabilitado = estado.passo != OnboardingPasso.CONCLUIDO &&
+                        acaoContinuar?.habilitado == true,
+                continuarCarregando = estado.carregando,
                 onPular = onPularPasso,
-                onFechar = onFinalizar
+                onFechar = onFinalizar,
+                onContinuar = { acaoContinuar?.onClick?.invoke() }
             )
 
             AnimatedContent(
@@ -107,21 +122,24 @@ private fun OnboardingHost(
                     OnboardingPasso.TURMA -> PassoCriarTurma(
                         carregando = estado.carregando,
                         erro = estado.erro,
-                        onConfirmar = onCriarTurma
+                        onConfirmar = onCriarTurma,
+                        onAcaoContinuarChange = { acaoContinuar = it }
                     )
 
                     OnboardingPasso.DISCIPLINA -> PassoCriarDisciplina(
                         nomeTurma = estado.turmaCriada?.nome.orEmpty(),
                         carregando = estado.carregando,
                         erro = estado.erro,
-                        onConfirmar = onCriarDisciplina
+                        onConfirmar = onCriarDisciplina,
+                        onAcaoContinuarChange = { acaoContinuar = it }
                     )
 
                     OnboardingPasso.ALUNO -> PassoCriarAluno(
                         nomeTurma = estado.turmaCriada?.nome.orEmpty(),
                         carregando = estado.carregando,
                         erro = estado.erro,
-                        onConfirmar = onCriarAluno
+                        onConfirmar = onCriarAluno,
+                        onAcaoContinuarChange = { acaoContinuar = it }
                     )
 
                     OnboardingPasso.CONCLUIDO -> PassoConcluido(
@@ -136,44 +154,27 @@ private fun OnboardingHost(
     }
 }
 
+/**
+ * Estado da ação "Continuar" exposta pelo passo atual ao header fixo do topo.
+ */
+internal data class PassoAcaoContinuar(
+    val habilitado: Boolean,
+    val onClick: () -> Unit
+)
+
 @Composable
 private fun OnboardingTopo(
     passoAtual: Int,
     totalPassos: Int,
     podePular: Boolean,
+    continuarHabilitado: Boolean,
+    continuarCarregando: Boolean,
     onPular: () -> Unit,
-    onFechar: () -> Unit
+    onFechar: () -> Unit,
+    onContinuar: () -> Unit
 ) {
     Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onFechar) {
-                Icon(
-                    imageVector = Icons.Outlined.Close,
-                    contentDescription = stringResource(R.string.onboarding_btn_fechar),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Text(
-                text = stringResource(R.string.onboarding_passo_contador, passoAtual + 1, totalPassos),
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            if (podePular) {
-                TextButton(onClick = onPular) {
-                    Text(stringResource(R.string.onboarding_btn_agora_nao))
-                }
-            } else {
-                Spacer(Modifier.width(48.dp))
-            }
-        }
-
-        Spacer(Modifier.height(8.dp))
-
+        // Barra de progresso visual — o contador em texto ("Passo X de Y") foi removido.
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -191,6 +192,72 @@ private fun OnboardingTopo(
                         MaterialTheme.colorScheme.surfaceVariant
                     }
                 ) {}
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (podePular) {
+                OutlinedButton(
+                    onClick = onPular,
+                    shape = RoundedCornerShape(topStart = 50f, bottomStart = 50f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                    contentPadding = ButtonDefaults.ContentPadding
+                ) {
+                    Text(stringResource(R.string.onboarding_btn_agora_nao))
+                }
+            }
+
+            OutlinedButton(
+                onClick = onFechar,
+                shape = RoundedCornerShape(topEnd = 50f, bottomEnd = 50f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+                contentPadding = ButtonDefaults.ContentPadding
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.onboarding_btn_fechar)
+                )
+            }
+
+            Spacer(Modifier.weight(1f))
+
+            Surface(
+                onClick = onContinuar,
+                enabled = continuarHabilitado,
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (continuarCarregando) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.height(18.dp),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text(
+                            text = stringResource(R.string.onboarding_btn_continuar),
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            modifier = Modifier.height(18.dp),
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
             }
         }
     }

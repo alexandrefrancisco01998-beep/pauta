@@ -11,16 +11,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,7 +40,8 @@ import com.ap.pautaa.R
 internal fun PassoCriarTurma(
     carregando: Boolean,
     erro: String?,
-    onConfirmar: (nome: String, classe: String, descricao: String, diretor: String) -> Unit
+    onConfirmar: (nome: String, classe: String, descricao: String, diretor: String) -> Unit,
+    onAcaoContinuarChange: (PassoAcaoContinuar) -> Unit
 ) {
     var nome by remember { mutableStateOf("") }
     var classe by remember { mutableStateOf("") }
@@ -50,14 +50,19 @@ internal fun PassoCriarTurma(
 
     val podeContinuar = nome.isNotBlank() && classe.isNotBlank() && !carregando
 
+    LaunchedEffect(podeContinuar, nome, classe, descricao, diretor) {
+        onAcaoContinuarChange(
+            PassoAcaoContinuar(
+                habilitado = podeContinuar,
+                onClick = { onConfirmar(nome, classe, descricao, diretor) }
+            )
+        )
+    }
+
     PassoScaffold(
         titulo = stringResource(R.string.onboarding_turma_titulo),
         subtitulo = stringResource(R.string.onboarding_turma_subtitulo),
-        erro = erro,
-        botaoTexto = stringResource(R.string.onboarding_btn_continuar),
-        botaoHabilitado = podeContinuar,
-        carregando = carregando,
-        onBotaoClick = { onConfirmar(nome, classe, descricao, diretor) }
+        erro = erro
     ) {
         OutlinedTextField(
             value = nome,
@@ -103,7 +108,8 @@ internal fun PassoCriarDisciplina(
     nomeTurma: String,
     carregando: Boolean,
     erro: String?,
-    onConfirmar: (nome: String, professor: String, cargaHoraria: String, detalhes: String) -> Unit
+    onConfirmar: (nome: String, professor: String, cargaHoraria: String, detalhes: String) -> Unit,
+    onAcaoContinuarChange: (PassoAcaoContinuar) -> Unit
 ) {
     var nome by remember { mutableStateOf("") }
     var professor by remember { mutableStateOf("") }
@@ -112,6 +118,15 @@ internal fun PassoCriarDisciplina(
 
     val podeContinuar = nome.isNotBlank() && !carregando
 
+    LaunchedEffect(podeContinuar, nome, professor, cargaHoraria, detalhes) {
+        onAcaoContinuarChange(
+            PassoAcaoContinuar(
+                habilitado = podeContinuar,
+                onClick = { onConfirmar(nome, professor, cargaHoraria, detalhes) }
+            )
+        )
+    }
+
     PassoScaffold(
         titulo = stringResource(R.string.onboarding_disciplina_titulo),
         subtitulo = if (nomeTurma.isNotBlank()) {
@@ -119,11 +134,7 @@ internal fun PassoCriarDisciplina(
         } else {
             stringResource(R.string.onboarding_disciplina_subtitulo_sem_turma)
         },
-        erro = erro,
-        botaoTexto = stringResource(R.string.onboarding_btn_continuar),
-        botaoHabilitado = podeContinuar,
-        carregando = carregando,
-        onBotaoClick = { onConfirmar(nome, professor, cargaHoraria, detalhes) }
+        erro = erro
     ) {
         OutlinedTextField(
             value = nome,
@@ -168,7 +179,8 @@ internal fun PassoCriarAluno(
     nomeTurma: String,
     carregando: Boolean,
     erro: String?,
-    onConfirmar: (nome: String, genero: String, idade: Int) -> Unit
+    onConfirmar: (nome: String, genero: String, idade: Int) -> Unit,
+    onAcaoContinuarChange: (PassoAcaoContinuar) -> Unit
 ) {
     var nome by remember { mutableStateOf("") }
     var genero by remember { mutableStateOf("H") }
@@ -177,6 +189,15 @@ internal fun PassoCriarAluno(
     val idade = idadeText.toIntOrNull()
     val podeContinuar = nome.isNotBlank() && idade != null && !carregando
 
+    LaunchedEffect(podeContinuar, nome, genero, idadeText) {
+        onAcaoContinuarChange(
+            PassoAcaoContinuar(
+                habilitado = podeContinuar,
+                onClick = { onConfirmar(nome, genero, idade ?: 0) }
+            )
+        )
+    }
+
     PassoScaffold(
         titulo = stringResource(R.string.onboarding_aluno_titulo),
         subtitulo = if (nomeTurma.isNotBlank()) {
@@ -184,11 +205,7 @@ internal fun PassoCriarAluno(
         } else {
             stringResource(R.string.onboarding_aluno_subtitulo_sem_turma)
         },
-        erro = erro,
-        botaoTexto = stringResource(R.string.onboarding_btn_concluir),
-        botaoHabilitado = podeContinuar,
-        carregando = carregando,
-        onBotaoClick = { onConfirmar(nome, genero, idade ?: 0) }
+        erro = erro
     ) {
         OutlinedTextField(
             value = nome,
@@ -322,10 +339,6 @@ private fun PassoScaffold(
     titulo: String,
     subtitulo: String,
     erro: String?,
-    botaoTexto: String,
-    botaoHabilitado: Boolean,
-    carregando: Boolean,
-    onBotaoClick: () -> Unit,
     content: @Composable () -> Unit
 ) {
     Column(
@@ -359,32 +372,6 @@ private fun PassoScaffold(
             )
         }
 
-        Spacer(Modifier.height(28.dp))
-
-        Button(
-            onClick = onBotaoClick,
-            enabled = botaoHabilitado,
-            shape = MaterialTheme.shapes.medium,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-        ) {
-            if (carregando) {
-                CircularProgressIndicator(
-                    modifier = Modifier.height(20.dp),
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    strokeWidth = 2.dp
-                )
-            } else {
-                Text(botaoTexto, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(0.dp))
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = null,
-                    modifier = Modifier.height(18.dp)
-                )
-            }
-        }
         Spacer(Modifier.height(24.dp))
     }
 }
