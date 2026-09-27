@@ -121,11 +121,11 @@ fun AppTopBar(
             currentDestination?.hasRoute<MapaTurma>() == true) && mapasActions.ativo
     val mostrarBarraEscola = isEscola && escolaActions.ativo &&
             escolaActions.temEscola && escolaActions.isPedagogico
+    val isNotificacoes = currentDestination?.hasRoute<Notificacoes>() == true
     val isRoot = isHome ||
             currentDestination?.hasRoute<Escola>() == true ||
             currentDestination?.hasRoute<Mapas>() == true ||
-            currentDestination?.hasRoute<Perfil>() == true ||
-            currentDestination?.hasRoute<Notificacoes>() == true
+            currentDestination?.hasRoute<Perfil>() == true
 
     val isMapaManual = currentDestination?.hasRoute<MapaManual>() == true && mapaManualActions.ativo
 
@@ -321,6 +321,11 @@ fun AppTopBar(
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
+                    )
+                } else if (isNotificacoes) {
+                    Text(
+                        text = stringResource(R.string.topbar_rota_notificacoes),
+                        style = MaterialTheme.typography.titleLarge
                     )
                 } else if (isRoot) {
                     Text(
