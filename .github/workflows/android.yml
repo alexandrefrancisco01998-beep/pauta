@@ -46,13 +46,13 @@ jobs:
           echo "RELEASE_KEY_ALIAS=${{ secrets.RELEASE_KEY_ALIAS }}" >> "$GITHUB_WORKSPACE/gradle.properties"
           echo "RELEASE_KEY_PASSWORD=${{ secrets.RELEASE_KEY_PASSWORD }}" >> "$GITHUB_WORKSPACE/gradle.properties"
 
-      - name: Compilar APK Release
+      - name: Compilar AAB Release
         id: build
         continue-on-error: true
         run: |
           set +e
 
-          ./gradlew assembleRelease --no-daemon 2>&1 | tee build.log
+          ./gradlew bundleRelease --no-daemon 2>&1 | tee build.log
           EXIT_CODE=${PIPESTATUS[0]}
 
           if [ "$EXIT_CODE" -ne 0 ]; then
@@ -73,12 +73,12 @@ jobs:
             exit "$EXIT_CODE"
           fi
 
-      - name: Guardar APK
+      - name: Guardar AAB
         if: steps.build.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: app-release
-          path: app/build/outputs/apk/release/*.apk
+          path: app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
 
       - name: Criar GitHub Release
@@ -86,8 +86,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: APK Build ${{ github.run_number }}
-          files: app/build/outputs/apk/release/*.apk
+          name: AAB Build ${{ github.run_number }}
+          files: app/build/outputs/bundle/release/*.aab
           generate_release_notes: true
 
       # ============================================================
@@ -124,7 +124,7 @@ jobs:
             🏷️ Build: #${{ github.run_number }}
             📝 Commit: ${{ github.sha }}
 
-            📲 APK disponível:
+            📲 AAB disponível:
             🔗 ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           echo "========================================"
@@ -137,20 +137,20 @@ jobs:
             --data-urlencode "chat_id=6298420571" \
             --data-urlencode "text=$TELEGRAM_TEXT"
 
-      - name: Enviar APK para Telegram
+      - name: Enviar AAB para Telegram
         if: steps.build.outcome == 'success'
         run: |
           echo "========================================"
           echo "📨 ENVIANDO APK PARA TELEGRAM"
           echo "========================================"
 
-          APK_PATH=$(find app/build/outputs/apk/release -type f -name "*.apk" | head -1)
+          AAB_PATH=$(find app/build/outputs/bundle/release -type f -name "*.aab" | head -1)
 
-          if [ -f "$APK_PATH" ]; then
+          if [ -f "$AAB_PATH" ]; then
             curl --fail --silent --show-error \
               -F "chat_id=6298420571" \
-              -F "document=@$APK_PATH" \
-              -F "caption=📲 APK Build #${{ github.run_number }} - ${{ github.sha }}" \
+              -F "document=@$AAB_PATH" \
+              -F "caption=📲 AAB Build #${{ github.run_number }} - ${{ github.sha }}" \
               "https://api.telegram.org/bot8811836046:AAHLA_DBJSYdjNM_0CbK1O12lzTX8lwU35o/sendDocument"
 
             echo "✅ APK ENVIADO COM SUCESSO!"
