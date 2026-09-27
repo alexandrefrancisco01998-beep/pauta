@@ -17,15 +17,15 @@ android {
         disable.add("NullSafeMutableLiveData")
     }
     namespace = "com.ap.pautaa"
-    compileSdk = 35
+    compileSdk = 36
 
 
     defaultConfig {
         applicationId = "com.ap.pautaa"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 64
-        versionName = "7.3.4"
+        targetSdk = 36
+        versionCode = 65
+        versionName = "7.3.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         val localProperties = Properties()
