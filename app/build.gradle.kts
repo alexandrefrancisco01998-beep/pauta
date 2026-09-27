@@ -24,8 +24,8 @@ android {
         applicationId = "com.ap.pautaa"
         minSdk = 26
         targetSdk = 35
-        versionCode = 63
-        versionName = "7.3.3"
+        versionCode = 64
+        versionName = "7.3.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         val localProperties = Properties()
