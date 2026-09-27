@@ -30,6 +30,14 @@ enum class TipoNotificacao {
     NOTA_NEGATIVA
 }
 
+// Dados mínimos de perfil guardados em cache, para não reler o Firestore
+private data class DadosPerfilSeguidor(
+    val nome: String,
+    val username: String,
+    val fotoUrl: String,
+    val contadores: String
+)
+
 data class ItemNotificacao(
     val id: String,
     val tipo: TipoNotificacao,
@@ -40,7 +48,8 @@ data class ItemNotificacao(
     // Faltas/Notas: contexto secundário
     val descricao: String = "",
     val subtexto: String = "",
-    // Seguidor: dados do perfil para o card abaixo
+    // Seguidor: dados do perfil para a linha abaixo
+    val seguidorId: String = "",
     val seguidorNome: String = "",
     val seguidorUsername: String = "",
     val seguidorFotoUrl: String = "",
@@ -64,8 +73,20 @@ class NotificacoesViewModel(app: Application) : AndroidViewModel(app) {
     private val _carregando = MutableStateFlow(true)
     val carregando: StateFlow<Boolean> = _carregando
 
+    // Badge do sino: true quando há seguidor novo que o utilizador ainda não viu
+    private val _temNovaNotificacao = MutableStateFlow(false)
+    val temNovaNotificacao: StateFlow<Boolean> = _temNovaNotificacao
+
     private var followersListener: ValueEventListener? = null
     private var followersRef = uid?.let { database.getReference("users/$it/followers") }
+
+    // Cache em memória dos perfis (Firestore) já lidos nesta sessão do ViewModel.
+    // Evita reler no Firestore um perfil de seguidor que já foi buscado antes,
+    // mesmo que o listener do RTDB dispare de novo (ex.: app volta do background).
+    private val cachePerfis = mutableMapOf<String, DadosPerfilSeguidor>()
+
+    // ids de seguidores já conhecidos nesta sessão, para saber quais são "novos"
+    private var idsConhecidos: Set<String>? = null
 
     private val LIMITE_FALTAS_TOTAL    = 7
     private val LIMITE_FALTAS_SEGUIDAS = 5
@@ -97,64 +118,92 @@ class NotificacoesViewModel(app: Application) : AndroidViewModel(app) {
         followersListener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 val ids = snapshot.children.mapNotNull { it.key }
-                if (ids.isEmpty()) { actualizarSeguidores(emptyList()); return }
+                if (ids.isEmpty()) { actualizarSeguidores(emptyList(), snapshot); return }
 
                 viewModelScope.launch {
                     try {
-                        val docs = ids.chunked(30).map { lote ->
-                            async {
-                                try {
-                                    firestore.collection("users")
-                                        .whereIn(FieldPath.documentId(), lote)
-                                        .get().await().documents
-                                } catch (_: Exception) { emptyList() }
+                        // Só vai ao Firestore buscar os ids que ainda não estão em cache.
+                        // Isto evita releitura desnecessária: um listener do RTDB pode
+                        // disparar várias vezes (ex.: reconexão) sem que a lista de
+                        // seguidores tenha realmente mudado.
+                        val idsPorBuscar = ids.filter { it !in cachePerfis }
+
+                        if (idsPorBuscar.isNotEmpty()) {
+                            val docs = idsPorBuscar.chunked(30).map { lote ->
+                                async {
+                                    try {
+                                        firestore.collection("users")
+                                            .whereIn(FieldPath.documentId(), lote)
+                                            .get().await().documents
+                                    } catch (_: Exception) { emptyList() }
+                                }
+                            }.awaitAll().flatten()
+
+                            for (doc in docs) {
+                                val nome = doc.getString("name") ?: continue
+                                val username = doc.getString("username") ?: doc.getString("specialty") ?: ""
+                                val fotoUrl = doc.getString("photoUrl") ?: ""
+                                val turmas = doc.getLong("turmasCount")?.toInt() ?: 0
+                                val seguidoresCount = doc.getLong("followersCount")?.toInt() ?: 0
+                                val contadores = buildString {
+                                    if (turmas > 0) append("$turmas ${if (turmas == 1) "turma" else "turmas"}")
+                                    if (turmas > 0 && seguidoresCount > 0) append("   ")
+                                    if (seguidoresCount > 0) append("$seguidoresCount ${if (seguidoresCount == 1) "seguidor" else "seguidores"}")
+                                }
+                                cachePerfis[doc.id] = DadosPerfilSeguidor(nome, username, fotoUrl, contadores)
                             }
-                        }.awaitAll().flatten().associateBy { it.id }
+                        }
 
                         val itens = ids.mapNotNull { followerId ->
-                            val doc       = docs[followerId] ?: return@mapNotNull null
-                            val nome      = doc.getString("name") ?: return@mapNotNull null
-                            val username  = doc.getString("username") ?: doc.getString("specialty") ?: ""
-                            val fotoUrl   = doc.getString("photoUrl") ?: ""
-                            val turmas    = doc.getLong("turmasCount")?.toInt() ?: 0
-                            val seguidores = doc.getLong("followersCount")?.toInt() ?: 0
-                            val tsMs      = snapshot.child(followerId).child("timestamp")
+                            val perfil = cachePerfis[followerId] ?: return@mapNotNull null
+                            val tsMs = snapshot.child(followerId).child("timestamp")
                                 .getValue(Long::class.java) ?: 0L
-
-                            // Contadores: "4 turmas  1 seguidor"
-                            val contadores = buildString {
-                                if (turmas > 0) append("$turmas ${if (turmas == 1) "turma" else "turmas"}")
-                                if (turmas > 0 && seguidores > 0) append("   ")
-                                if (seguidores > 0) append("$seguidores ${if (seguidores == 1) "seguidor" else "seguidores"}")
-                            }
 
                             ItemNotificacao(
                                 id                  = "seg_$followerId",
                                 tipo                = TipoNotificacao.SEGUIDOR,
-                                titulo              = "$nome seguiu você",
+                                titulo              = "${perfil.nome} seguiu você",
                                 tempoRelativo       = formatarTempoRelativo(tsMs),
-                                seguidorNome        = nome,
-                                seguidorUsername    = username,
-                                seguidorFotoUrl     = fotoUrl,
-                                seguidorContadores  = contadores
+                                seguidorId          = followerId,
+                                seguidorNome        = perfil.nome,
+                                seguidorUsername    = perfil.username,
+                                seguidorFotoUrl     = perfil.fotoUrl,
+                                seguidorContadores  = perfil.contadores
                             )
                         }.sortedByDescending { item ->
-                            val followerId = item.id.removePrefix("seg_")
-                            snapshot.child(followerId).child("timestamp")
+                            snapshot.child(item.seguidorId).child("timestamp")
                                 .getValue(Long::class.java) ?: 0L
                         }
 
-                        actualizarSeguidores(itens)
-                    } catch (_: Exception) { actualizarSeguidores(emptyList()) }
+                        actualizarSeguidores(itens, snapshot, idsNovos = ids.toSet() - (idsConhecidos ?: emptySet()))
+                    } catch (_: Exception) { actualizarSeguidores(emptyList(), snapshot) }
                 }
             }
-            override fun onCancelled(error: DatabaseError) { actualizarSeguidores(emptyList()) }
+            override fun onCancelled(error: DatabaseError) { actualizarSeguidores(emptyList(), snapshot = null) }
         }
         ref.addValueEventListener(followersListener!!)
     }
 
-    private fun actualizarSeguidores(novos: List<ItemNotificacao>) {
+    private fun actualizarSeguidores(
+        novos: List<ItemNotificacao>,
+        snapshot: DataSnapshot?,
+        idsNovos: Set<String> = emptySet()
+    ) {
         _notificacoes.value = novos + _notificacoes.value.filter { it.tipo != TipoNotificacao.SEGUIDOR }
+
+        // Só acende o badge se já sabíamos quais eram os seguidores "conhecidos"
+        // (ou seja, ignora a primeira carga, que não é novidade) e apareceu algum id novo.
+        if (idsConhecidos != null && idsNovos.isNotEmpty()) {
+            _temNovaNotificacao.value = true
+        }
+        if (snapshot != null) {
+            idsConhecidos = snapshot.children.mapNotNull { it.key }.toSet()
+        }
+    }
+
+    /** Chamar quando o utilizador abre o ecrã de notificações, para apagar o badge do sino. */
+    fun marcarComoVistas() {
+        _temNovaNotificacao.value = false
     }
 
     // -----------------------------------------------------------------------

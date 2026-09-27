@@ -1,7 +1,7 @@
 package com.ap.pautaa.main.ui.notificacoes
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.outlined.EventBusy
@@ -30,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -50,10 +50,17 @@ import coil.request.ImageRequest
 @Composable
 fun NotificacoesScreen(
     onBack: () -> Unit,
+    onAbrirProfessor: (String) -> Unit = {},
     viewModel: NotificacoesViewModel = viewModel()
 ) {
     val notificacoes by viewModel.notificacoes.collectAsState()
     val carregando   by viewModel.carregando.collectAsState()
+
+    // Ao entrar no ecrã, as notificações passam a "vistas" — apaga o badge do sino.
+    DisposableEffect(Unit) {
+        viewModel.marcarComoVistas()
+        onDispose { }
+    }
 
     when {
         carregando -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -62,7 +69,7 @@ fun NotificacoesScreen(
         notificacoes.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             EstadoVazio()
         }
-        else -> ListaNotificacoes(notificacoes)
+        else -> ListaNotificacoes(notificacoes, onAbrirProfessor)
     }
 }
 
@@ -77,7 +84,10 @@ private val GRUPOS = listOf(
 )
 
 @Composable
-private fun ListaNotificacoes(notificacoes: List<ItemNotificacao>) {
+private fun ListaNotificacoes(
+    notificacoes: List<ItemNotificacao>,
+    onAbrirProfessor: (String) -> Unit
+) {
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         GRUPOS.forEach { (tipo, rotulo) ->
             val itens = notificacoes.filter { it.tipo == tipo }
@@ -92,7 +102,10 @@ private fun ListaNotificacoes(notificacoes: List<ItemNotificacao>) {
                 }
                 items(itens, key = { it.id }) { notif ->
                     if (notif.tipo == TipoNotificacao.SEGUIDOR) {
-                        CartaoSeguidor(notif)
+                        LinhaSeguidorNotificacao(
+                            item = notif,
+                            onClick = { onAbrirProfessor(notif.seguidorId) }
+                        )
                     } else {
                         CartaoAlerta(notif)
                         HorizontalDivider(
@@ -109,14 +122,15 @@ private fun ListaNotificacoes(notificacoes: List<ItemNotificacao>) {
 }
 
 // ---------------------------------------------------------------------------
-// Cartão seguidor — estilo GitHub
+// Linha de seguidor — sem card, clicável, abre o perfil (igual à lista de Seguidores)
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun CartaoSeguidor(item: ItemNotificacao) {
+private fun LinhaSeguidorNotificacao(item: ItemNotificacao, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
         // Linha de resumo: ícone  "Nome seguiu você"  •  "23d"
@@ -150,18 +164,9 @@ private fun CartaoSeguidor(item: ItemNotificacao) {
 
         Spacer(Modifier.height(8.dp))
 
-        // Card do perfil (igual ao GitHub)
+        // Perfil resumido — sem borda nem fundo de card, só o conteúdo
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                    shape = RoundedCornerShape(10.dp)
-                )
-                .clip(RoundedCornerShape(10.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .padding(12.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Foto

@@ -95,6 +95,7 @@ fun AppTopBar(
     onPerfilCorTemaChange: (androidx.compose.ui.graphics.Color) -> Unit = {},
     onAbrirConfiguracoes: () -> Unit = {},
     onAbrirNotificacoes: () -> Unit = {},
+    temNovaNotificacao: Boolean = false,
     mapasActions: com.ap.pautaa.main.ui.mapas.MapasTopBarActions = com.ap.pautaa.main.ui.mapas.MapasTopBarActions(),
     presencaActions: com.ap.pautaa.main.ui.presenca.PresencaTopBarActions = com.ap.pautaa.main.ui.presenca.PresencaTopBarActions(),
     mapaManualActions: com.ap.pautaa.main.ui.mapamanual.MapaManualTopBarActions = com.ap.pautaa.main.ui.mapamanual.MapaManualTopBarActions()
@@ -384,7 +385,18 @@ fun AppTopBar(
                         Icon(Icons.Outlined.Sync, contentDescription = null)
                     }
                     IconButton(onClick = onAbrirNotificacoes) {
-                        Icon(Icons.Outlined.Notifications, contentDescription = null)
+                        Box {
+                            Icon(Icons.Outlined.Notifications, contentDescription = null)
+                            if (temNovaNotificacao) {
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .size(8.dp)
+                                        .clip(androidx.compose.foundation.shape.CircleShape)
+                                        .background(MaterialTheme.colorScheme.error)
+                                )
+                            }
+                        }
                     }
                 } else if (isNotas && notasActions.ativo) {
                     IconButton(onClick = notasActions.onToggleModoRapido) {

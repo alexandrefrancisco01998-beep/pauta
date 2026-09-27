@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Schedule
@@ -311,26 +312,52 @@ fun AtalhoBotao(
     }
 }
 
-private data class SpeedDialOpcao(val label: String, val icon: ImageVector, val onClick: () -> Unit)
+private data class SpeedDialOpcao(
+    val label: String,
+    val icon: ImageVector,
+    val bloqueada: Boolean,
+    val onClick: () -> Unit
+)
 
 @Composable
 fun HomeSpeedDial(
     expandido: Boolean,
     onExpandidoChange: (Boolean) -> Unit,
+    isPro: Boolean,
     onEntrarNaTurma: () -> Unit,
     onCriarNaEscola: () -> Unit,
     onCriarLocalmente: () -> Unit,
+    onOpcaoBloqueadaClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val lblEntrarTurma = stringResource(R.string.entrar_numa_turma)
     val lblCriarEscola = stringResource(R.string.criar_na_minha_escola)
     val lblCriarLocal = stringResource(R.string.criar_localmente)
 
-    val opcoes = remember(onEntrarNaTurma, onCriarNaEscola, onCriarLocalmente, lblEntrarTurma, lblCriarEscola, lblCriarLocal) {
+    val opcoes = remember(
+        onEntrarNaTurma, onCriarNaEscola, onCriarLocalmente, onOpcaoBloqueadaClick,
+        lblEntrarTurma, lblCriarEscola, lblCriarLocal, isPro
+    ) {
         listOf(
-            SpeedDialOpcao(lblEntrarTurma, Icons.AutoMirrored.Filled.Login, onEntrarNaTurma),
-            SpeedDialOpcao(lblCriarEscola, Icons.Outlined.School, onCriarNaEscola),
-            SpeedDialOpcao(lblCriarLocal, Icons.Outlined.Smartphone, onCriarLocalmente)
+            SpeedDialOpcao(
+                label = lblEntrarTurma,
+                icon = Icons.AutoMirrored.Filled.Login,
+                bloqueada = !isPro,
+                onClick = if (isPro) onEntrarNaTurma else onOpcaoBloqueadaClick
+            ),
+            SpeedDialOpcao(
+                label = lblCriarEscola,
+                icon = Icons.Outlined.School,
+                bloqueada = !isPro,
+                onClick = if (isPro) onCriarNaEscola else onOpcaoBloqueadaClick
+            ),
+            // Criar localmente é sempre grátis — nunca fica trancado.
+            SpeedDialOpcao(
+                label = lblCriarLocal,
+                icon = Icons.Outlined.Smartphone,
+                bloqueada = false,
+                onClick = onCriarLocalmente
+            )
         )
     }
 
@@ -364,7 +391,11 @@ fun HomeSpeedDial(
                     Surface(
                         onClick = opcao.onClick,
                         shape = RoundedCornerShape(50),
-                        color = MaterialTheme.colorScheme.primary,
+                        color = if (opcao.bloqueada) {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        },
                         shadowElevation = 3.dp
                     ) {
                         Row(
@@ -372,18 +403,31 @@ fun HomeSpeedDial(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
+                            val corConteudo = if (opcao.bloqueada) {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            } else {
+                                MaterialTheme.colorScheme.onPrimary
+                            }
                             Icon(
                                 imageVector = opcao.icon,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimary,
+                                tint = corConteudo,
                                 modifier = Modifier.size(22.dp)
                             )
                             Text(
                                 text = opcao.label,
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onPrimary
+                                color = corConteudo
                             )
+                            if (opcao.bloqueada) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Lock,
+                                    contentDescription = null,
+                                    tint = corConteudo,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         }
                     }
                 }
