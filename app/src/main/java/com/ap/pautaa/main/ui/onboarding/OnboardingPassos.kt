@@ -16,6 +16,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
@@ -314,6 +315,7 @@ internal fun PassoCriarAluno(
         genero: String,
         idade: Int
     ) -> Unit,
+    onInserirExemplo: () -> Unit,
     onAcaoContinuarChange: (PassoAcaoContinuar) -> Unit
 ) {
     var nome by remember { mutableStateOf("") }
@@ -405,6 +407,18 @@ internal fun PassoCriarAluno(
                 genero = it
             }
         )
+
+        if (nomeTurma.isNotBlank()) {
+            Spacer(Modifier.height(24.dp))
+
+            OutlinedButton(
+                onClick = onInserirExemplo,
+                enabled = !carregando,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Inserir lista de exemplo (${AlunosExemplo.lista.size} alunos)")
+            }
+        }
     }
 }
 
