@@ -47,16 +47,16 @@ jobs:
           echo "RELEASE_KEY_PASSWORD=${{ secrets.RELEASE_KEY_PASSWORD }}" >> "$GITHUB_WORKSPACE/gradle.properties"
 
       # ============================================================
-      # GERAR APK RELEASE
+      # GERAR AAB RELEASE
       # ============================================================
 
-      - name: Compilar APK Release
+      - name: Compilar AAB Release
         id: build
         continue-on-error: true
         run: |
           set +e
 
-          ./gradlew assembleRelease --no-daemon 2>&1 | tee build.log
+          ./gradlew bundleRelease --no-daemon 2>&1 | tee build.log
           EXIT_CODE=${PIPESTATUS[0]}
 
           if [ "$EXIT_CODE" -ne 0 ]; then
@@ -81,12 +81,12 @@ jobs:
       # GUARDAR APK
       # ============================================================
 
-      - name: Guardar APK
+      - name: Guardar AAB
         if: steps.build.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
-          name: app-release-apk
-          path: app/build/outputs/apk/release/*.apk
+          name: app-release-aab
+          path: app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
 
       # ============================================================
@@ -98,8 +98,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: APK Build ${{ github.run_number }}
-          files: app/build/outputs/apk/release/*.apk
+          name: AAB Build ${{ github.run_number }}
+          files: app/build/outputs/bundle/release/*.aab
           generate_release_notes: true
 
       # ============================================================
@@ -161,7 +161,7 @@ jobs:
       # TELEGRAM - ENVIAR APK
       # ============================================================
 
-      - name: Enviar APK para Telegram
+      - name: Enviar AAB para Telegram
         if: steps.build.outcome == 'success'
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -169,25 +169,25 @@ jobs:
 
         run: |
           echo "========================================"
-          echo "📨 ENVIANDO APK PARA TELEGRAM"
+          echo "📨 ENVIANDO AAB PARA TELEGRAM"
           echo "========================================"
 
-          APK_PATH=$(find app/build/outputs/apk/release \
+          AAB_PATH=$(find app/build/outputs/apk/release \
             -type f \
-            -name "*.apk" | head -1)
+            -name "*.aab" | head -1)
 
-          if [ -f "$APK_PATH" ]; then
+          if [ -f "$AAB_PATH" ]; then
 
             curl --fail --silent --show-error \
               -F "chat_id=${TELEGRAM_CHAT_ID}" \
-              -F "document=@${APK_PATH}" \
-              -F "caption=📱 APK Release #${{ github.run_number }} - ${{ github.sha }}" \
+              -F "document=@${AAB_PATH}" \
+              -F "caption=📱 AAB Release #${{ github.run_number }} - ${{ github.sha }}" \
               "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument"
 
             echo "✅ APK ENVIADO COM SUCESSO!"
 
           else
-            echo "❌ APK NÃO ENCONTRADO!"
+            echo "❌ AAB NÃO ENCONTRADO!"
             exit 1
           fi
 
@@ -242,6 +242,6 @@ jobs:
       - name: Falha resumida
         if: steps.build.outcome == 'failure'
         run: |
-          echo "O APK não foi gerado."
+          echo "O AAB não foi gerado."
           echo "Veja o bloco MOTIVO acima para identificar o erro."
           exit 1
