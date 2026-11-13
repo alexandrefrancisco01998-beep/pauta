@@ -3,19 +3,19 @@ name: Android Build
 on:
   push:
     branches:
-      - main
       - master
-
   pull_request:
     branches:
-      - main
       - master
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  build:
+  build_pr:
+    name: Build PR (sem secrets)
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
 
     steps:
@@ -35,213 +35,132 @@ jobs:
       - name: Dar permissão ao Gradle
         run: chmod +x ./gradlew
 
+      - name: Build de validação (Debug)
+        run: ./gradlew --no-daemon assembleDebug
+
+  build_release:
+    name: Build Release + Publicação
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    env:
+      ORG_GRADLE_PROJECT_RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+      ORG_GRADLE_PROJECT_RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+      ORG_GRADLE_PROJECT_RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+
+      - name: Configurar JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Dar permissão ao Gradle
+        run: chmod +x ./gradlew
+
       - name: Restaurar keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > "$RUNNER_TEMP/pauta.jks"
+          test -n "$KEYSTORE_BASE64"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/pauta.jks"
+          echo "ORG_GRADLE_PROJECT_RELEASE_STORE_FILE=$RUNNER_TEMP/pauta.jks" >> "$GITHUB_ENV"
 
-      - name: Configurar assinatura
+      - name: Compilar APK e AAB Release
+        run: ./gradlew --no-daemon clean assembleRelease bundleRelease
+
+      - name: Verificar artefatos e assinatura
+        id: verify
         run: |
-          echo "RELEASE_STORE_FILE=$RUNNER_TEMP/pauta.jks" >> "$GITHUB_WORKSPACE/gradle.properties"
-          echo "RELEASE_STORE_PASSWORD=${{ secrets.RELEASE_STORE_PASSWORD }}" >> "$GITHUB_WORKSPACE/gradle.properties"
-          echo "RELEASE_KEY_ALIAS=${{ secrets.RELEASE_KEY_ALIAS }}" >> "$GITHUB_WORKSPACE/gradle.properties"
-          echo "RELEASE_KEY_PASSWORD=${{ secrets.RELEASE_KEY_PASSWORD }}" >> "$GITHUB_WORKSPACE/gradle.properties"
+          APK_PATH="app/build/outputs/apk/release/app-release.apk"
+          AAB_PATH="app/build/outputs/bundle/release/app-release.aab"
 
-      # ============================================================
-      # GERAR AAB RELEASE
-      # ============================================================
+          test -f "$APK_PATH"
+          test -f "$AAB_PATH"
 
-      - name: Compilar AAB Release
-        id: build
-        continue-on-error: true
-        run: |
-          set +e
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)
+          test -n "$APKSIGNER"
 
-          ./gradlew bundleRelease --no-daemon 2>&1 | tee build.log
-          EXIT_CODE=${PIPESTATUS[0]}
+          "$APKSIGNER" verify --verbose --print-certs "$APK_PATH"
+          jarsigner -verify -verbose -certs "$AAB_PATH"
 
-          if [ "$EXIT_CODE" -ne 0 ]; then
-            echo ""
-            echo "========================================"
-            echo "BUILD ANDROID FALHOU"
-            echo "========================================"
-            echo ""
-            echo "MOTIVO:"
+          echo "apk_path=$APK_PATH" >> "$GITHUB_OUTPUT"
+          echo "aab_path=$AAB_PATH" >> "$GITHUB_OUTPUT"
 
-            grep -E \
-              'What went wrong:|Execution failed for task|e: |error:|ERROR|FAILURE:|Caused by:' \
-              build.log | head -20 || true
+      - name: Publicar APK como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-apk
+          path: ${{ steps.verify.outputs.apk_path }}
+          if-no-files-found: error
 
-            echo ""
-            echo "========================================"
-
-            exit "$EXIT_CODE"
-          fi
-
-      # ============================================================
-      # GUARDAR APK
-      # ============================================================
-
-      - name: Guardar AAB
-        if: steps.build.outcome == 'success'
+      - name: Publicar AAB como artefato
         uses: actions/upload-artifact@v4
         with:
           name: app-release-aab
-          path: app/build/outputs/bundle/release/*.aab
+          path: ${{ steps.verify.outputs.aab_path }}
           if-no-files-found: error
 
-      # ============================================================
-      # GITHUB RELEASE
-      # ============================================================
-
-      - name: Criar GitHub Release
-        if: steps.build.outcome == 'success' && github.event_name == 'push'
+      - name: Criar ou atualizar GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: build-${{ github.run_number }}
-          name: AAB Build ${{ github.run_number }}
-          files: app/build/outputs/bundle/release/*.aab
+          tag_name: master-latest
+          name: Build master #${{ github.run_number }}
+          files: |
+            ${{ steps.verify.outputs.apk_path }}
+            ${{ steps.verify.outputs.aab_path }}
           generate_release_notes: true
 
-      # ============================================================
-      # EXTRAIR ERRO
-      # ============================================================
-
-      - name: Extrair erro para notificação
-        id: error_log
-        if: steps.build.outcome == 'failure'
-        run: |
-          ERROR_MSG=$(grep -E \
-            'e: |error:|ERROR|FAILURE:|What went wrong:|Caused by:' \
-            build.log | head -15 || true)
-
-          if [ -z "$ERROR_MSG" ]; then
-            ERROR_MSG="Erro não identificado. Consulte os logs do GitHub Actions."
-          fi
-
-          {
-            echo "error_msg<<EOF"
-            echo "$ERROR_MSG"
-            echo "EOF"
-          } >> "$GITHUB_OUTPUT"
-
-      # ============================================================
-      # TELEGRAM - SUCESSO
-      # ============================================================
-
       - name: Notificação Telegram - Sucesso
-        if: steps.build.outcome == 'success'
+        if: success()
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-
-          TELEGRAM_TEXT: |
-            ✅ BUILD CONCLUÍDO COM SUCESSO!
-
-            📱 Pauta App
-            📦 Repo: ${{ github.repository }}
-            🔀 Branch: ${{ github.ref_name }}
-            🏷️ Build: #${{ github.run_number }}
-            📝 Commit: ${{ github.sha }}
-
-            📲 APK disponível:
-            🔗 ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-
         run: |
-          echo "========================================"
-          echo "📨 ENVIANDO NOTIFICAÇÃO DE SUCESSO"
-          echo "========================================"
-
+          TEXT="✅ Build Android concluído com sucesso%0ARepo: ${{ github.repository }}%0ABranch: ${{ github.ref_name }}%0ABuild: #${{ github.run_number }}%0ACommit: ${{ github.sha }}"
           curl --fail --silent --show-error \
-            -X POST \
-            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
             --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
-            --data-urlencode "text=${TELEGRAM_TEXT}"
+            --data-urlencode "text=${TEXT}"
 
-      # ============================================================
-      # TELEGRAM - ENVIAR APK
-      # ============================================================
+      - name: Enviar APK para Telegram
+        if: success()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          curl --fail --silent --show-error \
+            -F "chat_id=${TELEGRAM_CHAT_ID}" \
+            -F "document=@${{ steps.verify.outputs.apk_path }}" \
+            -F "caption=APK Release #${{ github.run_number }}" \
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument"
 
       - name: Enviar AAB para Telegram
-        if: steps.build.outcome == 'success'
+        if: success()
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-
         run: |
-          echo "========================================"
-          echo "📨 ENVIANDO AAB PARA TELEGRAM"
-          echo "========================================"
-
-          AAB_PATH=$(find app/build/outputs/apk/release \
-            -type f \
-            -name "*.aab" | head -1)
-
-          if [ -f "$AAB_PATH" ]; then
-
-            curl --fail --silent --show-error \
-              -F "chat_id=${TELEGRAM_CHAT_ID}" \
-              -F "document=@${AAB_PATH}" \
-              -F "caption=📱 AAB Release #${{ github.run_number }} - ${{ github.sha }}" \
-              "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument"
-
-            echo "✅ APK ENVIADO COM SUCESSO!"
-
-          else
-            echo "❌ AAB NÃO ENCONTRADO!"
-            exit 1
-          fi
-
-      # ============================================================
-      # TELEGRAM - FALHA
-      # ============================================================
+          curl --fail --silent --show-error \
+            -F "chat_id=${TELEGRAM_CHAT_ID}" \
+            -F "document=@${{ steps.verify.outputs.aab_path }}" \
+            -F "caption=AAB Release #${{ github.run_number }}" \
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument"
 
       - name: Notificação Telegram - Falha
-        if: steps.build.outcome == 'failure'
+        if: failure()
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          ERROR_MSG: ${{ steps.error_log.outputs.error_msg }}
-
         run: |
-          echo "========================================"
-          echo "📨 ENVIANDO NOTIFICAÇÃO DE FALHA"
-          echo "========================================"
-
-          if [ -z "$ERROR_MSG" ]; then
-            ERROR_MSG="Erro não identificado. Consulte os logs do GitHub Actions."
-          fi
-
-          if [ "${#ERROR_MSG}" -gt 1000 ]; then
-            ERROR_MSG="${ERROR_MSG:0:1000}..."
-          fi
-
-          TELEGRAM_TEXT="❌ BUILD FALHOU!
-
-          📱 Pauta App
-          📦 Repo: ${{ github.repository }}
-          🔀 Branch: ${{ github.ref_name }}
-          🏷️ Build: #${{ github.run_number }}
-          📝 Commit: ${{ github.sha }}
-
-          🔴 ERRO:
-          $ERROR_MSG
-
-          🔗 Detalhes:
-          ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-
+          TEXT="❌ Build Android falhou%0ARepo: ${{ github.repository }}%0ABranch: ${{ github.ref_name }}%0ABuild: #${{ github.run_number }}%0ACommit: ${{ github.sha }}%0ADetalhes: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           curl --fail --silent --show-error \
-            -X POST \
-            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
             --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
-            --data-urlencode "text=${TELEGRAM_TEXT}"
-
-      # ============================================================
-      # FALHA FINAL
-      # ============================================================
-
-      - name: Falha resumida
-        if: steps.build.outcome == 'failure'
-        run: |
-          echo "O AAB não foi gerado."
-          echo "Veja o bloco MOTIVO acima para identificar o erro."
-          exit 1
+            --data-urlencode "text=${TEXT}"
