@@ -162,39 +162,7 @@ class PautaExamesPdfGenerator(
 
                 val exameHelper = ExameHelper(activity)
 
-                // Verificação flexível por incluhsão do número da classe para evitar falhas de formatação
-                val disciplinasComExame = when {
-                    classeNumer.contains("6", ignoreCase = true) -> listOf(
-                        "Português", "Língua Portuguesa","L.P",
-                        "Matemática","Mat",
-                        "Ciências Sociais", "C.S",
-                        "Ciências Naturais", "C.N"
-                    )
-                    classeNumer.contains("9", ignoreCase = true) -> listOf(
-                        "Português", "Língua Portuguesa",
-                        "Inglês", "Língua Inglesa",
-                        "História",
-                        "Geografia",
-                        "Matemática",
-                        "Física",
-                        "Química",
-                        "Biologia"
-                    )
-                    classeNumer.contains("12", ignoreCase = true) -> listOf(
-                        "Português", "Língua Portuguesa",
-                        "Inglês", "Língua Inglesa",
-                        "Francês", "Língua Francesa",
-                        "Filosofia",
-                        "História","Historia",
-                        "Geografia",  "geografia",
-                        "Matemática","Matematica", "matemática","matematica",
-                        "Física","Fisica","física","fisica",
-                        "Química", "Quimica", "química", "quimica",
-                        "Biologia",
-                        "Geometria Descritiva"
-                    )
-                    else -> emptyList()
-                }
+                val disciplinasComExame = SharedPdfHelpers.obterDisciplinasComExame(classeNumer)
 
                 if (disciplinasComExame.isEmpty()) {
                     Toast.makeText(activity, activity.getString(R.string.esta_classe_nao_possui_exames_configurados), Toast.LENGTH_LONG).show()

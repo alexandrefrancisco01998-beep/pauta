@@ -227,5 +227,82 @@ object SharedPdfHelpers {
         celula.verticalAlignment = Element.ALIGN_MIDDLE
         return celula
     }
+
+    /**
+     * Retorna a lista de nomes de disciplinas sujeitas a exame de acordo com a classe informada.
+     * Suporta qualquer formato de texto de classe (ex: "6", "6ª", "6º", "6ª Classe", "6º Ano", "9ª", "10ª", "12ª").
+     */
+    fun obterDisciplinasComExame(classeNumer: String): List<String> {
+        val numeroClasse = Regex("""\b(\d{1,2})\b""").find(classeNumer)?.groupValues?.get(1)?.toIntOrNull()
+            ?: Regex("""(\d{1,2})""").find(classeNumer)?.groupValues?.get(1)?.toIntOrNull()
+            ?: 0
+
+        return when (numeroClasse) {
+            5, 6, 7 -> listOf(
+                "Português", "Língua Portuguesa", "L.P", "LP", "português", "portugues",
+                "Matemática", "Mat", "MAT", "matemática", "matematica",
+                "Ciências Sociais", "C.S", "CS", "ciências sociais", "ciencias sociais",
+                "Ciências Naturais", "C.N", "CN", "ciências naturais", "ciencias naturais"
+            )
+            8, 9, 10 -> listOf(
+                "Português", "Língua Portuguesa", "L.P", "LP", "português", "portugues",
+                "Inglês", "Língua Inglesa", "inglês", "ingles",
+                "História", "Historia", "história", "historia",
+                "Geografia", "geografia",
+                "Matemática", "Mat", "MAT", "matemática", "matematica",
+                "Física", "Fisica", "física", "fisica",
+                "Química", "Quimica", "química", "quimica",
+                "Biologia", "biologia"
+            )
+            11, 12 -> listOf(
+                "Português", "Língua Portuguesa", "L.P", "LP", "português", "portugues",
+                "Inglês", "Língua Inglesa", "inglês", "ingles",
+                "Francês", "Língua Francesa", "francês", "frances",
+                "Filosofia", "filosofia",
+                "História", "Historia", "história", "historia",
+                "Geografia", "geografia",
+                "Matemática", "Mat", "MAT", "matemática", "matematica",
+                "Física", "Fisica", "física", "fisica",
+                "Química", "Quimica", "química", "quimica",
+                "Biologia", "biologia",
+                "Geometria Descritiva", "geometria descritiva", "G.D", "GD"
+            )
+            else -> {
+                val c = classeNumer.lowercase()
+                when {
+                    c.contains("sexta") || c.contains("quinta") || c.contains("sétima") || c.contains("setima") -> listOf(
+                        "Português", "Língua Portuguesa", "L.P", "LP",
+                        "Matemática", "Mat", "MAT",
+                        "Ciências Sociais", "C.S", "CS",
+                        "Ciências Naturais", "C.N", "CN"
+                    )
+                    c.contains("nona") || c.contains("décima") || c.contains("decima") -> listOf(
+                        "Português", "Língua Portuguesa", "L.P", "LP",
+                        "Inglês", "Língua Inglesa",
+                        "História", "Historia",
+                        "Geografia",
+                        "Matemática", "Mat", "MAT",
+                        "Física", "Fisica",
+                        "Química", "Quimica",
+                        "Biologia"
+                    )
+                    c.contains("décima segunda") || c.contains("decima segunda") || c.contains("12") -> listOf(
+                        "Português", "Língua Portuguesa", "L.P", "LP",
+                        "Inglês", "Língua Inglesa",
+                        "Francês", "Língua Francesa",
+                        "Filosofia",
+                        "História", "Historia",
+                        "Geografia",
+                        "Matemática", "Mat", "MAT",
+                        "Física", "Fisica",
+                        "Química", "Quimica",
+                        "Biologia",
+                        "Geometria Descritiva"
+                    )
+                    else -> emptyList()
+                }
+            }
+        }
+    }
 }
 

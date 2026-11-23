@@ -209,30 +209,14 @@ fun PautaScreen(
         )
     }
 
-    lateinit var bilhetinho1: BilhetinhoPdfGenerator
-    lateinit var bilhetinho2: BilhetinhoPdfGenerator
-    lateinit var bilhetinho3: BilhetinhoPdfGenerator
-    lateinit var bilhetinho4: BilhetinhoPdfGenerator
-    lateinit var bilhetinho5: BilhetinhoPdfGenerator
-    lateinit var bilhetinho6: BilhetinhoPdfGenerator
-    lateinit var bilhetinho7: BilhetinhoPdfGenerator
-    lateinit var bilhetinho8: BilhetinhoPdfGenerator
-    lateinit var bilhetinho9: BilhetinhoPdfGenerator
+    var geradorBilhetinhoAtual by remember { mutableStateOf<BilhetinhoPdfGenerator?>(null) }
+    val bilhetinhoLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        uri?.let { geradorBilhetinhoAtual?.gerarNoUri(it) }
+    }
 
-    val launcher1 = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri -> uri?.let { bilhetinho1.gerarNoUri(it) } }
-    val launcher2 = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri -> uri?.let { bilhetinho2.gerarNoUri(it) } }
-    val launcher3 = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri -> uri?.let { bilhetinho3.gerarNoUri(it) } }
-    val launcher4 = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri -> uri?.let { bilhetinho4.gerarNoUri(it) } }
-    val launcher5 = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri -> uri?.let { bilhetinho5.gerarNoUri(it) } }
-    val launcher6 = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri -> uri?.let { bilhetinho6.gerarNoUri(it) } }
-    val launcher7 = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri -> uri?.let { bilhetinho7.gerarNoUri(it) } }
-    val launcher8 = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri -> uri?.let { bilhetinho8.gerarNoUri(it) } }
-    val launcher9 = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri -> uri?.let { bilhetinho9.gerarNoUri(it) } }
-
-    fun criarBilhetinho(
-        estilo: BilhetinhoPdfGenerator.TipoEstilo,
-        launcher: (String) -> Unit
-    ) = BilhetinhoPdfGenerator(
+    fun criarBilhetinho(estilo: BilhetinhoPdfGenerator.TipoEstilo) = BilhetinhoPdfGenerator(
         activity = activity,
         lifecycleScope = coroutineScope,
         turmaId = turmaIdLong,
@@ -241,19 +225,25 @@ fun PautaScreen(
         alunoHelper = alunoHelper,
         disciplinaHelper = disciplinaHelper,
         mtHelper = mtHelper,
-        onLaunchCreatePdf = launcher,
+        onLaunchCreatePdf = { fileName ->
+            bilhetinhoLauncher.launch(fileName)
+        },
         estiloFixo = estilo
     )
 
-    bilhetinho1 = remember(turmaIdLong) { criarBilhetinho(BilhetinhoPdfGenerator.TipoEstilo.ESTILO1_VERDE) { launcher1.launch(it) } }
-    bilhetinho2 = remember(turmaIdLong) { criarBilhetinho(BilhetinhoPdfGenerator.TipoEstilo.ESTILO2_CINZA) { launcher2.launch(it) } }
-    bilhetinho3 = remember(turmaIdLong) { criarBilhetinho(BilhetinhoPdfGenerator.TipoEstilo.ESTILO3_FITA) { launcher3.launch(it) } }
-    bilhetinho4 = remember(turmaIdLong) { criarBilhetinho(BilhetinhoPdfGenerator.TipoEstilo.ESTILO4_AZUL) { launcher4.launch(it) } }
-    bilhetinho5 = remember(turmaIdLong) { criarBilhetinho(BilhetinhoPdfGenerator.TipoEstilo.ESTILO5_ETIQUETA) { launcher5.launch(it) } }
-    bilhetinho6 = remember(turmaIdLong) { criarBilhetinho(BilhetinhoPdfGenerator.TipoEstilo.ESTILO6_BEGE) { launcher6.launch(it) } }
-    bilhetinho7 = remember(turmaIdLong) { criarBilhetinho(BilhetinhoPdfGenerator.TipoEstilo.ESTILO7_ROXO) { launcher7.launch(it) } }
-    bilhetinho8 = remember(turmaIdLong) { criarBilhetinho(BilhetinhoPdfGenerator.TipoEstilo.ESTILO8_LARANJA) { launcher8.launch(it) } }
-    bilhetinho9 = remember(turmaIdLong) { criarBilhetinho(BilhetinhoPdfGenerator.TipoEstilo.ESTILO9_ESCURO) { launcher9.launch(it) } }
+    val bilhetinhos = remember(turmaIdLong, nomeTurma, classeNumer) {
+        listOf(
+            "Rosa" to criarBilhetinho(BilhetinhoPdfGenerator.TipoEstilo.ESTILO1_VERDE),
+            "Profissional" to criarBilhetinho(BilhetinhoPdfGenerator.TipoEstilo.ESTILO2_CINZA),
+            "Ouro" to criarBilhetinho(BilhetinhoPdfGenerator.TipoEstilo.ESTILO3_FITA),
+            "Azul" to criarBilhetinho(BilhetinhoPdfGenerator.TipoEstilo.ESTILO4_AZUL),
+            "cinza" to criarBilhetinho(BilhetinhoPdfGenerator.TipoEstilo.ESTILO5_ETIQUETA),
+            "Moderno" to criarBilhetinho(BilhetinhoPdfGenerator.TipoEstilo.ESTILO6_BEGE),
+            "Futurista" to criarBilhetinho(BilhetinhoPdfGenerator.TipoEstilo.ESTILO7_ROXO),
+            "Laranja" to criarBilhetinho(BilhetinhoPdfGenerator.TipoEstilo.ESTILO8_LARANJA),
+            "Vermelho" to criarBilhetinho(BilhetinhoPdfGenerator.TipoEstilo.ESTILO9_ESCURO)
+        )
+    }
 
     BackHandler(enabled = editorVisivel) {
         editorVisivel = false
@@ -306,19 +296,12 @@ fun PautaScreen(
                 onGerarBoletim = {
                     if (turmaIdLong != 0L) boletimPdfGenerator.iniciar() else erroTurmaNaoEncontrada()
                 },
-                bilhetinhos = listOf(
-                    "Rosa" to bilhetinho1,
-                    "Profissional" to bilhetinho2,
-                    "Ouro" to bilhetinho3,
-                    "Azul" to bilhetinho4,
-                    "cinza" to bilhetinho5,
-                    "Moderno" to bilhetinho6,
-                    "Futurista" to bilhetinho7,
-                    "Laranja" to bilhetinho8,
-                    "Vermelho" to bilhetinho9
-                ),
+                bilhetinhos = bilhetinhos,
                 onGerarBilhetinho = { gerador ->
-                    if (turmaIdLong != 0L) gerador.iniciar() else erroTurmaNaoEncontrada()
+                    if (turmaIdLong != 0L) {
+                        geradorBilhetinhoAtual = gerador
+                        gerador.iniciar()
+                    } else erroTurmaNaoEncontrada()
                 },
                 contarAlunos = {
                     withContext(Dispatchers.IO) { alunoHelper.getAlunosByTurma(turmaIdLong).size }
@@ -327,7 +310,10 @@ fun PautaScreen(
                 amostraPautaFrequencia = { uri -> pautaFrequenciaPdfGenerator.gerarNoUri(uri) },
                 amostraPautaExames = { uri -> pautaExamesPdfGenerator.gerarNoUri(uri) },
                 amostraBoletim = { uri -> boletimPdfGenerator.gerarNoUri(uri) },
-                amostraBilhetinho = { gerador, uri -> gerador.gerarNoUri(uri) }
+                amostraBilhetinho = { gerador, uri ->
+                    geradorBilhetinhoAtual = gerador
+                    gerador.gerarNoUri(uri)
+                }
             )
         }
     }
@@ -379,7 +365,7 @@ private fun PautaConteudoPrincipal(
     val txtMais = stringResource(R.string.mais)
 
     // Chaves globais para gerar o thumbnail apenas uma vez para todas as turmas
-    val itensMaisUsados = remember {
+    val itensMaisUsados = remember(onAbrirPautaEmBranco, onGerarA4, amostraA4) {
         listOf(
             ItemPauta(
                 chave = "global_branco",
@@ -392,14 +378,14 @@ private fun PautaConteudoPrincipal(
         )
     }
 
-    val itensPautasExames = remember {
+    val itensPautasExames = remember(onGerarPautaFrequencia, amostraPautaFrequencia, onGerarPautaExames, amostraPautaExames) {
         listOf(
             ItemPauta("global_frequencia", txtPautaFrequencia, onGerarPautaFrequencia, amostraPautaFrequencia),
             ItemPauta("global_exames", txtPautaExames, onGerarPautaExames, amostraPautaExames)
         )
     }
 
-    val itensBilhetinhos = remember(bilhetinhos) {
+    val itensBilhetinhos = remember(bilhetinhos, onGerarBilhetinho, amostraBilhetinho) {
         bilhetinhos.mapIndexed { index, (nome, gerador) ->
             ItemPauta(
                 chave = "global_bilhetinho_$index",
@@ -410,7 +396,7 @@ private fun PautaConteudoPrincipal(
         }
     }
 
-    val itensMais = remember {
+    val itensMais = remember(onGerarBoletim, amostraBoletim) {
         listOf(ItemPauta("global_boletim", txtBoletim, onGerarBoletim, amostraBoletim))
     }
 

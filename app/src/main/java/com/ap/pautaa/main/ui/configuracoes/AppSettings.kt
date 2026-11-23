@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.os.LocaleListCompat
+import java.util.Locale
 
 /** Modo de tema escolhido em Configurações (independente da cor de destaque em TemaPrefs). */
 enum class ThemeMode(val chave: String) {
@@ -23,6 +24,7 @@ val IDIOMAS_SUPORTADOS = listOf("pt", "en", "fr")
 
 private const val PREFS_NOME = "pautaa_app_settings"
 private const val CHAVE_TEMA = "modo_tema"
+private const val CHAVE_IDIOMA = "codigo_idioma"
 
 object AppSettings {
 
@@ -35,8 +37,16 @@ object AppSettings {
     fun inicializar(context: Context) {
         if (inicializado) return
         inicializado = true
-        val prefs = context.applicationContext.getSharedPreferences(PREFS_NOME, Context.MODE_PRIVATE)
+        val appContext = context.applicationContext
+        val prefs = appContext.getSharedPreferences(PREFS_NOME, Context.MODE_PRIVATE)
         temaModo = ThemeMode.fromChave(prefs.getString(CHAVE_TEMA, null))
+
+        val idiomaGuardado = prefs.getString(CHAVE_IDIOMA, null)
+        val locales = AppCompatDelegate.getApplicationLocales()
+        if (!idiomaGuardado.isNullOrEmpty() && (locales.isEmpty || locales[0]?.language != idiomaGuardado)) {
+            val appLocale = LocaleListCompat.forLanguageTags(idiomaGuardado)
+            AppCompatDelegate.setApplicationLocales(appLocale)
+        }
     }
 
     fun definirTema(context: Context, modo: ThemeMode) {
@@ -52,17 +62,27 @@ object AppSettings {
     /** Código do idioma atualmente ativo ("pt", "en" ou "fr"). */
     fun idiomaAtual(): String {
         val locales = AppCompatDelegate.getApplicationLocales()
-        val codigo = if (!locales.isEmpty) locales[0]?.language else null
-        return codigo?.takeIf { it in IDIOMAS_SUPORTADOS } ?: "pt"
+        if (!locales.isEmpty) {
+            val lang = locales[0]?.language
+            if (lang != null && lang in IDIOMAS_SUPORTADOS) {
+                return lang
+            }
+        }
+        val systemLang = Locale.getDefault().language
+        return if (systemLang in IDIOMAS_SUPORTADOS) systemLang else "pt"
     }
 
     /**
-     * Altera o idioma da aplicação via AppCompatDelegate.
-     * O próprio AndroidX gere a transição das instâncias de forma limpa.
+     * Altera o idioma da aplicação via AppCompatDelegate e guarda a preferência.
      */
-    fun definirIdioma(codigo: String) {
-        if (codigo == idiomaAtual()) return
+    fun definirIdioma(codigo: String, context: Context? = null) {
         val appLocale = LocaleListCompat.forLanguageTags(codigo)
         AppCompatDelegate.setApplicationLocales(appLocale)
+
+        context?.applicationContext
+            ?.getSharedPreferences(PREFS_NOME, Context.MODE_PRIVATE)
+            ?.edit()
+            ?.putString(CHAVE_IDIOMA, codigo)
+            ?.apply()
     }
 }

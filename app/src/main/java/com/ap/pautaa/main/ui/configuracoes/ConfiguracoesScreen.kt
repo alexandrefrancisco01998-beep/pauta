@@ -48,11 +48,8 @@ fun ConfiguracoesScreen(
         LanguageToggleCard(
             currentLang = currentLang,
             onLangSelected = { lang ->
-                if (lang != currentLang) {
-                    currentLang = lang
-                    // Apenas atualiza via AppCompatDelegate sem recriar manualmente a Activity
-                    AppSettings.definirIdioma(lang)
-                }
+                currentLang = lang
+                AppSettings.definirIdioma(lang, context)
             }
         )
 

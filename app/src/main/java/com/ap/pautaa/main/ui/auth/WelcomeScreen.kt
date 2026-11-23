@@ -129,8 +129,7 @@ fun WelcomeScreen(
                             "en" -> "fr"
                             else -> "pt"
                         }
-                        // Usa a assinatura atualizada sem o parâmetro 'context'
-                        AppSettings.definirIdioma(proximoIdioma)
+                        AppSettings.definirIdioma(proximoIdioma, context)
                         onAlternarIdioma()
                     },
                     shape = MaterialTheme.shapes.medium,

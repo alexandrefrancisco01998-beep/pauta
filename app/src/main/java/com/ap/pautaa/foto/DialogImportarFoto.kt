@@ -387,7 +387,7 @@ class ImportarFotoViewModel : ViewModel() {
             BitmapFactory.decodeStream(stream, null, options)
         }
 
-        val maxWidth = 2048
+        val maxWidth = 1280
         var inSampleSize = 1
         if (options.outWidth > maxWidth || options.outHeight > maxWidth) {
             val halfWidth = options.outWidth / 2
@@ -417,7 +417,7 @@ class ImportarFotoViewModel : ViewModel() {
         }
 
         val out = ByteArrayOutputStream()
-        reduzido.compress(Bitmap.CompressFormat.JPEG, 85, out)
+        reduzido.compress(Bitmap.CompressFormat.JPEG, 75, out)
         reduzido.recycle()
 
         return@withContext Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)

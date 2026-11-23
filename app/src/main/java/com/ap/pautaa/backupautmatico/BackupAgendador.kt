@@ -17,7 +17,7 @@ object BackupAgendador {
 
     fun activar(context: Context) {
         val constraints = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .setRequiredNetworkType(NetworkType.UNMETERED)
             .build()
 
         // Roda 1x por dia (24h). O horário exato dentro da janela é controlado

@@ -163,7 +163,6 @@ dependencies {
     implementation("com.airbnb.android:lottie:6.4.0")
     implementation("com.facebook.shimmer:shimmer:0.5.0")
     implementation("uk.co.samuelwall:material-tap-target-prompt:3.3.2")
-    implementation("com.squareup.picasso:picasso:2.71828")
 
     // Firebase
     implementation(platform("com.google.firebase:firebase-bom:33.8.0"))
@@ -174,7 +173,6 @@ dependencies {
     implementation("com.google.firebase:firebase-messaging-ktx")
     implementation("com.google.firebase:firebase-analytics")
     implementation("com.google.firebase:firebase-appcheck-playintegrity")
-    implementation("com.google.firebase:firebase-storage-ktx") // ← ADICIONE ESTA LINHA
 
     // Google Sign-In
     implementation("com.google.android.gms:play-services-auth:20.7.0")

@@ -133,38 +133,7 @@ class BoletimPdfGenerator(
 
                 val exameHelper = ExameHelper(activity)
 
-                val disciplinasComExame = when (classeNumer) {
-                    "6ª Classe", "6ª classe", "6 Classe", "6 classe", "6ª" -> listOf(
-                        "Português", "Língua Portuguesa", "L.P",
-                        "Matemática", "Mat",
-                        "Ciências Sociais", "C.S",
-                        "Ciências Naturais", "C.N"
-                    )
-                    "9ª Classe", "9ª classe", "9 Classe", "9 classe", "9ª" -> listOf(
-                        "Português", "Língua Portuguesa",
-                        "Inglês", "Língua Inglesa",
-                        "História",
-                        "Geografia",
-                        "Matemática",
-                        "Física",
-                        "Química",
-                        "Biologia"
-                    )
-                    "12ª Classe", "12ª classe", "12 Classe", "12 classe", "12ª" -> listOf(
-                        "Português", "Língua Portuguesa",
-                        "Inglês", "Língua Inglesa",
-                        "Francês", "Língua Francesa",
-                        "Filosofia",
-                        "História", "Historia",
-                        "Geografia", "geografia",
-                        "Matemática", "Matematica", "matemática", "matematica",
-                        "Física", "Fisica", "física", "fisica",
-                        "Química", "Quimica", "química", "quimica",
-                        "Biologia",
-                        "Geometria Descritiva"
-                    )
-                    else -> emptyList()
-                }
+                val disciplinasComExame = SharedPdfHelpers.obterDisciplinasComExame(classeNumer)
 
                 if (disciplinasComExame.isEmpty()) {
                     Toast.makeText(activity, activity.getString(R.string.esta_classe_nao_possui_exames_configurados), Toast.LENGTH_LONG).show()
