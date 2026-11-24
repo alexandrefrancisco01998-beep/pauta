@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.ap.pautaa.R
 import com.ap.pautaa.payment.firebase.FirebasePaymentRepository
 import com.ap.pautaa.payment.model.*
+import com.ap.pautaa.util.NetworkUtils
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
@@ -39,6 +40,11 @@ class PaymentViewModel : ViewModel() {
     // ─────────────────────────────────────────────────────────────
     fun processPayment(context: Context, amount: Double, phone: String, customerName: String = "") {
         val currentMethod = _selectedMethod.value
+
+        if (!NetworkUtils.temInternet(context)) {
+            _uiState.value = PaymentUiState.Error("Sem conexão à internet. Por favor, ligue os dados móveis ou Wi-Fi para processar o pagamento.")
+            return
+        }
 
         // Validações locais iniciais
         if (!validatePhone(phone, currentMethod)) {

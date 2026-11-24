@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.os.Build
 import com.ap.pautaa.backupautmatico.BackupAgendador
 import com.ap.pautaa.main.theme.AppSettings
+import com.ap.pautaa.pro.ProStatusChecker
 import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
@@ -34,6 +35,9 @@ class MyApp : Application() {
             FirebaseFirestoreSettings.Builder()
                 .setPersistenceEnabled(true)
                 .build()
+
+        // ── PRO STATUS CHECKER ────────────────────────────────────────────────
+        ProStatusChecker.init(this)
 
         // ── BACKUP ────────────────────────────────────────────────────────────
         BackupAgendador.activar(this)

@@ -55,6 +55,7 @@ import com.ap.pautaa.main.backup.BackupTurmaHost
 import com.ap.pautaa.main.backup.BackupTurmaViewModel
 import com.ap.pautaa.pro.ProStatusChecker
 import com.ap.pautaa.sala.Sala
+import com.ap.pautaa.util.NetworkUtils
 import com.google.firebase.auth.FirebaseAuth
 
 
@@ -319,17 +320,34 @@ fun HomeScreen(
     BackupTurmaHost(viewModel = backupTurmaViewModel)
 
     if (mostrarDialogoPro) {
+        val temConexao = remember(context) { NetworkUtils.temInternet(context) }
         AlertDialog(
             onDismissRequest = { mostrarDialogoPro = false },
             icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-            title = { Text(stringResource(R.string.dialogo_pro_titulo)) },
-            text = { Text(stringResource(R.string.dialogo_pro_texto)) },
+            title = {
+                Text(
+                    if (temConexao) stringResource(R.string.dialogo_pro_titulo)
+                    else "Sem Conexão à Internet"
+                )
+            },
+            text = {
+                Text(
+                    if (temConexao) stringResource(R.string.dialogo_pro_texto)
+                    else "Para ativar ou consultar as funcionalidades Premium, é necessária uma ligação à internet. Por favor, ligue os dados móveis ou Wi-Fi."
+                )
+            },
             confirmButton = {
-                Button(onClick = {
-                    mostrarDialogoPro = false
-                    onAbrirPagamento()
-                }) {
-                    Text(stringResource(R.string.btn_obter_pro))
+                if (temConexao) {
+                    Button(onClick = {
+                        mostrarDialogoPro = false
+                        onAbrirPagamento()
+                    }) {
+                        Text(stringResource(R.string.btn_obter_pro))
+                    }
+                } else {
+                    Button(onClick = { mostrarDialogoPro = false }) {
+                        Text("Entendido")
+                    }
                 }
             },
             dismissButton = {

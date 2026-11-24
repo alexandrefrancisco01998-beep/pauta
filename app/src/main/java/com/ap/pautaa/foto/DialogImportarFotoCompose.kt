@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.R
+import com.ap.pautaa.util.NetworkUtils
 import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -372,13 +373,30 @@ private fun DialogoPro(
     onDismiss: () -> Unit,
     onUpgrade: () -> Unit
 ) {
+    val context = LocalContext.current
+    val temConexao = remember(context) { NetworkUtils.temInternet(context) }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-        title = { Text(stringResource(R.string.dialogo_pro_titulo)) },
-        text = { Text(stringResource(R.string.dialogo_pro_texto)) },
+        title = {
+            Text(
+                if (temConexao) stringResource(R.string.dialogo_pro_titulo)
+                else "Sem Conexão à Internet"
+            )
+        },
+        text = {
+            Text(
+                if (temConexao) stringResource(R.string.dialogo_pro_texto)
+                else "A digitalização de nomes por IA necessita de uma ligação ativa à internet. Ligue os dados móveis ou Wi-Fi."
+            )
+        },
         confirmButton = {
-            Button(onClick = onUpgrade) { Text(stringResource(R.string.btn_obter_pro)) }
+            if (temConexao) {
+                Button(onClick = onUpgrade) { Text(stringResource(R.string.btn_obter_pro)) }
+            } else {
+                Button(onClick = onDismiss) { Text("Entendido") }
+            }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.btn_cancelar)) }
