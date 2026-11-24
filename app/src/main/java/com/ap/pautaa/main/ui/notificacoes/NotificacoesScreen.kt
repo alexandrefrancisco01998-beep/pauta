@@ -1,6 +1,7 @@
 package com.ap.pautaa.main.ui.notificacoes
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,18 +17,19 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.outlined.EventBusy
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.TrendingDown
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -35,60 +37,44 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
 
 @Composable
 fun NotificacoesScreen(
     onBack: () -> Unit,
+    onAbrirProfessor: (String) -> Unit = {},
     viewModel: NotificacoesViewModel = viewModel()
 ) {
     val notificacoes by viewModel.notificacoes.collectAsState()
-    val carregando by viewModel.carregando.collectAsState()
+    val carregando   by viewModel.carregando.collectAsState()
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    // Ao entrar no ecrã, as notificações passam a "vistas" — apaga o badge do sino.
+    DisposableEffect(Unit) {
+        viewModel.marcarComoVistas()
+        onDispose { }
+    }
 
-        // Cabeçalho
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 8.dp)
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Voltar"
-                )
-            }
-            Text(
-                text = "Notificações",
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.align(Alignment.Center)
-            )
+    when {
+        carregando -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(modifier = Modifier.size(36.dp))
         }
-
-        HorizontalDivider()
-
-        when {
-            carregando -> {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(modifier = Modifier.size(36.dp))
-                }
-            }
-            notificacoes.isEmpty() -> {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    EstadoVazio()
-                }
-            }
-            else -> ListaNotificacoes(notificacoes)
+        notificacoes.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            EstadoVazio()
         }
+        else -> ListaNotificacoes(notificacoes, onAbrirProfessor)
     }
 }
 
 // ---------------------------------------------------------------------------
-// Lista agrupada por tipo
+// Lista agrupada
 // ---------------------------------------------------------------------------
 
 private val GRUPOS = listOf(
@@ -98,7 +84,10 @@ private val GRUPOS = listOf(
 )
 
 @Composable
-private fun ListaNotificacoes(notificacoes: List<ItemNotificacao>) {
+private fun ListaNotificacoes(
+    notificacoes: List<ItemNotificacao>,
+    onAbrirProfessor: (String) -> Unit
+) {
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         GRUPOS.forEach { (tipo, rotulo) ->
             val itens = notificacoes.filter { it.tipo == tipo }
@@ -108,19 +97,23 @@ private fun ListaNotificacoes(notificacoes: List<ItemNotificacao>) {
                         text = rotulo,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(
-                            start = 16.dp, end = 16.dp,
-                            top = 20.dp, bottom = 4.dp
-                        )
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp)
                     )
                 }
                 items(itens, key = { it.id }) { notif ->
-                    CartaoNotificacao(notif)
-                    HorizontalDivider(
-                        modifier = Modifier.padding(start = 72.dp),
-                        thickness = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                    )
+                    if (notif.tipo == TipoNotificacao.SEGUIDOR) {
+                        LinhaSeguidorNotificacao(
+                            item = notif,
+                            onClick = { onAbrirProfessor(notif.seguidorId) }
+                        )
+                    } else {
+                        CartaoAlerta(notif)
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 56.dp),
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                        )
+                    }
                 }
             }
         }
@@ -129,31 +122,149 @@ private fun ListaNotificacoes(notificacoes: List<ItemNotificacao>) {
 }
 
 // ---------------------------------------------------------------------------
-// Cartão individual
+// Linha de seguidor — sem card, clicável, abre o perfil (igual à lista de Seguidores)
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun CartaoNotificacao(item: ItemNotificacao) {
+private fun LinhaSeguidorNotificacao(item: ItemNotificacao, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        // Linha de resumo: ícone  "Nome seguiu você"  •  "23d"
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.PersonAdd,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = item.titulo,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (item.tempoRelativo.isNotBlank()) {
+                Text(
+                    text = item.tempoRelativo,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        // Perfil resumido — sem borda nem fundo de card, só o conteúdo
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Foto
+            if (item.seguidorFotoUrl.isNotBlank()) {
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(item.seguidorFotoUrl)
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = item.seguidorNome,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Outlined.Person,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+            }
+
+            Spacer(Modifier.width(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                // Username em cima (cinzento, pequeno)
+                if (item.seguidorUsername.isNotBlank()) {
+                    Text(
+                        text = item.seguidorUsername,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                // Nome a negrito
+                Text(
+                    text = item.seguidorNome,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                // Contadores: turmas + seguidores
+                if (item.seguidorContadores.isNotBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Outlined.Groups,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = item.seguidorContadores,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Cartão alerta (faltas / notas) — linha simples com ícone
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun CartaoAlerta(item: ItemNotificacao) {
     val (icone, cor) = iconeECor(item.tipo)
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                if (!item.lida) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.08f)
-                else MaterialTheme.colorScheme.surface
-            )
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.Top
     ) {
         Box(
             modifier = Modifier
-                .size(44.dp)
+                .size(36.dp)
                 .clip(CircleShape)
-                .background(cor.copy(alpha = 0.15f)),
+                .background(cor.copy(alpha = 0.12f)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(imageVector = icone, contentDescription = null, tint = cor, modifier = Modifier.size(22.dp))
+            Icon(imageVector = icone, contentDescription = null, tint = cor, modifier = Modifier.size(18.dp))
         }
 
         Spacer(Modifier.width(12.dp))
@@ -162,7 +273,7 @@ private fun CartaoNotificacao(item: ItemNotificacao) {
             Text(
                 text = item.titulo,
                 style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (!item.lida) FontWeight.SemiBold else FontWeight.Normal
+                fontWeight = FontWeight.Medium
             )
             if (item.descricao.isNotBlank()) {
                 Spacer(Modifier.height(2.dp))
@@ -180,16 +291,6 @@ private fun CartaoNotificacao(item: ItemNotificacao) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
                 )
             }
-        }
-
-        if (!item.lida) {
-            Box(
-                modifier = Modifier
-                    .padding(top = 6.dp, start = 8.dp)
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary)
-            )
         }
     }
 }

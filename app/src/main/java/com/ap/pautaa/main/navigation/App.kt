@@ -39,6 +39,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -220,6 +221,12 @@ fun App(
         )
     )
 
+    // Partilhado com o topo (badge do sino) e com o ecrã de Notificações.
+    // O listener de seguidores é do RTDB (push, não polling) e o próprio
+    // ViewModel evita reler perfis já em cache — ver NotificacoesViewModel.
+    val notificacoesViewModel: com.ap.pautaa.main.ui.notificacoes.NotificacoesViewModel = viewModel()
+    val temNovaNotificacao by notificacoesViewModel.temNovaNotificacao.collectAsState()
+
     AppTheme(darkTheme = temaEscuro, accentColor = perfilCorTema) {
         Box(modifier = Modifier.fillMaxSize()) {
             Scaffold(
@@ -267,6 +274,7 @@ fun App(
                                 onAbrirPerfil = { navController.navigate(Perfil) },
                                 onAbrirConfiguracoes = { navController.navigate(Configuracoes) },
                                 onAbrirNotificacoes = { navController.navigate(Notificacoes) },
+                                temNovaNotificacao = temNovaNotificacao,
                                 mapasActions = mapasActions,
                                 presencaActions = presencaActions,
                                 mapaManualActions = mapaManualActions
@@ -349,7 +357,8 @@ fun App(
                                     },
                                     onAlunosSala = { salaId ->
                                         navController.navigate(AlunosDaTurma(turmaId = "-1", salaId = salaId))
-                                    }
+                                    },
+                                    onAbrirPagamento = { navController.navigate(Payment) }
                                 )
                             }
 
@@ -390,7 +399,10 @@ fun App(
                             }
                             
                             composable<MapaManual> {
-                                MapaManualScreen(onTopBarActionsChange = { mapaManualActions = it })
+                                MapaManualScreen(
+                                    onTopBarActionsChange = { mapaManualActions = it },
+                                    onAbrirPagamento = { navController.navigate(Payment) }
+                                )
                             }
 
                             composable<Horario> { backStackEntry ->
@@ -427,7 +439,8 @@ fun App(
                                             onTrimestreChange = { novoTrimestre -> mapaTrimestre = novoTrimestre },
                                             onAbrirRegras = { mapaAbrirRegras = true }
                                         )
-                                    }
+                                    },
+                                    onAbrirPagamento = { navController.navigate(Payment) }
                                 )
                             }
 
@@ -458,7 +471,8 @@ fun App(
                                                 onTrimestreChange = { novoTrimestre -> mapaTrimestre = novoTrimestre },
                                                 onAbrirRegras = { mapaAbrirRegras = true }
                                             )
-                                        }
+                                        },
+                                        onAbrirPagamento = { navController.navigate(Payment) }
                                     )
                                 }
                             }
@@ -659,7 +673,11 @@ fun App(
                             }
 
                             composable<Notificacoes> {
-                                NotificacoesScreen(onBack = { navController.popBackStack() })
+                                NotificacoesScreen(
+                                    onBack = { navController.popBackStack() },
+                                    onAbrirProfessor = { professorId -> navController.navigate(PerfilProfessor(professorId)) },
+                                    viewModel = notificacoesViewModel
+                                )
                             }
                         }
                     }
@@ -860,4 +878,4 @@ object PerfilFotoPrefs {
             .putString(CHAVE_URL, url)
             .apply()
     }
-}
+} 

@@ -17,15 +17,15 @@ android {
         disable.add("NullSafeMutableLiveData")
     }
     namespace = "com.ap.pautaa"
-    compileSdk = 35
+    compileSdk = 36
 
 
     defaultConfig {
         applicationId = "com.ap.pautaa"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 63
-        versionName = "7.3.3"
+        targetSdk = 36
+        versionCode = 67
+        versionName = "7.3.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         val localProperties = Properties()
@@ -75,6 +75,10 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
 
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

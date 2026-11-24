@@ -18,9 +18,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -48,7 +53,10 @@ import com.ap.pautaa.dao.TurmaViewModel
 import com.ap.pautaa.entity.Turma as TurmaEntity
 import com.ap.pautaa.main.backup.BackupTurmaHost
 import com.ap.pautaa.main.backup.BackupTurmaViewModel
+import com.ap.pautaa.pro.ProStatusChecker
 import com.ap.pautaa.sala.Sala
+import com.google.firebase.auth.FirebaseAuth
+
 
 @Composable
 fun HomeScreen(
@@ -68,7 +76,8 @@ fun HomeScreen(
     onAlunosSala: (salaId: String) -> Unit = {},
     onPautaSala: (salaId: String) -> Unit = {},
     onExamesSala: (salaId: String) -> Unit = {},
-    onMapasSala: (salaId: String) -> Unit = {}
+    onMapasSala: (salaId: String) -> Unit = {},
+    onAbrirPagamento: () -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -137,6 +146,28 @@ fun HomeScreen(
 
     var dialogo by remember { mutableStateOf<DialogoHome>(DialogoHome.Nenhum) }
     var speedDialExpandido by remember { mutableStateOf(false) }
+    var isPro by remember { mutableStateOf(false) }
+    var mostrarDialogoPro by remember { mutableStateOf(false) }
+
+    // Verifica o estado Pro sempre que o ecrã volta ao primeiro plano, para o
+    // speed dial refletir uma assinatura recém-adquirida sem precisar reabrir a Home.
+    val lifecycleOwnerPro = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwnerPro) {
+        fun atualizarIsPro() {
+            val user = FirebaseAuth.getInstance().currentUser
+            if (user == null) {
+                isPro = false
+            } else {
+                ProStatusChecker.isPro(user.uid) { pro -> isPro = pro }
+            }
+        }
+        atualizarIsPro()
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) atualizarIsPro()
+        }
+        lifecycleOwnerPro.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwnerPro.lifecycle.removeObserver(observer) }
+    }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -252,6 +283,7 @@ fun HomeScreen(
             HomeSpeedDial(
                 expandido = speedDialExpandido,
                 onExpandidoChange = { speedDialExpandido = it },
+                isPro = isPro,
                 onEntrarNaTurma = {
                     speedDialExpandido = false
                     dialogo = DialogoHome.EntrarSalaOnline
@@ -263,6 +295,10 @@ fun HomeScreen(
                 onCriarLocalmente = {
                     speedDialExpandido = false
                     dialogo = DialogoHome.CriarTurmaLocal
+                },
+                onOpcaoBloqueadaClick = {
+                    speedDialExpandido = false
+                    mostrarDialogoPro = true
                 },
                 modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 16.dp)
             )
@@ -281,6 +317,28 @@ fun HomeScreen(
     )
 
     BackupTurmaHost(viewModel = backupTurmaViewModel)
+
+    if (mostrarDialogoPro) {
+        AlertDialog(
+            onDismissRequest = { mostrarDialogoPro = false },
+            icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+            title = { Text(stringResource(R.string.dialogo_pro_titulo)) },
+            text = { Text(stringResource(R.string.dialogo_pro_texto)) },
+            confirmButton = {
+                Button(onClick = {
+                    mostrarDialogoPro = false
+                    onAbrirPagamento()
+                }) {
+                    Text(stringResource(R.string.btn_obter_pro))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { mostrarDialogoPro = false }) {
+                    Text(stringResource(R.string.btn_cancelar))
+                }
+            }
+        )
+    }
 }
 
 @Composable

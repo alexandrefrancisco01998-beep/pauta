@@ -73,6 +73,7 @@ fun OnboardingScreen(
         onCriarTurma = viewModel::criarTurma,
         onCriarDisciplina = viewModel::criarDisciplina,
         onCriarAluno = viewModel::criarAluno,
+        onInserirAlunosExemplo = viewModel::inserirAlunosExemplo,
         onPularPasso = viewModel::pularPasso,
         onFinalizar = {
             viewModel.marcarComoVisto()
@@ -101,6 +102,7 @@ private fun OnboardingHost(
         genero: String,
         idade: Int
     ) -> Unit,
+    onInserirAlunosExemplo: () -> Unit,
     onPularPasso: () -> Unit,
     onFinalizar: () -> Unit
 ) {
@@ -178,6 +180,7 @@ private fun OnboardingHost(
                         carregando = estado.carregando,
                         erro = estado.erro,
                         onConfirmar = onCriarAluno,
+                        onInserirExemplo = onInserirAlunosExemplo,
                         onAcaoContinuarChange = {
                             acaoContinuar = it
                         }
@@ -408,6 +411,8 @@ private fun OnboardingScreenPreview() {
             onCriarAluno = {
                     _, _, _ ->
             },
+
+            onInserirAlunosExemplo = {},
 
             onPularPasso = {},
 

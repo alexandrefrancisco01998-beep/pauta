@@ -25,10 +25,6 @@ export { enviarNotificacaoParaUsuario, enviarNotificacaoParaVarios } from "./fun
 export { registrarFcmToken } from "./functions/notificacoes/registrarFcmToken";
 
 export {
-  publishLessonSlot1,
-  publishLessonSlot2,
-  publishLessonSlot3,
-  publishLessonSlot4,
   testPublishLessonNow,
   seedTopicBank,
   scheduledFacebookPost,

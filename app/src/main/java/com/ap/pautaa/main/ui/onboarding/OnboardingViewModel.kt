@@ -174,6 +174,40 @@ class OnboardingViewModel(
         }
     }
 
+    fun inserirAlunosExemplo() {
+        val turmaId = _uiState.value.turmaCriada?.id ?: run {
+            _uiState.value = _uiState.value.copy(
+                erro = appContext.getString(R.string.onboarding_erro_turma_invalida)
+            )
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(carregando = true, erro = null)
+
+            withContext(Dispatchers.IO) {
+                AlunosExemplo.lista.forEach { exemplo ->
+                    alunoHelper.addAluno(
+                        Aluno(
+                            id = 0,
+                            nome = exemplo.nome,
+                            genero = exemplo.genero,
+                            idade = exemplo.idade,
+                            disciplinaId = turmaId
+                        )
+                    )
+                }
+            }
+
+            _uiState.value = _uiState.value.copy(
+                carregando = false,
+                erro = null,
+                nomeAlunoCriado = "${AlunosExemplo.lista.size} alunos de exemplo",
+                passo = OnboardingPasso.CONCLUIDO
+            )
+        }
+    }
+
     fun pularPasso() {
         val proximo = when (_uiState.value.passo) {
             OnboardingPasso.TURMA -> OnboardingPasso.DISCIPLINA

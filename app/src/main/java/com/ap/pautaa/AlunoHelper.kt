@@ -166,6 +166,26 @@ fun alunoSemCodigoExiste(nome: String, disciplinaId: Long): Boolean {
     ).use { it.count > 0 }
 }
 
+fun getAlunoIdPorCodigoNaTurma(codigoUnico: String, turmaId: Long): Long? {
+    val db = readableDatabase
+    return db.query(
+        TABLE_ALUNO, arrayOf(COLUMN_ID),
+        "$COLUMN_CODIGO_UNICO = ? AND $COLUMN_DISCIPLINA_ID = ?",
+        arrayOf(codigoUnico, turmaId.toString()),
+        null, null, null, "1"
+    ).use { c -> if (c.moveToFirst()) c.getLong(0) else null }
+}
+
+fun getAlunoIdSemCodigo(nome: String, turmaId: Long): Long? {
+    val db = readableDatabase
+    return db.query(
+        TABLE_ALUNO, arrayOf(COLUMN_ID),
+        "$COLUMN_NOME = ? AND $COLUMN_DISCIPLINA_ID = ? AND ($COLUMN_CODIGO_UNICO IS NULL OR $COLUMN_CODIGO_UNICO = '')",
+        arrayOf(nome, turmaId.toString()),
+        null, null, null, "1"
+    ).use { c -> if (c.moveToFirst()) c.getLong(0) else null }
+}
+
 fun atualizarCodigoUnicoAluno(alunoId: Long, codigoUnico: String): Int {
     val db = writableDatabase
     val values = ContentValues().apply {

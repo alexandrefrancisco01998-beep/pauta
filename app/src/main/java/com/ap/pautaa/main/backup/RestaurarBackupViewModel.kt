@@ -304,38 +304,39 @@ class RestaurarBackupViewModel(
                     val codigoUnicoAlunoNuvem = alunoMap["codigoUnico"]?.toString()?.takeIf { it.isNotBlank() }
                     val nomeAlunoNuvem = textoOuVazio(alunoMap["nome"])
 
-                    var alunoJaExistia = false
-                    if (codigoUnicoAlunoNuvem != null) {
-                        alunoJaExistia =
-                            alunoHelper.getAlunoByCodigoUnico(codigoUnicoAlunoNuvem) != null
-                    } else if (nomeAlunoNuvem.isNotBlank()) {
-                        alunoJaExistia =
-                            alunoHelper.alunoSemCodigoExiste(nomeAlunoNuvem, novaTurmaId)
-                    }
-                    if (alunoJaExistia) {
-                        Log.d(TAG, "Aluno '$nomeAlunoNuvem' já existe — pulando para evitar duplicata.")
-                        continue
+                    // Procura só na turma que acabou de ser criada. O mesmo aluno aparece
+                    // em várias disciplinas no backup; se já foi criado numa disciplina
+                    // anterior, reutiliza o id para gravar também as notas desta.
+                    var alunoId: Long? = when {
+                        codigoUnicoAlunoNuvem != null ->
+                            alunoHelper.getAlunoIdPorCodigoNaTurma(codigoUnicoAlunoNuvem, novaTurmaId)
+                        nomeAlunoNuvem.isNotBlank() ->
+                            alunoHelper.getAlunoIdSemCodigo(nomeAlunoNuvem, novaTurmaId)
+                        else -> null
                     }
 
-                    val novoAluno = Aluno(
-                        id = 0L,
-                        nome = nomeAlunoNuvem,
-                        genero = textoOuVazio(alunoMap["genero"]),
-                        idade = numeroParaInt(alunoMap["idade"]),
-                        disciplinaId = novaTurmaId,
-                        numero = numeroParaInt(alunoMap["numero"]),
-                        temDeficiencia = alunoMap["temDeficiencia"] as? Boolean ?: false,
-                        tipoDeficiencia = textoOuVazio(alunoMap["tipoDeficiencia"]),
-                        ehOrfao = alunoMap["ehOrfao"] as? Boolean ?: false,
-                        tipoOrfao = textoOuVazio(alunoMap["tipoOrfao"]),
-                        codigoUnicoAluno = codigoUnicoAlunoNuvem,
-                        statusSaida = "entrou",
-                        motivoSaida = "",
-                        entradaTardia = false
-                    )
-                    val novoAlunoId = alunoHelper.addAluno(novoAluno)
-                    totalAlunos++
+                    if (alunoId == null) {
+                        val novoAluno = Aluno(
+                            id = 0L,
+                            nome = nomeAlunoNuvem,
+                            genero = textoOuVazio(alunoMap["genero"]),
+                            idade = numeroParaInt(alunoMap["idade"]),
+                            disciplinaId = novaTurmaId,
+                            numero = numeroParaInt(alunoMap["numero"]),
+                            temDeficiencia = alunoMap["temDeficiencia"] as? Boolean ?: false,
+                            tipoDeficiencia = textoOuVazio(alunoMap["tipoDeficiencia"]),
+                            ehOrfao = alunoMap["ehOrfao"] as? Boolean ?: false,
+                            tipoOrfao = textoOuVazio(alunoMap["tipoOrfao"]),
+                            codigoUnicoAluno = codigoUnicoAlunoNuvem,
+                            statusSaida = "entrou",
+                            motivoSaida = "",
+                            entradaTardia = false
+                        )
+                        alunoId = alunoHelper.addAluno(novoAluno)
+                        totalAlunos++
+                    }
 
+                    // As notas são gravadas SEMPRE, para a disciplina atual
                     @Suppress("UNCHECKED_CAST")
                     val notasRaw = alunoMap["notas"] as? Map<String, Any?> ?: emptyMap()
 
@@ -343,7 +344,7 @@ class RestaurarBackupViewModel(
                         val campoIndice = campoChave.removePrefix("campo_").toIntOrNull() ?: continue
                         val valor = valorBruto?.toString() ?: continue
                         notaRepository.saveNota(
-                            alunoId = novoAlunoId,
+                            alunoId = alunoId,
                             disciplinaId = novaDisciplinaId,
                             campoIndice = campoIndice,
                             valor = valor
