@@ -5,7 +5,9 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import androidx.core.content.ContextCompat
+import com.ap.pautaa.Aluno
 import com.ap.pautaa.MTData
+import com.ap.pautaa.entity.Disciplina
 import com.itextpdf.text.*
 import com.itextpdf.text.pdf.*
 import java.io.ByteArrayOutputStream
@@ -303,6 +305,208 @@ object SharedPdfHelpers {
                 }
             }
         }
+    }
+
+    /**
+     * Anexa a Tabela de Estatística & Parâmetros de Avaliação completa ao documento PDF
+     * de acordo com a estrutura oficial exibida nas pautas em Moçambique.
+     */
+    fun desenharTabelaEstatisticaCompleta(
+        document: Document,
+        alunos: List<Aluno>,
+        mapaMT: Map<String, MTData>,
+        disciplinas: List<Disciplina>
+    ) {
+        document.newPage()
+
+        val corPreta = BaseColor.BLACK
+        val corFundoHeader = BaseColor(220, 230, 245)
+        val corFundoPar = BaseColor(245, 248, 252)
+
+        val fonteTituloSecao = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta)
+        val fonteHeader = Font(Font.FontFamily.HELVETICA, 8f, Font.BOLD, corPreta)
+        val fonteDados = Font(Font.FontFamily.HELVETICA, 8f, Font.BOLD, corPreta)
+
+        val pEstat = Paragraph("Estatística", fonteTituloSecao)
+        pEstat.spacingAfter = 6f
+        document.add(pEstat)
+
+        // Cálculos dos Dados de Estatística por aluno
+        val alunosFemininos = alunos.filter {
+            it.genero.contains("M", ignoreCase = true) || it.genero.contains("F", ignoreCase = true)
+        }
+        val alunosMasculinos = alunos.filter {
+            !it.genero.contains("M", ignoreCase = true) && !it.genero.contains("F", ignoreCase = true)
+        }
+
+        // Tabela Principal de Estatística (21 colunas)
+        val table = PdfPTable(21)
+        table.widthPercentage = 100f
+        table.setWidths(floatArrayOf(
+            15f, 5f,
+            4f, 4f, 4f, 4f, 4f, 5f,
+            4f, 4f, 4f, 4f, 4f, 5f,
+            4f, 4f, 4f, 4f, 4f, 5f,
+            5f
+        ))
+
+        // Cabeçalhos
+        addCellComCor(table, "", fonteHeader, 2, 1, Element.ALIGN_CENTER, corFundoHeader)
+        addCellComCor(table, "Sexo", fonteHeader, 2, 1, Element.ALIGN_CENTER, corFundoHeader)
+        addCellComCor(table, "I Trimestre", fonteHeader, 1, 6, Element.ALIGN_CENTER, corFundoHeader)
+        addCellComCor(table, "II Trimestre", fonteHeader, 1, 6, Element.ALIGN_CENTER, corFundoHeader)
+        addCellComCor(table, "III Trimestre", fonteHeader, 1, 6, Element.ALIGN_CENTER, corFundoHeader)
+        addCellComCor(table, "MG", fonteHeader, 2, 1, Element.ALIGN_CENTER, corFundoHeader)
+
+        repeat(3) {
+            addCellComCor(table, "1ª ACS", fonteHeader, 1, 1, Element.ALIGN_CENTER, corFundoHeader)
+            addCellComCor(table, "2ª ACS", fonteHeader, 1, 1, Element.ALIGN_CENTER, corFundoHeader)
+            addCellComCor(table, "MAP", fonteHeader, 1, 1, Element.ALIGN_CENTER, corFundoHeader)
+            addCellComCor(table, "MACS", fonteHeader, 1, 1, Element.ALIGN_CENTER, corFundoHeader)
+            addCellComCor(table, "AT", fonteHeader, 1, 1, Element.ALIGN_CENTER, corFundoHeader)
+            addCellComCor(table, "MT", fonteHeader, 1, 1, Element.ALIGN_CENTER, corFundoHeader)
+        }
+
+        // Função de preenchimento para as linhas de estatística
+        fun calcularEstatistica(subLista: List<Aluno>): Map<String, Int> {
+            var avaliados = subLista.size
+            var positivos = 0
+            var negativos = 0
+
+            subLista.forEach { aluno ->
+                var soma = 0f
+                var cont = 0
+                disciplinas.forEach { d ->
+                    val mt = mapaMT["${aluno.id}_${d.id}"]
+                    mt?.mediaFinal?.let { soma += it; cont++ }
+                }
+                val media = if (cont > 0) soma / cont else null
+                if (media != null) {
+                    if (media >= 10f) positivos++ else negativos++
+                }
+            }
+            return mapOf("avaliados" to avaliados, "positivos" to positivos, "negativos" to negativos)
+        }
+
+        val statM = calcularEstatistica(alunosFemininos)
+        val statHM = calcularEstatistica(alunos)
+
+        // Linha 1: Avaliados (M e HM)
+        addCell(table, "Avaliados", fonteDados, 2, 1, Element.ALIGN_LEFT)
+        addCell(table, "M", fonteDados, 1, 1, Element.ALIGN_CENTER)
+        repeat(19) { addCell(table, "${statM["avaliados"] ?: 0}", fonteDados, 1, 1, Element.ALIGN_CENTER) }
+
+        addCell(table, "HM", fonteDados, 1, 1, Element.ALIGN_CENTER)
+        repeat(19) { addCell(table, "${statHM["avaliados"] ?: 0}", fonteDados, 1, 1, Element.ALIGN_CENTER) }
+
+        // Linha 2: Alunos em situação positiva (M e HM)
+        addCell(table, "Alunos em situação positiva", fonteDados, 2, 1, Element.ALIGN_LEFT)
+        addCell(table, "M", fonteDados, 1, 1, Element.ALIGN_CENTER)
+        repeat(19) { addCell(table, "${statM["positivos"] ?: 0}", fonteDados, 1, 1, Element.ALIGN_CENTER) }
+
+        addCell(table, "HM", fonteDados, 1, 1, Element.ALIGN_CENTER)
+        repeat(19) { addCell(table, "${statHM["positivos"] ?: 0}", fonteDados, 1, 1, Element.ALIGN_CENTER) }
+
+        // Linha 3: % Positiva
+        val pctM = if ((statM["avaliados"] ?: 0) > 0) String.format(Locale.US, "%.1f", (statM["positivos"]!! * 100f / statM["avaliados"]!!)) else "0,0"
+        val pctHM = if ((statHM["avaliados"] ?: 0) > 0) String.format(Locale.US, "%.1f", (statHM["positivos"]!! * 100f / statHM["avaliados"]!!)) else "0,0"
+
+        addCell(table, "% Positiva", fonteDados, 2, 1, Element.ALIGN_LEFT)
+        addCell(table, "M", fonteDados, 1, 1, Element.ALIGN_CENTER)
+        repeat(19) { addCell(table, pctM, fonteDados, 1, 1, Element.ALIGN_CENTER) }
+
+        addCell(table, "HM", fonteDados, 1, 1, Element.ALIGN_CENTER)
+        repeat(19) { addCell(table, pctHM, fonteDados, 1, 1, Element.ALIGN_CENTER) }
+
+        // Linha 4: Alunos em situação negativa
+        addCell(table, "Alunos em situação negativas", fonteDados, 2, 1, Element.ALIGN_LEFT)
+        addCell(table, "M", fonteDados, 1, 1, Element.ALIGN_CENTER)
+        repeat(19) { addCell(table, "${statM["negativos"] ?: 0}", fonteDados, 1, 1, Element.ALIGN_CENTER) }
+
+        addCell(table, "HM", fonteDados, 1, 1, Element.ALIGN_CENTER)
+        repeat(19) { addCell(table, "${statHM["negativos"] ?: 0}", fonteDados, 1, 1, Element.ALIGN_CENTER) }
+
+        // Linha 5: % Negativa
+        val pctNegM = if ((statM["avaliados"] ?: 0) > 0) String.format(Locale.US, "%.1f", (statM["negativos"]!! * 100f / statM["avaliados"]!!)) else "0,0"
+        val pctNegHM = if ((statHM["avaliados"] ?: 0) > 0) String.format(Locale.US, "%.1f", (statHM["negativos"]!! * 100f / statHM["avaliados"]!!)) else "0,0"
+
+        addCell(table, "% Negativa", fonteDados, 2, 1, Element.ALIGN_LEFT)
+        addCell(table, "M", fonteDados, 1, 1, Element.ALIGN_CENTER)
+        repeat(19) { addCell(table, pctNegM, fonteDados, 1, 1, Element.ALIGN_CENTER) }
+
+        addCell(table, "HM", fonteDados, 1, 1, Element.ALIGN_CENTER)
+        repeat(19) { addCell(table, pctNegHM, fonteDados, 1, 1, Element.ALIGN_CENTER) }
+
+        document.add(table)
+        document.add(Paragraph(" "))
+
+        // ── 2. PARÂMETRO DE AVALIAÇÃO (Intervalos Qualitativos) ───────────
+        val pParam = Paragraph("Parâmetro de Avaliação", fonteTituloSecao)
+        pParam.spacingAfter = 6f
+        document.add(pParam)
+
+        val tableParam = PdfPTable(21)
+        tableParam.widthPercentage = 100f
+        tableParam.setWidths(floatArrayOf(
+            15f, 5f,
+            4f, 4f, 4f, 4f, 4f, 5f,
+            4f, 4f, 4f, 4f, 4f, 5f,
+            4f, 4f, 4f, 4f, 4f, 5f,
+            5f
+        ))
+
+        val parametros = listOf(
+            Triple("Excelente ( E )", "19 a 20", 19..20),
+            Triple("Muito Bom ( MB )", "17 a 18", 17..18),
+            Triple("Bom ( B )", "14 a 16", 14..16),
+            Triple("Satisfatório ( S )", "10 a 13", 10..13),
+            Triple("Não Satisfatório( NS )", "0 a 9", 0..9)
+        )
+
+        parametros.forEach { (rotulo, intervaloStr, faixa) ->
+            addCell(tableParam, "$rotulo  [$intervaloStr]", fonteDados, 3, 1, Element.ALIGN_LEFT)
+
+            listOf("H", "M", "HM").forEach { sexo ->
+                addCell(tableParam, sexo, fonteDados, 1, 1, Element.ALIGN_CENTER)
+                val listaAlunosSexo = when (sexo) {
+                    "H" -> alunosMasculinos
+                    "M" -> alunosFemininos
+                    else -> alunos
+                }
+                val contFaixa = listaAlunosSexo.count { aluno ->
+                    var soma = 0f; var cont = 0
+                    disciplinas.forEach { d ->
+                        mapaMT["${aluno.id}_${d.id}"]?.mediaFinal?.let { soma += it; cont++ }
+                    }
+                    val media = if (cont > 0) (soma / cont).toInt() else -1
+                    media in faixa
+                }
+                repeat(19) { addCell(tableParam, "$contFaixa", fonteDados, 1, 1, Element.ALIGN_CENTER) }
+            }
+        }
+
+        document.add(tableParam)
+    }
+
+    private fun addCellComCor(
+        table: PdfPTable,
+        texto: String,
+        fonte: Font,
+        rowspan: Int,
+        colspan: Int,
+        alinhamento: Int,
+        corFundo: BaseColor
+    ) {
+        val cell = PdfPCell(Phrase(texto, fonte))
+        cell.rowspan = rowspan
+        cell.colspan = colspan
+        cell.horizontalAlignment = alinhamento
+        cell.verticalAlignment = Element.ALIGN_MIDDLE
+        cell.backgroundColor = corFundo
+        cell.borderColor = BaseColor.BLACK
+        cell.borderWidth = 1f
+        cell.setPadding(4f)
+        table.addCell(cell)
     }
 }
 

@@ -760,6 +760,10 @@
 
     <!-- Onglets et Navigation -->
     <string name="estatisticas">Statistiques</string>
+    <string name="tabela_de_estatistica_titulo">Tableau de Statistiques</string>
+    <string name="deseja_anexar_tabela_estatistica">Voulez-vous joindre le tableau des statistiques et paramètres d\'évaluation à cette feuille?</string>
+    <string name="sim_anexar_estatistica">Oui, joindre les statistiques</string>
+    <string name="nao_apenas_pauta">Non, feuille uniquement</string>
     <string name="orfaos">Orphelins</string>
     <string name="deficientes">Handicapés</string>
     <string name="voltar">Retour</string>

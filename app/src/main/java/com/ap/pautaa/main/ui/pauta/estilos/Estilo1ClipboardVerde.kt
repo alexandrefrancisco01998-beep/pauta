@@ -148,10 +148,10 @@ object Estilo1ClipboardVerde {
         val contentX = x + padH
         val contentW = w - padH * 2f
 
-        val fsTitulo = (h * 0.040f).coerceIn(5f, 8f)
-        val fsNome   = (h * 0.050f).coerceIn(6f, 9.5f)
-        val fsDisc   = (h * 0.037f).coerceIn(5f, 7f)
-        val fsRodape = (h * 0.037f).coerceIn(5f, 7f)
+        val fsTitulo = 12f
+        val fsNome   = 12f
+        val fsDisc   = 12f
+        val fsRodape = 12f
 
         var curY = imgY - fsNome * 0.4f
 
@@ -171,7 +171,7 @@ object Estilo1ClipboardVerde {
         cb.saveState()
         cb.setColorFill(COR_SUBTEXTO)
         cb.beginText()
-        cb.setFontAndSize(bf, fsTitulo)
+        cb.setFontAndSize(bfBold, fsTitulo)
         cb.showTextAligned(Element.ALIGN_CENTER,
             "$classeNumer  •  $nomeTurma  •  $periodoLabel", x + w / 2f, curY, 0f)
         cb.endText()
@@ -199,7 +199,7 @@ object Estilo1ClipboardVerde {
 
             cb.saveState()
             cb.setColorFill(COR_SUBTEXTO)
-            cb.beginText(); cb.setFontAndSize(bf, fsDisc)
+            cb.beginText(); cb.setFontAndSize(bfBold, fsDisc)
             cb.showTextAligned(Element.ALIGN_LEFT, nomeDisc, contentX, curY, 0f)
             cb.endText()
             cb.restoreState()
@@ -220,11 +220,12 @@ object Estilo1ClipboardVerde {
         }
 
         val mediaFinal   = if (contNotas > 0) somaNotas / contNotas else null
+        val mediaArredondada = mediaFinal?.let { round(it).toInt() }
         val mediaStr     = if (mediaFinal != null) arredondar(mediaFinal) else "-"
         val textoAprovado = context?.getString(R.string.resultado_aprovado) ?: "APROVADO"
         val textoReprovado = context?.getString(R.string.resultado_reprovado) ?: "REPROVADO"
-        val resultadoStr = if (mediaFinal != null) if (mediaFinal >= 10f) textoAprovado else textoReprovado else "-"
-        val corResultado = if (mediaFinal != null && mediaFinal >= 10f) COR_APROVADO else COR_REPROVADO
+        val resultadoStr = if (mediaArredondada != null) if (mediaArredondada >= 10) textoAprovado else textoReprovado else "-"
+        val corResultado = if (mediaArredondada != null && mediaArredondada >= 10) COR_APROVADO else COR_REPROVADO
         val rodapeY      = y + 5f
 
         desenharLinhaH(cb, contentX, contentX + contentW, rodapeY + fsRodape + 4f, COR_BORDA_FESTON, 0.6f)

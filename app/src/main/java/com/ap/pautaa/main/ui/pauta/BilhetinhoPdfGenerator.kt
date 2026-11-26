@@ -261,7 +261,7 @@ class BilhetinhoPdfGenerator(
         }
     }
 
-    private fun arredondar(valor: Float): String = mediaFormatada.format(valor)
+    private fun arredondar(valor: Float): String = SharedPdfHelpers.arredondarNota(valor)
 
     private fun toast(msg: String) =
         Toast.makeText(activity, msg, Toast.LENGTH_LONG).show()

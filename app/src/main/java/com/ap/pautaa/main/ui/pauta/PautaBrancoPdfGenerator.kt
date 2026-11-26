@@ -164,11 +164,11 @@ class PautaBrancoPdfGenerator(
         val corBranca = BaseColor.WHITE
         return mapOf(
             "tituloGrande" to Font(Font.FontFamily.HELVETICA, 14f, Font.BOLD, corPreta),
-            "tituloMedio"  to Font(Font.FontFamily.HELVETICA, 11f, Font.BOLD, corPreta),
-            "textoNormal"  to Font(Font.FontFamily.HELVETICA,  9f, Font.NORMAL, corPreta),
-            "textoBranco"  to Font(Font.FontFamily.HELVETICA,  8f, Font.BOLD, corBranca),
-            "textoMiudo"   to Font(Font.FontFamily.HELVETICA,  7f, Font.NORMAL, corPreta),
-            "textoMiudoB"  to Font(Font.FontFamily.HELVETICA,  7f, Font.BOLD, corPreta)
+            "tituloMedio"  to Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta),
+            "textoNormal"  to Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta),
+            "textoBranco"  to Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corBranca),
+            "textoMiudo"   to Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta),
+            "textoMiudoB"  to Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta)
         )
     }
 

@@ -704,6 +704,10 @@
     <string name="erro_resposta_invalida">Resposta inválida</string>
     <!-- Abas e Navegação -->
     <string name="estatisticas">Estatísticas</string>
+    <string name="tabela_de_estatistica_titulo">Tabela de Estatísticas</string>
+    <string name="deseja_anexar_tabela_estatistica">Deseja anexar a Tabela de Estatística &amp; Parâmetro de Avaliação a esta Pauta?</string>
+    <string name="sim_anexar_estatistica">Sim, Anexar Estatística</string>
+    <string name="nao_apenas_pauta">Não, Apenas a Pauta</string>
     <string name="orfaos">Órfãos</string>
     <string name="deficientes">Deficientes</string>
     <string name="voltar">Voltar</string>

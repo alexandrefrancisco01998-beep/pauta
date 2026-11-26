@@ -3,6 +3,7 @@ package com.ap.pautaa.main.ui.pauta
 import androidx.activity.ComponentActivity
 import android.net.Uri
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import kotlinx.coroutines.CoroutineScope
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.DisciplinaHelper
@@ -38,12 +39,12 @@ class A4PdfGenerator(
     private val fonteH1        = Font(Font.FontFamily.TIMES_ROMAN, 24f, Font.BOLD,   corPreta)
     private val fonteH2        = Font(Font.FontFamily.TIMES_ROMAN, 16f, Font.BOLD,   corPreta)
     private val fonteTitulo    = Font(Font.FontFamily.TIMES_ROMAN, 12f, Font.BOLD,   corPreta)
-    private val fonteDados     = Font(Font.FontFamily.TIMES_ROMAN, 12f, Font.NORMAL, corPreta)
-    private val fonteDadosItal = Font(Font.FontFamily.TIMES_ROMAN, 12f, Font.ITALIC, corPreta)
-    private val fontePequena   = Font(Font.FontFamily.TIMES_ROMAN, 10f, Font.BOLD,   corPreta)
-    private val fontePequenaN  = Font(Font.FontFamily.TIMES_ROMAN, 10f, Font.NORMAL, corPreta)
-    private val fonteHomolog   = Font(Font.FontFamily.TIMES_ROMAN,  9f, Font.NORMAL, corPreta)
-    private val fonteHomologB  = Font(Font.FontFamily.TIMES_ROMAN, 10f, Font.BOLD,   corPreta)
+    private val fonteDados     = Font(Font.FontFamily.TIMES_ROMAN, 12f, Font.BOLD,   corPreta)
+    private val fonteDadosItal = Font(Font.FontFamily.TIMES_ROMAN, 12f, Font.BOLD,   corPreta)
+    private val fontePequena   = Font(Font.FontFamily.TIMES_ROMAN, 12f, Font.BOLD,   corPreta)
+    private val fontePequenaN  = Font(Font.FontFamily.TIMES_ROMAN, 12f, Font.BOLD,   corPreta)
+    private val fonteHomolog   = Font(Font.FontFamily.TIMES_ROMAN, 12f, Font.BOLD,   corPreta)
+    private val fonteHomologB  = Font(Font.FontFamily.TIMES_ROMAN, 12f, Font.BOLD,   corPreta)
 
     private val alturaLinhaAluno   = 22f
     private val alturaLinhaAssin   = 26f
@@ -69,9 +70,23 @@ class A4PdfGenerator(
         )
     }
 
+    private var anexarEstatistica = false
+
     fun iniciar() {
-        val nomeArquivo = "MinhaPauta${nomeTurma.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
-        onLaunchA3(nomeArquivo)
+        AlertDialog.Builder(activity)
+            .setTitle(activity.getString(R.string.tabela_de_estatistica_titulo))
+            .setMessage(activity.getString(R.string.deseja_anexar_tabela_estatistica))
+            .setPositiveButton(activity.getString(R.string.sim_anexar_estatistica)) { _, _ ->
+                anexarEstatistica = true
+                val nomeArquivo = "MinhaPauta${nomeTurma.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
+                onLaunchA3(nomeArquivo)
+            }
+            .setNegativeButton(activity.getString(R.string.nao_apenas_pauta)) { _, _ ->
+                anexarEstatistica = false
+                val nomeArquivo = "MinhaPauta${nomeTurma.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
+                onLaunchA3(nomeArquivo)
+            }
+            .show()
     }
 
     fun gerarNoUri(uri: Uri) {
@@ -253,7 +268,7 @@ class A4PdfGenerator(
                         alunosPagina.forEachIndexed { indexPag, aluno ->
                             val numAluno = ini + indexPag + 1
 
-                            val fonteNumero = Font(Font.FontFamily.TIMES_ROMAN, 11f, Font.NORMAL, corPreta)
+                            val fonteNumero = Font(Font.FontFamily.TIMES_ROMAN, 12f, Font.BOLD, corPreta)
                             addCelulaDados(table, numAluno.toString(), fonteNumero, 1, 1, Element.ALIGN_CENTER)
 
                             addCelulaDados(table, aluno.nome, fonteDadosItal, 1, 1, Element.ALIGN_LEFT)
@@ -313,8 +328,8 @@ class A4PdfGenerator(
                         if (paginaAtual == totalPaginas - 1) {
                             repeat(3) { document.add(Paragraph(" ")) }
 
-                            val fonteRodapeTitulo = Font(Font.FontFamily.TIMES_ROMAN, 12f, Font.NORMAL, corPreta)
-                            val fonteRodapeAos    = Font(Font.FontFamily.TIMES_ROMAN, 11f, Font.NORMAL, corPreta)
+                            val fonteRodapeTitulo = Font(Font.FontFamily.TIMES_ROMAN, 12f, Font.BOLD, corPreta)
+                            val fonteRodapeAos    = Font(Font.FontFamily.TIMES_ROMAN, 12f, Font.BOLD, corPreta)
 
                             val tblRodape = PdfPTable(2)
                             tblRodape.widthPercentage     = 100f
@@ -357,6 +372,9 @@ class A4PdfGenerator(
                         }
                     }
 
+                    if (anexarEstatistica) {
+                        SharedPdfHelpers.desenharTabelaEstatisticaCompleta(document, alunos, mapaMT, disciplinasLimitadas)
+                    }
                     document.close()
                 }
 

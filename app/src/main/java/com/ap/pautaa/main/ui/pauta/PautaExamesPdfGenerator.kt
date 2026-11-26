@@ -3,6 +3,7 @@ package com.ap.pautaa.main.ui.pauta
 import androidx.activity.ComponentActivity
 import android.net.Uri
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -114,21 +115,41 @@ class PautaExamesPdfGenerator(
         }
     }
 
+    private var anexarEstatistica = false
+
     private fun mostrarDialogoAlunosSemExame(opcaoEdFisica: Boolean, mostrarComportamento: Boolean) {
         activity.mostrarDialogoCompose { fecharDialogo ->
             DialogoAlunosSemExameContent(
                 onGerarPauta = { opcaoSemExame ->
                     fecharDialogo()
-                    preferenciasEdFisica = opcaoEdFisica
-                    preferenciasComportamento = mostrarComportamento
-                    preferenciasFaltou = opcaoSemExame
-
-                    val nomeArquivo = "PautaExames${nomeTurma.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
-                    onLaunchPautaExames(nomeArquivo)
+                    mostrarDialogoEstatistica(opcaoEdFisica, mostrarComportamento, opcaoSemExame)
                 },
                 onCancelar = fecharDialogo
             )
         }
+    }
+
+    private fun mostrarDialogoEstatistica(opcaoEdFisica: Boolean, mostrarComportamento: Boolean, opcaoSemExame: Boolean) {
+        AlertDialog.Builder(activity)
+            .setTitle(activity.getString(R.string.tabela_de_estatistica_titulo))
+            .setMessage(activity.getString(R.string.deseja_anexar_tabela_estatistica))
+            .setPositiveButton(activity.getString(R.string.sim_anexar_estatistica)) { _, _ ->
+                anexarEstatistica = true
+                preferenciasEdFisica = opcaoEdFisica
+                preferenciasComportamento = mostrarComportamento
+                preferenciasFaltou = opcaoSemExame
+                val nomeArquivo = "PautaExames${nomeTurma.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
+                onLaunchPautaExames(nomeArquivo)
+            }
+            .setNegativeButton(activity.getString(R.string.nao_apenas_pauta)) { _, _ ->
+                anexarEstatistica = false
+                preferenciasEdFisica = opcaoEdFisica
+                preferenciasComportamento = mostrarComportamento
+                preferenciasFaltou = opcaoSemExame
+                val nomeArquivo = "PautaExames${nomeTurma.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
+                onLaunchPautaExames(nomeArquivo)
+            }
+            .show()
     }
 
     fun gerarNoUri(uri: Uri) {
@@ -249,13 +270,13 @@ class PautaExamesPdfGenerator(
 
                     val fonteTituloGrande = Font(Font.FontFamily.HELVETICA, 20f, Font.BOLD, corPreta)
                     val fonteTituloMedio = Font(Font.FontFamily.HELVETICA, 16f, Font.BOLD, corPreta)
-                    val fonteTextoNormal = Font(Font.FontFamily.HELVETICA, 14f, Font.NORMAL, corPreta)
+                    val fonteTextoNormal = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta)
                     val fonteTitulo = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta)
-                    val fonteNomeManuscrito = Font(Font.FontFamily.HELVETICA, 11f, Font.ITALIC, corPreta)
-                    val fonteNotaManuscrita = Font(Font.FontFamily.HELVETICA, 11f, Font.ITALIC, corPreta)
-                    val fontePequena = Font(Font.FontFamily.HELVETICA, 10f, Font.BOLD, corPreta)
-                    val fonteNumero = Font(Font.FontFamily.HELVETICA, 11f, Font.NORMAL, corPreta)
-                    val fonteFinal = Font(Font.FontFamily.HELVETICA, 10f, Font.BOLD, corAzul)
+                    val fonteNomeManuscrito = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta)
+                    val fonteNotaManuscrita = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta)
+                    val fontePequena = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta)
+                    val fonteNumero = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta)
+                    val fonteFinal = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corAzul)
 
                     val alunosPorPagina = 300
 
@@ -767,6 +788,9 @@ class PautaExamesPdfGenerator(
                         }
                     }
 
+                    if (anexarEstatistica) {
+                        SharedPdfHelpers.desenharTabelaEstatisticaCompleta(document, alunos, mapaMT, disciplinasLimitadas.map { it.first })
+                    }
                     document.close()
                 }
 

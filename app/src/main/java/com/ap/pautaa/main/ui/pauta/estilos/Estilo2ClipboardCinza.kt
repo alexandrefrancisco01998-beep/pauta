@@ -9,6 +9,7 @@ import com.itextpdf.text.BaseColor
 import com.itextpdf.text.Element
 import com.itextpdf.text.pdf.BaseFont
 import com.itextpdf.text.pdf.PdfContentByte
+import kotlin.math.round
 
 /**
  * Estilo 2 — Clipboard Cinza Gradiente
@@ -188,11 +189,12 @@ object Estilo2ClipboardCinza {
         }
 
         val mediaGeral  = if (contNotas > 0) somaNotas / contNotas else null
+        val mediaArredondada = mediaGeral?.let { round(it).toInt() }
         val mediaStr    = if (mediaGeral != null) arredondar(mediaGeral) else "-"
         val textoAprovado = context?.getString(R.string.resultado_aprovado) ?: "APROVADO"
         val textoReprovado = context?.getString(R.string.resultado_reprovado) ?: "REPROVADO"
-        val resultadoStr = if (mediaGeral != null) if (mediaGeral >= 10f) textoAprovado else textoReprovado else "-"
-        val corResultado = if (mediaGeral != null && mediaGeral >= 10f) COR_APROVADO else COR_REPROVADO
+        val resultadoStr = if (mediaArredondada != null) if (mediaArredondada >= 10) textoAprovado else textoReprovado else "-"
+        val corResultado = if (mediaArredondada != null && mediaArredondada >= 10) COR_APROVADO else COR_REPROVADO
         val rodapeY = y + 5f
 
         cb.saveState(); cb.setColorStroke(COR_LINHA); cb.setLineWidth(0.5f)

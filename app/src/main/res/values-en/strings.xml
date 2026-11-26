@@ -632,6 +632,10 @@
 
     <!-- Abas e Navegação -->
     <string name="estatisticas">Statistics</string>
+    <string name="tabela_de_estatistica_titulo">Statistics Table</string>
+    <string name="deseja_anexar_tabela_estatistica">Do you want to attach the Statistics &amp; Evaluation Parameters Table to this sheet?</string>
+    <string name="sim_anexar_estatistica">Yes, Attach Statistics</string>
+    <string name="nao_apenas_pauta">No, Sheet Only</string>
     <string name="orfaos">Orphans</string>
     <string name="deficientes">Disabled</string>
     <string name="voltar">Back</string>

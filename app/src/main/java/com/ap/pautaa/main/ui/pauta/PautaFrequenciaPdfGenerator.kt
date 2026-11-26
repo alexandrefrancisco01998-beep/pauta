@@ -3,6 +3,7 @@ package com.ap.pautaa.main.ui.pauta
 import androidx.activity.ComponentActivity
 import android.net.Uri
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import kotlinx.coroutines.CoroutineScope
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.AlunoHelper
@@ -69,9 +70,23 @@ class PautaFrequenciaPdfGenerator(
         )
     }
 
+    private var anexarEstatistica = false
+
     fun iniciar() {
-        val nomeArquivo = "Pauta${nomeTurma.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
-        onLaunchPauta(nomeArquivo)
+        AlertDialog.Builder(activity)
+            .setTitle(activity.getString(R.string.tabela_de_estatistica_titulo))
+            .setMessage(activity.getString(R.string.deseja_anexar_tabela_estatistica))
+            .setPositiveButton(activity.getString(R.string.sim_anexar_estatistica)) { _, _ ->
+                anexarEstatistica = true
+                val nomeArquivo = "PautaFrequencia_${nomeTurma.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
+                onLaunchPauta(nomeArquivo)
+            }
+            .setNegativeButton(activity.getString(R.string.nao_apenas_pauta)) { _, _ ->
+                anexarEstatistica = false
+                val nomeArquivo = "PautaFrequencia_${nomeTurma.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
+                onLaunchPauta(nomeArquivo)
+            }
+            .show()
     }
 
     fun gerarNoUri(uri: Uri) {
@@ -156,6 +171,9 @@ class PautaFrequenciaPdfGenerator(
                         adicionarRodape(document, paginaAtual, totalPaginas, fontes)
                     }
 
+                    if (anexarEstatistica) {
+                        SharedPdfHelpers.desenharTabelaEstatisticaCompleta(document, alunos, mapaMT, disciplinasLimitadas)
+                    }
                     document.close()
                 }
 
@@ -173,13 +191,13 @@ class PautaFrequenciaPdfGenerator(
         return FontesPDF(
             tituloGrande = Font(Font.FontFamily.HELVETICA, 20f, Font.BOLD, corPreta),
             tituloMedio = Font(Font.FontFamily.HELVETICA, 16f, Font.BOLD, corPreta),
-            textoNormal = Font(Font.FontFamily.HELVETICA, 14f, Font.NORMAL, corPreta),
+            textoNormal = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta),
             titulo = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta),
-            nomeManuscrito = Font(Font.FontFamily.HELVETICA, 11f, Font.ITALIC, corPreta),
-            notaManuscrita = Font(Font.FontFamily.HELVETICA, 11f, Font.ITALIC, corPreta),
-            resultadoManuscrito = Font(Font.FontFamily.HELVETICA, 11f, Font.ITALIC, corPreta),
-            pequena = Font(Font.FontFamily.HELVETICA, 10f, Font.BOLD, corPreta),
-            numero = Font(Font.FontFamily.HELVETICA, 11f, Font.NORMAL, corPreta)
+            nomeManuscrito = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta),
+            notaManuscrita = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta),
+            resultadoManuscrito = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta),
+            pequena = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta),
+            numero = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta)
         )
     }
 

@@ -167,11 +167,11 @@ class BoletimPdfGenerator(
         val writer = PdfWriter.getInstance(document, outputStream)
         document.open()
 
-        val fontNormal = FontFactory.getFont(FontFactory.HELVETICA, 12f, BaseColor.BLACK)
+        val fontNormal = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12f, BaseColor.BLACK)
         val fontBold = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12f, BaseColor.BLACK)
-        val fontSmall = FontFactory.getFont(FontFactory.HELVETICA, 10f, BaseColor.BLACK)
-        val fontTableHeader = FontFactory.getFont(FontFactory.HELVETICA, 9f, BaseColor.BLACK)
-        val fontTable = FontFactory.getFont(FontFactory.HELVETICA, 11f, BaseColor.BLACK)
+        val fontSmall = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12f, BaseColor.BLACK)
+        val fontTableHeader = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12f, BaseColor.BLACK)
+        val fontTable = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12f, BaseColor.BLACK)
 
         try {
             val bitmap = android.graphics.BitmapFactory.decodeResource(activity.resources, R.drawable.emblema)
