@@ -39,7 +39,7 @@ import com.ap.pautaa.R
 enum class SubTelaConfiguracao {
     PRINCIPAL,
     PARAMETROS_NOTAS,          // CARD 1
-    DISCIPLINAS_OBRIGATORIAS,  // CARD 2
+    DISCIPLINAS_OBRIGATORIAS,  // CARD 2hhh
     FORMATACAO_WORD_FOLHA      // CARD 3
 }
 
