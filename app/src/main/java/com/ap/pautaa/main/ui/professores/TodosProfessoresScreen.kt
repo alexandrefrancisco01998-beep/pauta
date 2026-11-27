@@ -88,6 +88,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.ap.pautaa.R
+import com.ap.pautaa.util.TimeUtils
 import com.google.firebase.auth.FirebaseAuth
 
 private fun fotoKey(id: String) = "foto_professor_$id"
@@ -149,17 +150,18 @@ fun TodosProfessoresScreen(
         viewModel.onQueryChange("")
     }
 
-    val idsProfessores = remember(professores) { professores.map { it.id } }
-    val ativos = remember(idsProfessores) {
+    val ativos = remember(professores) {
         professores
-            .filter { it.estaAtivo() }
-            .shuffled()
-            .sortedBy { !it.isOnline }
+            .filter { it.isOnline || it.estaAtivo() }
+            .sortedWith(
+                compareByDescending<ProfessorItem> { it.isOnline }
+                    .thenByDescending { it.lastActive }
+            )
             .take(10)
     }
 
     val listaFiltrada = remember(query, professores) {
-        if (query.isBlank()) {
+        val base = if (query.isBlank()) {
             professores
         } else {
             professores.filter {
@@ -167,6 +169,11 @@ fun TodosProfessoresScreen(
                         it.specialty.contains(query, ignoreCase = true)
             }
         }
+        base.sortedWith(
+            compareByDescending<ProfessorItem> { it.isOnline }
+                .thenByDescending { it.lastActive }
+                .thenBy { it.name }
+        )
     }
 
     val quantidadeVisivel = uiState.quantidadeVisivel
@@ -565,8 +572,9 @@ private fun CardAtivo(
                 sharedTransitionScope = sharedTransitionScope,
                 animatedContentScope = animatedContentScope
             )
+            val statusTexto = TimeUtils.formatarTempoOnline(professor.isOnline, professor.lastActive)
             Text(
-                text = if (professor.isOnline) stringResource(R.string.professores_status_online) else stringResource(R.string.professores_status_ativo_recentemente),
+                text = statusTexto,
                 style = MaterialTheme.typography.labelSmall,
                 color = if (professor.isOnline) CorOnline else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1
@@ -636,10 +644,12 @@ private fun LinhaProfessor(
                     sharedTransitionScope = sharedTransitionScope,
                     animatedContentScope = animatedContentScope
                 )
+                val statusTexto = TimeUtils.formatarTempoOnline(professor.isOnline, professor.lastActive)
+                val subTexto = if (professor.specialty.isNotBlank()) "${professor.specialty} • $statusTexto" else statusTexto
                 Text(
-                    text = professor.specialty,
+                    text = subTexto,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (professor.isOnline) CorOnline else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 1.dp)

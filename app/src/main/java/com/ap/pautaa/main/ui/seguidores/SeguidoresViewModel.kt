@@ -37,6 +37,7 @@ data class SeguidorItem(
     val followersCount: Int = 0,
     val isFollowing: Boolean = false,
     val isOnline: Boolean = false,
+    val lastActive: Long = 0L,
     val isPro: Boolean = false
 )
 
@@ -235,7 +236,8 @@ class SeguidoresViewModel(application: Application) : AndroidViewModel(applicati
 
     private fun SeguidorItem.comPresenca(snapshot: DataSnapshot): SeguidorItem {
         val isOnline = snapshot.child(id).child("isOnline").getValue(Boolean::class.java) ?: false
-        return if (isOnline == this.isOnline) this else copy(isOnline = isOnline)
+        val lastActive = snapshot.child(id).child("lastActive").getValue(Long::class.java) ?: 0L
+        return if (isOnline == this.isOnline && lastActive == this.lastActive) this else copy(isOnline = isOnline, lastActive = lastActive)
     }
 
     fun alternarFollow(seguidor: SeguidorItem) {

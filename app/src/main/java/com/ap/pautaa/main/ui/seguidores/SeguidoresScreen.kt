@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.ap.pautaa.R
+import com.ap.pautaa.util.TimeUtils
 import com.google.firebase.auth.FirebaseAuth
 
 private val CorOnline = Color(0xFF34A853)
@@ -178,11 +179,18 @@ fun SeguidoresScreen(
                             onTentarNovamente = { viewModel.tentarNovamente(userIdResolvido, abaSelecionada) }
                         )
                     }
+                    val listaOrdenada = remember(lista) {
+                        lista.sortedWith(
+                            compareByDescending<SeguidorItem> { it.isOnline }
+                                .thenByDescending { it.lastActive }
+                                .thenBy { it.name }
+                        )
+                    }
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(vertical = 8.dp)
                     ) {
-                        items(lista, key = { it.id }) { seguidor ->
+                        items(listaOrdenada, key = { it.id }) { seguidor ->
                             LinhaSeguidor(
                                 seguidor = seguidor,
                                 mostrarBotaoSeguir = seguidor.id != currentUserId,
@@ -392,6 +400,8 @@ private fun LinhaSeguidor(
 
         Spacer(Modifier.width(12.dp))
 
+        val statusTexto = TimeUtils.formatarTempoOnline(seguidor.isOnline, seguidor.lastActive)
+        val especialidade = seguidor.specialty.ifEmpty { stringResource(R.string.professores_professor_padrao) }
         Column(modifier = Modifier.weight(1f)) {
             NomeComTransicao(
                 nome = seguidor.name,
@@ -400,9 +410,9 @@ private fun LinhaSeguidor(
                 animatedContentScope = animatedContentScope
             )
             Text(
-                text = seguidor.specialty.ifEmpty { stringResource(R.string.professores_professor_padrao) },
+                text = "$especialidade • $statusTexto",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = if (seguidor.isOnline) CorOnline else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
