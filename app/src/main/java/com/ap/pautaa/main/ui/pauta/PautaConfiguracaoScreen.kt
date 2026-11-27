@@ -1,5 +1,4 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.ap.pautaa.main.ui.pauta
 
 import android.widget.Toast
