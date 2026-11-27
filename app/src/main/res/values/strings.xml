@@ -708,6 +708,20 @@
     <string name="deseja_anexar_tabela_estatistica">Deseja anexar a Tabela de Estatística &amp; Parâmetro de Avaliação a esta Pauta?</string>
     <string name="sim_anexar_estatistica">Sim, Anexar Estatística</string>
     <string name="nao_apenas_pauta">Não, Apenas a Pauta</string>
+    <string name="definicoes_da_pauta_titulo">Definições da Pauta</string>
+    <string name="anexar_tabela_estatistica_check">Anexar Tabela de Estatística &amp; Parâmetros</string>
+    <string name="criterio_avaliados_label">Critério para ser considerado "Avaliado" na estatística:</string>
+    <string name="criterio_mt">Média Trimestral (MT) [Padrão Oficial]</string>
+    <string name="criterio_at">Nota de Avaliação Transversal (AT)</string>
+    <string name="criterio_acs">Nota de Avaliação Contínua (ACS)</string>
+    <string name="criterio_qualquer">Qualquer Nota Lançada</string>
+    <string name="secao_frequencia_exclusoes">Frequência, Dispensas e Exclusões</string>
+    <string name="exclusao_todos">Mostrar Todos os Alunos</string>
+    <string name="exclusao_dispensados">Filtrar Dispensados (MT &gt;= 16) e Excluídos</string>
+    <string name="exclusao_faltas">Filtrar Excluídos por Faltas</string>
+    <string name="exibir_areas_letras_ciencias">Exibir Classificação por Áreas (Letras / Ciências)</string>
+    <string name="formato_da_folha_label">Formato do Papel / Folha</string>
+    <string name="btn_obter_a_pauta">Obter a Pauta</string>
     <string name="orfaos">Órfãos</string>
     <string name="deficientes">Deficientes</string>
     <string name="voltar">Voltar</string>

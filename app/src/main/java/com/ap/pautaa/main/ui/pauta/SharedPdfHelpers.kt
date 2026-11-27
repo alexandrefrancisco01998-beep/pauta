@@ -316,7 +316,8 @@ object SharedPdfHelpers {
         document: Document,
         alunos: List<Aluno>,
         mapaMT: Map<String, MTData>,
-        disciplinas: List<Disciplina>
+        disciplinas: List<Disciplina>,
+        config: ConfiguracaoPauta = ConfiguracaoPauta()
     ) {
         document.newPage()
 

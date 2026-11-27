@@ -115,41 +115,36 @@ class PautaExamesPdfGenerator(
         }
     }
 
-    private var anexarEstatistica = false
+    private var configuracaoPauta = ConfiguracaoPauta()
 
     private fun mostrarDialogoAlunosSemExame(opcaoEdFisica: Boolean, mostrarComportamento: Boolean) {
         activity.mostrarDialogoCompose { fecharDialogo ->
             DialogoAlunosSemExameContent(
                 onGerarPauta = { opcaoSemExame ->
                     fecharDialogo()
-                    mostrarDialogoEstatistica(opcaoEdFisica, mostrarComportamento, opcaoSemExame)
+                    mostrarDialogoConfiguracao(opcaoEdFisica, mostrarComportamento, opcaoSemExame)
                 },
                 onCancelar = fecharDialogo
             )
         }
     }
 
-    private fun mostrarDialogoEstatistica(opcaoEdFisica: Boolean, mostrarComportamento: Boolean, opcaoSemExame: Boolean) {
-        AlertDialog.Builder(activity)
-            .setTitle(activity.getString(R.string.tabela_de_estatistica_titulo))
-            .setMessage(activity.getString(R.string.deseja_anexar_tabela_estatistica))
-            .setPositiveButton(activity.getString(R.string.sim_anexar_estatistica)) { _, _ ->
-                anexarEstatistica = true
-                preferenciasEdFisica = opcaoEdFisica
-                preferenciasComportamento = mostrarComportamento
-                preferenciasFaltou = opcaoSemExame
-                val nomeArquivo = "PautaExames${nomeTurma.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
-                onLaunchPautaExames(nomeArquivo)
-            }
-            .setNegativeButton(activity.getString(R.string.nao_apenas_pauta)) { _, _ ->
-                anexarEstatistica = false
-                preferenciasEdFisica = opcaoEdFisica
-                preferenciasComportamento = mostrarComportamento
-                preferenciasFaltou = opcaoSemExame
-                val nomeArquivo = "PautaExames${nomeTurma.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
-                onLaunchPautaExames(nomeArquivo)
-            }
-            .show()
+    private fun mostrarDialogoConfiguracao(opcaoEdFisica: Boolean, mostrarComportamento: Boolean, opcaoSemExame: Boolean) {
+        activity.mostrarDialogoCompose { fecharDialogo ->
+            DialogoConfiguracaoPautaContent(
+                tituloPauta = activity.getString(R.string.pauta_de_exames),
+                onObterPauta = { config ->
+                    fecharDialogo()
+                    configuracaoPauta = config
+                    preferenciasEdFisica = opcaoEdFisica
+                    preferenciasComportamento = mostrarComportamento
+                    preferenciasFaltou = opcaoSemExame
+                    val nomeArquivo = "PautaExames${nomeTurma.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
+                    onLaunchPautaExames(nomeArquivo)
+                },
+                onCancelar = fecharDialogo
+            )
+        }
     }
 
     fun gerarNoUri(uri: Uri) {
@@ -788,8 +783,8 @@ class PautaExamesPdfGenerator(
                         }
                     }
 
-                    if (anexarEstatistica) {
-                        SharedPdfHelpers.desenharTabelaEstatisticaCompleta(document, alunos, mapaMT, disciplinasLimitadas.map { it.first })
+                    if (configuracaoPauta.anexarEstatistica) {
+                        SharedPdfHelpers.desenharTabelaEstatisticaCompleta(document, alunos, mapaMT, disciplinasLimitadas.map { it.first }, configuracaoPauta)
                     }
                     document.close()
                 }

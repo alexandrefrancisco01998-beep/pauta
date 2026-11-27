@@ -636,6 +636,20 @@
     <string name="deseja_anexar_tabela_estatistica">Do you want to attach the Statistics &amp; Evaluation Parameters Table to this sheet?</string>
     <string name="sim_anexar_estatistica">Yes, Attach Statistics</string>
     <string name="nao_apenas_pauta">No, Sheet Only</string>
+    <string name="definicoes_da_pauta_titulo">Sheet Settings</string>
+    <string name="anexar_tabela_estatistica_check">Attach Statistics &amp; Parameters Table</string>
+    <string name="criterio_avaliados_label">Criterion to be considered "Evaluated" in statistics:</string>
+    <string name="criterio_mt">Quarterly Average (MT) [Official Standard]</string>
+    <string name="criterio_at">Transversal Evaluation Grade (AT)</string>
+    <string name="criterio_acs">Continuous Evaluation Grade (ACS)</string>
+    <string name="criterio_qualquer">Any Recorded Grade</string>
+    <string name="secao_frequencia_exclusoes">Attendance, Exemptions &amp; Exclusions</string>
+    <string name="exclusao_todos">Show All Students</string>
+    <string name="exclusao_dispensados">Filter Exempt (MT &gt;= 16) and Excluded</string>
+    <string name="exclusao_faltas">Filter Excluded by Absences</string>
+    <string name="exibir_areas_letras_ciencias">Display Subject Area Classification (Humanities / Sciences)</string>
+    <string name="formato_da_folha_label">Paper / Sheet Format</string>
+    <string name="btn_obter_a_pauta">Get Sheet</string>
     <string name="orfaos">Orphans</string>
     <string name="deficientes">Disabled</string>
     <string name="voltar">Back</string>

@@ -764,6 +764,20 @@
     <string name="deseja_anexar_tabela_estatistica">Voulez-vous joindre le tableau des statistiques et paramètres d\'évaluation à cette feuille?</string>
     <string name="sim_anexar_estatistica">Oui, joindre les statistiques</string>
     <string name="nao_apenas_pauta">Non, feuille uniquement</string>
+    <string name="definicoes_da_pauta_titulo">Paramètres de la Feuille</string>
+    <string name="anexar_tabela_estatistica_check">Joindre le Tableau des Statistiques &amp; Paramètres</string>
+    <string name="criterio_avaliados_label">Critère para ser considerado "Évalué" dans les statistiques:</string>
+    <string name="criterio_mt">Moyenne Trimestrielle (MT) [Norme Officielle]</string>
+    <string name="criterio_at">Note d\'Évaluation Transversale (AT)</string>
+    <string name="criterio_acs">Note d\'Évaluation Continue (ACS)</string>
+    <string name="criterio_qualquer">Toute Note Enregistrée</string>
+    <string name="secao_frequencia_exclusoes">Présence, Dispenses et Exclusions</string>
+    <string name="exclusao_todos">Afficher Tous les Élèves</string>
+    <string name="exclusao_dispensados">Filtrar les Dispensés (MT &gt;= 16) et Exclus</string>
+    <string name="exclusao_faltas">Filtrar les Exclus para Absences</string>
+    <string name="exibir_areas_letras_ciencias">Afficher la Classification par Domaines (Lettres / Sciences)</string>
+    <string name="formato_da_folha_label">Format do Papier / Feuille</string>
+    <string name="btn_obter_a_pauta">Obtenir la Feuille</string>
     <string name="orfaos">Orphelins</string>
     <string name="deficientes">Handicapés</string>
     <string name="voltar">Retour</string>

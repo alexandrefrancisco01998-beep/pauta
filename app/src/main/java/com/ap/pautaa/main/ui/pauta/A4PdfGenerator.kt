@@ -70,23 +70,21 @@ class A4PdfGenerator(
         )
     }
 
-    private var anexarEstatistica = false
+    private var configuracaoPauta = ConfiguracaoPauta()
 
     fun iniciar() {
-        AlertDialog.Builder(activity)
-            .setTitle(activity.getString(R.string.tabela_de_estatistica_titulo))
-            .setMessage(activity.getString(R.string.deseja_anexar_tabela_estatistica))
-            .setPositiveButton(activity.getString(R.string.sim_anexar_estatistica)) { _, _ ->
-                anexarEstatistica = true
-                val nomeArquivo = "MinhaPauta${nomeTurma.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
-                onLaunchA3(nomeArquivo)
-            }
-            .setNegativeButton(activity.getString(R.string.nao_apenas_pauta)) { _, _ ->
-                anexarEstatistica = false
-                val nomeArquivo = "MinhaPauta${nomeTurma.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
-                onLaunchA3(nomeArquivo)
-            }
-            .show()
+        activity.mostrarDialogoCompose { fecharDialogo ->
+            DialogoConfiguracaoPautaContent(
+                tituloPauta = activity.getString(R.string.pauta_a4),
+                onObterPauta = { config ->
+                    fecharDialogo()
+                    configuracaoPauta = config
+                    val nomeArquivo = "PautaA4_${nomeTurma.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
+                    onLaunchA3(nomeArquivo)
+                },
+                onCancelar = fecharDialogo
+            )
+        }
     }
 
     fun gerarNoUri(uri: Uri) {
@@ -372,8 +370,8 @@ class A4PdfGenerator(
                         }
                     }
 
-                    if (anexarEstatistica) {
-                        SharedPdfHelpers.desenharTabelaEstatisticaCompleta(document, alunos, mapaMT, disciplinasLimitadas)
+                    if (configuracaoPauta.anexarEstatistica) {
+                        SharedPdfHelpers.desenharTabelaEstatisticaCompleta(document, alunos, mapaMT, disciplinasLimitadas, configuracaoPauta)
                     }
                     document.close()
                 }
