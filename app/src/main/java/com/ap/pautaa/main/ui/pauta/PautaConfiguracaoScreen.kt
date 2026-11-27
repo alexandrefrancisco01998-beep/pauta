@@ -417,6 +417,7 @@ private fun SubTelaDisciplinasObrigatorias(
 }
 
 // ── SUB-TELA 3: FORMATAÇÃO WORD & FORMATO DA FOLHA ────────────────────────────
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SubTelaFormatacaoWordFolha(
     configInicial: ConfiguracaoPauta,
