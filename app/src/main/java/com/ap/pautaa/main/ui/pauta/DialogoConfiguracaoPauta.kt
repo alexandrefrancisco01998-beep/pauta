@@ -40,8 +40,13 @@ data class ConfiguracaoPauta(
     val formatoFolha: String = "A2",
     val notaMinimaLetras: Float = 10f,
     val notaMinimaCiencias: Float = 10f,
+    val notaMinimaPassagemClasse: Float = 10f,
     val disciplinasObrigatoriasAdmissao: Set<String> = setOf("Português", "Matemática"),
-    val notasMinimasPorDisciplina: Map<String, Float> = emptyMap()
+    val notasMinimasPorDisciplina: Map<String, Float> = emptyMap(),
+    val tamanhoFonteWord: Int = 12,
+    val espacamentoLinhasNomes: Float = 22f,
+    val abreviarNomesMeio: Boolean = true,
+    val nomesEmMaiusculas: Boolean = true
 )
 
 @Composable

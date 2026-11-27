@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -41,7 +42,8 @@ enum class SubTelaConfiguracao {
     NOTAS_SECAO,
     DISCIPLINAS_OBRIGATORIAS,
     NOTAS_DISCIPLINA,
-    FORMATO_PAPEL
+    FORMATO_PAPEL,
+    FORMATACAO_TEXTO
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -87,9 +89,7 @@ fun PautaConfiguracaoScreen(
     ) { tela ->
         when (tela) {
             SubTelaConfiguracao.PRINCIPAL -> TelaPrincipalConfiguracao(
-                tituloPauta = tituloPauta,
                 config = configAtual,
-                disciplinas = listaDisciplinasReais,
                 onAbrirSubTela = { subTelaAtual = it }
             )
 
@@ -119,6 +119,11 @@ fun PautaConfiguracaoScreen(
                 configInicial = configAtual,
                 onSalvar = { salvarConfig(it) }
             )
+
+            SubTelaConfiguracao.FORMATACAO_TEXTO -> SubTelaFormatacaoTexto(
+                configInicial = configAtual,
+                onSalvar = { salvarConfig(it) }
+            )
         }
     }
 }
@@ -126,9 +131,7 @@ fun PautaConfiguracaoScreen(
 // ── TELA PRINCIPAL (LISTA DE CARDS ESTILO CONFIGURAÇÕES DO CELULAR) ───────────
 @Composable
 private fun TelaPrincipalConfiguracao(
-    tituloPauta: String,
     config: ConfiguracaoPauta,
-    disciplinas: List<String>,
     onAbrirSubTela: (SubTelaConfiguracao) -> Unit
 ) {
     Column(
@@ -173,7 +176,15 @@ private fun TelaPrincipalConfiguracao(
             onClick = { onAbrirSubTela(SubTelaConfiguracao.NOTAS_DISCIPLINA) }
         )
 
-        // CARD 5: FORMATO DA FOLHA
+        // CARD 5: FORMATAÇÃO DE TEXTO E NOMES (ESTILO WORD)
+        CardConfiguracaoItem(
+            icone = Icons.Default.TextFields,
+            titulo = stringResource(R.string.secao_formatacao_texto_nomes),
+            subtitulo = "Fonte: ${config.tamanhoFonteWord}pt | Nomes: ${if (config.nomesEmMaiusculas) "MAIÚSCULAS" else "Normal"}",
+            onClick = { onAbrirSubTela(SubTelaConfiguracao.FORMATACAO_TEXTO) }
+        )
+
+        // CARD 6: FORMATO DA FOLHA
         CardConfiguracaoItem(
             icone = Icons.Default.FormatSize,
             titulo = stringResource(R.string.formato_da_folha_label),
@@ -465,7 +476,148 @@ private fun SubTelaNotasDisciplina(
     }
 }
 
-// ── SUB-TELA 5: FORMATO DA FOLHA ──────────────────────────────────────────────
+// ── SUB-TELA 5: FORMATAÇÃO DE TEXTO E NOMES (ESTILO WORD) ──────────────────────
+@Composable
+private fun SubTelaFormatacaoTexto(
+    configInicial: ConfiguracaoPauta,
+    onSalvar: (ConfiguracaoPauta) -> Unit
+) {
+    var tamanhoFonte by remember { mutableStateOf(configInicial.tamanhoFonteWord) }
+    var espacamento by remember { mutableStateOf(configInicial.espacamentoLinhasNomes) }
+    var abreviarMeio by remember { mutableStateOf(configInicial.abreviarNomesMeio) }
+    var maiusculas by remember { mutableStateOf(configInicial.nomesEmMaiusculas) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(20.dp)
+            .verticalScroll(rememberScrollState())
+    ) {
+        // TAMANHO DA FONTE WORD
+        Text(
+            text = stringResource(R.string.tamanho_fonte_word_label),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf(10, 11, 12, 14).forEach { sz ->
+                FilterChip(
+                    selected = tamanhoFonte == sz,
+                    onClick = { tamanhoFonte = sz },
+                    label = { Text("${sz}pt", fontWeight = FontWeight.Bold) }
+                )
+            }
+        }
+
+        Spacer(Modifier.height(20.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(16.dp))
+
+        // ESPAÇAMENTO DE LINHAS E ALTURA DOS NOMES
+        Text(
+            text = stringResource(R.string.espacamento_linhas_nomes_label),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf(
+                18f to "Compacto (18pt)",
+                22f to "Normal (22pt)",
+                26f to "Expandido (26pt)"
+            ).forEach { (v, rotulo) ->
+                FilterChip(
+                    selected = espacamento == v,
+                    onClick = { espacamento = v },
+                    label = { Text(rotulo) }
+                )
+            }
+        }
+
+        Spacer(Modifier.height(20.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(16.dp))
+
+        // SWITCH: ABREVIAR NOMES DO MEIO
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { abreviarMeio = !abreviarMeio }
+                .padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.abreviar_nomes_meio_label),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = if (abreviarMeio) "Exemplo: João A. B. Silva" else "Exemplo: João António Bento Silva",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Switch(checked = abreviarMeio, onCheckedChange = { abreviarMeio = it })
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        // SWITCH: ESCREVER TODOS OS NOMES EM MAIÚSCULAS
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { maiusculas = !maiusculas }
+                .padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.nomes_em_maiusculas_label),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    text = if (maiusculas) "Exemplo: JOÃO SILVA" else "Exemplo: João Silva",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Switch(checked = maiusculas, onCheckedChange = { maiusculas = it })
+        }
+
+        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(24.dp))
+
+        Button(
+            onClick = {
+                onSalvar(
+                    configInicial.copy(
+                        tamanhoFonteWord = tamanhoFonte,
+                        espacamentoLinhasNomes = espacamento,
+                        abreviarNomesMeio = abreviarMeio,
+                        nomesEmMaiusculas = maiusculas
+                    )
+                )
+            },
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+        ) {
+            Icon(Icons.Default.Save, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.salvar_configuracoes), fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+// ── SUB-TELA 6: FORMATO DA FOLHA ──────────────────────────────────────────────
 @Composable
 private fun SubTelaFormatoPapel(
     configInicial: ConfiguracaoPauta,

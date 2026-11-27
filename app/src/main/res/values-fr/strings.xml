@@ -768,7 +768,13 @@
     <string name="anexar_tabela_estatistica_check">Joindre le Tableau des Statistiques &amp; Paramètres</string>
     <string name="criterio_avaliados_label">Critère para ser considerado "Évalué" dans les statistiques:</string>
     <string name="criterio_mt">Moyenne Trimestrielle (MT) [Norme Officielle]</string>
-    <string name="criterio_at">Note d\'Évaluation Transversale (AT)</string>
+    <string name="criterio_at">Note d\'Évaluation Trimestrielle (AT)</string>
+    <string name="nota_minima_passagem_label">Note minimale pour passer en classe (ex: 10.0)</string>
+    <string name="tamanho_fonte_word_label">Taille de police des lettres (Norme Word)</string>
+    <string name="espacamento_linhas_nomes_label">Espacement des lignes et hauteur des noms</string>
+    <string name="abreviar_nomes_meio_label">Abréger les segundos prénoms (ex: Jean A. B. Dupont)</string>
+    <string name="nomes_em_maiusculas_label">Écrire tous les noms en MAJUSCULES</string>
+    <string name="secao_formatacao_texto_nomes">Formatage du texte et dos noms (Style Word)</string>
     <string name="criterio_acs">Note d\'Évaluation Continue (ACS)</string>
     <string name="criterio_qualquer">Toute Note Enregistrée</string>
     <string name="secao_frequencia_exclusoes">Présence, Dispenses et Exclusions</string>

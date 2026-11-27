@@ -260,7 +260,12 @@ class A4PdfGenerator(
                             val fonteNumero = Font(Font.FontFamily.TIMES_ROMAN, 12f, Font.BOLD, corPreta)
                             addCelulaDados(table, numAluno.toString(), fonteNumero, 1, 1, Element.ALIGN_CENTER)
 
-                            addCelulaDados(table, aluno.nome, fonteDadosItal, 1, 1, Element.ALIGN_LEFT)
+                            val nomeFormatado = SharedPdfHelpers.formatarNomeAlunoCustom(
+                nomeCompleto = aluno.nome,
+                emMaiusculas = configuracaoPauta.nomesEmMaiusculas,
+                abreviarMeio = configuracaoPauta.abreviarNomesMeio
+            )
+            addCelulaDados(table, nomeFormatado, fonteDadosItal, 1, 1, Element.ALIGN_LEFT)
 
                             val mapaMTAluno     = mutableMapOf<Long, MTData>()
                             var somaMedias      = 0f

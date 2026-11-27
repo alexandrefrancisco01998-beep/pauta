@@ -110,6 +110,19 @@ object SharedPdfHelpers {
         }
     }
 
+    fun formatarNomeAlunoCustom(
+        nomeCompleto: String,
+        emMaiusculas: Boolean = true,
+        abreviarMeio: Boolean = true
+    ): String {
+        var nomeFinal = if (abreviarMeio) {
+            formatarNomeAluno(nomeCompleto)
+        } else {
+            nomeCompleto.trim().replace(Regex("\\s+"), " ")
+        }
+        return if (emMaiusculas) nomeFinal.uppercase() else nomeFinal
+    }
+
     // Função auxiliar para células profissionais
     fun addCellProfessional(table: PdfPTable, content: String, font: Font, rowspan: Int, colspan: Int, alignment: Int) {
         val cell = PdfPCell(Phrase(content, font))

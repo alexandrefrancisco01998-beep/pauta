@@ -378,7 +378,11 @@ class PautaFrequenciaPdfGenerator(
 
             SharedPdfHelpers.addCellProfessional(table, numeroAluno.toString(), fontes.numero, 1, 1, Element.ALIGN_CENTER)
 
-            val nomeFormatado = SharedPdfHelpers.formatarNomeAluno(aluno.nome)
+            val nomeFormatado = SharedPdfHelpers.formatarNomeAlunoCustom(
+                nomeCompleto = aluno.nome,
+                emMaiusculas = configuracaoPauta.nomesEmMaiusculas,
+                abreviarMeio = configuracaoPauta.abreviarNomesMeio
+            )
             SharedPdfHelpers.addCellProfessional(table, nomeFormatado, fontes.nomeManuscrito, 1, 1, Element.ALIGN_LEFT)
 
             var somaMedias = 0f

@@ -640,7 +640,13 @@
     <string name="anexar_tabela_estatistica_check">Attach Statistics &amp; Parameters Table</string>
     <string name="criterio_avaliados_label">Criterion to be considered "Evaluated" in statistics:</string>
     <string name="criterio_mt">Quarterly Average (MT) [Official Standard]</string>
-    <string name="criterio_at">Transversal Evaluation Grade (AT)</string>
+    <string name="criterio_at">Trimestral Evaluation Grade (AT)</string>
+    <string name="nota_minima_passagem_label">Minimum Grade to Pass Class (e.g. 10.0)</string>
+    <string name="tamanho_fonte_word_label">Font Size of Letters (Word Standard)</string>
+    <string name="espacamento_linhas_nomes_label">Line Spacing and Name Height</string>
+    <string name="abreviar_nomes_meio_label">Abbreviate Middle Names (e.g. John A. B. Smith)</string>
+    <string name="nomes_em_maiusculas_label">Write All Names in UPPERCASE</string>
+    <string name="secao_formatacao_texto_nomes">Text and Name Formatting (Word Style)</string>
     <string name="criterio_acs">Continuous Evaluation Grade (ACS)</string>
     <string name="criterio_qualquer">Any Recorded Grade</string>
     <string name="secao_frequencia_exclusoes">Attendance, Exemptions &amp; Exclusions</string>

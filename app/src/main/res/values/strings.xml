@@ -712,7 +712,13 @@
     <string name="anexar_tabela_estatistica_check">Anexar Tabela de Estatística &amp; Parâmetros</string>
     <string name="criterio_avaliados_label">Critério para ser considerado "Avaliado" na estatística:</string>
     <string name="criterio_mt">Média Trimestral (MT) [Padrão Oficial]</string>
-    <string name="criterio_at">Nota de Avaliação Transversal (AT)</string>
+    <string name="criterio_at">Nota de Avaliação Trimestral (AT)</string>
+    <string name="nota_minima_passagem_label">Nota Mínima para Passar de Classe (ex: 10.0)</string>
+    <string name="tamanho_fonte_word_label">Tamanho da Fonte das Letras (Padrão Word)</string>
+    <string name="espacamento_linhas_nomes_label">Espaçamento de Linhas e Altura dos Nomes</string>
+    <string name="abreviar_nomes_meio_label">Abreviar Nomes do Meio (ex: João A. B. Silva)</string>
+    <string name="nomes_em_maiusculas_label">Escrever Todos os Nomes em MAIÚSCULAS</string>
+    <string name="secao_formatacao_texto_nomes">Formatação de Texto e Nomes (Estilo Word)</string>
     <string name="criterio_acs">Nota de Avaliação Contínua (ACS)</string>
     <string name="criterio_qualquer">Qualquer Nota Lançada</string>
     <string name="secao_frequencia_exclusoes">Frequência, Dispensas e Exclusões</string>

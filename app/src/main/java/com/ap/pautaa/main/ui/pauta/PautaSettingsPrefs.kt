@@ -22,8 +22,13 @@ object PautaSettingsPrefs {
             .putString("formatoFolha", config.formatoFolha)
             .putFloat("notaMinimaLetras", config.notaMinimaLetras)
             .putFloat("notaMinimaCiencias", config.notaMinimaCiencias)
+            .putFloat("notaMinimaPassagemClasse", config.notaMinimaPassagemClasse)
             .putStringSet("disciplinasObrigatoriasAdmissao", config.disciplinasObrigatoriasAdmissao)
             .putString("notasMinimasPorDisciplinaJson", jsonDisciplinas.toString())
+            .putInt("tamanhoFonteWord", config.tamanhoFonteWord)
+            .putFloat("espacamentoLinhasNomes", config.espacamentoLinhasNomes)
+            .putBoolean("abreviarNomesMeio", config.abreviarNomesMeio)
+            .putBoolean("nomesEmMaiusculas", config.nomesEmMaiusculas)
             .apply()
     }
 
@@ -49,6 +54,7 @@ object PautaSettingsPrefs {
 
         val notaLetras = prefs.getFloat("notaMinimaLetras", 10f)
         val notaCiencias = prefs.getFloat("notaMinimaCiencias", 10f)
+        val notaPassagem = prefs.getFloat("notaMinimaPassagemClasse", 10f)
         val disciplinasObrigatorias = prefs.getStringSet("disciplinasObrigatoriasAdmissao", setOf("Português", "Matemática")) ?: setOf("Português", "Matemática")
 
         val mapaDisciplinas = mutableMapOf<String, Float>()
@@ -63,6 +69,11 @@ object PautaSettingsPrefs {
             } catch (_: Exception) {}
         }
 
+        val tamanhoFonte = prefs.getInt("tamanhoFonteWord", 12)
+        val espacamento = prefs.getFloat("espacamentoLinhasNomes", 22f)
+        val abreviarNomes = prefs.getBoolean("abreviarNomesMeio", true)
+        val maiusculas = prefs.getBoolean("nomesEmMaiusculas", true)
+
         return ConfiguracaoPauta(
             anexarEstatistica = anexar,
             criterioAvaliado = avaliado,
@@ -71,8 +82,13 @@ object PautaSettingsPrefs {
             formatoFolha = formato,
             notaMinimaLetras = notaLetras,
             notaMinimaCiencias = notaCiencias,
+            notaMinimaPassagemClasse = notaPassagem,
             disciplinasObrigatoriasAdmissao = disciplinasObrigatorias,
-            notasMinimasPorDisciplina = mapaDisciplinas
+            notasMinimasPorDisciplina = mapaDisciplinas,
+            tamanhoFonteWord = tamanhoFonte,
+            espacamentoLinhasNomes = espacamento,
+            abreviarNomesMeio = abreviarNomes,
+            nomesEmMaiusculas = maiusculas
         )
     }
 }
