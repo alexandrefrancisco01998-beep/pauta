@@ -26,7 +26,7 @@ object PautaSettingsPrefs {
             .putStringSet("disciplinasObrigatoriasAdmissao", config.disciplinasObrigatoriasAdmissao)
             .putString("notasMinimasPorDisciplinaJson", jsonDisciplinas.toString())
             .putInt("tamanhoFonteWord", config.tamanhoFonteWord)
-            .putFloat("espacamentoLinhasNomes", config.espacamentoLinhasNomes)
+            .putString("espacamentoLinhasWord", config.espacamentoLinhasWord)
             .putBoolean("abreviarNomesMeio", config.abreviarNomesMeio)
             .putBoolean("nomesEmMaiusculas", config.nomesEmMaiusculas)
             .apply()
@@ -55,7 +55,7 @@ object PautaSettingsPrefs {
         val notaLetras = prefs.getFloat("notaMinimaLetras", 10f)
         val notaCiencias = prefs.getFloat("notaMinimaCiencias", 10f)
         val notaPassagem = prefs.getFloat("notaMinimaPassagemClasse", 10f)
-        val disciplinasObrigatorias = prefs.getStringSet("disciplinasObrigatoriasAdmissao", setOf("Português", "Matemática")) ?: setOf("Português", "Matemática")
+        val disciplinasObrigatorias = prefs.getStringSet("disciplinasObrigatoriasAdmissao", emptySet()) ?: emptySet()
 
         val mapaDisciplinas = mutableMapOf<String, Float>()
         val jsonStr = prefs.getString("notasMinimasPorDisciplinaJson", null)
@@ -69,8 +69,8 @@ object PautaSettingsPrefs {
             } catch (_: Exception) {}
         }
 
-        val tamanhoFonte = prefs.getInt("tamanhoFonteWord", 12)
-        val espacamento = prefs.getFloat("espacamentoLinhasNomes", 22f)
+        val tamanhoFonte = prefs.getInt("tamanhoFonteWord", 11)
+        val espacamentoWord = prefs.getString("espacamentoLinhasWord", "1,15") ?: "1,15"
         val abreviarNomes = prefs.getBoolean("abreviarNomesMeio", true)
         val maiusculas = prefs.getBoolean("nomesEmMaiusculas", true)
 
@@ -86,7 +86,7 @@ object PautaSettingsPrefs {
             disciplinasObrigatoriasAdmissao = disciplinasObrigatorias,
             notasMinimasPorDisciplina = mapaDisciplinas,
             tamanhoFonteWord = tamanhoFonte,
-            espacamentoLinhasNomes = espacamento,
+            espacamentoLinhasWord = espacamentoWord,
             abreviarNomesMeio = abreviarNomes,
             nomesEmMaiusculas = maiusculas
         )

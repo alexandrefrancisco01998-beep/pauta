@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -18,10 +19,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -34,16 +33,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.ap.pautaa.R
 
 enum class SubTelaConfiguracao {
     PRINCIPAL,
-    ESTATISTICA,
-    NOTAS_SECAO,
-    DISCIPLINAS_OBRIGATORIAS,
-    NOTAS_DISCIPLINA,
-    FORMATO_PAPEL,
-    FORMATACAO_TEXTO
+    PARAMETROS_NOTAS,          // CARD 1
+    DISCIPLINAS_OBRIGATORIAS,  // CARD 2
+    FORMATACAO_WORD_FOLHA      // CARD 3
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -78,7 +75,7 @@ fun PautaConfiguracaoScreen(
     fun salvarConfig(novaConfig: ConfiguracaoPauta) {
         configAtual = novaConfig
         PautaSettingsPrefs.guardarConfiguracao(context, novaConfig)
-        Toast.makeText(context, "Configuração salva com sucesso!", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, "Configurações salvas com sucesso!", Toast.LENGTH_SHORT).show()
         subTelaAtual = SubTelaConfiguracao.PRINCIPAL
     }
 
@@ -93,13 +90,9 @@ fun PautaConfiguracaoScreen(
                 onAbrirSubTela = { subTelaAtual = it }
             )
 
-            SubTelaConfiguracao.ESTATISTICA -> SubTelaEstatistica(
+            SubTelaConfiguracao.PARAMETROS_NOTAS -> SubTelaParametrosNotas(
                 configInicial = configAtual,
-                onSalvar = { salvarConfig(it) }
-            )
-
-            SubTelaConfiguracao.NOTAS_SECAO -> SubTelaNotasSecao(
-                configInicial = configAtual,
+                disciplinas = listaDisciplinasReais,
                 onSalvar = { salvarConfig(it) }
             )
 
@@ -109,18 +102,7 @@ fun PautaConfiguracaoScreen(
                 onSalvar = { salvarConfig(it) }
             )
 
-            SubTelaConfiguracao.NOTAS_DISCIPLINA -> SubTelaNotasDisciplina(
-                configInicial = configAtual,
-                disciplinas = listaDisciplinasReais,
-                onSalvar = { salvarConfig(it) }
-            )
-
-            SubTelaConfiguracao.FORMATO_PAPEL -> SubTelaFormatoPapel(
-                configInicial = configAtual,
-                onSalvar = { salvarConfig(it) }
-            )
-
-            SubTelaConfiguracao.FORMATACAO_TEXTO -> SubTelaFormatacaoTexto(
+            SubTelaConfiguracao.FORMATACAO_WORD_FOLHA -> SubTelaFormatacaoWordFolha(
                 configInicial = configAtual,
                 onSalvar = { salvarConfig(it) }
             )
@@ -128,7 +110,7 @@ fun PautaConfiguracaoScreen(
     }
 }
 
-// ── TELA PRINCIPAL (LISTA DE CARDS ESTILO CONFIGURAÇÕES DO CELULAR) ───────────
+// ── TELA PRINCIPAL (EXACTAMENTE 3 CARDS RESUMIDOS) ─────────────────────────────
 @Composable
 private fun TelaPrincipalConfiguracao(
     config: ConfiguracaoPauta,
@@ -138,72 +120,63 @@ private fun TelaPrincipalConfiguracao(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
             .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // CARD 1: ESTATÍSTICA
+        // CARD 1: PARÂMETROS, ESTATÍSTICA & MÉDIAS MÍNIMAS
         CardConfiguracaoItem(
             icone = Icons.Default.Analytics,
-            titulo = stringResource(R.string.tabela_de_estatistica_titulo),
-            subtitulo = if (config.anexarEstatistica) "Anexo ativado (${stringResource(config.criterioAvaliado.labelResId)})" else "Tabela de estatística desativada",
-            onClick = { onAbrirSubTela(SubTelaConfiguracao.ESTATISTICA) }
+            titulo = "1. Parâmetros & Notas Mínimas",
+            subtitulo = "Estatísticas, critério de avaliação (${stringResource(config.criterioAvaliado.labelResId)}) e médias mínimas de passagem/secção",
+            onClick = { onAbrirSubTela(SubTelaConfiguracao.PARAMETROS_NOTAS) }
         )
 
-        // CARD 2: ADMISSÃO E NOTAS MÍNIMAS
-        CardConfiguracaoItem(
-            icone = Icons.Default.FilterList,
-            titulo = stringResource(R.string.secao_admissao_nota_minima),
-            subtitulo = "Letras: ${config.notaMinimaLetras} v. | Ciências: ${config.notaMinimaCiencias} v.",
-            onClick = { onAbrirSubTela(SubTelaConfiguracao.NOTAS_SECAO) }
-        )
-
-        // CARD 3: DISCIPLINAS OBRIGATÓRIAS
+        // CARD 2: DISCIPLINAS OBRIGATÓRIAS DA TURMA
         CardConfiguracaoItem(
             icone = Icons.Default.Book,
-            titulo = stringResource(R.string.disciplinas_obrigatorias_admissao_titulo),
+            titulo = "2. Disciplinas Obrigatórias",
             subtitulo = if (config.disciplinasObrigatoriasAdmissao.isNotEmpty()) {
-                "${config.disciplinasObrigatoriasAdmissao.size} disciplinas obrigatórias"
-            } else "Nenhuma disciplina selecionada",
+                "${config.disciplinasObrigatoriasAdmissao.size} disciplinas obrigatórias para admissão"
+            } else "Nenhuma disciplina obrigatória selecionada",
             onClick = { onAbrirSubTela(SubTelaConfiguracao.DISCIPLINAS_OBRIGATORIAS) }
         )
 
-        // CARD 4: NOTAS MÍNIMAS POR DISCIPLINA
-        CardConfiguracaoItem(
-            icone = Icons.Default.School,
-            titulo = stringResource(R.string.nota_minima_por_disciplina_label),
-            subtitulo = "Ajustar nota mínima para cada disciplina da turma",
-            onClick = { onAbrirSubTela(SubTelaConfiguracao.NOTAS_DISCIPLINA) }
-        )
-
-        // CARD 5: FORMATAÇÃO DE TEXTO E NOMES (ESTILO WORD)
+        // CARD 3: FORMATAÇÃO WORD & FORMATO DA FOLHA
         CardConfiguracaoItem(
             icone = Icons.Default.TextFields,
-            titulo = stringResource(R.string.secao_formatacao_texto_nomes),
-            subtitulo = "Fonte: ${config.tamanhoFonteWord}pt | Nomes: ${if (config.nomesEmMaiusculas) "MAIÚSCULAS" else "Normal"}",
-            onClick = { onAbrirSubTela(SubTelaConfiguracao.FORMATACAO_TEXTO) }
-        )
-
-        // CARD 6: FORMATO DA FOLHA
-        CardConfiguracaoItem(
-            icone = Icons.Default.FormatSize,
-            titulo = stringResource(R.string.formato_da_folha_label),
-            subtitulo = "Formato selecionado: ${config.formatoFolha}",
-            onClick = { onAbrirSubTela(SubTelaConfiguracao.FORMATO_PAPEL) }
+            titulo = "3. Formatação Word & Papel",
+            subtitulo = "Fonte ${config.tamanhoFonteWord}pt | Espaçamento ${config.espacamentoLinhasWord} | Folha ${config.formatoFolha}",
+            onClick = { onAbrirSubTela(SubTelaConfiguracao.FORMATACAO_WORD_FOLHA) }
         )
 
         Spacer(Modifier.height(24.dp))
     }
 }
 
-// ── SUB-TELA 1: ESTATÍSTICA & CRITÉRIOS ─────────────────────────────────────────
+// ── SUB-TELA 1: PARÂMETROS, ESTATÍSTICA & MÉDIAS MÍNIMAS ────────────────────────
 @Composable
-private fun SubTelaEstatistica(
+private fun SubTelaParametrosNotas(
     configInicial: ConfiguracaoPauta,
+    disciplinas: List<String>,
     onSalvar: (ConfiguracaoPauta) -> Unit
 ) {
     var anexar by remember { mutableStateOf(configInicial.anexarEstatistica) }
     var criterio by remember { mutableStateOf(configInicial.criterioAvaliado) }
+
+    var notaLetrasText by remember { mutableStateOf(configInicial.notaMinimaLetras.toString()) }
+    var notaCienciasText by remember { mutableStateOf(configInicial.notaMinimaCiencias.toString()) }
+    var notaPassagemText by remember { mutableStateOf(configInicial.notaMinimaPassagemClasse.toString()) }
+    var incluirAreas by remember { mutableStateOf(configInicial.incluirAreasLetrasCiencias) }
+
+    val mapaNotas = remember {
+        mutableStateMapOf<String, String>().apply {
+            disciplinas.forEach { disc ->
+                val v = configInicial.notasMinimasPorDisciplina[disc] ?: 10f
+                put(disc, v.toString())
+            }
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -211,6 +184,7 @@ private fun SubTelaEstatistica(
             .padding(20.dp)
             .verticalScroll(rememberScrollState())
     ) {
+        // ESTATÍSTICAS
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -228,20 +202,20 @@ private fun SubTelaEstatistica(
         }
 
         if (anexar) {
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
             Text(
                 text = stringResource(R.string.criterio_avaliados_label),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(6.dp))
 
             CriterioAvaliadoEstatistica.entries.forEach { op ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { criterio = op }
-                        .padding(vertical = 6.dp),
+                        .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     RadioButton(selected = criterio == op, onClick = { criterio = op })
@@ -251,39 +225,14 @@ private fun SubTelaEstatistica(
             }
         }
 
-        Spacer(Modifier.weight(1f))
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(16.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(16.dp))
 
-        Button(
-            onClick = { onSalvar(configInicial.copy(anexarEstatistica = anexar, criterioAvaliado = criterio)) },
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-        ) {
-            Icon(Icons.Default.Save, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.salvar_configuracoes), fontWeight = FontWeight.Bold)
-        }
-    }
-}
+        // MÉDIAS MÍNIMAS
+        Text("Médias Mínimas de Aprovação / Passagem:", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(10.dp))
 
-// ── SUB-TELA 2: NOTAS MÍNIMAS POR SECÇÃO (LETRAS & CIÊNCIAS) ─────────────────
-@Composable
-private fun SubTelaNotasSecao(
-    configInicial: ConfiguracaoPauta,
-    onSalvar: (ConfiguracaoPauta) -> Unit
-) {
-    var notaLetrasText by remember { mutableStateOf(configInicial.notaMinimaLetras.toString()) }
-    var notaCienciasText by remember { mutableStateOf(configInicial.notaMinimaCiencias.toString()) }
-    var incluirAreas by remember { mutableStateOf(configInicial.incluirAreasLetrasCiencias) }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(20.dp)
-            .verticalScroll(rememberScrollState())
-    ) {
         OutlinedTextField(
             value = notaLetrasText,
             onValueChange = { notaLetrasText = it },
@@ -293,7 +242,7 @@ private fun SubTelaNotasSecao(
             modifier = Modifier.fillMaxWidth()
         )
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(10.dp))
 
         OutlinedTextField(
             value = notaCienciasText,
@@ -304,7 +253,18 @@ private fun SubTelaNotasSecao(
             modifier = Modifier.fillMaxWidth()
         )
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(10.dp))
+
+        OutlinedTextField(
+            value = notaPassagemText,
+            onValueChange = { notaPassagemText = it },
+            label = { Text(stringResource(R.string.nota_minima_passagem_label)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(Modifier.height(14.dp))
 
         Row(
             modifier = Modifier
@@ -314,21 +274,64 @@ private fun SubTelaNotasSecao(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                text = stringResource(R.string.exibir_areas_letras_ciencias),
-                style = MaterialTheme.typography.bodyMedium
-            )
+            Text(stringResource(R.string.exibir_areas_letras_ciencias), style = MaterialTheme.typography.bodyMedium)
             Switch(checked = incluirAreas, onCheckedChange = { incluirAreas = it })
         }
 
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(16.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(16.dp))
+
+        // NOTAS MÍNIMAS POR DISCIPLINA
+        Text(stringResource(R.string.nota_minima_por_disciplina_label), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+
+        disciplinas.forEach { disc ->
+            val valAtual = mapaNotas[disc] ?: "10"
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(disc, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                OutlinedTextField(
+                    value = valAtual,
+                    onValueChange = { mapaNotas[disc] = it },
+                    label = { Text(stringResource(R.string.nota_minima_curto)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.width(110.dp)
+                )
+            }
+        }
+
         Spacer(Modifier.height(24.dp))
 
         Button(
             onClick = {
                 val nL = notaLetrasText.replace(",", ".").toFloatOrNull() ?: 10f
                 val nC = notaCienciasText.replace(",", ".").toFloatOrNull() ?: 10f
-                onSalvar(configInicial.copy(notaMinimaLetras = nL, notaMinimaCiencias = nC, incluirAreasLetrasCiencias = incluirAreas))
+                val nP = notaPassagemText.replace(",", ".").toFloatOrNull() ?: 10f
+
+                val mapaRes = mutableMapOf<String, Float>()
+                mapaNotas.forEach { (d, txt) ->
+                    val v = txt.replace(",", ".").toFloatOrNull()
+                    if (v != null) mapaRes[d] = v
+                }
+
+                onSalvar(
+                    configInicial.copy(
+                        anexarEstatistica = anexar,
+                        criterioAvaliado = criterio,
+                        notaMinimaLetras = nL,
+                        notaMinimaCiencias = nC,
+                        notaMinimaPassagemClasse = nP,
+                        incluirAreasLetrasCiencias = incluirAreas,
+                        notasMinimasPorDisciplina = mapaRes
+                    )
+                )
             },
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier
@@ -342,7 +345,7 @@ private fun SubTelaNotasSecao(
     }
 }
 
-// ── SUB-TELA 3: DISCIPLINAS OBRIGATÓRIAS DA TURMA PARA ADMISSÃO ───────────────
+// ── SUB-TELA 2: DISCIPLINAS OBRIGATÓRIAS DA TURMA PARA ADMISSÃO ───────────────
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SubTelaDisciplinasObrigatorias(
@@ -364,7 +367,18 @@ private fun SubTelaDisciplinasObrigatorias(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(10.dp))
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { seleccionadas = disciplinas.toSet() }) {
+                Text("Selecionar Todas", fontWeight = FontWeight.Bold)
+            }
+            TextButton(onClick = { seleccionadas = emptySet() }) {
+                Text("Limpar (Nenhuma)", color = MaterialTheme.colorScheme.error)
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
 
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -402,90 +416,25 @@ private fun SubTelaDisciplinasObrigatorias(
     }
 }
 
-// ── SUB-TELA 4: NOTAS MÍNIMAS POR DISCIPLINA REAL DA TURMA ───────────────────
+// ── SUB-TELA 3: FORMATAÇÃO WORD & FORMATO DA FOLHA ────────────────────────────
 @Composable
-private fun SubTelaNotasDisciplina(
-    configInicial: ConfiguracaoPauta,
-    disciplinas: List<String>,
-    onSalvar: (ConfiguracaoPauta) -> Unit
-) {
-    val mapaNotas = remember {
-        mutableStateMapOf<String, String>().apply {
-            disciplinas.forEach { disc ->
-                val v = configInicial.notasMinimasPorDisciplina[disc] ?: 10f
-                put(disc, v.toString())
-            }
-        }
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(20.dp)
-            .verticalScroll(rememberScrollState())
-    ) {
-        Text(
-            text = stringResource(R.string.ajustar_nota_minima_materia_sub),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        disciplinas.forEach { disc ->
-            val valAtual = mapaNotas[disc] ?: "10"
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(disc, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                OutlinedTextField(
-                    value = valAtual,
-                    onValueChange = { mapaNotas[disc] = it },
-                    label = { Text(stringResource(R.string.nota_minima_curto)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.width(110.dp)
-                )
-            }
-        }
-
-        Spacer(Modifier.height(24.dp))
-
-        Button(
-            onClick = {
-                val mapaRes = mutableMapOf<String, Float>()
-                mapaNotas.forEach { (d, txt) ->
-                    val v = txt.replace(",", ".").toFloatOrNull()
-                    if (v != null) mapaRes[d] = v
-                }
-                onSalvar(configInicial.copy(notasMinimasPorDisciplina = mapaRes))
-            },
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-        ) {
-            Icon(Icons.Default.Save, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.salvar_configuracoes), fontWeight = FontWeight.Bold)
-        }
-    }
-}
-
-// ── SUB-TELA 5: FORMATAÇÃO DE TEXTO E NOMES (ESTILO WORD) ──────────────────────
-@Composable
-private fun SubTelaFormatacaoTexto(
+private fun SubTelaFormatacaoWordFolha(
     configInicial: ConfiguracaoPauta,
     onSalvar: (ConfiguracaoPauta) -> Unit
 ) {
-    var tamanhoFonte by remember { mutableStateOf(configInicial.tamanhoFonteWord) }
-    var espacamento by remember { mutableStateOf(configInicial.espacamentoLinhasNomes) }
+    var tamanhoFonte by remember { mutableIntStateOf(configInicial.tamanhoFonteWord) }
+    var espacamentoWord by remember { mutableStateOf(configInicial.espacamentoLinhasWord) }
     var abreviarMeio by remember { mutableStateOf(configInicial.abreviarNomesMeio) }
     var maiusculas by remember { mutableStateOf(configInicial.nomesEmMaiusculas) }
+    var formato by remember { mutableStateOf(configInicial.formatoFolha) }
+
+    val listaTamanhosWord = listOf(10, 11, 12, 14, 16)
+    val listaEspacamentosWord = listOf("1,0", "1,15", "1,5", "2,0", "2,5", "3,0")
+
+    val nomeDemo = remember(abreviarMeio, maiusculas) {
+        val base = if (abreviarMeio) "Mário A. B. Macuácua" else "Mário António Bamba Macuácua"
+        if (maiusculas) base.uppercase() else base
+    }
 
     Column(
         modifier = Modifier
@@ -493,15 +442,15 @@ private fun SubTelaFormatacaoTexto(
             .padding(20.dp)
             .verticalScroll(rememberScrollState())
     ) {
-        // TAMANHO DA FONTE WORD
+        // 1. TAMANHO DA FONTE WORD (FOTO 1: 10, 11, 12, 14, 16)
         Text(
-            text = stringResource(R.string.tamanho_fonte_word_label),
+            text = "Tamanho da Fonte (Estilo Word - Foto 1):",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf(10, 11, 12, 14).forEach { sz ->
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listaTamanhosWord.forEach { sz ->
                 FilterChip(
                     selected = tamanhoFonte == sz,
                     onClick = { tamanhoFonte = sz },
@@ -510,34 +459,73 @@ private fun SubTelaFormatacaoTexto(
             }
         }
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(18.dp))
         HorizontalDivider()
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(14.dp))
 
-        // ESPAÇAMENTO DE LINHAS E ALTURA DOS NOMES
+        // 2. ESPAÇAMENTO DE LINHAS WORD (FOTO 2: 1,0; 1,15; 1,5; 2,0; 2,5; 3,0)
         Text(
-            text = stringResource(R.string.espacamento_linhas_nomes_label),
+            text = "Espaçamento de Linhas (Estilo Word - Foto 2):",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
         )
         Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf(
-                18f to "Compacto (18pt)",
-                22f to "Normal (22pt)",
-                26f to "Expandido (26pt)"
-            ).forEach { (v, rotulo) ->
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listaEspacamentosWord.forEach { esp ->
                 FilterChip(
-                    selected = espacamento == v,
-                    onClick = { espacamento = v },
-                    label = { Text(rotulo) }
+                    selected = espacamentoWord == esp,
+                    onClick = { espacamentoWord = esp },
+                    label = { Text(esp, fontWeight = FontWeight.Bold) }
                 )
             }
         }
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(18.dp))
+
+        // CARD PREVIEW DEMONSTRATIVO COM NOME AFRICANO
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+        ) {
+            Column(modifier = Modifier.padding(14.dp)) {
+                Text(
+                    text = "Demonstração do Nome na Pauta:",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(8.dp))
+
+                // Renderiza o nome em 3 linhas com o espaçamento simulado do Word
+                val padVert = when (espacamentoWord) {
+                    "1,0" -> 2.dp
+                    "1,15" -> 5.dp
+                    "1,5" -> 9.dp
+                    "2,0" -> 14.dp
+                    "2,5" -> 18.dp
+                    else -> 22.dp
+                }
+
+                listOf("1. $nomeDemo", "2. Teresa M. A. Cossa", "3. Armando R. Mucavel").forEach { nomeItem ->
+                    Text(
+                        text = nomeItem,
+                        fontSize = (tamanhoFonte + 2).sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(vertical = padVert)
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(18.dp))
         HorizontalDivider()
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(14.dp))
 
         // SWITCH: ABREVIAR NOMES DO MEIO
         Row(
@@ -554,17 +542,11 @@ private fun SubTelaFormatacaoTexto(
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium
                 )
-                Text(
-                    text = if (abreviarMeio) "Exemplo: João A. B. Silva" else "Exemplo: João António Bento Silva",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
-            Spacer(Modifier.width(8.dp))
             Switch(checked = abreviarMeio, onCheckedChange = { abreviarMeio = it })
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
 
         // SWITCH: ESCREVER TODOS OS NOMES EM MAIÚSCULAS
         Row(
@@ -581,27 +563,43 @@ private fun SubTelaFormatacaoTexto(
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium
                 )
-                Text(
-                    text = if (maiusculas) "Exemplo: JOÃO SILVA" else "Exemplo: João Silva",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
-            Spacer(Modifier.width(8.dp))
             Switch(checked = maiusculas, onCheckedChange = { maiusculas = it })
         }
 
-        Spacer(Modifier.weight(1f))
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(18.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(14.dp))
+
+        // FORMATO DO PAPEL
+        Text(
+            text = stringResource(R.string.formato_da_folha_label),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(Modifier.height(8.dp))
+
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf("A2", "A3", "A4").forEach { fmt ->
+                FilterChip(
+                    selected = formato == fmt,
+                    onClick = { formato = fmt },
+                    label = { Text(fmt, fontWeight = FontWeight.Bold) }
+                )
+            }
+        }
+
+        Spacer(Modifier.height(28.dp))
 
         Button(
             onClick = {
                 onSalvar(
                     configInicial.copy(
                         tamanhoFonteWord = tamanhoFonte,
-                        espacamentoLinhasNomes = espacamento,
+                        espacamentoLinhasWord = espacamentoWord,
                         abreviarNomesMeio = abreviarMeio,
-                        nomesEmMaiusculas = maiusculas
+                        nomesEmMaiusculas = maiusculas,
+                        formatoFolha = formato
                     )
                 )
             },
@@ -617,48 +615,7 @@ private fun SubTelaFormatacaoTexto(
     }
 }
 
-// ── SUB-TELA 6: FORMATO DA FOLHA ──────────────────────────────────────────────
-@Composable
-private fun SubTelaFormatoPapel(
-    configInicial: ConfiguracaoPauta,
-    onSalvar: (ConfiguracaoPauta) -> Unit
-) {
-    var formato by remember { mutableStateOf(configInicial.formatoFolha) }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(20.dp)
-            .verticalScroll(rememberScrollState())
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            listOf("A2", "A3", "A4").forEach { fmt ->
-                FilterChip(
-                    selected = formato == fmt,
-                    onClick = { formato = fmt },
-                    label = { Text(fmt, fontWeight = FontWeight.Bold) }
-                )
-            }
-        }
-
-        Spacer(Modifier.weight(1f))
-        Spacer(Modifier.height(24.dp))
-
-        Button(
-            onClick = { onSalvar(configInicial.copy(formatoFolha = formato)) },
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-        ) {
-            Icon(Icons.Default.Save, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.salvar_configuracoes), fontWeight = FontWeight.Bold)
-        }
-    }
-}
-
-// ── CARD ITEM PARA A LISTA PRINCIPAL ESTILO CONFIGURAÇÕES DO CELULAR ──────────
+// ── CARD ITEM PARA A LISTA PRINCIPAL (EXACTAMENTE 3 CARDS) ─────────────────────
 @Composable
 private fun CardConfiguracaoItem(
     icone: ImageVector,

@@ -716,7 +716,7 @@
     <string name="nota_minima_passagem_label">Nota Mínima para Passar de Classe (ex: 10.0)</string>
     <string name="tamanho_fonte_word_label">Tamanho da Fonte das Letras (Padrão Word)</string>
     <string name="espacamento_linhas_nomes_label">Espaçamento de Linhas e Altura dos Nomes</string>
-    <string name="abreviar_nomes_meio_label">Abreviar Nomes do Meio (ex: João A. B. Silva)</string>
+    <string name="abreviar_nomes_meio_label">Abreviar Nomes do Meio (ex: Mário A. B. Macuácua)</string>
     <string name="nomes_em_maiusculas_label">Escrever Todos os Nomes em MAIÚSCULAS</string>
     <string name="secao_formatacao_texto_nomes">Formatação de Texto e Nomes (Estilo Word)</string>
     <string name="criterio_acs">Nota de Avaliação Contínua (ACS)</string>

@@ -274,12 +274,9 @@ fun PautaScreen(
         if (configuracaoVisivel) {
             val tituloHeader = when (subTelaConfigAtual) {
                 SubTelaConfiguracao.PRINCIPAL -> txtDefinicoesPauta
-                SubTelaConfiguracao.ESTATISTICA -> context.getString(R.string.tabela_de_estatistica_titulo)
-                SubTelaConfiguracao.NOTAS_SECAO -> context.getString(R.string.secao_admissao_nota_minima)
+                SubTelaConfiguracao.PARAMETROS_NOTAS -> "Parâmetros & Notas Mínimas"
                 SubTelaConfiguracao.DISCIPLINAS_OBRIGATORIAS -> context.getString(R.string.disciplinas_obrigatorias_admissao_titulo)
-                SubTelaConfiguracao.NOTAS_DISCIPLINA -> context.getString(R.string.nota_minima_por_disciplina_label)
-                SubTelaConfiguracao.FORMATACAO_TEXTO -> context.getString(R.string.secao_formatacao_texto_nomes)
-                SubTelaConfiguracao.FORMATO_PAPEL -> context.getString(R.string.formato_da_folha_label)
+                SubTelaConfiguracao.FORMATACAO_WORD_FOLHA -> "Formatação Word & Papel"
             }
             onTopBarActionsChange(
                 PautaTopBarActions(

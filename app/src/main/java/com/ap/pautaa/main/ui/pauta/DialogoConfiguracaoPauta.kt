@@ -41,10 +41,10 @@ data class ConfiguracaoPauta(
     val notaMinimaLetras: Float = 10f,
     val notaMinimaCiencias: Float = 10f,
     val notaMinimaPassagemClasse: Float = 10f,
-    val disciplinasObrigatoriasAdmissao: Set<String> = setOf("Português", "Matemática"),
+    val disciplinasObrigatoriasAdmissao: Set<String> = emptySet(),
     val notasMinimasPorDisciplina: Map<String, Float> = emptyMap(),
-    val tamanhoFonteWord: Int = 12,
-    val espacamentoLinhasNomes: Float = 22f,
+    val tamanhoFonteWord: Int = 11,
+    val espacamentoLinhasWord: String = "1,15",
     val abreviarNomesMeio: Boolean = true,
     val nomesEmMaiusculas: Boolean = true
 )
