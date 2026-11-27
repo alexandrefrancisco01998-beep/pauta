@@ -561,16 +561,12 @@ class PautaFrequenciaPdfGenerator(
         if (disciplinasArea.isEmpty()) return "-"
 
         val notasFinais = mutableListOf<Float>()
-        var temNotaInferiorA8 = false
 
         disciplinasArea.forEach { disciplina ->
             val mtData = mapaMTAluno[disciplina.id]
             if (SharedPdfHelpers.temTodasNotasTrimestre(mtData)) {
                 mtData?.mediaFinal?.let { nota ->
                     notasFinais.add(nota)
-                    if (nota < 8.0f) {
-                        temNotaInferiorA8 = true
-                    }
                 }
             }
         }
@@ -579,16 +575,35 @@ class PautaFrequenciaPdfGenerator(
 
         val mediaArea = notasFinais.average().toFloat()
 
-        return when {
-            temNotaInferiorA8 -> "EXCL."
-            mediaArea >= 10.0f -> {
-                when (classe) {
-                    6, 9, 12 -> "ADMI"
-                    else -> "APRO"
+        val notaMinimaSecao = if (area.contains("LETRAS", ignoreCase = true)) {
+            configuracaoPauta.notaMinimaLetras
+        } else {
+            configuracaoPauta.notaMinimaCiencias
+        }
+
+        var reprovouEmDisciplinasObrigatorias = false
+        disciplinasArea.forEach { disciplina ->
+            val mtData = mapaMTAluno[disciplina.id]
+            mtData?.mediaFinal?.let { nota ->
+                val notaMinimaIndividual = configuracaoPauta.notasMinimasPorDisciplina[disciplina.nome] ?: notaMinimaSecao
+                val ehObrigatoriaAdmissao = configuracaoPauta.disciplinasObrigatoriasAdmissao.any {
+                    it.contains(disciplina.nome, ignoreCase = true) || disciplina.nome.contains(it, ignoreCase = true)
+                }
+                if (nota < notaMinimaIndividual && (ehObrigatoriaAdmissao || configuracaoPauta.disciplinasObrigatoriasAdmissao.isEmpty())) {
+                    reprovouEmDisciplinasObrigatorias = true
                 }
             }
-            mediaArea >= 8.0f -> "ADMI"
-            else -> "EXCL"
+        }
+
+        return when {
+            reprovouEmDisciplinasObrigatorias || mediaArea < notaMinimaSecao -> "EXCL."
+            mediaArea >= notaMinimaSecao -> {
+                when (classe) {
+                    6, 9, 12 -> "ADMI."
+                    else -> "APRO."
+                }
+            }
+            else -> "EXCL."
         }
     }
 }

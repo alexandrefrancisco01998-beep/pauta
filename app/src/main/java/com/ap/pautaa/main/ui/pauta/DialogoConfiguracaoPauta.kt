@@ -37,7 +37,11 @@ data class ConfiguracaoPauta(
     val criterioAvaliado: CriterioAvaliadoEstatistica = CriterioAvaliadoEstatistica.MT,
     val criterioExclusao: CriterioExclusaoFrequencia = CriterioExclusaoFrequencia.TODOS,
     val incluirAreasLetrasCiencias: Boolean = true,
-    val formatoFolha: String = "A2"
+    val formatoFolha: String = "A2",
+    val notaMinimaLetras: Float = 10f,
+    val notaMinimaCiencias: Float = 10f,
+    val disciplinasObrigatoriasAdmissao: Set<String> = setOf("Português", "Matemática"),
+    val notasMinimasPorDisciplina: Map<String, Float> = emptyMap()
 )
 
 @Composable

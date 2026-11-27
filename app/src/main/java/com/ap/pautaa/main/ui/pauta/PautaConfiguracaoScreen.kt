@@ -1,10 +1,10 @@
 package com.ap.pautaa.main.ui.pauta
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -19,10 +19,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.ap.pautaa.R
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PautaConfiguracaoScreen(
     tituloPauta: String,
@@ -37,6 +38,43 @@ fun PautaConfiguracaoScreen(
     var criterioExclusao by remember { mutableStateOf(configInicial.criterioExclusao) }
     var incluirAreas by remember { mutableStateOf(configInicial.incluirAreasLetrasCiencias) }
     var formatoFolha by remember { mutableStateOf(configInicial.formatoFolha) }
+
+    // Regras de Admissão e Notas Mínimas por Secção / Disciplina
+    var notaLetrasText by remember { mutableStateOf(configInicial.notaMinimaLetras.toString()) }
+    var notaCienciasText by remember { mutableStateOf(configInicial.notaMinimaCiencias.toString()) }
+    var disciplinasObrigatoriasSeleccionadas by remember { mutableStateOf(configInicial.disciplinasObrigatoriasAdmissao.toSet()) }
+
+    val disciplinasExemplo = listOf("Português", "Matemática", "Inglês", "Física", "Química", "Geografia", "História")
+    val mapaNotasDisciplinas = remember {
+        mutableStateMapOf<String, String>().apply {
+            configInicial.notasMinimasPorDisciplina.forEach { (disc, nota) ->
+                put(disc, nota.toString())
+            }
+        }
+    }
+
+    fun extrairConfiguracao(): ConfiguracaoPauta {
+        val notaLetras = notaLetrasText.replace(",", ".").toFloatOrNull() ?: 10f
+        val notaCiencias = notaCienciasText.replace(",", ".").toFloatOrNull() ?: 10f
+
+        val mapaResultado = mutableMapOf<String, Float>()
+        mapaNotasDisciplinas.forEach { (disc, text) ->
+            val v = text.replace(",", ".").toFloatOrNull()
+            if (v != null) mapaResultado[disc] = v
+        }
+
+        return ConfiguracaoPauta(
+            anexarEstatistica = anexarEstatistica,
+            criterioAvaliado = criterioAvaliado,
+            criterioExclusao = criterioExclusao,
+            incluirAreasLetrasCiencias = incluirAreas,
+            formatoFolha = formatoFolha,
+            notaMinimaLetras = notaLetras,
+            notaMinimaCiencias = notaCiencias,
+            disciplinasObrigatoriasAdmissao = disciplinasObrigatoriasSeleccionadas,
+            notasMinimasPorDisciplina = mapaResultado
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -149,7 +187,7 @@ fun PautaConfiguracaoScreen(
 
             Spacer(Modifier.height(16.dp))
 
-            // 2. SECÇÃO: FREQUÊNCIA, DISPENSAS E EXCLUSÕES
+            // 2. SECÇÃO: ADMISSÃO E NOTAS MÍNIMAS POR SECÇÃO / DISCIPLINAS OBRIGATÓRIAS
             Card(
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -165,30 +203,107 @@ fun PautaConfiguracaoScreen(
                         )
                         Spacer(Modifier.width(10.dp))
                         Text(
-                            text = stringResource(R.string.secao_frequencia_exclusoes),
+                            text = stringResource(R.string.secao_admissao_nota_minima),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                     }
 
+                    Spacer(Modifier.height(16.dp))
+
+                    // NOTA MÍNIMA SECÇÃO DE LETRAS
+                    OutlinedTextField(
+                        value = notaLetrasText,
+                        onValueChange = { notaLetrasText = it },
+                        label = { Text(stringResource(R.string.nota_minima_letras_label)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(Modifier.height(10.dp))
+
+                    // NOTA MÍNIMA SECÇÃO DE CIÊNCIAS
+                    OutlinedTextField(
+                        value = notaCienciasText,
+                        onValueChange = { notaCienciasText = it },
+                        label = { Text(stringResource(R.string.nota_minima_ciencias_label)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(Modifier.height(16.dp))
+                    HorizontalDivider()
                     Spacer(Modifier.height(12.dp))
 
-                    CriterioExclusaoFrequencia.entries.forEach { op ->
+                    // SELEÇÃO DE DISCIPLINAS OBRIGATÓRIAS PARA ADMISSÃO
+                    Text(
+                        text = "Disciplinas Obrigatórias para Admissão (ADMI.):",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "Selecione as disciplinas onde o aluno DEVE atingir a nota mínima para ser admitido:",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(8.dp))
+
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        disciplinasExemplo.forEach { discNome ->
+                            val selecionada = discNome in disciplinasObrigatoriasSeleccionadas
+                            FilterChip(
+                                selected = selecionada,
+                                onClick = {
+                                    disciplinasObrigatoriasSeleccionadas = if (selecionada) {
+                                        disciplinasObrigatoriasSeleccionadas - discNome
+                                    } else {
+                                        disciplinasObrigatoriasSeleccionadas + discNome
+                                    }
+                                },
+                                label = { Text(discNome) }
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(16.dp))
+                    HorizontalDivider()
+                    Spacer(Modifier.height(12.dp))
+
+                    // NOTAS MÍNIMAS PERSONALIZADAS POR DISCIPLINA
+                    Text(
+                        text = stringResource(R.string.nota_minima_por_disciplina_label),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.height(8.dp))
+
+                    disciplinasExemplo.forEach { discNome ->
+                        val textAtual = mapaNotasDisciplinas[discNome] ?: "10"
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { criterioExclusao = op }
                                 .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            RadioButton(
-                                selected = criterioExclusao == op,
-                                onClick = { criterioExclusao = op }
-                            )
-                            Spacer(Modifier.width(8.dp))
                             Text(
-                                text = stringResource(op.labelResId),
-                                style = MaterialTheme.typography.bodyMedium
+                                text = discNome,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f)
+                            )
+                            OutlinedTextField(
+                                value = textAtual,
+                                onValueChange = { mapaNotasDisciplinas[discNome] = it },
+                                label = { Text("Nota Mín.") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                modifier = Modifier.width(110.dp)
                             )
                         }
                     }
@@ -254,13 +369,7 @@ fun PautaConfiguracaoScreen(
             ) {
                 Button(
                     onClick = {
-                        val config = ConfiguracaoPauta(
-                            anexarEstatistica = anexarEstatistica,
-                            criterioAvaliado = criterioAvaliado,
-                            criterioExclusao = criterioExclusao,
-                            incluirAreasLetrasCiencias = incluirAreas,
-                            formatoFolha = formatoFolha
-                        )
+                        val config = extrairConfiguracao()
                         PautaSettingsPrefs.guardarConfiguracao(context, config)
                         onGuardarEBaixar(config)
                     },
@@ -279,13 +388,7 @@ fun PautaConfiguracaoScreen(
 
                 OutlinedButton(
                     onClick = {
-                        val config = ConfiguracaoPauta(
-                            anexarEstatistica = anexarEstatistica,
-                            criterioAvaliado = criterioAvaliado,
-                            criterioExclusao = criterioExclusao,
-                            incluirAreasLetrasCiencias = incluirAreas,
-                            formatoFolha = formatoFolha
-                        )
+                        val config = extrairConfiguracao()
                         PautaSettingsPrefs.guardarConfiguracao(context, config)
                         onBack()
                     },

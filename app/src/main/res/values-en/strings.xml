@@ -650,6 +650,15 @@
     <string name="exibir_areas_letras_ciencias">Display Subject Area Classification (Humanities / Sciences)</string>
     <string name="formato_da_folha_label">Paper / Sheet Format</string>
     <string name="btn_obter_a_pauta">Get Sheet</string>
+    <string name="nota_minima_dispensa_label">Minimum Grade for Exemption (e.g. 16)</string>
+    <string name="nota_minima_admissao_label">Minimum Passing / Admission Grade (e.g. 10)</string>
+    <string name="nota_maxima_exclusao_label">Maximum Exclusion Grade (e.g. 9.4)</string>
+    <string name="limite_faltas_exclusao_label">Maximum Absences Limit for Exclusion</string>
+    <string name="regra_disciplinas_eliminatorias_label">Key Eliminatory Subjects (e.g. Portuguese / Math)</string>
+    <string name="nota_minima_letras_label">Minimum Grade for Humanities Section (e.g. 10)</string>
+    <string name="nota_minima_ciencias_label">Minimum Grade for Sciences Section (e.g. 10)</string>
+    <string name="nota_minima_por_disciplina_label">Minimum Grades per Individual Subject</string>
+    <string name="secao_admissao_nota_minima">Admission &amp; Minimum Grades (Humanities &amp; Sciences)</string>
     <string name="orfaos">Orphans</string>
     <string name="deficientes">Disabled</string>
     <string name="voltar">Back</string>

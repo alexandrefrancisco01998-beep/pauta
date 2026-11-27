@@ -778,6 +778,15 @@
     <string name="exibir_areas_letras_ciencias">Afficher la Classification par Domaines (Lettres / Sciences)</string>
     <string name="formato_da_folha_label">Format do Papier / Feuille</string>
     <string name="btn_obter_a_pauta">Obtenir la Feuille</string>
+    <string name="nota_minima_dispensa_label">Note minimale pour dispense (ex: 16)</string>
+    <string name="nota_minima_admissao_label">Note minimale d\'admission / passage (ex: 10)</string>
+    <string name="nota_maxima_exclusao_label">Note maximale d\'exclusion (ex: 9.4)</string>
+    <string name="limite_faltas_exclusao_label">Limite d\'absences maximale pour exclusion</string>
+    <string name="regra_disciplinas_eliminatorias_label">Matières clés éliminatoires (ex: Portugais / Maths)</string>
+    <string name="nota_minima_letras_label">Note minimale pour la section Lettres (ex: 10)</string>
+    <string name="nota_minima_ciencias_label">Note minimale pour la section Sciences (ex: 10)</string>
+    <string name="nota_minima_por_disciplina_label">Notes minimales par matière individuelle</string>
+    <string name="secao_admissao_nota_minima">Admission &amp; Notes Minimales (Lettres &amp; Sciences)</string>
     <string name="orfaos">Orphelins</string>
     <string name="deficientes">Handicapés</string>
     <string name="voltar">Retour</string>

@@ -722,6 +722,15 @@
     <string name="exibir_areas_letras_ciencias">Exibir Classificação por Áreas (Letras / Ciências)</string>
     <string name="formato_da_folha_label">Formato do Papel / Folha</string>
     <string name="btn_obter_a_pauta">Obter a Pauta</string>
+    <string name="nota_minima_dispensa_label">Nota Mínima para Dispensa (ex: 16)</string>
+    <string name="nota_minima_admissao_label">Nota Mínima para Admissão / Passagem (ex: 10)</string>
+    <string name="nota_maxima_exclusao_label">Nota Máxima de Exclusão (ex: 9.4)</string>
+    <string name="limite_faltas_exclusao_label">Limite Máximo de Faltas para Exclusão</string>
+    <string name="regra_disciplinas_eliminatorias_label">Disciplinas Chave Eliminatórias (ex: Português / Matemática)</string>
+    <string name="nota_minima_letras_label">Nota Mínima na Secção de Letras (ex: 10)</string>
+    <string name="nota_minima_ciencias_label">Nota Mínima na Secção de Ciências (ex: 10)</string>
+    <string name="nota_minima_por_disciplina_label">Notas Mínimas por Disciplina Individual</string>
+    <string name="secao_admissao_nota_minima">Admissão e Notas Mínimas (Letras &amp; Ciências)</string>
     <string name="orfaos">Órfãos</string>
     <string name="deficientes">Deficientes</string>
     <string name="voltar">Voltar</string>
