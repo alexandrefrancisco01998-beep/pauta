@@ -264,16 +264,19 @@ private fun PreviewFolha(
                 ) {
                     Text(
                         text = tituloPauta,
-                        color = Color.Black,
+                        color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(Modifier.width(8.dp))
-                    Surface(shape = RoundedCornerShape(8.dp), color = Amarelo) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer
+                    ) {
                         Text(
                             text = "$formato • ${tamanhoFonte}pt",
-                            color = OnAmarelo,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -282,26 +285,25 @@ private fun PreviewFolha(
                 }
 
                 Spacer(Modifier.height(8.dp))
-                HorizontalDivider(color = Color.Black, thickness = 1.dp)
+                HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f), thickness = 1.dp)
                 Spacer(Modifier.height(8.dp))
 
                 NOMES_DEMO.forEachIndexed { index, nomeBruto ->
                     val nomeFormatado = SharedPdfHelpers.formatarNomeAlunoCustom(
                         nomeCompleto = nomeBruto,
                         emMaiusculas = maiusculas,
-                        abreviarMeio = abreviarMeio,
-                        espacamentoEntrePalavras = espacamento
+                        abreviarMeio = abreviarMeio
                     )
                     Row(Modifier.padding(vertical = 4.dp)) {
                         Text(
                             text = "${index + 1}.",
-                            color = Color.DarkGray,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = (tamanhoFonte + 2).sp,
                             modifier = Modifier.width(26.dp)
                         )
                         Text(
                             text = nomeFormatado,
-                            color = Color.Black,
+                            color = MaterialTheme.colorScheme.onSurface,
                             fontSize = (tamanhoFonte + 2).sp,
                             fontWeight = FontWeight.Medium
                         )
@@ -312,21 +314,25 @@ private fun PreviewFolha(
 
                 Surface(
                     shape = RoundedCornerShape(6.dp),
-                    color = Color(0xFFF5F5F5),
-                    border = BorderStroke(1.dp, Color(0xFFD0D0D0)),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(Modifier.padding(10.dp)) {
                         if (anexar) {
                             Text(
                                 text = "Tabela de Estatística • Critério: ${stringResource(criterio.labelResId)}",
-                                color = Color.Black,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Spacer(Modifier.height(2.dp))
                         }
-                        Text(text = resumoNotas, color = Color.DarkGray, fontSize = 11.sp)
+                        Text(
+                            text = resumoNotas,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 11.sp
+                        )
                     }
                 }
             }
@@ -334,7 +340,7 @@ private fun PreviewFolha(
     }
 }
 
-// ── ABAS (ESTILO WPS: TEXTO + SUBLINHADO AMARELO) ──────────────────────────────
+// ── ABAS (ESTILO WPS: TEXTO + SUBLINHADO TEMA) ──────────────────────────────
 @Composable
 private fun AbasConfiguracao(
     selecionada: AbaConfiguracao,
@@ -358,7 +364,7 @@ private fun AbasConfiguracao(
                     text = item.titulo,
                     fontSize = 15.sp,
                     fontWeight = if (ativa) FontWeight.Bold else FontWeight.Normal,
-                    color = if (ativa) MaterialTheme.colorScheme.onSurface
+                    color = if (ativa) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1
                 )
@@ -368,7 +374,7 @@ private fun AbasConfiguracao(
                         .fillMaxWidth(0.55f)
                         .height(3.dp)
                         .clip(RoundedCornerShape(2.dp))
-                        .background(if (ativa) Amarelo else Color.Transparent)
+                        .background(if (ativa) MaterialTheme.colorScheme.primary else Color.Transparent)
                 )
             }
         }
