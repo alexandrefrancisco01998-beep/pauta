@@ -249,10 +249,15 @@ fun PautaScreen(
 
     var configuracaoVisivel by remember { mutableStateOf(false) }
     var tituloPautaConfigurar by remember { mutableStateOf("") }
+    var subTelaConfigAtual by remember { mutableStateOf(SubTelaConfiguracao.PRINCIPAL) }
     var acaoConfigurarConcluida by remember { mutableStateOf<((ConfiguracaoPauta) -> Unit)?>(null) }
 
     BackHandler(enabled = configuracaoVisivel) {
-        configuracaoVisivel = false
+        if (subTelaConfigAtual != SubTelaConfiguracao.PRINCIPAL) {
+            subTelaConfigAtual = SubTelaConfiguracao.PRINCIPAL
+        } else {
+            configuracaoVisivel = false
+        }
     }
     BackHandler(enabled = editorVisivel && !configuracaoVisivel) {
         editorVisivel = false
@@ -263,20 +268,49 @@ fun PautaScreen(
     }
 
     val txtEditarPautaEmBranco = stringResource(R.string.editar_pauta_em_branco)
-    LaunchedEffect(editorVisivel, nomeTurma) {
-        onTopBarActionsChange(
-            PautaTopBarActions(
-                ativo = editorVisivel,
-                titulo = txtEditarPautaEmBranco,
-                nomeTurma = nomeTurma,
-                onGerarPdf = { pautaEditorState.gerarPDF(context) },
-                onResetar = { pautaEditorState.resetar(context) },
-                onFechar = {
-                    editorVisivel = false
-                    tituloToolbar = "Pauta"
-                }
+    val txtDefinicoesPauta = stringResource(R.string.definicoes_da_pauta_titulo)
+
+    LaunchedEffect(editorVisivel, configuracaoVisivel, subTelaConfigAtual, nomeTurma, tituloPautaConfigurar) {
+        if (configuracaoVisivel) {
+            val tituloHeader = when (subTelaConfigAtual) {
+                SubTelaConfiguracao.PRINCIPAL -> txtDefinicoesPauta
+                SubTelaConfiguracao.ESTATISTICA -> context.getString(R.string.tabela_de_estatistica_titulo)
+                SubTelaConfiguracao.NOTAS_SECAO -> context.getString(R.string.secao_admissao_nota_minima)
+                SubTelaConfiguracao.DISCIPLINAS_OBRIGATORIAS -> context.getString(R.string.disciplinas_obrigatorias_admissao_titulo)
+                SubTelaConfiguracao.NOTAS_DISCIPLINA -> context.getString(R.string.nota_minima_por_disciplina_label)
+                SubTelaConfiguracao.FORMATO_PAPEL -> context.getString(R.string.formato_da_folha_label)
+            }
+            onTopBarActionsChange(
+                PautaTopBarActions(
+                    ativo = true,
+                    titulo = tituloHeader,
+                    nomeTurma = nomeTurma,
+                    onFechar = {
+                        if (subTelaConfigAtual != SubTelaConfiguracao.PRINCIPAL) {
+                            subTelaConfigAtual = SubTelaConfiguracao.PRINCIPAL
+                        } else {
+                            configuracaoVisivel = false
+                        }
+                    }
+                )
             )
-        )
+        } else if (editorVisivel) {
+            onTopBarActionsChange(
+                PautaTopBarActions(
+                    ativo = true,
+                    titulo = txtEditarPautaEmBranco,
+                    nomeTurma = nomeTurma,
+                    onGerarPdf = { pautaEditorState.gerarPDF(context) },
+                    onResetar = { pautaEditorState.resetar(context) },
+                    onFechar = {
+                        editorVisivel = false
+                        tituloToolbar = "Pauta"
+                    }
+                )
+            )
+        } else {
+            onTopBarActionsChange(PautaTopBarActions(nomeTurma = nomeTurma))
+        }
     }
     DisposableEffect(Unit) {
         onDispose { onTopBarActionsChange(PautaTopBarActions()) }
@@ -292,6 +326,7 @@ fun PautaScreen(
                 tituloPauta = tituloPautaConfigurar,
                 disciplinasTurma = disciplinasTurma,
                 onBack = { configuracaoVisivel = false },
+                onSubTelaChange = { subTelaConfigAtual = it },
                 onGuardarEBaixar = { config ->
                     configuracaoVisivel = false
                     acaoConfigurarConcluida?.invoke(config)
