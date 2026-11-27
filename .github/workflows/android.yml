@@ -53,8 +53,10 @@ jobs:
 
       - name: Restaurar keystore
         if: github.event_name == 'push'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > "$RUNNER_TEMP/pauta.jks"
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/pauta.jks"
 
       # ============================================================
       # CONFIGURAR ASSINATURA
@@ -62,11 +64,17 @@ jobs:
 
       - name: Configurar assinatura
         if: github.event_name == 'push'
+        env:
+          STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
-          echo "RELEASE_STORE_FILE=$RUNNER_TEMP/pauta.jks" >> "$GITHUB_WORKSPACE/gradle.properties"
-          echo "RELEASE_STORE_PASSWORD=${{ secrets.RELEASE_STORE_PASSWORD }}" >> "$GITHUB_WORKSPACE/gradle.properties"
-          echo "RELEASE_KEY_ALIAS=${{ secrets.RELEASE_KEY_ALIAS }}" >> "$GITHUB_WORKSPACE/gradle.properties"
-          echo "RELEASE_KEY_PASSWORD=${{ secrets.RELEASE_KEY_PASSWORD }}" >> "$GITHUB_WORKSPACE/gradle.properties"
+          {
+            echo "RELEASE_STORE_FILE=$RUNNER_TEMP/pauta.jks"
+            echo "RELEASE_STORE_PASSWORD=$STORE_PASSWORD"
+            echo "RELEASE_KEY_ALIAS=$KEY_ALIAS"
+            echo "RELEASE_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_WORKSPACE/gradle.properties"
 
       # ============================================================
       # COMPILAR AAB E APK
@@ -100,6 +108,8 @@ jobs:
             exit "$EXIT_CODE"
           fi
 
+          echo "BUILD CONCLUÍDO COM SUCESSO!"
+
       # ============================================================
       # VALIDAR ARQUIVOS
       # ============================================================
@@ -112,12 +122,12 @@ jobs:
           AAB_PATH=$(find app/build/outputs/bundle/release -type f -name "*.aab" | head -1)
           APK_PATH=$(find app/build/outputs/apk/release -type f -name "*.apk" | head -1)
 
-          if [ ! -f "$AAB_PATH" ]; then
+          if [ -z "$AAB_PATH" ] || [ ! -f "$AAB_PATH" ]; then
             echo "ERRO: AAB não encontrado!"
             exit 1
           fi
 
-          if [ ! -f "$APK_PATH" ]; then
+          if [ -z "$APK_PATH" ] || [ ! -f "$APK_PATH" ]; then
             echo "ERRO: APK não encontrado!"
             exit 1
           fi
@@ -194,6 +204,7 @@ jobs:
 
       - name: Notificação Telegram - Sucesso
         if: steps.build.outcome == 'success'
+        continue-on-error: true
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -208,13 +219,28 @@ jobs:
 
             📲 AAB e APK disponíveis:
             🔗 ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-
         run: |
-          curl --fail --silent --show-error \
-            -X POST \
+          set -e
+
+          if [ -z "$TELEGRAM_BOT_TOKEN" ] || [ -z "$TELEGRAM_CHAT_ID" ]; then
+            echo "ERRO: Secrets do Telegram vazios."
+            exit 1
+          fi
+
+          RESPONSE=$(curl -sS -X POST \
             "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
             --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
-            --data-urlencode "text=${TELEGRAM_TEXT}"
+            --data-urlencode "text=${TELEGRAM_TEXT}")
+
+          echo "=== RESPOSTA DO TELEGRAM ==="
+          echo "$RESPONSE"
+
+          if ! echo "$RESPONSE" | grep -q '"ok":true'; then
+            echo "ERRO: Telegram rejeitou a mensagem."
+            exit 1
+          fi
+
+          echo "Notificação enviada com sucesso!"
 
       # ============================================================
       # TELEGRAM - ENVIAR AAB
@@ -222,15 +248,18 @@ jobs:
 
       - name: Enviar AAB para Telegram
         if: steps.build.outcome == 'success'
+        continue-on-error: true
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
+          set -e
+
           AAB_PATH=$(find app/build/outputs/bundle/release \
             -type f -name "*.aab" | head -1)
 
-          if [ -f "$AAB_PATH" ]; then
-            curl --fail --silent --show-error \
+          if [ -n "$AAB_PATH" ] && [ -f "$AAB_PATH" ]; then
+            curl -sS --fail-with-body \
               -F "chat_id=${TELEGRAM_CHAT_ID}" \
               -F "document=@${AAB_PATH}" \
               -F "caption=📦 AAB Release #${{ github.run_number }} - ${{ github.sha }}" \
@@ -246,15 +275,18 @@ jobs:
 
       - name: Enviar APK para Telegram
         if: steps.build.outcome == 'success'
+        continue-on-error: true
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
+          set -e
+
           APK_PATH=$(find app/build/outputs/apk/release \
             -type f -name "*.apk" | head -1)
 
-          if [ -f "$APK_PATH" ]; then
-            curl --fail --silent --show-error \
+          if [ -n "$APK_PATH" ] && [ -f "$APK_PATH" ]; then
+            curl -sS --fail-with-body \
               -F "chat_id=${TELEGRAM_CHAT_ID}" \
               -F "document=@${APK_PATH}" \
               -F "caption=📱 APK Release #${{ github.run_number }} - ${{ github.sha }}" \
@@ -270,38 +302,51 @@ jobs:
 
       - name: Notificação Telegram - Falha
         if: steps.build.outcome == 'failure'
+        continue-on-error: true
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           ERROR_MSG: ${{ steps.error_log.outputs.error_msg }}
+          REPOSITORY: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+          BUILD_NUMBER: ${{ github.run_number }}
+          COMMIT_SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          set -e
+
           if [ -z "$ERROR_MSG" ]; then
             ERROR_MSG="Erro não identificado. Consulte os logs do GitHub Actions."
           fi
 
-          if [ "${#ERROR_MSG}" -gt 1000 ]; then
-            ERROR_MSG="${ERROR_MSG:0:1000}..."
-          fi
+          ERROR_MSG="${ERROR_MSG:0:2500}"
 
           TELEGRAM_TEXT="❌ BUILD FALHOU!
 
           📱 Pauta App
-          📦 Repo: ${{ github.repository }}
-          🔀 Branch: ${{ github.ref_name }}
-          🏷️ Build: #${{ github.run_number }}
-          📝 Commit: ${{ github.sha }}
+          📦 Repo: ${REPOSITORY}
+          🔀 Branch: ${BRANCH}
+          🏷️ Build: #${BUILD_NUMBER}
+          📝 Commit: ${COMMIT_SHA}
 
           🔴 ERRO:
-          $ERROR_MSG
+          ${ERROR_MSG}
 
           🔗 Detalhes:
-          ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          ${RUN_URL}"
 
-          curl --fail --silent --show-error \
-            -X POST \
+          RESPONSE=$(curl -sS -X POST \
             "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
             --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
-            --data-urlencode "text=${TELEGRAM_TEXT}"
+            --data-urlencode "text=${TELEGRAM_TEXT}")
+
+          echo "=== RESPOSTA DO TELEGRAM ==="
+          echo "$RESPONSE"
+
+          if ! echo "$RESPONSE" | grep -q '"ok":true'; then
+            echo "ERRO: Não foi possível notificar a falha."
+            exit 1
+          fi
 
       # ============================================================
       # FALHA FINAL
