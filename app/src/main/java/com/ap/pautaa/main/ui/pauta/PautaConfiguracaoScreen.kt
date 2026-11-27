@@ -1,38 +1,29 @@
-@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.ap.pautaa.main.ui.pauta
 
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Analytics
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ap.pautaa.R
 
 enum class TipoPautaConfiguracao {
     PAUTA_A4,
@@ -40,13 +31,42 @@ enum class TipoPautaConfiguracao {
     PAUTA_EXAMES
 }
 
+// Mantido apenas por compatibilidade com quem já chama onSubTelaChange.
+// A tela agora é única (preview em cima + painel com abas em baixo).
 enum class SubTelaConfiguracao {
     PRINCIPAL,
-    PARAMETROS_NOTAS,          // CARD 1
-    FORMATACAO_WORD_FOLHA      // CARD 2
+    PARAMETROS_NOTAS,
+    FORMATACAO_WORD_FOLHA
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+// Cor primária amarela (nada de roxo padrão do Android)
+private val Amarelo = Color(0xFFFFC107)
+private val OnAmarelo = Color(0xFF3A2C00)
+private val AmareloEscuro = Color(0xFFB88900)
+
+private enum class AbaConfiguracao(val titulo: String) {
+    NOMES("Nomes"),
+    PAGINA("Página"),
+    NOTAS("Notas"),
+    ESTATISTICA("Estatística")
+}
+
+private val TAMANHOS_FONTE = listOf(10, 11, 12, 14, 16)
+private val ESPACAMENTOS = listOf("1,0", "1,15", "1,5", "2,0", "2,5", "3,0")
+private val FORMATOS_FOLHA = listOf("A2", "A3", "A4")
+private val NOMES_DEMO = listOf(
+    "Mário António Bamba Macuácua",
+    "Teresa Maria Armando Cossa",
+    "Armando Ricardo Mucavel"
+)
+
+private fun fmtNota(v: Float): String =
+    if (v % 1f == 0f) v.toInt().toString() else v.toString().replace('.', ',')
+
+private fun lerNota(txt: String, padrao: Float = 10f): Float =
+    txt.replace(',', '.').toFloatOrNull() ?: padrao
+
+// ── TELA ÚNICA: PREVIEW EM CIMA + PAINEL DE AJUSTES EM BAIXO ───────────────────
 @Composable
 fun PautaConfiguracaoScreen(
     tituloPauta: String,
@@ -58,557 +78,540 @@ fun PautaConfiguracaoScreen(
     onGuardarEBaixar: (ConfiguracaoPauta) -> Unit = {}
 ) {
     val context = LocalContext.current
-    var configAtual by remember { mutableStateOf(PautaSettingsPrefs.carregarConfiguracao(context)) }
-    var subTelaAtual by remember { mutableStateOf(SubTelaConfiguracao.PRINCIPAL) }
+    val inicial = remember { PautaSettingsPrefs.carregarConfiguracao(context) }
 
-    val listaDisciplinasReais = remember(disciplinasTurma) {
-        if (disciplinasTurma.isNotEmpty()) {
-            disciplinasTurma
-        } else {
-            listOf("Português", "Matemática", "Inglês", "Física", "Química", "Geografia", "História", "Biologia")
+    val disciplinas = remember(disciplinasTurma) {
+        if (disciplinasTurma.isNotEmpty()) disciplinasTurma
+        else listOf("Português", "Matemática", "Inglês", "Física", "Química", "Geografia", "História", "Biologia")
+    }
+
+    var aba by remember { mutableStateOf(AbaConfiguracao.NOMES) }
+
+    // Estado ao vivo (tudo o que o professor mexe)
+    var tamanhoFonte by remember { mutableIntStateOf(inicial.tamanhoFonteWord) }
+    var espacamento by remember { mutableStateOf(inicial.espacamentoLinhasWord) }
+    var abreviarMeio by remember { mutableStateOf(inicial.abreviarNomesMeio) }
+    var maiusculas by remember { mutableStateOf(inicial.nomesEmMaiusculas) }
+    var formato by remember { mutableStateOf(inicial.formatoFolha) }
+    var anexar by remember { mutableStateOf(inicial.anexarEstatistica) }
+    var criterio by remember { mutableStateOf(inicial.criterioAvaliado) }
+    var incluirAreas by remember { mutableStateOf(inicial.incluirAreasLetrasCiencias) }
+    var notaLetras by remember { mutableStateOf(fmtNota(inicial.notaMinimaLetras)) }
+    var notaCiencias by remember { mutableStateOf(fmtNota(inicial.notaMinimaCiencias)) }
+    var notaPassagem by remember { mutableStateOf(fmtNota(inicial.notaMinimaPassagemClasse)) }
+    val mapaNotas = remember(disciplinas) {
+        mutableStateMapOf<String, String>().apply {
+            disciplinas.forEach { d -> put(d, fmtNota(inicial.notasMinimasPorDisciplina[d] ?: 10f)) }
         }
     }
 
-    // DISPARADOR DE SALVAMENTO PELO BOTÃO AZUL "✓ SALVAR" DA TOPBAR
+    fun montarConfig(): ConfiguracaoPauta {
+        val porDisciplina = inicial.notasMinimasPorDisciplina.toMutableMap()
+        mapaNotas.forEach { (d, txt) -> txt.replace(',', '.').toFloatOrNull()?.let { porDisciplina[d] = it } }
+        return inicial.copy(
+            anexarEstatistica = anexar,
+            criterioAvaliado = criterio,
+            incluirAreasLetrasCiencias = incluirAreas,
+            formatoFolha = formato,
+            notaMinimaLetras = lerNota(notaLetras),
+            notaMinimaCiencias = lerNota(notaCiencias),
+            notaMinimaPassagemClasse = lerNota(notaPassagem),
+            notasMinimasPorDisciplina = porDisciplina,
+            tamanhoFonteWord = tamanhoFonte,
+            espacamentoLinhasWord = espacamento,
+            abreviarNomesMeio = abreviarMeio,
+            nomesEmMaiusculas = maiusculas
+        )
+    }
+
+    LaunchedEffect(Unit) { onSubTelaChange(SubTelaConfiguracao.PRINCIPAL) }
+
+    // "✓ Salvar" da TopBar: grava tudo de uma vez e fecha. Ponto final.
     LaunchedEffect(triggerSalvar) {
         if (triggerSalvar > 0) {
-            PautaSettingsPrefs.guardarConfiguracao(context, configAtual)
+            PautaSettingsPrefs.guardarConfiguracao(context, montarConfig())
             Toast.makeText(context, "Configurações salvas com sucesso!", Toast.LENGTH_SHORT).show()
-            if (subTelaAtual != SubTelaConfiguracao.PRINCIPAL) {
-                subTelaAtual = SubTelaConfiguracao.PRINCIPAL
-            } else {
-                onBack()
-            }
+            onBack()
         }
     }
 
-    LaunchedEffect(subTelaAtual) {
-        onSubTelaChange(subTelaAtual)
+    val resumoNotas = if (tipoPauta == TipoPautaConfiguracao.PAUTA_FREQUENCIA) {
+        "Letras ≥ $notaLetras v.  •  Ciências ≥ $notaCiencias v."
+    } else {
+        "Média de passagem ≥ $notaPassagem v."
     }
 
-    BackHandler(enabled = subTelaAtual != SubTelaConfiguracao.PRINCIPAL) {
-        subTelaAtual = SubTelaConfiguracao.PRINCIPAL
-    }
-
-    fun salvarConfig(novaConfig: ConfiguracaoPauta) {
-        configAtual = novaConfig
-        PautaSettingsPrefs.guardarConfiguracao(context, novaConfig)
-        Toast.makeText(context, "Configurações salvas com sucesso!", Toast.LENGTH_SHORT).show()
-        subTelaAtual = SubTelaConfiguracao.PRINCIPAL
-    }
-
-    AnimatedContent(
-        targetState = subTelaAtual,
-        transitionSpec = { fadeIn() togetherWith fadeOut() },
-        label = "subtela_config"
-    ) { tela ->
-        when (tela) {
-            SubTelaConfiguracao.PRINCIPAL -> TelaPrincipalConfiguracao(
-                config = configAtual,
-                tipoPauta = tipoPauta,
-                onAbrirSubTela = { subTelaAtual = it }
-            )
-
-            SubTelaConfiguracao.PARAMETROS_NOTAS -> SubTelaParametrosNotas(
-                configInicial = configAtual,
-                tipoPauta = tipoPauta,
-                disciplinas = listaDisciplinasReais,
-                onSalvar = { salvarConfig(it) }
-            )
-
-            SubTelaConfiguracao.FORMATACAO_WORD_FOLHA -> SubTelaFormatacaoWordFolha(
-                configInicial = configAtual,
-                onSalvar = { salvarConfig(it) }
-            )
-        }
-    }
-}
-
-// ── TELA PRINCIPAL (CARDS CONCISOS E PADRONIZADOS) ─────────────────────────────
-@Composable
-private fun TelaPrincipalConfiguracao(
-    config: ConfiguracaoPauta,
-    tipoPauta: TipoPautaConfiguracao,
-    onAbrirSubTela: (SubTelaConfiguracao) -> Unit
-) {
-    Column(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 16.dp, vertical = 14.dp)
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .imePadding()
     ) {
-        val subtituloCard1 = when (tipoPauta) {
-            TipoPautaConfiguracao.PAUTA_A4 -> "Critério: ${stringResource(config.criterioAvaliado.labelResId)} | Média Mínima: ${config.notaMinimaPassagemClasse} v."
-            TipoPautaConfiguracao.PAUTA_FREQUENCIA -> "Critério: ${stringResource(config.criterioAvaliado.labelResId)} | Letras: ${config.notaMinimaLetras} v. | Ciências: ${config.notaMinimaCiencias} v."
-            TipoPautaConfiguracao.PAUTA_EXAMES -> "Critério: ${stringResource(config.criterioAvaliado.labelResId)} | Parâmetros de Exame"
-        }
+        val alturaPainel: Dp = (maxHeight * 0.5f).coerceAtLeast(240.dp)
 
-        CardConfiguracaoItem(
-            icone = Icons.Default.Analytics,
-            titulo = "1. Parâmetros & Notas",
-            subtitulo = subtituloCard1,
-            onClick = { onAbrirSubTela(SubTelaConfiguracao.PARAMETROS_NOTAS) }
-        )
+        Column(Modifier.fillMaxSize()) {
+            PreviewFolha(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                tituloPauta = tituloPauta,
+                tamanhoFonte = tamanhoFonte,
+                espacamento = espacamento,
+                abreviarMeio = abreviarMeio,
+                maiusculas = maiusculas,
+                formato = formato,
+                anexar = anexar,
+                criterio = criterio,
+                resumoNotas = resumoNotas
+            )
 
-        CardConfiguracaoItem(
-            icone = Icons.Default.TextFields,
-            titulo = "2. Formatação & Papel",
-            subtitulo = "Fonte: ${config.tamanhoFonteWord}pt | Espaçamento: ${config.espacamentoLinhasWord} | Folha: ${config.formatoFolha}",
-            onClick = { onAbrirSubTela(SubTelaConfiguracao.FORMATACAO_WORD_FOLHA) }
-        )
+            Surface(
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                shadowElevation = 8.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(alturaPainel)
+            ) {
+                Column(Modifier.fillMaxSize()) {
+                    AbasConfiguracao(selecionada = aba, onSelecionar = { aba = it })
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-        Spacer(Modifier.height(24.dp))
-    }
-}
+                    key(aba) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            when (aba) {
+                                AbaConfiguracao.NOMES -> AbaNomes(
+                                    maiusculas = maiusculas,
+                                    onMaiusculas = { maiusculas = it },
+                                    abreviarMeio = abreviarMeio,
+                                    onAbreviarMeio = { abreviarMeio = it },
+                                    espacamento = espacamento,
+                                    onEspacamento = { espacamento = it }
+                                )
 
-// ── SUB-TELA 1: PARÂMETROS & NOTAS ──────────────────────────────────────────────
-@Composable
-private fun SubTelaParametrosNotas(
-    configInicial: ConfiguracaoPauta,
-    tipoPauta: TipoPautaConfiguracao,
-    disciplinas: List<String>,
-    onSalvar: (ConfiguracaoPauta) -> Unit
-) {
-    var anexar by remember { mutableStateOf(configInicial.anexarEstatistica) }
-    var criterio by remember { mutableStateOf(configInicial.criterioAvaliado) }
+                                AbaConfiguracao.PAGINA -> AbaPagina(
+                                    tamanhoFonte = tamanhoFonte,
+                                    onTamanhoFonte = { tamanhoFonte = it },
+                                    formato = formato,
+                                    onFormato = { formato = it }
+                                )
 
-    var notaLetrasText by remember { mutableStateOf(configInicial.notaMinimaLetras.toString()) }
-    var notaCienciasText by remember { mutableStateOf(configInicial.notaMinimaCiencias.toString()) }
-    var notaPassagemText by remember { mutableStateOf(configInicial.notaMinimaPassagemClasse.toString()) }
-    var incluirAreas by remember { mutableStateOf(configInicial.incluirAreasLetrasCiencias) }
+                                AbaConfiguracao.NOTAS -> AbaNotas(
+                                    tipoPauta = tipoPauta,
+                                    disciplinas = disciplinas,
+                                    mapaNotas = mapaNotas,
+                                    notaLetras = notaLetras,
+                                    onNotaLetras = { notaLetras = it },
+                                    notaCiencias = notaCiencias,
+                                    onNotaCiencias = { notaCiencias = it },
+                                    notaPassagem = notaPassagem,
+                                    onNotaPassagem = { notaPassagem = it },
+                                    incluirAreas = incluirAreas,
+                                    onIncluirAreas = { incluirAreas = it }
+                                )
 
-    val mapaNotas = remember {
-        mutableStateMapOf<String, String>().apply {
-            disciplinas.forEach { disc ->
-                val v = configInicial.notasMinimasPorDisciplina[disc] ?: 10f
-                put(disc, v.toString())
+                                AbaConfiguracao.ESTATISTICA -> AbaEstatistica(
+                                    anexar = anexar,
+                                    onAnexar = { anexar = it },
+                                    criterio = criterio,
+                                    onCriterio = { criterio = it }
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }
+}
 
+// ── PREVIEW (A "FOLHA" COM OS NOMES DE EXEMPLO) ────────────────────────────────
+@Composable
+private fun PreviewFolha(
+    modifier: Modifier,
+    tituloPauta: String,
+    tamanhoFonte: Int,
+    espacamento: String,
+    abreviarMeio: Boolean,
+    maiusculas: Boolean,
+    formato: String,
+    anexar: Boolean,
+    criterio: CriterioAvaliadoEstatistica,
+    resumoNotas: String
+) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(20.dp)
+        modifier = modifier
             .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { anexar = !anexar }
-                .padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+        Surface(
+            shape = RoundedCornerShape(6.dp),
+            color = Color.White,
+            shadowElevation = 4.dp,
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Text(
-                text = "Tabela de Estatística",
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium
-            )
-            Switch(checked = anexar, onCheckedChange = { anexar = it })
-        }
-
-        if (anexar) {
-            Spacer(Modifier.height(12.dp))
-            Text(
-                text = "Critério de Avaliação:",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.height(6.dp))
-
-            CriterioAvaliadoEstatistica.entries.forEach { op ->
+            Column(Modifier.padding(16.dp)) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { criterio = op }
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    RadioButton(selected = criterio == op, onClick = { criterio = op })
-                    Spacer(Modifier.width(10.dp))
-                    Text(stringResource(op.labelResId), style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-        }
-
-        Spacer(Modifier.height(16.dp))
-        HorizontalDivider()
-        Spacer(Modifier.height(16.dp))
-
-        if (tipoPauta == TipoPautaConfiguracao.PAUTA_FREQUENCIA) {
-            Text("Secções para Admissão (ADMI. / EXCL.):", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(10.dp))
-
-            OutlinedTextField(
-                value = notaLetrasText,
-                onValueChange = { notaLetrasText = it },
-                label = { Text("Média Mínima de Letras") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(Modifier.height(10.dp))
-
-            OutlinedTextField(
-                value = notaCienciasText,
-                onValueChange = { notaCienciasText = it },
-                label = { Text("Média Mínima de Ciências") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(Modifier.height(14.dp))
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { incluirAreas = !incluirAreas }
-                    .padding(vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text("Classificação por Áreas (Letras / Ciências)", style = MaterialTheme.typography.bodyMedium)
-                Switch(checked = incluirAreas, onCheckedChange = { incluirAreas = it })
-            }
-        } else {
-            Text("Média de Passagem de Classe:", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(10.dp))
-
-            OutlinedTextField(
-                value = notaPassagemText,
-                onValueChange = { notaPassagemText = it },
-                label = { Text("Média Mínima para Passar") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
-        Spacer(Modifier.height(16.dp))
-        HorizontalDivider()
-        Spacer(Modifier.height(16.dp))
-
-        Text("Notas Mínimas por Disciplina:", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-
-        disciplinas.forEach { disc ->
-            val valAtual = mapaNotas[disc] ?: "10"
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(disc, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                OutlinedTextField(
-                    value = valAtual,
-                    onValueChange = { mapaNotas[disc] = it },
-                    label = { Text("Nota Mín.") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.width(110.dp)
-                )
-            }
-        }
-
-        Spacer(Modifier.height(24.dp))
-
-        Button(
-            onClick = {
-                val nL = notaLetrasText.replace(",", ".").toFloatOrNull() ?: 10f
-                val nC = notaCienciasText.replace(",", ".").toFloatOrNull() ?: 10f
-                val nP = notaPassagemText.replace(",", ".").toFloatOrNull() ?: 10f
-
-                val mapaRes = mutableMapOf<String, Float>()
-                mapaNotas.forEach { (d, txt) ->
-                    val v = txt.replace(",", ".").toFloatOrNull()
-                    if (v != null) mapaRes[d] = v
-                }
-
-                onSalvar(
-                    configInicial.copy(
-                        anexarEstatistica = anexar,
-                        criterioAvaliado = criterio,
-                        notaMinimaLetras = nL,
-                        notaMinimaCiencias = nC,
-                        notaMinimaPassagemClasse = nP,
-                        incluirAreasLetrasCiencias = incluirAreas,
-                        notasMinimasPorDisciplina = mapaRes
+                    Text(
+                        text = tituloPauta,
+                        color = Color.Black,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
                     )
-                )
-            },
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-        ) {
-            Icon(Icons.Default.Save, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text("Salvar Configurações", fontWeight = FontWeight.Bold)
-        }
-    }
-}
+                    Spacer(Modifier.width(8.dp))
+                    Surface(shape = RoundedCornerShape(8.dp), color = Amarelo) {
+                        Text(
+                            text = "$formato • ${tamanhoFonte}pt",
+                            color = OnAmarelo,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
 
-// ── SUB-TELA 2: FORMATAÇÃO WORD & FORMATO DA FOLHA ────────────────────────────
-@Composable
-private fun SubTelaFormatacaoWordFolha(
-    configInicial: ConfiguracaoPauta,
-    onSalvar: (ConfiguracaoPauta) -> Unit
-) {
-    var tamanhoFonte by remember { mutableIntStateOf(configInicial.tamanhoFonteWord) }
-    var espacamentoWord by remember { mutableStateOf(configInicial.espacamentoLinhasWord) }
-    var abreviarMeio by remember { mutableStateOf(configInicial.abreviarNomesMeio) }
-    var maiusculas by remember { mutableStateOf(configInicial.nomesEmMaiusculas) }
-    var formato by remember { mutableStateOf(configInicial.formatoFolha) }
+                Spacer(Modifier.height(8.dp))
+                HorizontalDivider(color = Color.Black, thickness = 1.dp)
+                Spacer(Modifier.height(8.dp))
 
-    val listaTamanhosWord = listOf(10, 11, 12, 14, 16)
-    val listaEspacamentosWord = listOf("1,0", "1,15", "1,5", "2,0", "2,5", "3,0")
-
-    val nomesDemoBrutos = remember {
-        listOf(
-            "Mário António Bamba Macuácua",
-            "Teresa Maria Armando Cossa",
-            "Armando Ricardo Mucavel"
-        )
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(20.dp)
-            .verticalScroll(rememberScrollState())
-    ) {
-        // 1. TAMANHO DA FONTE WORD (FOTO 1: 10, 11, 12, 14, 16)
-        Text(
-            text = "Tamanho da Fonte:",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listaTamanhosWord.forEach { sz ->
-                FilterChip(
-                    selected = tamanhoFonte == sz,
-                    onClick = { tamanhoFonte = sz },
-                    label = { Text("${sz}pt", fontWeight = FontWeight.Bold) }
-                )
-            }
-        }
-
-        Spacer(Modifier.height(18.dp))
-        HorizontalDivider()
-        Spacer(Modifier.height(14.dp))
-
-        // 2. ESPAÇAMENTO ENTRE NOME E APELIDO (FOTO 2: 1,0; 1,15; 1,5; 2,0; 2,5; 3,0)
-        Text(
-            text = "Espaçamento Entre Nome e Apelido:",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(Modifier.height(8.dp))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            listaEspacamentosWord.forEach { esp ->
-                FilterChip(
-                    selected = espacamentoWord == esp,
-                    onClick = { espacamentoWord = esp },
-                    label = { Text(esp, fontWeight = FontWeight.Bold) }
-                )
-            }
-        }
-
-        Spacer(Modifier.height(18.dp))
-
-        // PREVIEW AO VIVO: OS 3 NOMES AFRICANOS REAGEM EM TEMPO REAL ÀS 4 CONFIGURAÇÕES!
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
-        ) {
-            Column(modifier = Modifier.padding(14.dp)) {
-                Text(
-                    text = "Demonstração dos Nomes na Pauta:",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(10.dp))
-
-                nomesDemoBrutos.forEachIndexed { index, nomeBruto ->
+                NOMES_DEMO.forEachIndexed { index, nomeBruto ->
                     val nomeFormatado = SharedPdfHelpers.formatarNomeAlunoCustom(
                         nomeCompleto = nomeBruto,
                         emMaiusculas = maiusculas,
                         abreviarMeio = abreviarMeio,
-                        espacamentoEntrePalavras = espacamentoWord
+                        espacamentoEntrePalavras = espacamento
                     )
-                    Text(
-                        text = "${index + 1}. $nomeFormatado",
-                        fontSize = (tamanhoFonte + 2).sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(vertical = 4.dp)
-                    )
+                    Row(Modifier.padding(vertical = 4.dp)) {
+                        Text(
+                            text = "${index + 1}.",
+                            color = Color.DarkGray,
+                            fontSize = (tamanhoFonte + 2).sp,
+                            modifier = Modifier.width(26.dp)
+                        )
+                        Text(
+                            text = nomeFormatado,
+                            color = Color.Black,
+                            fontSize = (tamanhoFonte + 2).sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(10.dp))
+
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = Color(0xFFF5F5F5),
+                    border = BorderStroke(1.dp, Color(0xFFD0D0D0)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.padding(10.dp)) {
+                        if (anexar) {
+                            Text(
+                                text = "Tabela de Estatística • Critério: ${stringResource(criterio.labelResId)}",
+                                color = Color.Black,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(Modifier.height(2.dp))
+                        }
+                        Text(text = resumoNotas, color = Color.DarkGray, fontSize = 11.sp)
+                    }
                 }
             }
-        }
-
-        Spacer(Modifier.height(18.dp))
-        HorizontalDivider()
-        Spacer(Modifier.height(14.dp))
-
-        // SWITCH: ABREVIAR NOMES DO MEIO
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { abreviarMeio = !abreviarMeio }
-                .padding(vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = "Abreviar Nomes do Meio",
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium
-            )
-            Switch(checked = abreviarMeio, onCheckedChange = { abreviarMeio = it })
-        }
-
-        Spacer(Modifier.height(8.dp))
-
-        // SWITCH: ESCREVER TODOS OS NOMES EM MAIÚSCULAS
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { maiusculas = !maiusculas }
-                .padding(vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = "Escrever Nomes em MAIÚSCULAS",
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium
-            )
-            Switch(checked = maiusculas, onCheckedChange = { maiusculas = it })
-        }
-
-        Spacer(Modifier.height(18.dp))
-        HorizontalDivider()
-        Spacer(Modifier.height(14.dp))
-
-        // FORMATO DO PAPEL
-        Text(
-            text = "Formato da Folha:",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(Modifier.height(8.dp))
-
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf("A2", "A3", "A4").forEach { fmt ->
-                FilterChip(
-                    selected = formato == fmt,
-                    onClick = { formato = fmt },
-                    label = { Text(fmt, fontWeight = FontWeight.Bold) }
-                )
-            }
-        }
-
-        Spacer(Modifier.height(28.dp))
-
-        Button(
-            onClick = {
-                onSalvar(
-                    configInicial.copy(
-                        tamanhoFonteWord = tamanhoFonte,
-                        espacamentoLinhasWord = espacamentoWord,
-                        abreviarNomesMeio = abreviarMeio,
-                        nomesEmMaiusculas = maiusculas,
-                        formatoFolha = formato
-                    )
-                )
-            },
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-        ) {
-            Icon(Icons.Default.Save, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text("Salvar Configurações", fontWeight = FontWeight.Bold)
         }
     }
 }
 
-// ── CARD ITEM PARA A LISTA PRINCIPAL (CARDS CONCISOS) ──────────────────────────
+// ── ABAS (ESTILO WPS: TEXTO + SUBLINHADO AMARELO) ──────────────────────────────
 @Composable
-private fun CardConfiguracaoItem(
-    icone: ImageVector,
-    titulo: String,
-    subtitulo: String,
-    onClick: () -> Unit
+private fun AbasConfiguracao(
+    selecionada: AbaConfiguracao,
+    onSelecionar: (AbaConfiguracao) -> Unit
 ) {
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        ),
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
-            Box(
+        AbaConfiguracao.entries.forEach { item ->
+            val ativa = item == selecionada
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
+                    .weight(1f)
+                    .clickable { onSelecionar(item) }
+                    .padding(top = 14.dp)
             ) {
-                Icon(
-                    imageVector = icone,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(22.dp)
+                Text(
+                    text = item.titulo,
+                    fontSize = 15.sp,
+                    fontWeight = if (ativa) FontWeight.Bold else FontWeight.Normal,
+                    color = if (ativa) MaterialTheme.colorScheme.onSurface
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+                Spacer(Modifier.height(8.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.55f)
+                        .height(3.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(if (ativa) Amarelo else Color.Transparent)
                 )
             }
+        }
+    }
+}
 
-            Spacer(Modifier.width(14.dp))
+// ── ABA 1: NOMES ───────────────────────────────────────────────────────────────
+@Composable
+private fun AbaNomes(
+    maiusculas: Boolean,
+    onMaiusculas: (Boolean) -> Unit,
+    abreviarMeio: Boolean,
+    onAbreviarMeio: (Boolean) -> Unit,
+    espacamento: String,
+    onEspacamento: (String) -> Unit
+) {
+    GrupoCard {
+        LinhaSwitch("Nomes em MAIÚSCULAS", maiusculas, onMaiusculas)
+        HorizontalDivider(Modifier.padding(horizontal = 14.dp))
+        LinhaSwitch("Abreviar nomes do meio", abreviarMeio, onAbreviarMeio)
+    }
 
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = titulo,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = subtitulo,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+    TituloSecao("Espaçamento entre nome e apelido")
+    GrupoCard {
+        ChipsLinha(
+            opcoes = ESPACAMENTOS,
+            selecionada = espacamento,
+            onSelecionar = onEspacamento
+        )
+    }
+}
 
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
+// ── ABA 2: PÁGINA ──────────────────────────────────────────────────────────────
+@Composable
+private fun AbaPagina(
+    tamanhoFonte: Int,
+    onTamanhoFonte: (Int) -> Unit,
+    formato: String,
+    onFormato: (String) -> Unit
+) {
+    TituloSecao("Tamanho da fonte")
+    GrupoCard {
+        ChipsLinha(
+            opcoes = TAMANHOS_FONTE.map { "${it}pt" },
+            selecionada = "${tamanhoFonte}pt",
+            onSelecionar = { txt -> txt.removeSuffix("pt").toIntOrNull()?.let(onTamanhoFonte) }
+        )
+    }
+
+    TituloSecao("Formato da folha")
+    GrupoCard {
+        ChipsLinha(
+            opcoes = FORMATOS_FOLHA,
+            selecionada = formato,
+            onSelecionar = onFormato
+        )
+    }
+}
+
+// ── ABA 3: NOTAS ───────────────────────────────────────────────────────────────
+@Composable
+private fun AbaNotas(
+    tipoPauta: TipoPautaConfiguracao,
+    disciplinas: List<String>,
+    mapaNotas: MutableMap<String, String>,
+    notaLetras: String,
+    onNotaLetras: (String) -> Unit,
+    notaCiencias: String,
+    onNotaCiencias: (String) -> Unit,
+    notaPassagem: String,
+    onNotaPassagem: (String) -> Unit,
+    incluirAreas: Boolean,
+    onIncluirAreas: (Boolean) -> Unit
+) {
+    if (tipoPauta == TipoPautaConfiguracao.PAUTA_FREQUENCIA) {
+        TituloSecao("Admissão (ADMI. / EXCL.)")
+        GrupoCard {
+            LinhaNumero("Média mínima de Letras", notaLetras, onNotaLetras)
+            HorizontalDivider(Modifier.padding(horizontal = 14.dp))
+            LinhaNumero("Média mínima de Ciências", notaCiencias, onNotaCiencias)
+            HorizontalDivider(Modifier.padding(horizontal = 14.dp))
+            LinhaSwitch("Classificação por Áreas", incluirAreas, onIncluirAreas)
+        }
+    } else {
+        TituloSecao("Passagem de classe")
+        GrupoCard {
+            LinhaNumero("Média mínima para passar", notaPassagem, onNotaPassagem)
+        }
+    }
+
+    TituloSecao("Nota mínima por disciplina")
+    GrupoCard {
+        disciplinas.forEachIndexed { i, disc ->
+            if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 14.dp))
+            LinhaNumero(
+                titulo = disc,
+                valor = mapaNotas[disc] ?: "10",
+                onChange = { mapaNotas[disc] = it }
             )
         }
+    }
+}
+
+// ── ABA 4: ESTATÍSTICA ─────────────────────────────────────────────────────────
+@Composable
+private fun AbaEstatistica(
+    anexar: Boolean,
+    onAnexar: (Boolean) -> Unit,
+    criterio: CriterioAvaliadoEstatistica,
+    onCriterio: (CriterioAvaliadoEstatistica) -> Unit
+) {
+    GrupoCard {
+        LinhaSwitch("Anexar tabela de estatística", anexar, onAnexar)
+    }
+
+    if (anexar) {
+        TituloSecao("Critério de avaliação")
+        GrupoCard {
+            CriterioAvaliadoEstatistica.entries.forEachIndexed { i, op ->
+                if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 14.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onCriterio(op) }
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    RadioButton(
+                        selected = criterio == op,
+                        onClick = { onCriterio(op) },
+                        colors = RadioButtonDefaults.colors(selectedColor = AmareloEscuro)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(op.labelResId), style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
+    }
+}
+
+// ── COMPONENTES REUTILIZÁVEIS (ESTILO CARTÕES AGRUPADOS DO WPS) ───────────────
+@Composable
+private fun GrupoCard(content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(content = content)
+    }
+}
+
+@Composable
+private fun TituloSecao(texto: String) {
+    Text(
+        text = texto,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 6.dp, top = 4.dp)
+    )
+}
+
+@Composable
+private fun LinhaSwitch(titulo: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onChange(!checked) }
+            .padding(horizontal = 14.dp, vertical = 8.dp)
+    ) {
+        Text(
+            text = titulo,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f)
+        )
+        Switch(
+            checked = checked,
+            onCheckedChange = onChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = OnAmarelo,
+                checkedTrackColor = Amarelo,
+                checkedBorderColor = Amarelo
+            )
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChipsLinha(
+    opcoes: List<String>,
+    selecionada: String,
+    onSelecionar: (String) -> Unit
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(14.dp)
+    ) {
+        opcoes.forEach { op ->
+            FilterChip(
+                selected = selecionada == op,
+                onClick = { onSelecionar(op) },
+                label = { Text(op, fontWeight = FontWeight.Bold) },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = Amarelo,
+                    selectedLabelColor = OnAmarelo
+                )
+            )
+        }
+    }
+}
+
+@Composable
+private fun LinhaNumero(titulo: String, valor: String, onChange: (String) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 6.dp)
+    ) {
+        Text(
+            text = titulo,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f)
+        )
+        OutlinedTextField(
+            value = valor,
+            onValueChange = { v ->
+                if (v.length <= 5 && v.all { it.isDigit() || it == ',' || it == '.' }) onChange(v)
+            },
+            singleLine = true,
+            textStyle = TextStyle(fontSize = 16.sp, textAlign = TextAlign.Center, fontWeight = FontWeight.Bold),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            shape = RoundedCornerShape(12.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = AmareloEscuro,
+                cursorColor = AmareloEscuro
+            ),
+            modifier = Modifier.width(92.dp)
+        )
     }
 }
