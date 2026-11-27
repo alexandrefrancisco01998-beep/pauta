@@ -731,6 +731,11 @@
     <string name="nota_minima_ciencias_label">Nota Mínima na Secção de Ciências (ex: 10)</string>
     <string name="nota_minima_por_disciplina_label">Notas Mínimas por Disciplina Individual</string>
     <string name="secao_admissao_nota_minima">Admissão e Notas Mínimas (Letras &amp; Ciências)</string>
+    <string name="salvar_configuracoes">Salvar Configurações</string>
+    <string name="disciplinas_obrigatorias_admissao_titulo">Disciplinas Obrigatórias para Admissão</string>
+    <string name="selecione_disciplinas_obrigatorias_sub">Selecione as disciplinas da turma que são obrigatórias para admissão (ADMI.):</string>
+    <string name="ajustar_nota_minima_materia_sub">Ajustar nota mínima para cada matéria da turma</string>
+    <string name="nota_minima_curto">Nota Mín.</string>
     <string name="orfaos">Órfãos</string>
     <string name="deficientes">Deficientes</string>
     <string name="voltar">Voltar</string>

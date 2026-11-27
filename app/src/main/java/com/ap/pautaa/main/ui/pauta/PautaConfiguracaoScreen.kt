@@ -174,7 +174,7 @@ fun PautaConfiguracaoScreen(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "Salvar Configurações",
+                            text = stringResource(R.string.salvar_configuracoes),
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -301,15 +301,15 @@ fun PautaConfiguracaoScreen(
             // CARD 3: DISCIPLINAS OBRIGATÓRIAS DA TURMA PARA ADMISSÃO
             ItemConfiguracaoCard(
                 icone = Icons.Default.Book,
-                titulo = "Disciplinas Obrigatórias para Admissão",
+                titulo = stringResource(R.string.disciplinas_obrigatorias_admissao_titulo),
                 subtitulo = if (disciplinasObrigatoriasSeleccionadas.isNotEmpty()) {
-                    "${disciplinasObrigatoriasSeleccionadas.size} disciplinas selecionadas"
-                } else "Nenhuma disciplina obrigatória selecionada",
+                    "${disciplinasObrigatoriasSeleccionadas.size} disciplinas"
+                } else "Nenhuma",
                 expandido = card3Expandido,
                 onCardClick = { card3Expandido = !card3Expandido }
             ) {
                 Text(
-                    text = "Selecione as disciplinas da turma que são obrigatórias para admissão (ADMI.):",
+                    text = stringResource(R.string.selecione_disciplinas_obrigatorias_sub),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -345,7 +345,7 @@ fun PautaConfiguracaoScreen(
             ItemConfiguracaoCard(
                 icone = Icons.Default.School,
                 titulo = stringResource(R.string.nota_minima_por_disciplina_label),
-                subtitulo = "Ajustar nota mínima para cada matéria da turma",
+                subtitulo = stringResource(R.string.ajustar_nota_minima_materia_sub),
                 expandido = card4Expandido,
                 onCardClick = { card4Expandido = !card4Expandido }
             ) {
@@ -367,7 +367,7 @@ fun PautaConfiguracaoScreen(
                         OutlinedTextField(
                             value = textAtual,
                             onValueChange = { mapaNotasDisciplinas[discNome] = it },
-                            label = { Text("Nota Mín.") },
+                            label = { Text(stringResource(R.string.nota_minima_curto)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.width(110.dp)

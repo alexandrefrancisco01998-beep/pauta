@@ -659,6 +659,11 @@
     <string name="nota_minima_ciencias_label">Minimum Grade for Sciences Section (e.g. 10)</string>
     <string name="nota_minima_por_disciplina_label">Minimum Grades per Individual Subject</string>
     <string name="secao_admissao_nota_minima">Admission &amp; Minimum Grades (Humanities &amp; Sciences)</string>
+    <string name="salvar_configuracoes">Save Settings</string>
+    <string name="disciplinas_obrigatorias_admissao_titulo">Mandatory Admission Subjects</string>
+    <string name="selecione_disciplinas_obrigatorias_sub">Select the class subjects that are mandatory for admission (ADMI.):</string>
+    <string name="ajustar_nota_minima_materia_sub">Adjust minimum grade for each class subject</string>
+    <string name="nota_minima_curto">Min Grade</string>
     <string name="orfaos">Orphans</string>
     <string name="deficientes">Disabled</string>
     <string name="voltar">Back</string>
