@@ -49,6 +49,7 @@ data class PautaTopBarActions(
     val ativo: Boolean = false,
     val titulo: String = "",
     val nomeTurma: String = "",
+    val onSalvar: (() -> Unit)? = null,
     val onGerarPdf: () -> Unit = {},
     val onResetar: () -> Unit = {},
     val onFechar: () -> Unit = {}
@@ -274,9 +275,8 @@ fun PautaScreen(
         if (configuracaoVisivel) {
             val tituloHeader = when (subTelaConfigAtual) {
                 SubTelaConfiguracao.PRINCIPAL -> txtDefinicoesPauta
-                SubTelaConfiguracao.PARAMETROS_NOTAS -> "Parâmetros & Notas Mínimas"
-                SubTelaConfiguracao.DISCIPLINAS_OBRIGATORIAS -> context.getString(R.string.disciplinas_obrigatorias_admissao_titulo)
-                SubTelaConfiguracao.FORMATACAO_WORD_FOLHA -> "Formatação Word & Papel"
+                SubTelaConfiguracao.PARAMETROS_NOTAS -> "Parâmetros & Notas"
+                SubTelaConfiguracao.FORMATACAO_WORD_FOLHA -> "Formatação & Papel"
             }
             onTopBarActionsChange(
                 PautaTopBarActions(

@@ -39,6 +39,12 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -48,6 +54,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -367,11 +374,36 @@ fun AppTopBar(
             },
             actions = {
                 if (isPauta && pautaActions.ativo) {
-                    IconButton(onClick = pautaActions.onGerarPdf) {
-                        Icon(Icons.Outlined.FileDownload, contentDescription = null)
-                    }
-                    IconButton(onClick = pautaActions.onResetar) {
-                        Icon(Icons.Outlined.Close, contentDescription = null)
+                    val onSalvarAction = pautaActions.onSalvar
+                    if (onSalvarAction != null) {
+                        Button(
+                            onClick = onSalvarAction,
+                            shape = CircleShape,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary
+                            ),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                            modifier = Modifier.padding(end = 8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = "Salvar",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp
+                            )
+                        }
+                    } else {
+                        IconButton(onClick = pautaActions.onGerarPdf) {
+                            Icon(Icons.Outlined.FileDownload, contentDescription = null)
+                        }
+                        IconButton(onClick = pautaActions.onResetar) {
+                            Icon(Icons.Outlined.Close, contentDescription = null)
+                        }
                     }
                 } else if (isPerfil && !perfilPrecisaLogin) {
                     IconButton(onClick = onAbrirConfiguracoes) {
