@@ -282,10 +282,15 @@ fun PautaScreen(
         onDispose { onTopBarActionsChange(PautaTopBarActions()) }
     }
 
+    val disciplinasTurma = remember(turmaIdLong) {
+        disciplinaHelper.getDisciplinasByTurma(turmaIdLong).map { it.nome }
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         if (configuracaoVisivel) {
             PautaConfiguracaoScreen(
                 tituloPauta = tituloPautaConfigurar,
+                disciplinasTurma = disciplinasTurma,
                 onBack = { configuracaoVisivel = false },
                 onGuardarEBaixar = { config ->
                     configuracaoVisivel = false
