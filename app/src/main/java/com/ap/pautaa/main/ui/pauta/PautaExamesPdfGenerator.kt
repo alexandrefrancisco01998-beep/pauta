@@ -77,6 +77,11 @@ class PautaExamesPdfGenerator(
         )
     }
 
+    fun iniciar(config: ConfiguracaoPauta? = null) {
+        configuracaoPauta = config ?: PautaSettingsPrefs.carregarConfiguracao(activity)
+        iniciarDialogo()
+    }
+
     fun iniciarDialogo() {
         activity.mostrarDialogoCompose { fecharDialogo ->
             DialogoJuriContent(
@@ -122,29 +127,20 @@ class PautaExamesPdfGenerator(
             DialogoAlunosSemExameContent(
                 onGerarPauta = { opcaoSemExame ->
                     fecharDialogo()
-                    mostrarDialogoConfiguracao(opcaoEdFisica, mostrarComportamento, opcaoSemExame)
+                    executarGeracaoPauta(opcaoEdFisica, mostrarComportamento, opcaoSemExame)
                 },
                 onCancelar = fecharDialogo
             )
         }
     }
 
-    private fun mostrarDialogoConfiguracao(opcaoEdFisica: Boolean, mostrarComportamento: Boolean, opcaoSemExame: Boolean) {
-        activity.mostrarDialogoCompose { fecharDialogo ->
-            DialogoConfiguracaoPautaContent(
-                tituloPauta = activity.getString(R.string.pauta_de_exames),
-                onObterPauta = { config ->
-                    fecharDialogo()
-                    configuracaoPauta = config
-                    preferenciasEdFisica = opcaoEdFisica
-                    preferenciasComportamento = mostrarComportamento
-                    preferenciasFaltou = opcaoSemExame
-                    val nomeArquivo = "PautaExames${nomeTurma.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
-                    onLaunchPautaExames(nomeArquivo)
-                },
-                onCancelar = fecharDialogo
-            )
-        }
+    private fun executarGeracaoPauta(opcaoEdFisica: Boolean, mostrarComportamento: Boolean, opcaoSemExame: Boolean, config: ConfiguracaoPauta? = null) {
+        configuracaoPauta = config ?: PautaSettingsPrefs.carregarConfiguracao(activity)
+        preferenciasEdFisica = opcaoEdFisica
+        preferenciasComportamento = mostrarComportamento
+        preferenciasFaltou = opcaoSemExame
+        val nomeArquivo = "PautaExames${nomeTurma.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
+        onLaunchPautaExames(nomeArquivo)
     }
 
     fun gerarNoUri(uri: Uri) {

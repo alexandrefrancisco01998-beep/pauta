@@ -72,19 +72,10 @@ class A4PdfGenerator(
 
     private var configuracaoPauta = ConfiguracaoPauta()
 
-    fun iniciar() {
-        activity.mostrarDialogoCompose { fecharDialogo ->
-            DialogoConfiguracaoPautaContent(
-                tituloPauta = activity.getString(R.string.pauta_a4),
-                onObterPauta = { config ->
-                    fecharDialogo()
-                    configuracaoPauta = config
-                    val nomeArquivo = "PautaA4_${nomeTurma.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
-                    onLaunchA3(nomeArquivo)
-                },
-                onCancelar = fecharDialogo
-            )
-        }
+    fun iniciar(config: ConfiguracaoPauta? = null) {
+        configuracaoPauta = config ?: PautaSettingsPrefs.carregarConfiguracao(activity)
+        val nomeArquivo = "PautaA4_${nomeTurma.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
+        onLaunchA3(nomeArquivo)
     }
 
     fun gerarNoUri(uri: Uri) {

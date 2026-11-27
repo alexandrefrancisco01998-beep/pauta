@@ -72,19 +72,10 @@ class PautaFrequenciaPdfGenerator(
 
     private var configuracaoPauta = ConfiguracaoPauta()
 
-    fun iniciar() {
-        activity.mostrarDialogoCompose { fecharDialogo ->
-            DialogoConfiguracaoPautaContent(
-                tituloPauta = activity.getString(R.string.pauta_com_frequencia),
-                onObterPauta = { config ->
-                    fecharDialogo()
-                    configuracaoPauta = config
-                    val nomeArquivo = "PautaFrequencia_${nomeTurma.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
-                    onLaunchPauta(nomeArquivo)
-                },
-                onCancelar = fecharDialogo
-            )
-        }
+    fun iniciar(config: ConfiguracaoPauta? = null) {
+        configuracaoPauta = config ?: PautaSettingsPrefs.carregarConfiguracao(activity)
+        val nomeArquivo = "PautaFrequencia_${nomeTurma.replace(" ", "")}_${System.currentTimeMillis()}.pdf"
+        onLaunchPauta(nomeArquivo)
     }
 
     fun gerarNoUri(uri: Uri) {
