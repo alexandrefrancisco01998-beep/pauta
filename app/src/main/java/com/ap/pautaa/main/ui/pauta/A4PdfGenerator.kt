@@ -11,6 +11,7 @@ import com.ap.pautaa.MTData
 import com.ap.pautaa.MTHelper
 import com.ap.pautaa.R
 import com.ap.pautaa.Aluno
+import com.ap.pautaa.entity.Disciplina
 import com.ap.pautaa.repositorio.NotaRepository
 import com.itextpdf.text.*
 import com.itextpdf.text.pdf.*
@@ -311,9 +312,10 @@ class A4PdfGenerator(
                                 addCelulaDados(table, SharedPdfHelpers.formatarNotaTrimestre(mtData?.mt3), fonteDadosItal, 1, 1, Element.ALIGN_CENTER, multEspacamento)
 
                                 val nf = if (SharedPdfHelpers.temTodasNotasTrimestre(mtData)) mtData?.mediaFinal else null
+                                val nfArred = nf?.let { round(it) }
                                 addCelulaDados(table, SharedPdfHelpers.arredondarNota(nf), fonteDadosItal, 1, 1, Element.ALIGN_CENTER, multEspacamento)
 
-                                if (nf != null) { somaMedias += nf; contDisciplinas++ }
+                                if (nfArred != null) { somaMedias += nfArred; contDisciplinas++ }
                             }
 
                             val mediaGeral = if (contDisciplinas == disciplinasLimitadas.size && contDisciplinas > 0)
@@ -326,7 +328,8 @@ class A4PdfGenerator(
                                 motivoSaida = aluno.motivoSaida,
                                 classe      = classeNumer,
                                 mediaGeral  = mediaGeral,
-                                mapaMTAluno = mapaMTAluno
+                                mapaMTAluno = mapaMTAluno,
+                                disciplinas = disciplinasLimitadas
                             )
                             addCelulaDados(table, resultado, fonteDadosItal, 1, 1, Element.ALIGN_CENTER, multEspacamento)
                         }
@@ -506,7 +509,8 @@ class A4PdfGenerator(
         motivoSaida: String,
         classe: String,
         mediaGeral: Float?,
-        mapaMTAluno: Map<Long, MTData>
+        mapaMTAluno: Map<Long, MTData>,
+        disciplinas: List<Disciplina>
     ): String {
         if (statusSaida == "saiu" || motivoSaida.isNotBlank()) {
             val motivo = motivoSaida.lowercase().trim()
@@ -519,32 +523,56 @@ class A4PdfGenerator(
                 else                        -> "Saiu"
             }
         }
-        return determinarResultadoPorClasse(classe, mediaGeral, mapaMTAluno)
+        return determinarResultadoPorClasse(classe, mediaGeral, mapaMTAluno, disciplinas)
     }
 
     private fun determinarResultadoPorClasse(
         classe: String,
         mediaGeral: Float?,
-        mapaMTAluno: Map<Long, MTData>
+        mapaMTAluno: Map<Long, MTData>,
+        disciplinas: List<Disciplina>
     ): String {
         if (mediaGeral == null) return "---"
 
-        // Arredondamento padrão oficial: < 0.5 arredonda para baixo, >= 0.5 para cima (ex: 9.4 -> 9, 9.5 -> 10)
+        // Arredondamento padrão oficial: < 0.5 para baixo, >= 0.5 para cima (ex: 9.4 -> 9, 9.5 -> 10)
         val mediaArredondada = round(mediaGeral).toInt()
+        val notaMinimaPassagem = round(configuracaoPauta.notaMinimaPassagemClasse).toInt()
+
+        // Verificação de disciplinas obrigatórias: mesmo com média alta, se reprovar numa obrigatória, REPROVA!
+        var reprovouObrigatoria = false
+        if (configuracaoPauta.disciplinasObrigatoriasAdmissao.isNotEmpty()) {
+            disciplinas.forEach { disciplina ->
+                val ehObrigatoria = configuracaoPauta.disciplinasObrigatoriasAdmissao.any {
+                    it.contains(disciplina.nome, ignoreCase = true) || disciplina.nome.contains(it, ignoreCase = true)
+                }
+                if (ehObrigatoria) {
+                    val mtData = mapaMTAluno[disciplina.id]
+                    val notaFinalDisc = if (SharedPdfHelpers.temTodasNotasTrimestre(mtData)) mtData?.mediaFinal else null
+                    val notaFinalArred = notaFinalDisc?.let { round(it).toInt() }
+                    val minIndividual = (configuracaoPauta.notasMinimasPorDisciplina[disciplina.nome] ?: configuracaoPauta.notaMinimaPassagemClasse).let { round(it).toInt() }
+
+                    if (notaFinalArred == null || notaFinalArred < minIndividual) {
+                        reprovouObrigatoria = true
+                    }
+                }
+            }
+        }
+
+        val aprovou = !reprovouObrigatoria && (mediaArredondada >= notaMinimaPassagem)
         val numeroClasse = classe.replace(Regex("[^0-9]"), "").toIntOrNull()
 
         return when (numeroClasse) {
             1, 2, 4, 5 -> {
-                if (mediaArredondada >= 10) "Progride" else "Não Progride"
+                if (aprovou) "Progride" else "Não Progride"
             }
             3, 7, 8, 10, 11 -> {
-                if (mediaArredondada >= 10) "Transita" else "Não Transita"
+                if (aprovou) "Transita" else "Não Transita"
             }
             6, 9, 12 -> {
-                if (mediaArredondada >= 10) "Aprovado" else "Reprovado"
+                if (aprovou) "Aprovado" else "Reprovado"
             }
             else -> {
-                if (mediaArredondada >= 10) "Aprovado" else "Reprovado"
+                if (aprovou) "Aprovado" else "Reprovado"
             }
         }
     }

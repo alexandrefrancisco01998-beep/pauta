@@ -26,6 +26,7 @@ import com.itextpdf.text.PageSize
 import com.itextpdf.text.pdf.PdfWriter
 import kotlinx.coroutines.launch
 import java.text.DecimalFormat
+import kotlin.math.round
 
 class BilhetinhoPdfGenerator(
     private val activity: ComponentActivity,
@@ -251,7 +252,7 @@ class BilhetinhoPdfGenerator(
 
     private fun calcularNota(mtData: MTData?): Float? {
         if (mtData == null) return null
-        return when (periodoSelecionado) {
+        val notaRaw = when (periodoSelecionado) {
             TipoPeriodo.PRIMEIRO_TRIMESTRE -> mtData.mt1
             TipoPeriodo.SEGUNDO_TRIMESTRE  -> mtData.mt2
             TipoPeriodo.TERCEIRO_TRIMESTRE -> mtData.mt3
@@ -259,6 +260,7 @@ class BilhetinhoPdfGenerator(
                 ?: listOfNotNull(mtData.mt1, mtData.mt2, mtData.mt3)
                     .let { if (it.isEmpty()) null else it.average().toFloat() }
         }
+        return notaRaw?.let { round(it) }
     }
 
     private fun arredondar(valor: Float): String = SharedPdfHelpers.arredondarNota(valor)

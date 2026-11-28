@@ -431,10 +431,11 @@ class PautaFrequenciaPdfGenerator(
                 SharedPdfHelpers.addCellProfessional(table, SharedPdfHelpers.formatarNotaTrimestre(mtData?.mt3), fontes.notaManuscrita, 1, 1, Element.ALIGN_CENTER, multEspacamento)
 
                 val notaFinal = if (SharedPdfHelpers.temTodasNotasTrimestre(mtData)) mtData?.mediaFinal else null
+                val notaFinalArred = notaFinal?.let { round(it) }
                 SharedPdfHelpers.addCellProfessional(table, SharedPdfHelpers.arredondarNota(notaFinal), fontes.notaManuscrita, 1, 1, Element.ALIGN_CENTER, multEspacamento)
 
-                if (notaFinal != null) {
-                    somaMedias += notaFinal
+                if (notaFinalArred != null) {
+                    somaMedias += notaFinalArred
                     contadorDisciplinasComNota++
                 }
             }

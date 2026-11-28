@@ -167,7 +167,7 @@ object Estilo8ClipboardLaranja {
 
         // ── RODAPÉ ────────────────────────────────────────────────────
         desenharRodape(cb, bf, bfBold, fsRodape, contentX, contentW, y,
-            somaNotas, contNotas, COR_LINHA, COR_SUBTEXTO, COR_APROVADO, COR_REPROVADO, arredondar, context)
+            somaNotas, contNotas, COR_LINHA, COR_SUBTEXTO, COR_APROVADO, COR_REPROVADO, arredondar, context, aluno)
     }
 
     private fun desenharPontilhado(
@@ -198,15 +198,30 @@ object Estilo8ClipboardLaranja {
         somaNotas: Float, contNotas: Int,
         corLinha: BaseColor, corSub: BaseColor, corAprov: BaseColor, corReprov: BaseColor,
         arredondar: (Float) -> String,
-        context: Context? = null
+        context: Context? = null,
+        aluno: Aluno? = null
     ) {
         val mediaGeral   = if (contNotas > 0) somaNotas / contNotas else null
         val mediaArredondada = mediaGeral?.let { round(it).toInt() }
         val mediaStr     = if (mediaGeral != null) arredondar(mediaGeral) else "-"
         val textoAprovado = context?.getString(R.string.resultado_aprovado) ?: "APROVADO"
         val textoReprovado = context?.getString(R.string.resultado_reprovado) ?: "REPROVADO"
-        val resultadoStr = if (mediaArredondada != null) if (mediaArredondada >= 10) textoAprovado else textoReprovado else "-"
-        val corResultado = if (mediaArredondada != null && mediaArredondada >= 10) corAprov else corReprov
+
+        val resultadoStr = if (aluno != null && (aluno.statusSaida == "saiu" || aluno.motivoSaida.isNotBlank())) {
+            val motivo = aluno.motivoSaida.lowercase().trim()
+            when {
+                motivo.contains("transfer") -> "TRANSFERIDO"
+                motivo.contains("desist")   -> "DESISTIDO"
+                motivo.contains("falec")    -> "FALECIDO"
+                motivo.isNotEmpty()         -> aluno.motivoSaida.uppercase()
+                else                        -> "DESISTIDO"
+            }
+        } else if (mediaArredondada != null) {
+            if (mediaArredondada >= 10) textoAprovado else textoReprovado
+        } else {
+            "-"
+        }
+        val corResultado = if (resultadoStr == textoAprovado) corAprov else corReprov
         val rodapeY = y + 5f
 
         cb.saveState()

@@ -224,8 +224,22 @@ object Estilo1ClipboardVerde {
         val mediaStr     = if (mediaFinal != null) arredondar(mediaFinal) else "-"
         val textoAprovado = context?.getString(R.string.resultado_aprovado) ?: "APROVADO"
         val textoReprovado = context?.getString(R.string.resultado_reprovado) ?: "REPROVADO"
-        val resultadoStr = if (mediaArredondada != null) if (mediaArredondada >= 10) textoAprovado else textoReprovado else "-"
-        val corResultado = if (mediaArredondada != null && mediaArredondada >= 10) COR_APROVADO else COR_REPROVADO
+
+        val resultadoStr = if (aluno.statusSaida == "saiu" || aluno.motivoSaida.isNotBlank()) {
+            val motivo = aluno.motivoSaida.lowercase().trim()
+            when {
+                motivo.contains("transfer") -> "TRANSFERIDO"
+                motivo.contains("desist")   -> "DESISTIDO"
+                motivo.contains("falec")    -> "FALECIDO"
+                motivo.isNotEmpty()         -> aluno.motivoSaida.uppercase()
+                else                        -> "DESISTIDO"
+            }
+        } else if (mediaArredondada != null) {
+            if (mediaArredondada >= 10) textoAprovado else textoReprovado
+        } else {
+            "-"
+        }
+        val corResultado = if (resultadoStr == textoAprovado) COR_APROVADO else COR_REPROVADO
         val rodapeY      = y + 5f
 
         desenharLinhaH(cb, contentX, contentX + contentW, rodapeY + fsRodape + 4f, COR_BORDA_FESTON, 0.6f)
