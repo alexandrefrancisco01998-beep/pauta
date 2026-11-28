@@ -505,66 +505,9 @@ class PautaFrequenciaPdfGenerator(
         disciplinas: List<Disciplina>,
         classe: String
     ): Pair<List<Disciplina>, List<Disciplina>> {
-        return when {
-            classe.contains("6") -> {
-                val disciplinasLetras = disciplinas.filter { isDisciplinaLetras6aClasse(it.nome) }
-                val disciplinasCiencias = disciplinas.filter { !isDisciplinaLetras6aClasse(it.nome) }
-                Pair(disciplinasLetras, disciplinasCiencias)
-            }
-            classe.contains("9") -> {
-                val disciplinasLetras = disciplinas.filter { isDisciplinaLetras9aClasse(it.nome) }
-                val disciplinasCiencias = disciplinas.filter { !isDisciplinaLetras9aClasse(it.nome) }
-                Pair(disciplinasLetras, disciplinasCiencias)
-            }
-            classe.contains("12") -> {
-                val disciplinasLetras = disciplinas.filter { isDisciplinaLetras12aClasse(it.nome) }
-                val disciplinasCiencias = disciplinas.filter { !isDisciplinaLetras12aClasse(it.nome) }
-                Pair(disciplinasLetras, disciplinasCiencias)
-            }
-            else -> {
-                val disciplinasLetras = disciplinas.filter { isDisciplinaLetrasGeral(it.nome) }
-                val disciplinasCiencias = disciplinas.filter { !isDisciplinaLetrasGeral(it.nome) }
-                Pair(disciplinasLetras, disciplinasCiencias)
-            }
-        }
-    }
-
-    private fun isDisciplinaLetras6aClasse(nomeDisciplina: String): Boolean {
-        val disciplinasLetras6 = listOf(
-            "português", "portugues", "lingua portuguesa", "língua portuguesa",
-            "C.S", "cs", "Ciencias Sociais", "Ciências Sociais"
-        )
-        return disciplinasLetras6.any { nomeDisciplina.lowercase().contains(it.lowercase()) }
-    }
-
-    private fun isDisciplinaLetras9aClasse(nomeDisciplina: String): Boolean {
-        val disciplinasLetras9 = listOf(
-            "português", "portugues", "lingua portuguesa", "língua portuguesa",
-            "inglês", "ingles", "lingua inglesa", "língua inglesa",
-            "história", "historia", "geografia"
-        )
-        return disciplinasLetras9.any { nomeDisciplina.lowercase().contains(it.lowercase()) }
-    }
-
-    private fun isDisciplinaLetras12aClasse(nomeDisciplina: String): Boolean {
-        val disciplinasLetras12 = listOf(
-            "português", "portugues", "lingua portuguesa", "língua portuguesa",
-            "inglês", "ingles", "lingua inglesa", "língua inglesa",
-            "francês", "frances", "lingua francesa", "língua francesa",
-            "filosofia", "história", "historia", "geografia"
-        )
-        return disciplinasLetras12.any { nomeDisciplina.lowercase().contains(it.lowercase()) }
-    }
-
-    private fun isDisciplinaLetrasGeral(nomeDisciplina: String): Boolean {
-        val disciplinasLetras = listOf(
-            "português", "portugues", "lingua portuguesa", "língua portuguesa",
-            "história", "historia", "geografia", "filosofia", "sociologia",
-            "literatura", "educação moral e cívica", "educacao moral e civica",
-            "inglês", "ingles", "francês", "frances", "Ciências Sociais",
-            "Ciências Naturais", "alemao"
-        )
-        return disciplinasLetras.any { nomeDisciplina.lowercase().contains(it.lowercase()) }
+        val disciplinasLetras = disciplinas.filter { SharedPdfHelpers.ehDisciplinaLetras(it.nome) }
+        val disciplinasCiencias = disciplinas.filter { !SharedPdfHelpers.ehDisciplinaLetras(it.nome) }
+        return Pair(disciplinasLetras, disciplinasCiencias)
     }
 
     private fun calcularResultadoPorArea(

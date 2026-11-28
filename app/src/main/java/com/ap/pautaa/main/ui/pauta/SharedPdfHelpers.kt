@@ -12,6 +12,7 @@ import com.itextpdf.text.*
 import com.itextpdf.text.pdf.*
 import java.io.ByteArrayOutputStream
 import java.text.DecimalFormat
+import java.text.Normalizer
 import java.util.Locale
 import kotlin.math.round
 import kotlin.math.roundToInt
@@ -145,6 +146,50 @@ object SharedPdfHelpers {
         }
         val espaco = " ".repeat(numEspacos)
         return partes.joinToString(espaco)
+    }
+
+    /**
+     * Classifica uma disciplina como "Letras" (Humanidades/Linguística/Ciências Sociais)
+     * segundo o Currículo Nacional de Ensino Geral de Moçambique (MINEDH/SNE).
+     * Caso contrário, é classificada como "Ciências" (Exatas/Naturais/Técnicas).
+     */
+    fun ehDisciplinaLetras(nomeDisciplina: String): Boolean {
+        val norm = Normalizer.normalize(nomeDisciplina.trim(), Normalizer.Form.NFD)
+            .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
+            .lowercase(Locale.ROOT)
+
+        val exatasECienciasNaturais = listOf(
+            "matematica", "mat", "fisica", "fis", "quimica", "quim",
+            "biologia", "bio", "ciencias naturais", "c.n", "cn",
+            "desenho", "d.t", "dt", "geometria", "g.d", "gd",
+            "informatica", "tic", "educacao fisica", "ed.fisica", "ed.fis", "e.f", "ef",
+            "educacao visual", "e.v", "ev", "agro", "pecuaria"
+        )
+
+        for (exata in exatasECienciasNaturais) {
+            if (norm == exata || norm.startsWith("$exata ") || norm.endsWith(" $exata") || norm.contains(" $exata ")) {
+                return false
+            }
+        }
+
+        val letrasEHumanidades = listOf(
+            "portugues", "portuguesa", "lingua portuguesa", "l.p", "lp",
+            "ingles", "inglesa", "lingua inglesa", "l.i", "li",
+            "frances", "francesa", "lingua francesa", "l.f", "lf",
+            "alema", "espanhol", "bantu", "changana", "emakhuwa", "sena", "lingua",
+            "ciencias sociais", "c.sociais", "c.s", "cs",
+            "historia", "hist", "geografia", "geo",
+            "filosofia", "filos", "fil", "i.f", "if",
+            "sociologia", "literatura", "moral", "civica", "emc", "e.m.c"
+        )
+
+        for (letra in letrasEHumanidades) {
+            if (norm == letra || norm.startsWith("$letra ") || norm.endsWith(" $letra") || norm.contains(" $letra ") || norm.contains(letra)) {
+                return true
+            }
+        }
+
+        return false
     }
 
     fun obterBaseFontSelecionada(context: Context): BaseFont {

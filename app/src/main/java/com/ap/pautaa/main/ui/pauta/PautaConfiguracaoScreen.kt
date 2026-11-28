@@ -567,7 +567,7 @@ private fun AbaPagina(
     }
 }
 
-// ── ABA 3: NOTAS (PERGUNTA 1: QUEM DEVE PASSAR? PERGUNTA 2: DISCIPLINAS OBRIGATÓRIAS?) ─────────
+// ── ABA 3: NOTAS (PERGUNTA 1: QUEM PODE ADMITIR/PASSAR? PERGUNTA 2: DISCIPLINAS OBRIGATÓRIAS) ─────────
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AbaNotas(
@@ -585,8 +585,13 @@ private fun AbaNotas(
     incluirAreas: Boolean,
     onIncluirAreas: (Boolean) -> Unit
 ) {
-    // PERGUNTA 1: QUEM DEVE PASSAR DE CLASSE?
-    TituloSecao("Quem deve passar de classe?")
+    // PERGUNTA 1: QUEM PODE ADMITIR OU PASSAR DE CLASSE?
+    val tituloPergunta1 = if (tipoPauta == TipoPautaConfiguracao.PAUTA_FREQUENCIA) {
+        "Quem pode admitir?"
+    } else {
+        "Quem deve passar de classe?"
+    }
+    TituloSecao(tituloPergunta1)
     GrupoCard {
         if (tipoPauta == TipoPautaConfiguracao.PAUTA_FREQUENCIA) {
             LinhaNumero("Média mínima de Letras", notaLetras, onNotaLetras)
@@ -630,36 +635,130 @@ private fun AbaNotas(
             )
             Spacer(Modifier.height(10.dp))
 
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                disciplinas.forEach { disc ->
-                    val selecionada = disc in disciplinasObrigatorias
-                    FilterChip(
-                        selected = selecionada,
-                        onClick = {
-                            val novaSelecao = if (selecionada) {
-                                disciplinasObrigatorias - disc
-                            } else {
-                                if (mapaNotas[disc].isNullOrBlank()) {
-                                    mapaNotas[disc] = "10"
-                                }
-                                disciplinasObrigatorias + disc
-                            }
-                            onDisciplinasObrigatoriasChange(novaSelecao)
-                        },
-                        label = { Text(disc, fontWeight = FontWeight.Medium) },
-                        leadingIcon = {
-                            if (selecionada) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
+            if (tipoPauta == TipoPautaConfiguracao.PAUTA_FREQUENCIA) {
+                val disciplinasLetras = disciplinas.filter { SharedPdfHelpers.ehDisciplinaLetras(it) }
+                val disciplinasCiencias = disciplinas.filter { !SharedPdfHelpers.ehDisciplinaLetras(it) }
+
+                if (disciplinasLetras.isNotEmpty()) {
+                    Text(
+                        text = "Disciplinas de Letras:",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
                     )
+                    Spacer(Modifier.height(6.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        disciplinasLetras.forEach { disc ->
+                            val selecionada = disc in disciplinasObrigatorias
+                            FilterChip(
+                                selected = selecionada,
+                                onClick = {
+                                    val novaSelecao = if (selecionada) {
+                                        disciplinasObrigatorias - disc
+                                    } else {
+                                        if (mapaNotas[disc].isNullOrBlank()) {
+                                            mapaNotas[disc] = "10"
+                                        }
+                                        disciplinasObrigatorias + disc
+                                    }
+                                    onDisciplinasObrigatoriasChange(novaSelecao)
+                                },
+                                label = { Text(disc, fontWeight = FontWeight.Medium) },
+                                leadingIcon = {
+                                    if (selecionada) {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+                            )
+                        }
+                    }
+                    if (disciplinasCiencias.isNotEmpty()) {
+                        Spacer(Modifier.height(12.dp))
+                        HorizontalDivider()
+                        Spacer(Modifier.height(12.dp))
+                    }
+                }
+
+                if (disciplinasCiencias.isNotEmpty()) {
+                    Text(
+                        text = "Disciplinas de Ciências:",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        disciplinasCiencias.forEach { disc ->
+                            val selecionada = disc in disciplinasObrigatorias
+                            FilterChip(
+                                selected = selecionada,
+                                onClick = {
+                                    val novaSelecao = if (selecionada) {
+                                        disciplinasObrigatorias - disc
+                                    } else {
+                                        if (mapaNotas[disc].isNullOrBlank()) {
+                                            mapaNotas[disc] = "10"
+                                        }
+                                        disciplinasObrigatorias + disc
+                                    }
+                                    onDisciplinasObrigatoriasChange(novaSelecao)
+                                },
+                                label = { Text(disc, fontWeight = FontWeight.Medium) },
+                                leadingIcon = {
+                                    if (selecionada) {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+            } else {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    disciplinas.forEach { disc ->
+                        val selecionada = disc in disciplinasObrigatorias
+                        FilterChip(
+                            selected = selecionada,
+                            onClick = {
+                                val novaSelecao = if (selecionada) {
+                                    disciplinasObrigatorias - disc
+                                } else {
+                                    if (mapaNotas[disc].isNullOrBlank()) {
+                                        mapaNotas[disc] = "10"
+                                    }
+                                    disciplinasObrigatorias + disc
+                                }
+                                onDisciplinasObrigatoriasChange(novaSelecao)
+                            },
+                            label = { Text(disc, fontWeight = FontWeight.Medium) },
+                            leadingIcon = {
+                                if (selecionada) {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -670,28 +769,106 @@ private fun AbaNotas(
         TituloSecao("Nota Mínima para Passar nas Disciplinas Obrigatórias:")
         GrupoCard {
             Column(Modifier.padding(14.dp)) {
-                disciplinasObrigatorias.forEachIndexed { index, disc ->
-                    if (index > 0) HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                    val valAtual = mapaNotas[disc] ?: "10"
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
+                if (tipoPauta == TipoPautaConfiguracao.PAUTA_FREQUENCIA) {
+                    val obrigatoriasLetras = disciplinasObrigatorias.filter { SharedPdfHelpers.ehDisciplinaLetras(it) }
+                    val obrigatoriasCiencias = disciplinasObrigatorias.filter { !SharedPdfHelpers.ehDisciplinaLetras(it) }
+
+                    if (obrigatoriasLetras.isNotEmpty()) {
                         Text(
-                            text = disc,
-                            style = MaterialTheme.typography.bodyMedium,
+                            text = "Área de Letras:",
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.weight(1f)
+                            color = MaterialTheme.colorScheme.primary
                         )
-                        OutlinedTextField(
-                            value = valAtual,
-                            onValueChange = { mapaNotas[disc] = it },
-                            label = { Text("Nota Mín.") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            singleLine = true,
-                            modifier = Modifier.width(110.dp)
+                        Spacer(Modifier.height(6.dp))
+                        obrigatoriasLetras.forEachIndexed { index, disc ->
+                            if (index > 0) HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                            val valAtual = mapaNotas[disc] ?: "10"
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = disc,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                OutlinedTextField(
+                                    value = valAtual,
+                                    onValueChange = { mapaNotas[disc] = it },
+                                    label = { Text("Nota Mín.") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    singleLine = true,
+                                    modifier = Modifier.width(110.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    if (obrigatoriasCiencias.isNotEmpty()) {
+                        if (obrigatoriasLetras.isNotEmpty()) {
+                            Spacer(Modifier.height(12.dp))
+                            HorizontalDivider()
+                            Spacer(Modifier.height(12.dp))
+                        }
+                        Text(
+                            text = "Área de Ciências:",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.secondary
                         )
+                        Spacer(Modifier.height(6.dp))
+                        obrigatoriasCiencias.forEachIndexed { index, disc ->
+                            if (index > 0) HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                            val valAtual = mapaNotas[disc] ?: "10"
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = disc,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                OutlinedTextField(
+                                    value = valAtual,
+                                    onValueChange = { mapaNotas[disc] = it },
+                                    label = { Text("Nota Mín.") },
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    singleLine = true,
+                                    modifier = Modifier.width(110.dp)
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    disciplinasObrigatorias.forEachIndexed { index, disc ->
+                        if (index > 0) HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                        val valAtual = mapaNotas[disc] ?: "10"
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = disc,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f)
+                            )
+                            OutlinedTextField(
+                                value = valAtual,
+                                onValueChange = { mapaNotas[disc] = it },
+                                label = { Text("Nota Mín.") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                                modifier = Modifier.width(110.dp)
+                            )
+                        }
                     }
                 }
 
@@ -716,7 +893,10 @@ private fun AbaNotas(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "Mesmo com uma boa média geral, se o aluno tiver nota abaixo do mínimo nestas disciplinas obrigatórias, o resultado é REPROVAR.",
+                            text = if (tipoPauta == TipoPautaConfiguracao.PAUTA_FREQUENCIA)
+                                "Mesmo com uma boa média na área, se o aluno tiver nota abaixo do mínimo nestas disciplinas obrigatórias, não é admitido (Excluído)."
+                            else
+                                "Mesmo com uma boa média geral, se o aluno tiver nota abaixo do mínimo nestas disciplinas obrigatórias, o resultado é REPROVAR.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onErrorContainer
                         )
