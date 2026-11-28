@@ -18,6 +18,8 @@ import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.text.Normalizer
 import java.util.Locale
+import kotlin.math.round
+import kotlin.math.roundToInt
 
 class A4PdfGenerator(
     private val activity: ComponentActivity,
@@ -506,12 +508,14 @@ class A4PdfGenerator(
         mediaGeral: Float?,
         mapaMTAluno: Map<Long, MTData>
     ): String {
-        if (statusSaida == "saiu") {
+        if (statusSaida == "saiu" || motivoSaida.isNotBlank()) {
             val motivo = motivoSaida.lowercase().trim()
             return when {
                 motivo.contains("transfer") -> "Transferido"
                 motivo.contains("desist")   -> "Desistido"
+                motivo.contains("falec")    -> "Falecido"
                 motivo.isNotEmpty()         -> motivoSaida.replaceFirstChar { it.uppercase() }
+                statusSaida == "saiu"       -> "Desistido"
                 else                        -> "Saiu"
             }
         }
@@ -523,46 +527,25 @@ class A4PdfGenerator(
         mediaGeral: Float?,
         mapaMTAluno: Map<Long, MTData>
     ): String {
-        val numeroClasse = classe.replace(Regex("[^0-9]"), "").toIntOrNull() ?: return ""
+        if (mediaGeral == null) return "---"
+
+        // Arredondamento padrão oficial: < 0.5 arredonda para baixo, >= 0.5 para cima (ex: 9.4 -> 9, 9.5 -> 10)
+        val mediaArredondada = round(mediaGeral).toInt()
+        val numeroClasse = classe.replace(Regex("[^0-9]"), "").toIntOrNull()
 
         return when (numeroClasse) {
             1, 2, 4, 5 -> {
-                if (mediaGeral == null) "" else if (mediaGeral >= 10f) "Progride" else "Não Progride"
+                if (mediaArredondada >= 10) "Progride" else "Não Progride"
             }
-            3 -> {
-                if (mediaGeral == null) "" else if (mediaGeral >= 10f) "Transita" else "Não Transita"
+            3, 7, 8, 10, 11 -> {
+                if (mediaArredondada >= 10) "Transita" else "Não Transita"
             }
-            7, 8 -> {
-                if (mediaGeral == null) "" else if (mediaGeral >= 10f) "Transita" else "Não Transita"
+            6, 9, 12 -> {
+                if (mediaArredondada >= 10) "Aprovado" else "Reprovado"
             }
-            6, 9 -> {
-                if (mediaGeral == null) "" else if (mediaGeral >= 10f) "Aprovado" else "Reprovado"
+            else -> {
+                if (mediaArredondada >= 10) "Aprovado" else "Reprovado"
             }
-            10, 11 -> {
-                if (mapaMTAluno.isEmpty()) return ""
-                var naoTransitaCount = 0
-                var totalDisciplinas = 0
-                mapaMTAluno.forEach { (_, mtData) ->
-                    if (SharedPdfHelpers.temTodasNotasTrimestre(mtData)) {
-                        totalDisciplinas++
-                        if ((mtData.mediaFinal ?: 0f) < 10f) naoTransitaCount++
-                    }
-                }
-                if (totalDisciplinas == 0) "" else if (naoTransitaCount == 0) "Transita" else "Não Transita"
-            }
-            12 -> {
-                if (mapaMTAluno.isEmpty()) return ""
-                var reprovadoCount   = 0
-                var totalDisciplinas = 0
-                mapaMTAluno.forEach { (_, mtData) ->
-                    if (SharedPdfHelpers.temTodasNotasTrimestre(mtData)) {
-                        totalDisciplinas++
-                        if (mtData.mediaFinal == null || mtData.mediaFinal!! < 10f) reprovadoCount++
-                    }
-                }
-                if (totalDisciplinas == 0) "" else if (reprovadoCount == 0) "Aprovado" else "Reprovado"
-            }
-            else -> ""
         }
     }
 }

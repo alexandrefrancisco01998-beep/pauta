@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.text.Normalizer
 import java.util.Locale
+import kotlin.math.round
 
 /**
  * Gerador de PDF para Pauta de Frequência (formato A2 paisagem).
@@ -443,8 +444,24 @@ class PautaFrequenciaPdfGenerator(
             } else null
             SharedPdfHelpers.addCellProfessional(table, SharedPdfHelpers.arredondarNota(mediaGeral), fontes.notaManuscrita, 1, 1, Element.ALIGN_CENTER, multEspacamento)
 
-            val resultadoLetras = calcularResultadoPorArea(disciplinasLetras, mapaMTAluno, classe, "LETRAS")
-            val resultadoCiencias = calcularResultadoPorArea(disciplinasCiencias, mapaMTAluno, classe, "CIÊNCIAS")
+            val resultadoLetras: String
+            val resultadoCiencias: String
+
+            if (aluno.statusSaida == "saiu" || aluno.motivoSaida.isNotBlank()) {
+                val motivo = aluno.motivoSaida.lowercase().trim()
+                val statusStr = when {
+                    motivo.contains("transfer") -> "TRANSF."
+                    motivo.contains("desist")   -> "DESIST."
+                    motivo.contains("falec")    -> "FALEC."
+                    motivo.isNotEmpty()         -> aluno.motivoSaida.take(7).uppercase()
+                    else                        -> "DESIST."
+                }
+                resultadoLetras = statusStr
+                resultadoCiencias = statusStr
+            } else {
+                resultadoLetras = calcularResultadoPorArea(disciplinasLetras, mapaMTAluno, classe, "LETRAS")
+                resultadoCiencias = calcularResultadoPorArea(disciplinasCiencias, mapaMTAluno, classe, "CIÊNCIAS")
+            }
 
             SharedPdfHelpers.addCellProfessional(table, resultadoLetras, fontes.resultadoManuscrito, 1, 1, Element.ALIGN_CENTER)
             SharedPdfHelpers.addCellProfessional(table, resultadoCiencias, fontes.resultadoManuscrito, 1, 1, Element.ALIGN_CENTER)
@@ -549,12 +566,14 @@ class PautaFrequenciaPdfGenerator(
         if (notasFinais.isEmpty()) return "-"
 
         val mediaArea = notasFinais.average().toFloat()
+        val mediaAreaArred = round(mediaArea).toInt()
 
         val notaMinimaSecao = if (area.contains("LETRAS", ignoreCase = true)) {
             configuracaoPauta.notaMinimaLetras
         } else {
             configuracaoPauta.notaMinimaCiencias
         }
+        val notaMinimaArred = round(notaMinimaSecao).toInt()
 
         var reprovouEmDisciplinasObrigatorias = false
         disciplinasArea.forEach { disciplina ->
@@ -564,21 +583,16 @@ class PautaFrequenciaPdfGenerator(
                 val ehObrigatoriaAdmissao = configuracaoPauta.disciplinasObrigatoriasAdmissao.any {
                     it.contains(disciplina.nome, ignoreCase = true) || disciplina.nome.contains(it, ignoreCase = true)
                 }
-                if (nota < notaMinimaIndividual && (ehObrigatoriaAdmissao || configuracaoPauta.disciplinasObrigatoriasAdmissao.isEmpty())) {
+                if (round(nota).toInt() < round(notaMinimaIndividual).toInt() && (ehObrigatoriaAdmissao || configuracaoPauta.disciplinasObrigatoriasAdmissao.isEmpty())) {
                     reprovouEmDisciplinasObrigatorias = true
                 }
             }
         }
 
-        return when {
-            reprovouEmDisciplinasObrigatorias || mediaArea < notaMinimaSecao -> "EXCL."
-            mediaArea >= notaMinimaSecao -> {
-                when (classe) {
-                    6, 9, 12 -> "ADMI."
-                    else -> "APRO."
-                }
-            }
-            else -> "EXCL."
+        return if (reprovouEmDisciplinasObrigatorias || mediaAreaArred < notaMinimaArred) {
+            "EXCL."
+        } else {
+            "ADMI."
         }
     }
 }

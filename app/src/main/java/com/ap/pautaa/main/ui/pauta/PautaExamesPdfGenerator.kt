@@ -650,7 +650,16 @@ class PautaExamesPdfGenerator(
                                     else -> "APROVADO"
                                 }
 
-                                val resultadoTexto = if (usarAbreviacoes && resultadoCompleto != "---" && resultadoCompleto != "FALTOU") {
+                                val resultadoTexto = if (aluno.statusSaida == "saiu" || aluno.motivoSaida.isNotBlank()) {
+                                    val motivo = aluno.motivoSaida.lowercase().trim()
+                                    when {
+                                        motivo.contains("transfer") -> if (usarAbreviacoes) "TRANSF." else "TRANSFERIDO"
+                                        motivo.contains("desist")   -> if (usarAbreviacoes) "DESIST." else "DESISTIDO"
+                                        motivo.contains("falec")    -> if (usarAbreviacoes) "FALEC." else "FALECIDO"
+                                        motivo.isNotEmpty()         -> aluno.motivoSaida.uppercase().take(10)
+                                        else                        -> if (usarAbreviacoes) "DESIST." else "DESISTIDO"
+                                    }
+                                } else if (usarAbreviacoes && resultadoCompleto != "---" && resultadoCompleto != "FALTOU") {
                                     when (resultadoCompleto) {
                                         "APROVADO" -> "APR."
                                         "REPROVADO" -> "REPR."
