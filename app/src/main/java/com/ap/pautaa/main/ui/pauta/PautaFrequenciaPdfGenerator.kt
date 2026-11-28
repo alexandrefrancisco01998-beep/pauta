@@ -191,18 +191,24 @@ class PautaFrequenciaPdfGenerator(
     private fun criarFontes(): FontesPDF {
         val baseFont = SharedPdfHelpers.obterBaseFontSelecionada(activity)
         val sz = configuracaoPauta.tamanhoFonteWord.toFloat()
+        val scale = when (configuracaoPauta.formatoFolha.uppercase()) {
+            "A3" -> 1.3f
+            "A4" -> 1.0f
+            else -> 1.6f
+        }
+        val szFinal = sz * scale
         val corPreta = BaseColor.BLACK
 
         return FontesPDF(
-            tituloGrande = Font(baseFont, 20f, Font.BOLD, corPreta),
-            tituloMedio = Font(baseFont, 16f, Font.BOLD, corPreta),
-            textoNormal = Font(baseFont, sz, Font.BOLD, corPreta),
-            titulo = Font(baseFont, sz, Font.BOLD, corPreta),
-            nomeManuscrito = Font(baseFont, sz, Font.BOLD, corPreta),
-            notaManuscrita = Font(baseFont, sz, Font.BOLD, corPreta),
-            resultadoManuscrito = Font(baseFont, sz, Font.BOLD, corPreta),
-            pequena = Font(baseFont, sz, Font.BOLD, corPreta),
-            numero = Font(baseFont, sz, Font.BOLD, corPreta)
+            tituloGrande = Font(baseFont, 20f * scale, Font.BOLD, corPreta),
+            tituloMedio = Font(baseFont, 16f * scale, Font.BOLD, corPreta),
+            textoNormal = Font(baseFont, szFinal, Font.BOLD, corPreta),
+            titulo = Font(baseFont, szFinal, Font.BOLD, corPreta),
+            nomeManuscrito = Font(baseFont, szFinal, Font.BOLD, corPreta),
+            notaManuscrita = Font(baseFont, szFinal, Font.BOLD, corPreta),
+            resultadoManuscrito = Font(baseFont, szFinal, Font.BOLD, corPreta),
+            pequena = Font(baseFont, maxOf(8f, szFinal - 2f), Font.BOLD, corPreta),
+            numero = Font(baseFont, szFinal, Font.BOLD, corPreta)
         )
     }
 
@@ -396,13 +402,16 @@ class PautaFrequenciaPdfGenerator(
 
             SharedPdfHelpers.addCellProfessional(table, numeroAluno.toString(), fontes.numero, 1, 1, Element.ALIGN_CENTER, multEspacamento)
 
-            val nomeFormatado = SharedPdfHelpers.formatarNomeAlunoComEspacamento(
+            SharedPdfHelpers.addCellNomeAlinhado(
+                table = table,
                 nomeCompleto = aluno.nome,
+                font = fontes.nomeManuscrito,
                 emMaiusculas = configuracaoPauta.nomesEmMaiusculas,
                 abreviarMeio = configuracaoPauta.abreviarNomesMeio,
-                espacamentoStr = configuracaoPauta.espacamentoLinhasWord
+                espacamentoStr = configuracaoPauta.espacamentoLinhasWord,
+                borderWidth = 1f,
+                borderColor = BaseColor.BLACK
             )
-            SharedPdfHelpers.addCellProfessional(table, nomeFormatado, fontes.nomeManuscrito, 1, 1, Element.ALIGN_LEFT, multEspacamento)
 
             var somaMedias = 0f
             var contadorDisciplinasComNota = 0

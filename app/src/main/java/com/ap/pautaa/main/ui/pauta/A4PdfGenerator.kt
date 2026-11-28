@@ -110,17 +110,23 @@ class A4PdfGenerator(
 
                 val baseFont = SharedPdfHelpers.obterBaseFontSelecionada(activity)
                 val sz = configuracaoPauta.tamanhoFonteWord.toFloat()
+                val scale = when (configuracaoPauta.formatoFolha.uppercase()) {
+                    "A3" -> 1.3f
+                    "A4" -> 1.0f
+                    else -> 1.6f
+                }
+                val szFinal = sz * scale
                 val multEspacamento = configuracaoPauta.espacamentoLinhasWord.replace(',', '.').toFloatOrNull() ?: 1.15f
 
                 val corPreta = BaseColor.BLACK
                 val corBordaTabela = BaseColor(180, 180, 180)
 
-                val fonteH1 = Font(baseFont, 16f, Font.BOLD, corPreta)
-                val fonteH2 = Font(baseFont, 14f, Font.BOLD, corPreta)
-                val fonteDados = Font(baseFont, sz, Font.NORMAL, corPreta)
-                val fonteDadosBold = Font(baseFont, sz, Font.BOLD, corPreta)
-                val fonteDadosItal = Font(baseFont, sz, Font.ITALIC, corPreta)
-                val fonteNumero = Font(baseFont, sz, Font.BOLD, corPreta)
+                val fonteH1 = Font(baseFont, 16f * scale, Font.BOLD, corPreta)
+                val fonteH2 = Font(baseFont, 14f * scale, Font.BOLD, corPreta)
+                val fonteDados = Font(baseFont, szFinal, Font.NORMAL, corPreta)
+                val fonteDadosBold = Font(baseFont, szFinal, Font.BOLD, corPreta)
+                val fonteDadosItal = Font(baseFont, szFinal, Font.BOLD, corPreta)
+                val fonteNumero = Font(baseFont, szFinal, Font.BOLD, corPreta)
 
                 val pageSize = when (configuracaoPauta.formatoFolha.uppercase()) {
                     "A3" -> PageSize.A3.rotate()
@@ -278,13 +284,16 @@ class A4PdfGenerator(
 
                             addCelulaDados(table, numAluno.toString(), fonteNumero, 1, 1, Element.ALIGN_CENTER, multEspacamento)
 
-                            val nomeFormatado = SharedPdfHelpers.formatarNomeAlunoComEspacamento(
+                            SharedPdfHelpers.addCellNomeAlinhado(
+                                table = table,
                                 nomeCompleto = aluno.nome,
+                                font = fonteDadosBold,
                                 emMaiusculas = configuracaoPauta.nomesEmMaiusculas,
                                 abreviarMeio = configuracaoPauta.abreviarNomesMeio,
-                                espacamentoStr = configuracaoPauta.espacamentoLinhasWord
+                                espacamentoStr = configuracaoPauta.espacamentoLinhasWord,
+                                borderWidth = 0.5f,
+                                borderColor = corBordaTabela
                             )
-                            addCelulaDados(table, nomeFormatado, fonteDadosBold, 1, 1, Element.ALIGN_LEFT, multEspacamento)
 
                             val mapaMTAluno     = mutableMapOf<Long, MTData>()
                             var somaMedias      = 0f

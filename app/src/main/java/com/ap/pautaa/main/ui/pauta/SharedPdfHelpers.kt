@@ -241,6 +241,70 @@ object SharedPdfHelpers {
         table.addCell(cell)
     }
 
+    /**
+     * Adiciona uma célula de nome de aluno perfeitamente alinhada:
+     * - Os primeiros nomes ficam alinhados à esquerda.
+     * - O apelido (último nome) fica alinhado à direita.
+     */
+    fun addCellNomeAlinhado(
+        table: PdfPTable,
+        nomeCompleto: String,
+        font: Font,
+        emMaiusculas: Boolean = true,
+        abreviarMeio: Boolean = true,
+        espacamentoStr: String = "1,0",
+        borderWidth: Float = 0.5f,
+        borderColor: BaseColor = BaseColor.BLACK
+    ) {
+        val formatado = formatarNomeAlunoCustom(nomeCompleto, emMaiusculas, abreviarMeio)
+        val partes = formatado.trim().split(Regex("\\s+"))
+
+        val mult = espacamentoStr.replace(',', '.').toFloatOrNull() ?: 1.15f
+        val leading = font.size * mult
+
+        val cell = PdfPCell()
+        cell.rowspan = 1
+        cell.colspan = 1
+        cell.verticalAlignment = Element.ALIGN_MIDDLE
+        cell.backgroundColor = BaseColor.WHITE
+        cell.borderWidth = borderWidth
+        cell.borderColor = borderColor
+        cell.setPadding(3f)
+
+        if (partes.size <= 1) {
+            val p = Phrase(leading, formatado, font)
+            cell.addElement(p)
+        } else {
+            val nomesPrimeiros = partes.dropLast(1).joinToString(" ")
+            val apelido = partes.last()
+
+            val innerTable = PdfPTable(2)
+            innerTable.widthPercentage = 100f
+            innerTable.setWidths(floatArrayOf(68f, 32f))
+
+            val cellLeft = PdfPCell(Phrase(leading, nomesPrimeiros, font))
+            cellLeft.border = Rectangle.NO_BORDER
+            cellLeft.horizontalAlignment = Element.ALIGN_LEFT
+            cellLeft.verticalAlignment = Element.ALIGN_MIDDLE
+            cellLeft.setPadding(0f)
+            cellLeft.setLeading(leading, 0f)
+
+            val cellRight = PdfPCell(Phrase(leading, apelido, font))
+            cellRight.border = Rectangle.NO_BORDER
+            cellRight.horizontalAlignment = Element.ALIGN_RIGHT
+            cellRight.verticalAlignment = Element.ALIGN_MIDDLE
+            cellRight.setPadding(0f)
+            cellRight.setLeading(leading, 0f)
+
+            innerTable.addCell(cellLeft)
+            innerTable.addCell(cellRight)
+
+            cell.addElement(innerTable)
+        }
+
+        table.addCell(cell)
+    }
+
     // Função auxiliar para adicionar células com cor de fundo
     fun addCellProfessionalComCor(
         table: PdfPTable,
