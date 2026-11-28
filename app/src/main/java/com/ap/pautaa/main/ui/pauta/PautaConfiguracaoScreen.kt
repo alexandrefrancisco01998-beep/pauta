@@ -572,6 +572,7 @@ private fun AbaPagina(
 }
 
 // ── ABA 3: NOTAS (PERGUNTA 1: QUEM DEVE PASSAR? PERGUNTA 2: DISCIPLINAS OBRIGATÓRIAS?) ─────────
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AbaNotas(
     tipoPauta: TipoPautaConfiguracao,
