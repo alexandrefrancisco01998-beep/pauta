@@ -297,9 +297,11 @@ object SharedPdfHelpers {
                 apelido = ""
             }
             partes.size == 2 -> {
+                // Se o aluno tiver apenas 2 nomes (ex: Alexandre Francisco),
+                // o segundo nome (apelido único) fica na posição do meio (Coluna 2) para manter a tabela organizada sem lacunas
                 primeiroNome = partes[0]
-                nomesMeio = ""
-                apelido = partes[1]
+                nomesMeio = partes[1]
+                apelido = ""
             }
             else -> {
                 primeiroNome = partes.first()

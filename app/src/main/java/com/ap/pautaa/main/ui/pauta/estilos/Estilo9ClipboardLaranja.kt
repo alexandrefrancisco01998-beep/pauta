@@ -44,7 +44,6 @@ object Estilo9ClipboardEscuro {
     private val COR_FUNDO    = BaseColor(255, 255, 255)
     private val COR_BORDA    = BaseColor(200, 200, 200)
     private val COR_MARGEM   = BaseColor(220,  60,  80)   // linha rosa vertical
-    private val COR_FURO     = BaseColor(185, 185, 185)   // furos cinza
     private val COR_LINHA    = BaseColor(170, 210, 235)   // linhas horizontais azuis
     private val COR_TEXTO    = BaseColor(30,  30,  30)
     private val COR_SUBTEXTO = BaseColor(100, 100, 110)
@@ -71,11 +70,6 @@ object Estilo9ClipboardEscuro {
         val raio   = 4f
 
         val corFaixa = CORES_FAIXA[alunoIdx % CORES_FAIXA.size]
-        val corFaixaClara = BaseColor(
-            (corFaixa.red   + 55).coerceAtMost(255),
-            (corFaixa.green + 55).coerceAtMost(255),
-            (corFaixa.blue  + 55).coerceAtMost(255)
-        )
         val corFaixaEscura = BaseColor(
             (corFaixa.red   - 25).coerceAtLeast(0),
             (corFaixa.green - 25).coerceAtLeast(0),
@@ -103,22 +97,6 @@ object Estilo9ClipboardEscuro {
         cb.setColorFill(corFaixa)
         cb.rectangle(x, faixaY, w, faixaH)
         cb.fill()
-
-        // Textura tipo composição (manchas irregulares mais claras)
-        cb.setColorFill(corFaixaClara)
-        var tx = x + w * 0.03f
-        while (tx < x + w - w * 0.05f) {
-            var ty = faixaY + faixaH * 0.12f
-            while (ty < faixaY + faixaH * 0.88f) {
-                // Manchas de tamanhos variados
-                val mw = w * 0.018f + (((tx * 7f + ty * 3f) % 1f).let { if (it < 0) it + 1f else it }) * w * 0.012f
-                val mh = faixaH * 0.055f
-                cb.roundRectangle(tx, ty, mw, mh, 1f)
-                cb.fill()
-                ty += faixaH * 0.14f
-            }
-            tx += w * 0.05f
-        }
         cb.restoreState()
 
         // Linha inferior da faixa
@@ -200,21 +178,6 @@ object Estilo9ClipboardEscuro {
         cb.lineTo(margemX, y + 4f)
         cb.stroke()
         cb.restoreState()
-
-        // 3 furos de argola cinza
-        val furoR   = (w * 0.022f).coerceIn(2f, 5f)
-        val furoX   = x + w * 0.048f
-        val corpoAlt = faixaY - y - 8f
-        for (i in 1..3) {
-            val fy = y + 6f + i * corpoAlt / 4f
-            cb.saveState()
-            cb.setColorFill(COR_FURO)
-            cb.setColorStroke(BaseColor(160, 160, 160))
-            cb.setLineWidth(0.4f)
-            cb.circle(furoX, fy, furoR)
-            cb.fillStroke()
-            cb.restoreState()
-        }
 
         // ── 6. LINHAS HORIZONTAIS AZUIS ──────────────────────────────
         val padLeft  = margemX + 4f
