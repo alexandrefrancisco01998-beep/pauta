@@ -129,11 +129,13 @@ fun AlunosSalaOnlineScreen(
                 }
 
                 if (snapshot != null) {
-                    val lista = snapshot.documents.mapIndexed { index, doc ->
+                    val lista = snapshot.documents.mapIndexedNotNull { index, doc ->
+                        val nome = doc.getString("nome")?.trim().orEmpty()
+                        if (nome.isBlank()) return@mapIndexedNotNull null
                         Aluno(
                             id = doc.id.hashCode().toLong(),
                             codigoUnicoAluno = doc.id,
-                            nome = doc.getString("nome") ?: "",
+                            nome = nome,
                             genero = doc.getString("genero") ?: "H",
                             idade = doc.getLong("idade")?.toInt() ?: 0,
                             disciplinaId = salaId.hashCode().toLong(),

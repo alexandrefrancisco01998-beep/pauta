@@ -132,9 +132,11 @@ class SalasOnlineViewModel(
                     val doc = firestore.collection("salas").document(salaId).get().await()
                     if (!doc.exists()) return@runCatching null
                     if (doc.getBoolean("ativa") == false) return@runCatching null
+                    val nome = doc.getString("nome")?.trim().orEmpty()
+                    if (nome.isBlank()) return@runCatching null
                     salaId to SalaRef(
                         salaId = doc.id,
-                        nome = doc.getString("nome") ?: "",
+                        nome = nome,
                         classe = doc.getString("classe") ?: "",
                         codigo = doc.getString("codigo") ?: "",
                         cor = doc.getString("cor") ?: "",

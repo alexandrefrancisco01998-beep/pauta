@@ -22,10 +22,12 @@ class RemoteDisciplinaRepository(
                     close(error)
                     return@addSnapshotListener
                 }
-                val lista = snapshot?.documents?.map { doc ->
+                val lista = snapshot?.documents?.mapNotNull { doc ->
+                    val nome = doc.getString("nome")?.trim().orEmpty()
+                    if (nome.isBlank()) return@mapNotNull null
                     DisciplinaModel(
                         id = doc.id,
-                        nome = doc.getString("nome") ?: "",
+                        nome = nome,
                         professor = doc.getString("professor") ?: "",
                         cargaHoraria = doc.getString("cargaHoraria") ?: "",
                         detalhes = doc.getString("descricao") ?: ""

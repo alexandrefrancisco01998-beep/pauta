@@ -235,9 +235,11 @@ class SeguidoresViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     private fun SeguidorItem.comPresenca(snapshot: DataSnapshot): SeguidorItem {
-        val isOnline = snapshot.child(id).child("isOnline").getValue(Boolean::class.java) ?: false
+        val isOnlineRaw = snapshot.child(id).child("isOnline").getValue(Boolean::class.java) ?: false
         val lastActive = snapshot.child(id).child("lastActive").getValue(Long::class.java) ?: 0L
-        return if (isOnline == this.isOnline && lastActive == this.lastActive) this else copy(isOnline = isOnline, lastActive = lastActive)
+        val agora = System.currentTimeMillis()
+        val isOnlineReal = isOnlineRaw && lastActive > 0L && (agora - lastActive < 3 * 60 * 1000L)
+        return if (isOnlineReal == this.isOnline && lastActive == this.lastActive) this else copy(isOnline = isOnlineReal, lastActive = lastActive)
     }
 
     fun alternarFollow(seguidor: SeguidorItem) {

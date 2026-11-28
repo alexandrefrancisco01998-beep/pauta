@@ -61,10 +61,12 @@ object MapasOnlineDataSource {
                     .get()
                     .await()
 
-                snapshot.documents.map { doc ->
+                snapshot.documents.mapNotNull { doc ->
+                    val nome = doc.getString("nome")?.trim().orEmpty()
+                    if (nome.isBlank()) return@mapNotNull null
                     AlunoOnlineMapa(
                         firestoreId = doc.id,
-                        nome = doc.getString("nome").orEmpty(),
+                        nome = nome,
                         genero = doc.getString("genero") ?: "H",
                         entradaTardia = doc.getBoolean("entradaTardia") ?: false,
                         statusSaida = doc.getString("statusSaida").orEmpty(),

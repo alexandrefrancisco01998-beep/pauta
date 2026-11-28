@@ -7,12 +7,14 @@ package com.ap.pautaa.util
 object TimeUtils {
 
     fun formatarTempoOnline(isOnline: Boolean, lastActive: Long): String {
-        if (isOnline) return "Online agora"
+        val agora = System.currentTimeMillis()
+        val LIMITE_ONLINE_MS = 3 * 60 * 1000L // 3 minutos
+        val realmenteOnline = isOnline && lastActive > 0L && (agora - lastActive < LIMITE_ONLINE_MS)
+
+        if (realmenteOnline) return "Online agora"
         if (lastActive <= 0L) return "Ativo recentemente"
 
-        val diffMs = System.currentTimeMillis() - lastActive
-        if (diffMs < 0) return "Online agora"
-
+        val diffMs = (agora - lastActive).coerceAtLeast(0L)
         val minutos = diffMs / (1000 * 60)
         val horas = minutos / 60
         val dias = horas / 24

@@ -213,14 +213,18 @@ class TodosProfessoresViewModel(application: Application) : AndroidViewModel(app
         if (statusListener != null) return
         statusListener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
+                val agora = System.currentTimeMillis()
+                val limiteOnlineMs = 3 * 60 * 1000L
                 _uiState.update { estado ->
                     estado.copy(
                         professores = estado.professores.map { professor ->
                             val userSnap = snapshot.child(professor.id)
-                            val isOnline = userSnap.child("isOnline").getValue(Boolean::class.java) ?: false
+                            val isOnlineRaw = userSnap.child("isOnline").getValue(Boolean::class.java) ?: false
                             val lastActive = userSnap.child("lastActive").getValue(Long::class.java) ?: 0L
-                            if (professor.isOnline != isOnline || professor.lastActive != lastActive) {
-                                professor.copy(isOnline = isOnline, lastActive = lastActive)
+                            val isOnlineReal = isOnlineRaw && lastActive > 0L && (agora - lastActive < limiteOnlineMs)
+
+                            if (professor.isOnline != isOnlineReal || professor.lastActive != lastActive) {
+                                professor.copy(isOnline = isOnlineReal, lastActive = lastActive)
                             } else {
                                 professor
                             }

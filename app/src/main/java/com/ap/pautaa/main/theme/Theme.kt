@@ -382,6 +382,7 @@ fun AppTheme(
                 // Se FOR tema escuro, os ícones devem ser BRANCOS (!darkTheme = false)
                 insetsController.isAppearanceLightStatusBars = !darkTheme
                 insetsController.isAppearanceLightNavigationBars = !darkTheme
+                window.navigationBarColor = colorScheme.surfaceContainerHigh.toArgb()
             }
         }
     }
