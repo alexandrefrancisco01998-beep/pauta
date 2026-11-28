@@ -1,14 +1,18 @@
 package com.ap.pautaa.main.ui.pauta
 
 import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.outlined.CloudDone
+import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,12 +22,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 enum class TipoPautaConfiguracao {
     PAUTA_A4,
@@ -51,7 +58,7 @@ private enum class AbaConfiguracao(val titulo: String) {
     ESTATISTICA("Estatística")
 }
 
-private val TAMANHOS_FONTE = listOf(10, 11, 12, 14, 16)
+private val TAMANHOS_FONTE = listOf(8, 9, 10, 11, 12, 14, 16, 18)
 private val ESPACAMENTOS = listOf("1,0", "1,15", "1,5", "2,0", "2,5", "3,0")
 private val FORMATOS_FOLHA = listOf("A2", "A3", "A4")
 private val NOMES_DEMO = listOf(
@@ -89,6 +96,37 @@ fun PautaConfiguracaoScreen(
 
     // Estado ao vivo (tudo o que o professor mexe)
     var tamanhoFonte by remember { mutableIntStateOf(inicial.tamanhoFonteWord) }
+
+    // Fonte (Calibri / Times New Roman): baixada do Firebase Storage para o armazenamento interno
+    val scope = rememberCoroutineScope()
+    var fonteNome by remember { mutableStateOf(FontesPauta.selecionada(context)) }
+    val baixadas = remember {
+        mutableStateMapOf<String, Boolean>().apply {
+            FontesPauta.todas.forEach { put(it.nome, FontesPauta.baixada(context, it)) }
+        }
+    }
+    val baixando = remember { mutableStateListOf<String>() }
+    val familiaFonte: FontFamily? =
+        if (baixadas[fonteNome] == true) FontesPauta.familiaPorNome(context, fonteNome) else null
+
+    fun escolherFonte(f: FonteRemota) {
+        if (baixadas[f.nome] == true) {
+            fonteNome = f.nome
+            return
+        }
+        if (f.nome in baixando) return
+        baixando.add(f.nome)
+        scope.launch {
+            val r = FontesPauta.baixar(context, f)
+            baixando.remove(f.nome)
+            if (r.isSuccess) {
+                baixadas[f.nome] = true
+                fonteNome = f.nome
+            } else {
+                Toast.makeText(context, "Não foi possível baixar ${f.nome}. Verifique a internet.", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
     var espacamento by remember { mutableStateOf(inicial.espacamentoLinhasWord) }
     var abreviarMeio by remember { mutableStateOf(inicial.abreviarNomesMeio) }
     var maiusculas by remember { mutableStateOf(inicial.nomesEmMaiusculas) }
@@ -130,15 +168,10 @@ fun PautaConfiguracaoScreen(
     LaunchedEffect(triggerSalvar) {
         if (triggerSalvar > 0) {
             PautaSettingsPrefs.guardarConfiguracao(context, montarConfig())
+            FontesPauta.guardarSelecionada(context, fonteNome)
             Toast.makeText(context, "Configurações salvas com sucesso!", Toast.LENGTH_SHORT).show()
             onBack()
         }
-    }
-
-    val resumoNotas = if (tipoPauta == TipoPautaConfiguracao.PAUTA_FREQUENCIA) {
-        "Letras ≥ $notaLetras v.  •  Ciências ≥ $notaCiencias v."
-    } else {
-        "Média de passagem ≥ $notaPassagem v."
     }
 
     BoxWithConstraints(
@@ -160,9 +193,7 @@ fun PautaConfiguracaoScreen(
                 abreviarMeio = abreviarMeio,
                 maiusculas = maiusculas,
                 formato = formato,
-                anexar = anexar,
-                criterio = criterio,
-                resumoNotas = resumoNotas
+                familia = familiaFonte
             )
 
             Surface(
@@ -197,6 +228,10 @@ fun PautaConfiguracaoScreen(
                                 )
 
                                 AbaConfiguracao.PAGINA -> AbaPagina(
+                                    fonteNome = fonteNome,
+                                    baixadas = baixadas,
+                                    baixando = baixando,
+                                    onEscolherFonte = { escolherFonte(it) },
                                     tamanhoFonte = tamanhoFonte,
                                     onTamanhoFonte = { tamanhoFonte = it },
                                     formato = formato,
@@ -232,7 +267,7 @@ fun PautaConfiguracaoScreen(
     }
 }
 
-// ── PREVIEW (A "FOLHA" COM OS NOMES DE EXEMPLO) ────────────────────────────────
+// ── PREVIEW (NOMES DE EXEMPLO, SEM CARTÕES) ────────────────────────────────────
 @Composable
 private fun PreviewFolha(
     modifier: Modifier,
@@ -242,93 +277,64 @@ private fun PreviewFolha(
     abreviarMeio: Boolean,
     maiusculas: Boolean,
     formato: String,
-    anexar: Boolean,
-    criterio: CriterioAvaliadoEstatistica,
-    resumoNotas: String
+    familia: FontFamily?
 ) {
+    val corTexto = MaterialTheme.colorScheme.onSurface
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .padding(horizontal = 24.dp, vertical = 20.dp)
     ) {
-        Surface(
-            shape = RoundedCornerShape(6.dp),
-            color = Color.White,
-            shadowElevation = 4.dp,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(Modifier.padding(16.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = tituloPauta,
-                        color = Color.Black,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Surface(shape = RoundedCornerShape(8.dp), color = Amarelo) {
-                        Text(
-                            text = "$formato • ${tamanhoFonte}pt",
-                            color = OnAmarelo,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                        )
-                    }
-                }
+            Text(
+                text = tituloPauta,
+                color = corTexto,
+                fontFamily = familia,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(Modifier.width(8.dp))
+            Surface(shape = RoundedCornerShape(8.dp), color = Amarelo) {
+                Text(
+                    text = "$formato • ${tamanhoFonte}pt",
+                    color = OnAmarelo,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                )
+            }
+        }
 
-                Spacer(Modifier.height(8.dp))
-                HorizontalDivider(color = Color.Black, thickness = 1.dp)
-                Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(8.dp))
+        HorizontalDivider(color = corTexto, thickness = 1.dp)
+        Spacer(Modifier.height(8.dp))
 
-                NOMES_DEMO.forEachIndexed { index, nomeBruto ->
-                    val nomeFormatado = SharedPdfHelpers.formatarNomeAlunoCustom(
-                        nomeCompleto = nomeBruto,
-                        emMaiusculas = maiusculas,
-                        abreviarMeio = abreviarMeio,
-                        espacamentoEntrePalavras = espacamento
-                    )
-                    Row(Modifier.padding(vertical = 4.dp)) {
-                        Text(
-                            text = "${index + 1}.",
-                            color = Color.DarkGray,
-                            fontSize = (tamanhoFonte + 2).sp,
-                            modifier = Modifier.width(26.dp)
-                        )
-                        Text(
-                            text = nomeFormatado,
-                            color = Color.Black,
-                            fontSize = (tamanhoFonte + 2).sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-
-                Spacer(Modifier.height(10.dp))
-
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = Color(0xFFF5F5F5),
-                    border = BorderStroke(1.dp, Color(0xFFD0D0D0)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(Modifier.padding(10.dp)) {
-                        if (anexar) {
-                            Text(
-                                text = "Tabela de Estatística • Critério: ${stringResource(criterio.labelResId)}",
-                                color = Color.Black,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Spacer(Modifier.height(2.dp))
-                        }
-                        Text(text = resumoNotas, color = Color.DarkGray, fontSize = 11.sp)
-                    }
-                }
+        NOMES_DEMO.forEachIndexed { index, nomeBruto ->
+            val nomeFormatado = SharedPdfHelpers.formatarNomeAlunoCustom(
+                nomeCompleto = nomeBruto,
+                emMaiusculas = maiusculas,
+                abreviarMeio = abreviarMeio,
+                espacamentoEntrePalavras = espacamento
+            )
+            Row(Modifier.padding(vertical = 4.dp)) {
+                Text(
+                    text = "${index + 1}.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontFamily = familia,
+                    fontSize = (tamanhoFonte + 2).sp,
+                    modifier = Modifier.width(26.dp)
+                )
+                Text(
+                    text = nomeFormatado,
+                    color = corTexto,
+                    fontFamily = familia,
+                    fontSize = (tamanhoFonte + 2).sp,
+                    fontWeight = FontWeight.Medium
+                )
             }
         }
     }
@@ -404,18 +410,37 @@ private fun AbaNomes(
 // ── ABA 2: PÁGINA ──────────────────────────────────────────────────────────────
 @Composable
 private fun AbaPagina(
+    fonteNome: String,
+    baixadas: Map<String, Boolean>,
+    baixando: List<String>,
+    onEscolherFonte: (FonteRemota) -> Unit,
     tamanhoFonte: Int,
     onTamanhoFonte: (Int) -> Unit,
     formato: String,
     onFormato: (String) -> Unit
 ) {
-    TituloSecao("Tamanho da fonte")
+    TituloSecao("Fonte")
     GrupoCard {
-        ChipsLinha(
-            opcoes = TAMANHOS_FONTE.map { "${it}pt" },
-            selecionada = "${tamanhoFonte}pt",
-            onSelecionar = { txt -> txt.removeSuffix("pt").toIntOrNull()?.let(onTamanhoFonte) }
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp)
+        ) {
+            SeletorFonte(
+                modifier = Modifier.weight(1f),
+                fonteNome = fonteNome,
+                baixadas = baixadas,
+                baixando = baixando,
+                onEscolher = onEscolherFonte
+            )
+            SeletorTamanho(
+                modifier = Modifier.width(88.dp),
+                tamanho = tamanhoFonte,
+                onSelecionar = onTamanhoFonte
+            )
+        }
     }
 
     TituloSecao("Formato da folha")
@@ -518,6 +543,131 @@ private fun GrupoCard(content: @Composable ColumnScope.() -> Unit) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(content = content)
+    }
+}
+
+// Campo estilo Word: "Calibri  ▾"  |  "11  ▾"
+@Composable
+private fun CampoWord(
+    texto: String,
+    modifier: Modifier,
+    fontFamily: FontFamily?,
+    naoBaixada: Boolean,
+    onClick: () -> Unit
+) {
+    val forma = RoundedCornerShape(10.dp)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .height(46.dp)
+            .clip(forma)
+            .border(1.dp, MaterialTheme.colorScheme.outline, forma)
+            .clickable(onClick = onClick)
+            .padding(start = 12.dp, end = 4.dp)
+    ) {
+        Text(
+            text = texto,
+            fontFamily = fontFamily,
+            fontSize = 16.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        if (naoBaixada) {
+            Icon(
+                Icons.Outlined.CloudDownload,
+                contentDescription = "Fonte não baixada",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+    }
+}
+
+@Composable
+private fun SeletorFonte(
+    modifier: Modifier,
+    fonteNome: String,
+    baixadas: Map<String, Boolean>,
+    baixando: List<String>,
+    onEscolher: (FonteRemota) -> Unit
+) {
+    val context = LocalContext.current
+    var aberto by remember { mutableStateOf(false) }
+    // Fecha o menu quando a fonte escolhida muda (incl. depois de terminar o download)
+    LaunchedEffect(fonteNome) { aberto = false }
+
+    Box(modifier) {
+        CampoWord(
+            texto = fonteNome,
+            modifier = Modifier.fillMaxWidth(),
+            fontFamily = if (baixadas[fonteNome] == true) FontesPauta.familiaPorNome(context, fonteNome) else null,
+            naoBaixada = baixadas[fonteNome] != true,
+            onClick = { aberto = true }
+        )
+        DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }) {
+            FontesPauta.todas.forEach { f ->
+                val baixada = baixadas[f.nome] == true
+                val carregando = f.nome in baixando
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = f.nome,
+                            fontFamily = if (baixada) FontesPauta.familia(context, f) else null,
+                            fontSize = 16.sp,
+                            fontWeight = if (f.nome == fonteNome) FontWeight.Bold else FontWeight.Normal
+                        )
+                    },
+                    trailingIcon = {
+                        when {
+                            carregando -> CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                                color = AmareloEscuro
+                            )
+                            baixada -> Icon(Icons.Outlined.CloudDone, contentDescription = "Baixada", tint = AmareloEscuro)
+                            else -> Icon(Icons.Outlined.CloudDownload, contentDescription = "Baixar")
+                        }
+                    },
+                    onClick = {
+                        onEscolher(f)
+                        if (baixada) aberto = false
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SeletorTamanho(modifier: Modifier, tamanho: Int, onSelecionar: (Int) -> Unit) {
+    var aberto by remember { mutableStateOf(false) }
+    Box(modifier) {
+        CampoWord(
+            texto = tamanho.toString(),
+            modifier = Modifier.fillMaxWidth(),
+            fontFamily = null,
+            naoBaixada = false,
+            onClick = { aberto = true }
+        )
+        DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }) {
+            TAMANHOS_FONTE.forEach { t ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = t.toString(),
+                            fontSize = 16.sp,
+                            fontWeight = if (t == tamanho) FontWeight.Bold else FontWeight.Normal
+                        )
+                    },
+                    onClick = {
+                        onSelecionar(t)
+                        aberto = false
+                    }
+                )
+            }
+        }
     }
 }
 
