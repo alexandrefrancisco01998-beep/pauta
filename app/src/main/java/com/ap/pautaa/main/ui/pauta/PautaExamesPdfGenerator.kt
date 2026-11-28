@@ -14,6 +14,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import com.ap.pautaa.Aluno
@@ -848,6 +852,7 @@ private fun DialogoJuriContent(
     var gerarPorJuri by remember { mutableStateOf(false) }
     var numeroAlunos by remember { mutableStateOf("") }
     var erro by remember { mutableStateOf<String?>(null) }
+    val keyboardController = LocalSoftwareKeyboardController.current
 
     Column(Modifier.padding(24.dp)) {
         Text(stringResource(R.string.pauta_de_exames), style = MaterialTheme.typography.titleLarge)
@@ -864,7 +869,15 @@ private fun DialogoJuriContent(
                 value = numeroAlunos,
                 onValueChange = { numeroAlunos = it; erro = null },
                 label = { Text(stringResource(R.string.n_de_alunos_por_juri)) },
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Number),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = {
+                        keyboardController?.hide()
+                    }
+                ),
                 isError = erro != null,
                 supportingText = { erro?.let { Text(it) } },
                 modifier = Modifier.fillMaxWidth()
@@ -873,10 +886,14 @@ private fun DialogoJuriContent(
 
         Spacer(Modifier.height(24.dp))
         Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = onCancelar) { Text(stringResource(R.string.cancelar)) }
+            TextButton(onClick = {
+                keyboardController?.hide()
+                onCancelar()
+            }) { Text(stringResource(R.string.cancelar)) }
             Spacer(Modifier.width(8.dp))
             val errNumValidoJuri = stringResource(R.string.informe_um_numero_valido_de_alunos_por_juri)
             Button(onClick = {
+                keyboardController?.hide()
                 if (gerarPorJuri) {
                     val n = numeroAlunos.toIntOrNull()
                     if (n == null || n <= 0) {
