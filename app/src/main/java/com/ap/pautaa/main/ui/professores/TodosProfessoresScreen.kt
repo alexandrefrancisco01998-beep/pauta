@@ -543,7 +543,7 @@ private fun CardAtivo(
                     nome = professor.name,
                     id = professor.id,
                     tamanho = 56.dp,
-                    sharedKey = fotoKey(professor.id),
+                    sharedKey = fotoKey("ativo_${professor.id}"),
                     sharedTransitionScope = sharedTransitionScope,
                     animatedContentScope = animatedContentScope,
                     ehUsuarioAtual = ehUsuarioAtual,
@@ -568,7 +568,7 @@ private fun CardAtivo(
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
-                sharedKey = nomeKey(professor.id),
+                sharedKey = nomeKey("ativo_${professor.id}"),
                 sharedTransitionScope = sharedTransitionScope,
                 animatedContentScope = animatedContentScope
             )
