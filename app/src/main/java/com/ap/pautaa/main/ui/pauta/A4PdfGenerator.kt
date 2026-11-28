@@ -120,7 +120,12 @@ class A4PdfGenerator(
                 val fonteDadosBold = Font(baseFont, sz, Font.BOLD, corPreta)
                 val fonteDadosItal = Font(baseFont, sz, Font.ITALIC, corPreta)
 
-                val document = Document(PageSize.A2.rotate(), 50f, 50f, 45f, 45f)
+                val pageSize = when (configuracaoPauta.formatoFolha.uppercase()) {
+                    "A3" -> PageSize.A3.rotate()
+                    "A4" -> PageSize.A4.rotate()
+                    else -> PageSize.A2.rotate()
+                }
+                val document = Document(pageSize, 50f, 50f, 45f, 45f)
 
                 activity.contentResolver.openOutputStream(uri)?.use { outputStream ->
                     PdfWriter.getInstance(document, outputStream)

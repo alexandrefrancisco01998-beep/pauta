@@ -249,7 +249,12 @@ class PautaExamesPdfGenerator(
 
                 val totalColunas = 2 + totalColunasNumericas
 
-                val document = Document(PageSize.A2.rotate(), 40f, 40f, 40f, 40f)
+                val pageSize = when (configuracaoPauta.formatoFolha.uppercase()) {
+                    "A3" -> PageSize.A3.rotate()
+                    "A4" -> PageSize.A4.rotate()
+                    else -> PageSize.A2.rotate()
+                }
+                val document = Document(pageSize, 40f, 40f, 40f, 40f)
 
                 activity.contentResolver.openOutputStream(uri)?.use { outputStream ->
                     val writer = PdfWriter.getInstance(document, outputStream)
