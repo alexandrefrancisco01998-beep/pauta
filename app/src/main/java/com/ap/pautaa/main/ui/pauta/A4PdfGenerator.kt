@@ -334,6 +334,18 @@ class A4PdfGenerator(
                                 addCelulaAssinatura(table, "", fonteDadosItal, 1, 1, Element.ALIGN_CENTER)
                                 addCelulaAssinatura(table, "", fonteDadosItal, 1, 1, Element.ALIGN_CENTER)
                             }
+
+                            if (configuracaoPauta.anexarEstatistica) {
+                                SharedPdfHelpers.anexarEstatisticaNaTabela(
+                                    table = table,
+                                    alunos = alunos,
+                                    mapaMT = mapaMT,
+                                    disciplinas = disciplinasLimitadas,
+                                    fonteDados = fonteDadosItal,
+                                    fonteHeader = fontePequena,
+                                    numColunasDireitaExtra = 1
+                                )
+                            }
                         }
 
                         document.add(table)
@@ -385,9 +397,6 @@ class A4PdfGenerator(
                         }
                     }
 
-                    if (configuracaoPauta.anexarEstatistica) {
-                        SharedPdfHelpers.desenharTabelaEstatisticaCompleta(document, alunos, mapaMT, disciplinasLimitadas, configuracaoPauta)
-                    }
                     document.close()
                 }
 

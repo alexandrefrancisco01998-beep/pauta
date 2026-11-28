@@ -159,15 +159,23 @@ class PautaFrequenciaPdfGenerator(
 
                         if (paginaAtual == totalPaginas - 1) {
                             adicionarLinhasAssinatura(table, disciplinasLimitadas, fontes)
+                            if (configuracaoPauta.anexarEstatistica) {
+                                SharedPdfHelpers.anexarEstatisticaNaTabela(
+                                    table = table,
+                                    alunos = alunos,
+                                    mapaMT = mapaMT,
+                                    disciplinas = disciplinasLimitadas,
+                                    fonteDados = fontes.notaManuscrita,
+                                    fonteHeader = fontes.pequena,
+                                    numColunasDireitaExtra = 2
+                                )
+                            }
                         }
 
                         document.add(table)
                         adicionarRodape(document, paginaAtual, totalPaginas, fontes)
                     }
 
-                    if (configuracaoPauta.anexarEstatistica) {
-                        SharedPdfHelpers.desenharTabelaEstatisticaCompleta(document, alunos, mapaMT, disciplinasLimitadas, configuracaoPauta)
-                    }
                     document.close()
                 }
 
