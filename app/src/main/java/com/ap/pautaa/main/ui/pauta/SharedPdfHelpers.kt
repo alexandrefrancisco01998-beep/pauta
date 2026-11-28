@@ -113,26 +113,34 @@ object SharedPdfHelpers {
     fun formatarNomeAlunoCustom(
         nomeCompleto: String,
         emMaiusculas: Boolean = true,
-        abreviarMeio: Boolean = true,
-        espacamentoEntrePalavras: String = "1,0"
+        abreviarMeio: Boolean = true
     ): String {
         val nomeBase = if (abreviarMeio) {
             formatarNomeAluno(nomeCompleto)
         } else {
             nomeCompleto.trim().replace(Regex("\\s+"), " ")
         }
-        val nomeFormatado = if (emMaiusculas) nomeBase.uppercase() else nomeBase
+        return if (emMaiusculas) nomeBase.uppercase() else nomeBase
+    }
 
-        val espacos = when (espacamentoEntrePalavras) {
-            "1,15" -> "  "
-            "1,5" -> "   "
-            "2,0" -> "    "
-            "2,5" -> "     "
-            "3,0" -> "      "
-            else -> " "
+    fun obterBaseFontSelecionada(context: Context): BaseFont {
+        return try {
+            val nomeFonte = FontesPauta.selecionada(context)
+            val fonteRemota = FontesPauta.porNome(nomeFonte)
+            val arquivo = FontesPauta.arquivo(context, fonteRemota)
+
+            if (arquivo.exists() && arquivo.length() > 0L) {
+                BaseFont.createFont(arquivo.absolutePath, BaseFont.IDENTITY_H, BaseFont.EMBEDDED)
+            } else {
+                BaseFont.createFont(BaseFont.TIMES_ROMAN, BaseFont.WINANSI, BaseFont.NOT_EMBEDDED)
+            }
+        } catch (_: Exception) {
+            try {
+                BaseFont.createFont(BaseFont.TIMES_ROMAN, BaseFont.WINANSI, BaseFont.NOT_EMBEDDED)
+            } catch (_: Exception) {
+                BaseFont.createFont(BaseFont.HELVETICA, BaseFont.WINANSI, BaseFont.NOT_EMBEDDED)
+            }
         }
-
-        return nomeFormatado.replace(" ", espacos)
     }
 
     // Função auxiliar para células profissionais

@@ -176,17 +176,20 @@ class PautaFrequenciaPdfGenerator(
     }
 
     private fun criarFontes(): FontesPDF {
+        val baseFont = SharedPdfHelpers.obterBaseFontSelecionada(activity)
+        val sz = configuracaoPauta.tamanhoFonteWord.toFloat()
         val corPreta = BaseColor.BLACK
+
         return FontesPDF(
-            tituloGrande = Font(Font.FontFamily.HELVETICA, 20f, Font.BOLD, corPreta),
-            tituloMedio = Font(Font.FontFamily.HELVETICA, 16f, Font.BOLD, corPreta),
-            textoNormal = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta),
-            titulo = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta),
-            nomeManuscrito = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta),
-            notaManuscrita = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta),
-            resultadoManuscrito = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta),
-            pequena = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta),
-            numero = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta)
+            tituloGrande = Font(baseFont, 20f, Font.BOLD, corPreta),
+            tituloMedio = Font(baseFont, 16f, Font.BOLD, corPreta),
+            textoNormal = Font(baseFont, sz, Font.BOLD, corPreta),
+            titulo = Font(baseFont, sz, Font.BOLD, corPreta),
+            nomeManuscrito = Font(baseFont, sz, Font.BOLD, corPreta),
+            notaManuscrita = Font(baseFont, sz, Font.BOLD, corPreta),
+            resultadoManuscrito = Font(baseFont, sz, Font.BOLD, corPreta),
+            pequena = Font(baseFont, sz, Font.BOLD, corPreta),
+            numero = Font(baseFont, sz, Font.BOLD, corPreta)
         )
     }
 

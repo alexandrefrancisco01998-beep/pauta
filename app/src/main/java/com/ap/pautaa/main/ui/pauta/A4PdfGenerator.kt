@@ -108,6 +108,18 @@ class A4PdfGenerator(
                 val numColunasDisciplinas = disciplinasLimitadas.size * 4
                 val totalColunas          = 2 + numColunasDisciplinas + 2
 
+                val baseFont = SharedPdfHelpers.obterBaseFontSelecionada(activity)
+                val sz = configuracaoPauta.tamanhoFonteWord.toFloat()
+
+                val corPreta = BaseColor.BLACK
+                val corBordaTabela = BaseColor(180, 180, 180)
+
+                val fonteH1 = Font(baseFont, 16f, Font.BOLD, corPreta)
+                val fonteH2 = Font(baseFont, 14f, Font.BOLD, corPreta)
+                val fonteDados = Font(baseFont, sz, Font.NORMAL, corPreta)
+                val fonteDadosBold = Font(baseFont, sz, Font.BOLD, corPreta)
+                val fonteDadosItal = Font(baseFont, sz, Font.ITALIC, corPreta)
+
                 val document = Document(PageSize.A2.rotate(), 50f, 50f, 45f, 45f)
 
                 activity.contentResolver.openOutputStream(uri)?.use { outputStream ->

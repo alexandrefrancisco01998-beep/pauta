@@ -253,7 +253,10 @@ fun PautaScreen(
     var subTelaConfigAtual by remember { mutableStateOf(SubTelaConfiguracao.PRINCIPAL) }
     var acaoConfigurarConcluida by remember { mutableStateOf<((ConfiguracaoPauta) -> Unit)?>(null) }
 
+    var triggerSalvarConfig by remember { mutableIntStateOf(0) }
+
     BackHandler(enabled = configuracaoVisivel) {
+        triggerSalvarConfig++
         if (subTelaConfigAtual != SubTelaConfiguracao.PRINCIPAL) {
             subTelaConfigAtual = SubTelaConfiguracao.PRINCIPAL
         } else {
@@ -283,7 +286,9 @@ fun PautaScreen(
                     ativo = true,
                     titulo = tituloHeader,
                     nomeTurma = nomeTurma,
+                    onSalvar = { triggerSalvarConfig++ },
                     onFechar = {
+                        triggerSalvarConfig++
                         if (subTelaConfigAtual != SubTelaConfiguracao.PRINCIPAL) {
                             subTelaConfigAtual = SubTelaConfiguracao.PRINCIPAL
                         } else {
@@ -320,9 +325,16 @@ fun PautaScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         if (configuracaoVisivel) {
+            val tipoConfig = when {
+                tituloPautaConfigurar.contains("Frequência", ignoreCase = true) -> TipoPautaConfiguracao.PAUTA_FREQUENCIA
+                tituloPautaConfigurar.contains("Exames", ignoreCase = true) -> TipoPautaConfiguracao.PAUTA_EXAMES
+                else -> TipoPautaConfiguracao.PAUTA_A4
+            }
             PautaConfiguracaoScreen(
                 tituloPauta = tituloPautaConfigurar,
+                tipoPauta = tipoConfig,
                 disciplinasTurma = disciplinasTurma,
+                triggerSalvar = triggerSalvarConfig,
                 onBack = { configuracaoVisivel = false },
                 onSubTelaChange = { subTelaConfigAtual = it },
                 onGuardarEBaixar = { config ->
