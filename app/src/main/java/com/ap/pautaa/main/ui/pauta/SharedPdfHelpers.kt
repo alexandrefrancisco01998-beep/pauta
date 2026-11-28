@@ -123,6 +123,22 @@ object SharedPdfHelpers {
         return if (emMaiusculas) nomeBase.uppercase() else nomeBase
     }
 
+    fun formatarNomeAlunoComQuebra(
+        nomeCompleto: String,
+        emMaiusculas: Boolean = true,
+        abreviarMeio: Boolean = true,
+        separarApelido: Boolean = true
+    ): String {
+        val formatado = formatarNomeAlunoCustom(nomeCompleto, emMaiusculas, abreviarMeio)
+        if (!separarApelido) return formatado
+        val partes = formatado.trim().split(Regex("\\s+"))
+        return if (partes.size > 1) {
+            partes.dropLast(1).joinToString(" ") + "\n" + partes.last()
+        } else {
+            formatado
+        }
+    }
+
     fun obterBaseFontSelecionada(context: Context): BaseFont {
         return try {
             val nomeFonte = FontesPauta.selecionada(context)
@@ -144,13 +160,24 @@ object SharedPdfHelpers {
     }
 
     // Função auxiliar para células profissionais
-    fun addCellProfessional(table: PdfPTable, content: String, font: Font, rowspan: Int, colspan: Int, alignment: Int) {
-        val cell = PdfPCell(Phrase(content, font))
+    fun addCellProfessional(
+        table: PdfPTable,
+        content: String,
+        font: Font,
+        rowspan: Int,
+        colspan: Int,
+        alignment: Int,
+        espacamentoLinhas: Float = 1.15f
+    ) {
+        val leading = font.size * espacamentoLinhas
+        val phrase = Phrase(leading, content, font)
+        val cell = PdfPCell(phrase)
         cell.rowspan = rowspan
         cell.colspan = colspan
         cell.horizontalAlignment = alignment
         cell.verticalAlignment = Element.ALIGN_MIDDLE
-        cell.setPadding(5f)
+        cell.setPadding(4f)
+        cell.setLeading(leading, 0f)
         cell.borderWidth = 1f
         cell.borderColor = BaseColor.BLACK
 
@@ -169,14 +196,18 @@ object SharedPdfHelpers {
         rowspan: Int,
         colspan: Int,
         alinhamentoHorizontal: Int,
-        corFundo: BaseColor
+        corFundo: BaseColor,
+        espacamentoLinhas: Float = 1.15f
     ) {
-        val cell = PdfPCell(Phrase(texto, fonte))
+        val leading = fonte.size * espacamentoLinhas
+        val phrase = Phrase(leading, texto, fonte)
+        val cell = PdfPCell(phrase)
         cell.rowspan = rowspan
         cell.colspan = colspan
         cell.horizontalAlignment = alinhamentoHorizontal
         cell.verticalAlignment = Element.ALIGN_MIDDLE
-        cell.setPadding(8f)
+        cell.setPadding(6f)
+        cell.setLeading(leading, 0f)
         cell.backgroundColor = corFundo
         cell.borderColor = BaseColor.BLACK
         cell.borderWidth = 1f

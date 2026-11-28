@@ -381,17 +381,19 @@ class PautaFrequenciaPdfGenerator(
         fontes: FontesPDF,
         classe: Int
     ) {
+        val multEspacamento = configuracaoPauta.espacamentoLinhasWord.replace(',', '.').toFloatOrNull() ?: 1.15f
+
         alunosPagina.forEachIndexed { indexPagina, aluno ->
             val numeroAluno = inicioAlunos + indexPagina + 1
 
-            SharedPdfHelpers.addCellProfessional(table, numeroAluno.toString(), fontes.numero, 1, 1, Element.ALIGN_CENTER)
+            SharedPdfHelpers.addCellProfessional(table, numeroAluno.toString(), fontes.numero, 1, 1, Element.ALIGN_CENTER, multEspacamento)
 
-            val nomeFormatado = SharedPdfHelpers.formatarNomeAlunoCustom(
+            val nomeFormatado = SharedPdfHelpers.formatarNomeAlunoComQuebra(
                 nomeCompleto = aluno.nome,
                 emMaiusculas = configuracaoPauta.nomesEmMaiusculas,
                 abreviarMeio = configuracaoPauta.abreviarNomesMeio
             )
-            SharedPdfHelpers.addCellProfessional(table, nomeFormatado, fontes.nomeManuscrito, 1, 1, Element.ALIGN_LEFT)
+            SharedPdfHelpers.addCellProfessional(table, nomeFormatado, fontes.nomeManuscrito, 1, 1, Element.ALIGN_LEFT, multEspacamento)
 
             var somaMedias = 0f
             var contadorDisciplinasComNota = 0
@@ -405,12 +407,12 @@ class PautaFrequenciaPdfGenerator(
                     mapaMTAluno[disciplina.id] = mtData
                 }
 
-                SharedPdfHelpers.addCellProfessional(table, SharedPdfHelpers.formatarNotaTrimestre(mtData?.mt1), fontes.notaManuscrita, 1, 1, Element.ALIGN_CENTER)
-                SharedPdfHelpers.addCellProfessional(table, SharedPdfHelpers.formatarNotaTrimestre(mtData?.mt2), fontes.notaManuscrita, 1, 1, Element.ALIGN_CENTER)
-                SharedPdfHelpers.addCellProfessional(table, SharedPdfHelpers.formatarNotaTrimestre(mtData?.mt3), fontes.notaManuscrita, 1, 1, Element.ALIGN_CENTER)
+                SharedPdfHelpers.addCellProfessional(table, SharedPdfHelpers.formatarNotaTrimestre(mtData?.mt1), fontes.notaManuscrita, 1, 1, Element.ALIGN_CENTER, multEspacamento)
+                SharedPdfHelpers.addCellProfessional(table, SharedPdfHelpers.formatarNotaTrimestre(mtData?.mt2), fontes.notaManuscrita, 1, 1, Element.ALIGN_CENTER, multEspacamento)
+                SharedPdfHelpers.addCellProfessional(table, SharedPdfHelpers.formatarNotaTrimestre(mtData?.mt3), fontes.notaManuscrita, 1, 1, Element.ALIGN_CENTER, multEspacamento)
 
                 val notaFinal = if (SharedPdfHelpers.temTodasNotasTrimestre(mtData)) mtData?.mediaFinal else null
-                SharedPdfHelpers.addCellProfessional(table, SharedPdfHelpers.arredondarNota(notaFinal), fontes.notaManuscrita, 1, 1, Element.ALIGN_CENTER)
+                SharedPdfHelpers.addCellProfessional(table, SharedPdfHelpers.arredondarNota(notaFinal), fontes.notaManuscrita, 1, 1, Element.ALIGN_CENTER, multEspacamento)
 
                 if (notaFinal != null) {
                     somaMedias += notaFinal
@@ -421,7 +423,7 @@ class PautaFrequenciaPdfGenerator(
             val mediaGeral = if (contadorDisciplinasComNota == disciplinasLimitadas.size && contadorDisciplinasComNota > 0) {
                 somaMedias / contadorDisciplinasComNota
             } else null
-            SharedPdfHelpers.addCellProfessional(table, SharedPdfHelpers.arredondarNota(mediaGeral), fontes.notaManuscrita, 1, 1, Element.ALIGN_CENTER)
+            SharedPdfHelpers.addCellProfessional(table, SharedPdfHelpers.arredondarNota(mediaGeral), fontes.notaManuscrita, 1, 1, Element.ALIGN_CENTER, multEspacamento)
 
             val resultadoLetras = calcularResultadoPorArea(disciplinasLetras, mapaMTAluno, classe, "LETRAS")
             val resultadoCiencias = calcularResultadoPorArea(disciplinasCiencias, mapaMTAluno, classe, "CIÊNCIAS")

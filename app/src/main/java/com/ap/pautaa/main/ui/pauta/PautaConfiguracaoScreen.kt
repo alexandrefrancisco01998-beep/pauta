@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -62,11 +63,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ap.pautaa.R
@@ -115,7 +119,7 @@ fun PautaConfiguracaoScreen(
     triggerSalvar: Int = 0,
     onBack: () -> Unit,
     onSubTelaChange: (SubTelaConfiguracao) -> Unit = {},
-    onGuardarEBaixar: (ConfiguracaoPauta) -> Unit = {}
+    onGuardar: (ConfiguracaoPauta) -> Unit = {}
 ) {
     val context = LocalContext.current
     val inicial = remember { PautaSettingsPrefs.carregarConfiguracao(context) }
@@ -170,14 +174,14 @@ fun PautaConfiguracaoScreen(
                 val exception = r.exceptionOrNull()
                 val motivo = when {
                     exception?.message?.contains("Object does not exist", ignoreCase = true) == true ||
-                    exception?.message?.contains("404", ignoreCase = true) == true ->
+                            exception?.message?.contains("404", ignoreCase = true) == true ->
                         "Ficheiro não encontrado no servidor Firebase."
                     exception?.message?.contains("unauthorized", ignoreCase = true) == true ||
-                    exception?.message?.contains("403", ignoreCase = true) == true ->
+                            exception?.message?.contains("403", ignoreCase = true) == true ->
                         "Sem permissão de acesso no servidor."
                     exception?.message?.contains("network", ignoreCase = true) == true ||
-                    exception?.message?.contains("connection", ignoreCase = true) == true ||
-                    exception?.message?.contains("host", ignoreCase = true) == true ->
+                            exception?.message?.contains("connection", ignoreCase = true) == true ||
+                            exception?.message?.contains("host", ignoreCase = true) == true ->
                         "Sem ligação à internet ou rede instável."
                     else -> exception?.localizedMessage ?: exception?.message ?: "Falha na transferência do ficheiro."
                 }
@@ -241,7 +245,7 @@ fun PautaConfiguracaoScreen(
             val configFinal = montarConfig()
             PautaSettingsPrefs.guardarConfiguracao(context, configFinal)
             FontesPauta.guardarSelecionada(context, fonteNome)
-            onGuardarEBaixar(configFinal)
+            onGuardar(configFinal)
             Toast.makeText(context, "Configurações salvas com sucesso!", Toast.LENGTH_SHORT).show()
             onBack()
         }
@@ -256,12 +260,6 @@ fun PautaConfiguracaoScreen(
         val alturaPreview = (alturaTotal * 0.38f).coerceAtLeast(180.dp)
         val alturaPainel = alturaTotal - alturaPreview
 
-        val resumoNotas = if (tipoPauta == TipoPautaConfiguracao.PAUTA_FREQUENCIA) {
-            "Média Letras: $notaLetras v. • Ciências: $notaCiencias v."
-        } else {
-            "Média para Passar: $notaPassagem v."
-        }
-
         Column(Modifier.fillMaxSize()) {
             // METADE DE CIMA: PREVIEW DA FOLHA AO VIVO
             PreviewFolha(
@@ -275,10 +273,7 @@ fun PautaConfiguracaoScreen(
                 abreviarMeio = abreviarMeio,
                 maiusculas = maiusculas,
                 formato = formato,
-                familia = familia,
-                anexar = anexar,
-                criterio = criterio,
-                resumoNotas = resumoNotas
+                familia = familia
             )
 
             // METADE DE BAIXO: PAINEL COM ABAS ESTILO WPS OFFICE
@@ -366,13 +361,13 @@ private fun PreviewFolha(
     abreviarMeio: Boolean,
     maiusculas: Boolean,
     formato: String,
-    familia: FontFamily?,
-    anexar: Boolean,
-    criterio: CriterioAvaliadoEstatistica,
-    resumoNotas: String
+    familia: FontFamily?
 ) {
     val corTexto = MaterialTheme.colorScheme.onSurface
-    val alturaLinha = (espacamento.replace(',', '.').toFloatOrNull() ?: 1.15f)
+    val multiplicador = espacamento.replace(',', '.').toFloatOrNull() ?: 1.15f
+    val tamanhoNome = tamanhoFonte + 2
+    val alturaLinha = (tamanhoNome * 1.2f * multiplicador).sp
+
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
@@ -410,51 +405,34 @@ private fun PreviewFolha(
         Spacer(Modifier.height(8.dp))
 
         NOMES_DEMO.forEachIndexed { index, nomeBruto ->
-            val nomeFormatado = SharedPdfHelpers.formatarNomeAlunoCustom(
+            val formatado = SharedPdfHelpers.formatarNomeAlunoCustom(
                 nomeCompleto = nomeBruto,
                 emMaiusculas = maiusculas,
                 abreviarMeio = abreviarMeio
-            )
-            Row(Modifier.padding(vertical = (3f * alturaLinha).dp)) {
+            ).trim()
+
+            // Nome numa linha, apelido na outra: é aqui que o espaçamento actua
+            val partes = formatado.split(" ")
+            val textoNome = if (partes.size > 1)
+                partes.dropLast(1).joinToString(" ") + "\n" + partes.last()
+            else formatado
+
+            Row(Modifier.padding(vertical = 6.dp)) {
                 Text(
                     text = "${index + 1}.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = familia,
-                    fontSize = (tamanhoFonte + 2).sp,
+                    fontSize = tamanhoNome.sp,
+                    lineHeight = alturaLinha,
                     modifier = Modifier.width(26.dp)
                 )
                 Text(
-                    text = nomeFormatado,
+                    text = textoNome,
                     color = corTexto,
                     fontFamily = familia,
-                    fontSize = (tamanhoFonte + 2).sp,
+                    fontSize = tamanhoNome.sp,
+                    lineHeight = alturaLinha,
                     fontWeight = FontWeight.Medium
-                )
-            }
-        }
-
-        Spacer(Modifier.height(10.dp))
-
-        Surface(
-            shape = RoundedCornerShape(6.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(Modifier.padding(10.dp)) {
-                if (anexar) {
-                    Text(
-                        text = "Tabela de Estatística • Critério: ${stringResource(criterio.labelResId)}",
-                        color = corTexto,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(Modifier.height(2.dp))
-                }
-                Text(
-                    text = resumoNotas,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 11.sp
                 )
             }
         }
@@ -513,12 +491,28 @@ private fun AbaNomes(
     onEspacamento: (String) -> Unit
 ) {
     GrupoCard {
-        LinhaSwitch("Nomes em MAIÚSCULAS", maiusculas, onMaiusculas)
+        LinhaSwitch(
+            titulo = "Nomes em MAIÚSCULAS",
+            valor = maiusculas,
+            onChange = onMaiusculas,
+            subtitulo = "Escreve todos os nomes em letras grandes"
+        )
         HorizontalDivider(Modifier.padding(horizontal = 14.dp))
-        LinhaSwitch("Abreviar nomes do meio", abreviarMeio, onAbreviarMeio)
+        LinhaSwitch(
+            titulo = "Abreviar nomes do meio",
+            valor = abreviarMeio,
+            onChange = onAbreviarMeio,
+            subtitulo = "Os nomes do meio ficam só com a inicial"
+        )
     }
 
-    TituloSecao("Espaçamento entre nome e apelido")
+    TituloSecao("Espaço entre o nome e o apelido")
+    Text(
+        text = "Quanto maior o número, mais afastado fica o apelido do nome.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 4.dp)
+    )
     GrupoCard {
         ChipsLinha(
             opcoes = ESPACAMENTOS,
@@ -541,24 +535,30 @@ private fun AbaPagina(
     formato: String,
     onFormato: (String) -> Unit
 ) {
-    TituloSecao("Fonte da pauta")
+    // Fonte + tamanho lado a lado, no mesmo cartão
+    TituloSecao("Letra e tamanho")
     GrupoCard {
-        SeletorFonteDropdown(
-            fonteAtual = fonteNome,
-            baixadas = baixadas,
-            baixando = baixando,
-            erros = erros,
-            onEscolher = onEscolherFonte
-        )
-    }
-
-    TituloSecao("Tamanho da fonte (pt)")
-    GrupoCard {
-        ChipsNumericos(
-            opcoes = TAMANHOS_FONTE,
-            selecionado = tamanhoFonte,
-            onSelecionar = onTamanhoFonte
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SeletorFonteDropdown(
+                fonteAtual = fonteNome,
+                baixadas = baixadas,
+                baixando = baixando,
+                erros = erros,
+                onEscolher = onEscolherFonte,
+                modifier = Modifier.weight(1f)
+            )
+            SeletorTamanhoDropdown(
+                tamanhoAtual = tamanhoFonte,
+                onEscolher = onTamanhoFonte,
+                modifier = Modifier.width(96.dp)
+            )
+        }
     }
 
     TituloSecao("Formato da folha")
@@ -597,7 +597,12 @@ private fun AbaNotas(
             HorizontalDivider(Modifier.padding(horizontal = 14.dp))
             LinhaNumero("Média mínima de Ciências", notaCiencias, onNotaCiencias)
             HorizontalDivider(Modifier.padding(horizontal = 14.dp))
-            LinhaSwitch("Classificação por Áreas", incluirAreas, onIncluirAreas)
+            LinhaSwitch(
+                titulo = "Classificação por Áreas",
+                valor = incluirAreas,
+                onChange = onIncluirAreas,
+                subtitulo = "Separa os alunos por Letras e Ciências"
+            )
         } else {
             Column(Modifier.padding(14.dp)) {
                 Text(
@@ -735,7 +740,12 @@ private fun AbaEstatistica(
     onCriterio: (CriterioAvaliadoEstatistica) -> Unit
 ) {
     GrupoCard {
-        LinhaSwitch("Anexar tabela de estatística", anexar, onAnexar)
+        LinhaSwitch(
+            titulo = "Anexar tabela de estatística",
+            valor = anexar,
+            onChange = onAnexar,
+            subtitulo = "Junta uma tabela com o resumo dos resultados no fim da pauta"
+        )
     }
 
     if (anexar) {
@@ -784,16 +794,30 @@ private fun TituloSecao(texto: String) {
 }
 
 @Composable
-private fun LinhaSwitch(titulo: String, valor: Boolean, onChange: (Boolean) -> Unit) {
+private fun LinhaSwitch(
+    titulo: String,
+    valor: Boolean,
+    onChange: (Boolean) -> Unit,
+    subtitulo: String? = null
+) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onChange(!valor) }
             .padding(horizontal = 14.dp, vertical = 10.dp)
     ) {
-        Text(titulo, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+        Column(Modifier.weight(1f)) {
+            Text(titulo, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+            if (subtitulo != null) {
+                Text(
+                    subtitulo,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
         Switch(checked = valor, onCheckedChange = onChange)
     }
 }
@@ -854,84 +878,104 @@ private fun ChipsNumericos(opcoes: List<Int>, selecionado: Int, onSelecionar: (I
     }
 }
 
+/** Campo com contorno + seta, que abre um menu com a mesma largura do campo. */
 @Composable
-private fun SeletorFonteDropdown(
-    fonteAtual: String,
-    baixadas: Map<String, Boolean>,
-    baixando: List<String>,
-    erros: Map<String, String>,
-    onEscolher: (FonteRemota) -> Unit
+private fun CampoDropdown(
+    modifier: Modifier = Modifier,
+    corBorda: Color = MaterialTheme.colorScheme.outline,
+    conteudo: @Composable RowScope.() -> Unit,
+    menu: @Composable ColumnScope.(fechar: () -> Unit) -> Unit
 ) {
     var aberto by remember { mutableStateOf(false) }
-    val fonteObj = FontesPauta.porNome(fonteAtual)
-    val estaBaixada = baixadas[fonteAtual] == true
-    val estaBaixando = fonteAtual in baixando
-    val erro = erros[fonteAtual]
+    var larguraCampo by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
 
-    Box(Modifier.fillMaxWidth()) {
+    Box(modifier) {
         Surface(
             shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            border = BorderStroke(1.dp, if (erro != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant),
+            color = Color.Transparent,
+            border = BorderStroke(1.dp, corBorda),
             modifier = Modifier
                 .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
                 .clickable { aberto = true }
-                .padding(horizontal = 14.dp, vertical = 12.dp)
+                .onSizeChanged { larguraCampo = with(density) { it.width.toDp() } }
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 10.dp, top = 14.dp, bottom = 14.dp)
             ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = fonteObj.nome,
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                    Text(
-                        text = when {
-                            estaBaixando -> "A baixar do servidor..."
-                            estaBaixada -> "Pronta a usar"
-                            erro != null -> "Motivo da falha: $erro"
-                            else -> "Toque para baixar do servidor"
-                        },
-                        fontSize = 11.sp,
-                        color = if (erro != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (estaBaixando) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    } else if (estaBaixada) {
-                        Icon(
-                            imageVector = Icons.Outlined.CloudDone,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Outlined.CloudDownload,
-                            contentDescription = null,
-                            tint = if (erro != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Spacer(Modifier.width(6.dp))
-                    Icon(Icons.Default.ArrowDropDown, contentDescription = null)
-                }
+                conteudo()
             }
         }
 
         DropdownMenu(
             expanded = aberto,
             onDismissRequest = { aberto = false },
-            modifier = Modifier.fillMaxWidth(0.85f)
+            modifier = Modifier.width(larguraCampo)
         ) {
-            FontesPauta.todas.forEach { f ->
-                val fBaixada = baixadas[f.nome] == true
-                val fBaixando = f.nome in baixando
+            menu { aberto = false }
+        }
+    }
+}
 
+@Composable
+private fun IconeEstadoFonte(baixada: Boolean, baixando: Boolean, erro: Boolean, tamanho: Dp = 22.dp) {
+    when {
+        baixando -> CircularProgressIndicator(
+            modifier = Modifier.size(tamanho - 4.dp),
+            strokeWidth = 2.dp
+        )
+        baixada -> Icon(
+            imageVector = Icons.Outlined.CloudDone,
+            contentDescription = null,
+            modifier = Modifier.size(tamanho),
+            tint = MaterialTheme.colorScheme.primary
+        )
+        else -> Icon(
+            imageVector = Icons.Outlined.CloudDownload,
+            contentDescription = null,
+            modifier = Modifier.size(tamanho),
+            tint = if (erro) MaterialTheme.colorScheme.error
+            else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun SeletorFonteDropdown(
+    fonteAtual: String,
+    baixadas: Map<String, Boolean>,
+    baixando: List<String>,
+    erros: Map<String, String>,
+    onEscolher: (FonteRemota) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val fonteObj = FontesPauta.porNome(fonteAtual)
+    val erro = erros[fonteAtual]
+
+    CampoDropdown(
+        modifier = modifier,
+        corBorda = if (erro != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline,
+        conteudo = {
+            Text(
+                text = fonteObj.nome,
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = 1,
+                modifier = Modifier.weight(1f)
+            )
+            IconeEstadoFonte(
+                baixada = baixadas[fonteAtual] == true,
+                baixando = fonteAtual in baixando,
+                erro = erro != null
+            )
+            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+        },
+        menu = { fechar ->
+            FontesPauta.todas.forEach { f ->
+                val selecionada = f.nome == fonteAtual
                 DropdownMenuItem(
                     text = {
                         Row(
@@ -939,33 +983,60 @@ private fun SeletorFonteDropdown(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(f.nome, fontWeight = FontWeight.SemiBold)
-                            when {
-                                fBaixando -> CircularProgressIndicator(
-                                    modifier = Modifier.size(16.dp),
-                                    strokeWidth = 2.dp
-                                )
-                                fBaixada -> Icon(
-                                    imageVector = Icons.Outlined.CloudDone,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                                else -> Icon(
-                                    imageVector = Icons.Outlined.CloudDownload,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                            Text(
+                                text = f.nome,
+                                fontWeight = if (selecionada) FontWeight.Bold else FontWeight.Normal,
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                            IconeEstadoFonte(
+                                baixada = baixadas[f.nome] == true,
+                                baixando = f.nome in baixando,
+                                erro = erros[f.nome] != null
+                            )
                         }
                     },
                     onClick = {
-                        aberto = false
+                        fechar()
                         onEscolher(f)
                     }
                 )
             }
         }
-    }
+    )
+}
+
+@Composable
+private fun SeletorTamanhoDropdown(
+    tamanhoAtual: Int,
+    onEscolher: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    CampoDropdown(
+        modifier = modifier,
+        conteudo = {
+            Text(
+                text = tamanhoAtual.toString(),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f)
+            )
+            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+        },
+        menu = { fechar ->
+            TAMANHOS_FONTE.forEach { t ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = t.toString(),
+                            fontWeight = if (t == tamanhoAtual) FontWeight.Bold else FontWeight.Normal,
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                    },
+                    onClick = {
+                        fechar()
+                        onEscolher(t)
+                    }
+                )
+            }
+        }
+    )
 }

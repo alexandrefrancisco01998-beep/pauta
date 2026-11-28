@@ -264,15 +264,19 @@ class PautaExamesPdfGenerator(
                     val corAzul = BaseColor(41, 128, 185)
                     val corVermelha = BaseColor(200, 0, 0)
 
-                    val fonteTituloGrande = Font(Font.FontFamily.HELVETICA, 20f, Font.BOLD, corPreta)
-                    val fonteTituloMedio = Font(Font.FontFamily.HELVETICA, 16f, Font.BOLD, corPreta)
-                    val fonteTextoNormal = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta)
-                    val fonteTitulo = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta)
-                    val fonteNomeManuscrito = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta)
-                    val fonteNotaManuscrita = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta)
-                    val fontePequena = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta)
-                    val fonteNumero = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corPreta)
-                    val fonteFinal = Font(Font.FontFamily.HELVETICA, 12f, Font.BOLD, corAzul)
+                    val baseFont = SharedPdfHelpers.obterBaseFontSelecionada(activity)
+                    val sz = configuracaoPauta.tamanhoFonteWord.toFloat()
+                    val multEspacamento = configuracaoPauta.espacamentoLinhasWord.replace(',', '.').toFloatOrNull() ?: 1.15f
+
+                    val fonteTituloGrande = Font(baseFont, 20f, Font.BOLD, corPreta)
+                    val fonteTituloMedio = Font(baseFont, 16f, Font.BOLD, corPreta)
+                    val fonteTextoNormal = Font(baseFont, sz, Font.BOLD, corPreta)
+                    val fonteTitulo = Font(baseFont, sz, Font.BOLD, corPreta)
+                    val fonteNomeManuscrito = Font(baseFont, sz, Font.BOLD, corPreta)
+                    val fonteNotaManuscrita = Font(baseFont, sz, Font.BOLD, corPreta)
+                    val fontePequena = Font(baseFont, maxOf(8f, sz - 2f), Font.BOLD, corPreta)
+                    val fonteNumero = Font(baseFont, sz, Font.BOLD, corPreta)
+                    val fonteFinal = Font(baseFont, sz, Font.BOLD, corAzul)
 
                     val alunosPorPagina = 300
 
@@ -487,10 +491,14 @@ class PautaExamesPdfGenerator(
                                 aluno as Aluno
                                 val numeroAluno = (juriIndex * preferenciasAlunosPorJuri) + inicioAlunos + indexPagina + 1
 
-                                SharedPdfHelpers.addCellProfessional(table, numeroAluno.toString(), fonteNumero, 1, 1, Element.ALIGN_CENTER)
+                                SharedPdfHelpers.addCellProfessional(table, numeroAluno.toString(), fonteNumero, 1, 1, Element.ALIGN_CENTER, multEspacamento)
 
-                                val nomeFormatado = SharedPdfHelpers.formatarNomeAluno(aluno.nome)
-                                SharedPdfHelpers.addCellProfessional(table, nomeFormatado, fonteNomeManuscrito, 1, 1, Element.ALIGN_LEFT)
+                                val nomeFormatado = SharedPdfHelpers.formatarNomeAlunoComQuebra(
+                                    nomeCompleto = aluno.nome,
+                                    emMaiusculas = configuracaoPauta.nomesEmMaiusculas,
+                                    abreviarMeio = configuracaoPauta.abreviarNomesMeio
+                                )
+                                SharedPdfHelpers.addCellProfessional(table, nomeFormatado, fonteNomeManuscrito, 1, 1, Element.ALIGN_LEFT, multEspacamento)
 
                                 val mediasDisciplinasArredondadas = mutableListOf<Double>()
                                 var notaPortugues: Double? = null

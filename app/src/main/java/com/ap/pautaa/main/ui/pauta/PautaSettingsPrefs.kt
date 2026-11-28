@@ -35,7 +35,7 @@ object PautaSettingsPrefs {
     fun carregarConfiguracao(context: Context): ConfiguracaoPauta {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val anexar = prefs.getBoolean("anexarEstatistica", true)
-        val avaliadoStr = prefs.getString("criterioAvaliado", "MT") ?: "MT"
+        val avaliadoStr = prefs.getString("criterioAvaliado", "AT") ?: "AT"
         val exclusaoStr = prefs.getString("criterioExclusao", "TODOS") ?: "TODOS"
         val incluirAreas = prefs.getBoolean("incluirAreas", true)
         val formato = prefs.getString("formatoFolha", "A2") ?: "A2"
@@ -43,7 +43,7 @@ object PautaSettingsPrefs {
         val avaliado = try {
             CriterioAvaliadoEstatistica.valueOf(avaliadoStr)
         } catch (_: Exception) {
-            CriterioAvaliadoEstatistica.MT
+            CriterioAvaliadoEstatistica.AT
         }
 
         val exclusao = try {

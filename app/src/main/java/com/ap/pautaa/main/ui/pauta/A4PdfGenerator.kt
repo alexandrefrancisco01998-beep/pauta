@@ -110,6 +110,7 @@ class A4PdfGenerator(
 
                 val baseFont = SharedPdfHelpers.obterBaseFontSelecionada(activity)
                 val sz = configuracaoPauta.tamanhoFonteWord.toFloat()
+                val multEspacamento = configuracaoPauta.espacamentoLinhasWord.replace(',', '.').toFloatOrNull() ?: 1.15f
 
                 val corPreta = BaseColor.BLACK
                 val corBordaTabela = BaseColor(180, 180, 180)
@@ -119,6 +120,7 @@ class A4PdfGenerator(
                 val fonteDados = Font(baseFont, sz, Font.NORMAL, corPreta)
                 val fonteDadosBold = Font(baseFont, sz, Font.BOLD, corPreta)
                 val fonteDadosItal = Font(baseFont, sz, Font.ITALIC, corPreta)
+                val fonteNumero = Font(baseFont, sz, Font.BOLD, corPreta)
 
                 val pageSize = when (configuracaoPauta.formatoFolha.uppercase()) {
                     "A3" -> PageSize.A3.rotate()
@@ -274,15 +276,14 @@ class A4PdfGenerator(
                         alunosPagina.forEachIndexed { indexPag, aluno ->
                             val numAluno = ini + indexPag + 1
 
-                            val fonteNumero = Font(Font.FontFamily.TIMES_ROMAN, 12f, Font.BOLD, corPreta)
-                            addCelulaDados(table, numAluno.toString(), fonteNumero, 1, 1, Element.ALIGN_CENTER)
+                            addCelulaDados(table, numAluno.toString(), fonteNumero, 1, 1, Element.ALIGN_CENTER, multEspacamento)
 
-                            val nomeFormatado = SharedPdfHelpers.formatarNomeAlunoCustom(
-                nomeCompleto = aluno.nome,
-                emMaiusculas = configuracaoPauta.nomesEmMaiusculas,
-                abreviarMeio = configuracaoPauta.abreviarNomesMeio
-            )
-            addCelulaDados(table, nomeFormatado, fonteDadosItal, 1, 1, Element.ALIGN_LEFT)
+                            val nomeFormatado = SharedPdfHelpers.formatarNomeAlunoComQuebra(
+                                nomeCompleto = aluno.nome,
+                                emMaiusculas = configuracaoPauta.nomesEmMaiusculas,
+                                abreviarMeio = configuracaoPauta.abreviarNomesMeio
+                            )
+                            addCelulaDados(table, nomeFormatado, fonteDadosItal, 1, 1, Element.ALIGN_LEFT, multEspacamento)
 
                             val mapaMTAluno     = mutableMapOf<Long, MTData>()
                             var somaMedias      = 0f
@@ -293,12 +294,12 @@ class A4PdfGenerator(
                                 val mtData = mapaMT[chave]
                                 if (mtData != null) mapaMTAluno[d.id] = mtData
 
-                                addCelulaDados(table, SharedPdfHelpers.formatarNotaTrimestre(mtData?.mt1), fonteDadosItal, 1, 1, Element.ALIGN_CENTER)
-                                addCelulaDados(table, SharedPdfHelpers.formatarNotaTrimestre(mtData?.mt2), fonteDadosItal, 1, 1, Element.ALIGN_CENTER)
-                                addCelulaDados(table, SharedPdfHelpers.formatarNotaTrimestre(mtData?.mt3), fonteDadosItal, 1, 1, Element.ALIGN_CENTER)
+                                addCelulaDados(table, SharedPdfHelpers.formatarNotaTrimestre(mtData?.mt1), fonteDadosItal, 1, 1, Element.ALIGN_CENTER, multEspacamento)
+                                addCelulaDados(table, SharedPdfHelpers.formatarNotaTrimestre(mtData?.mt2), fonteDadosItal, 1, 1, Element.ALIGN_CENTER, multEspacamento)
+                                addCelulaDados(table, SharedPdfHelpers.formatarNotaTrimestre(mtData?.mt3), fonteDadosItal, 1, 1, Element.ALIGN_CENTER, multEspacamento)
 
                                 val nf = if (SharedPdfHelpers.temTodasNotasTrimestre(mtData)) mtData?.mediaFinal else null
-                                addCelulaDados(table, SharedPdfHelpers.arredondarNota(nf), fonteDadosItal, 1, 1, Element.ALIGN_CENTER)
+                                addCelulaDados(table, SharedPdfHelpers.arredondarNota(nf), fonteDadosItal, 1, 1, Element.ALIGN_CENTER, multEspacamento)
 
                                 if (nf != null) { somaMedias += nf; contDisciplinas++ }
                             }
@@ -306,7 +307,7 @@ class A4PdfGenerator(
                             val mediaGeral = if (contDisciplinas == disciplinasLimitadas.size && contDisciplinas > 0)
                                 somaMedias / contDisciplinas else null
 
-                            addCelulaDados(table, SharedPdfHelpers.arredondarNota(mediaGeral), fonteDadosItal, 1, 1, Element.ALIGN_CENTER)
+                            addCelulaDados(table, SharedPdfHelpers.arredondarNota(mediaGeral), fonteDadosItal, 1, 1, Element.ALIGN_CENTER, multEspacamento)
 
                             val resultado = resolverResultado(
                                 statusSaida = aluno.statusSaida,
@@ -315,7 +316,7 @@ class A4PdfGenerator(
                                 mediaGeral  = mediaGeral,
                                 mapaMTAluno = mapaMTAluno
                             )
-                            addCelulaDados(table, resultado, fonteDadosItal, 1, 1, Element.ALIGN_CENTER)
+                            addCelulaDados(table, resultado, fonteDadosItal, 1, 1, Element.ALIGN_CENTER, multEspacamento)
                         }
 
                         if (paginaAtual == totalPaginas - 1) {
@@ -440,16 +441,19 @@ class A4PdfGenerator(
         fonte: Font,
         rowspan: Int,
         colspan: Int,
-        alinhamento: Int
+        alinhamento: Int,
+        multiplicadorEspacamento: Float = 1.15f
     ) {
-        val cell = PdfPCell(Phrase(texto, fonte))
+        val leading = fonte.size * multiplicadorEspacamento
+        val cell = PdfPCell(Phrase(leading, texto, fonte))
         cell.rowspan             = rowspan
         cell.colspan             = colspan
         cell.horizontalAlignment = alinhamento
         cell.verticalAlignment   = Element.ALIGN_MIDDLE
         cell.backgroundColor     = BaseColor.WHITE
         cell.setPadding(paddingCelulaDados)
-        cell.minimumHeight       = alturaLinhaAluno
+        cell.setLeading(leading, 0f)
+        cell.minimumHeight       = maxOf(alturaLinhaAluno, leading * 1.2f + paddingCelulaDados * 2)
         cell.borderColor         = corBordaTabela
         cell.borderWidth         = 0.5f
         table.addCell(cell)

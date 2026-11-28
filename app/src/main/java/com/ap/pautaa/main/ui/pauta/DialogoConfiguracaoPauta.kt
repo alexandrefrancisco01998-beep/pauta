@@ -20,8 +20,8 @@ import androidx.compose.ui.unit.dp
 import com.ap.pautaa.R
 
 enum class CriterioAvaliadoEstatistica(val labelResId: Int) {
-    MT(R.string.criterio_mt),
     AT(R.string.criterio_at),
+    MT(R.string.criterio_mt),
     ACS(R.string.criterio_acs),
     QUALQUER(R.string.criterio_qualquer)
 }
@@ -34,7 +34,7 @@ enum class CriterioExclusaoFrequencia(val labelResId: Int) {
 
 data class ConfiguracaoPauta(
     val anexarEstatistica: Boolean = true,
-    val criterioAvaliado: CriterioAvaliadoEstatistica = CriterioAvaliadoEstatistica.MT,
+    val criterioAvaliado: CriterioAvaliadoEstatistica = CriterioAvaliadoEstatistica.AT,
     val criterioExclusao: CriterioExclusaoFrequencia = CriterioExclusaoFrequencia.TODOS,
     val incluirAreasLetrasCiencias: Boolean = true,
     val formatoFolha: String = "A2",
@@ -56,7 +56,7 @@ fun DialogoConfiguracaoPautaContent(
     onCancelar: () -> Unit
 ) {
     var anexarEstatistica by remember { mutableStateOf(true) }
-    var criterioAvaliado by remember { mutableStateOf(CriterioAvaliadoEstatistica.MT) }
+    var criterioAvaliado by remember { mutableStateOf(CriterioAvaliadoEstatistica.AT) }
     var criterioExclusao by remember { mutableStateOf(CriterioExclusaoFrequencia.TODOS) }
     var incluirAreas by remember { mutableStateOf(true) }
     var formatoFolha by remember { mutableStateOf("A2") }

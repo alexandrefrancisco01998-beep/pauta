@@ -251,7 +251,6 @@ fun PautaScreen(
     var configuracaoVisivel by remember { mutableStateOf(false) }
     var tituloPautaConfigurar by remember { mutableStateOf("") }
     var subTelaConfigAtual by remember { mutableStateOf(SubTelaConfiguracao.PRINCIPAL) }
-    var acaoConfigurarConcluida by remember { mutableStateOf<((ConfiguracaoPauta) -> Unit)?>(null) }
 
     var triggerSalvarConfig by remember { mutableIntStateOf(0) }
 
@@ -337,9 +336,8 @@ fun PautaScreen(
                 triggerSalvar = triggerSalvarConfig,
                 onBack = { configuracaoVisivel = false },
                 onSubTelaChange = { subTelaConfigAtual = it },
-                onGuardarEBaixar = { config ->
+                onGuardar = { _ ->
                     configuracaoVisivel = false
-                    acaoConfigurarConcluida?.invoke(config)
                 }
             )
         } else if (editorVisivel) {
@@ -356,7 +354,6 @@ fun PautaScreen(
                 },
                 onAbrirConfiguracaoA4 = {
                     tituloPautaConfigurar = context.getString(R.string.pauta_a4)
-                    acaoConfigurarConcluida = { config -> a4PdfGenerator.iniciar(config) }
                     configuracaoVisivel = true
                 },
                 onGerarPautaFrequencia = {
@@ -367,7 +364,6 @@ fun PautaScreen(
                 },
                 onAbrirConfiguracaoFrequencia = {
                     tituloPautaConfigurar = context.getString(R.string.pauta_com_frequencia)
-                    acaoConfigurarConcluida = { config -> pautaFrequenciaPdfGenerator.iniciar(config) }
                     configuracaoVisivel = true
                 },
                 onGerarPautaExames = {
@@ -378,7 +374,6 @@ fun PautaScreen(
                 },
                 onAbrirConfiguracaoExames = {
                     tituloPautaConfigurar = context.getString(R.string.pauta_de_exames)
-                    acaoConfigurarConcluida = { config -> pautaExamesPdfGenerator.iniciar(config) }
                     configuracaoVisivel = true
                 },
                 onAbrirPautaEmBranco = {
