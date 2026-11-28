@@ -405,17 +405,12 @@ private fun PreviewFolha(
         Spacer(Modifier.height(8.dp))
 
         NOMES_DEMO.forEachIndexed { index, nomeBruto ->
-            val formatado = SharedPdfHelpers.formatarNomeAlunoCustom(
+            val textoNome = SharedPdfHelpers.formatarNomeAlunoComEspacamento(
                 nomeCompleto = nomeBruto,
                 emMaiusculas = maiusculas,
-                abreviarMeio = abreviarMeio
-            ).trim()
-
-            // Nome numa linha, apelido na outra: é aqui que o espaçamento actua
-            val partes = formatado.split(" ")
-            val textoNome = if (partes.size > 1)
-                partes.dropLast(1).joinToString(" ") + "\n" + partes.last()
-            else formatado
+                abreviarMeio = abreviarMeio,
+                espacamentoStr = espacamento
+            )
 
             Row(Modifier.padding(vertical = 6.dp)) {
                 Text(
@@ -432,7 +427,8 @@ private fun PreviewFolha(
                     fontFamily = familia,
                     fontSize = tamanhoNome.sp,
                     lineHeight = alturaLinha,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1
                 )
             }
         }

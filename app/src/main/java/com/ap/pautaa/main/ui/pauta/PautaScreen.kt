@@ -255,10 +255,10 @@ fun PautaScreen(
     var triggerSalvarConfig by remember { mutableIntStateOf(0) }
 
     BackHandler(enabled = configuracaoVisivel) {
-        triggerSalvarConfig++
         if (subTelaConfigAtual != SubTelaConfiguracao.PRINCIPAL) {
             subTelaConfigAtual = SubTelaConfiguracao.PRINCIPAL
         } else {
+            triggerSalvarConfig = 0
             configuracaoVisivel = false
         }
     }
@@ -287,10 +287,10 @@ fun PautaScreen(
                     nomeTurma = nomeTurma,
                     onSalvar = { triggerSalvarConfig++ },
                     onFechar = {
-                        triggerSalvarConfig++
                         if (subTelaConfigAtual != SubTelaConfiguracao.PRINCIPAL) {
                             subTelaConfigAtual = SubTelaConfiguracao.PRINCIPAL
                         } else {
+                            triggerSalvarConfig = 0
                             configuracaoVisivel = false
                         }
                     }
@@ -334,9 +334,13 @@ fun PautaScreen(
                 tipoPauta = tipoConfig,
                 disciplinasTurma = disciplinasTurma,
                 triggerSalvar = triggerSalvarConfig,
-                onBack = { configuracaoVisivel = false },
+                onBack = {
+                    triggerSalvarConfig = 0
+                    configuracaoVisivel = false
+                },
                 onSubTelaChange = { subTelaConfigAtual = it },
                 onGuardar = { _ ->
+                    triggerSalvarConfig = 0
                     configuracaoVisivel = false
                 }
             )
@@ -354,6 +358,7 @@ fun PautaScreen(
                 },
                 onAbrirConfiguracaoA4 = {
                     tituloPautaConfigurar = context.getString(R.string.pauta_a4)
+                    triggerSalvarConfig = 0
                     configuracaoVisivel = true
                 },
                 onGerarPautaFrequencia = {
@@ -364,6 +369,7 @@ fun PautaScreen(
                 },
                 onAbrirConfiguracaoFrequencia = {
                     tituloPautaConfigurar = context.getString(R.string.pauta_com_frequencia)
+                    triggerSalvarConfig = 0
                     configuracaoVisivel = true
                 },
                 onGerarPautaExames = {
@@ -374,6 +380,7 @@ fun PautaScreen(
                 },
                 onAbrirConfiguracaoExames = {
                     tituloPautaConfigurar = context.getString(R.string.pauta_de_exames)
+                    triggerSalvarConfig = 0
                     configuracaoVisivel = true
                 },
                 onAbrirPautaEmBranco = {

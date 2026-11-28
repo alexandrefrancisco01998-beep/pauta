@@ -86,23 +86,24 @@ object SharedPdfHelpers {
         }
     }
 
-    // Formatar nome do aluno com abreviações
+    // Formatar nome do aluno com abreviações mantendo a caixa original
     fun formatarNomeAluno(nomeCompleto: String): String {
-        val partesNome = nomeCompleto.trim().split("\\s+".toRegex())
+        val partesNome = nomeCompleto.trim().split(Regex("\\s+"))
+        fun cap(s: String) = if (s.isNotEmpty()) s.first().uppercase() + s.substring(1) else s
 
         return when {
             partesNome.size <= 2 -> {
-                nomeCompleto.uppercase()
+                partesNome.joinToString(" ") { cap(it) }
             }
             partesNome.size == 3 -> {
-                val primeiroNome = partesNome[0].uppercase()
+                val primeiroNome = cap(partesNome[0])
                 val inicialMeio = partesNome[1].first().uppercase()
-                val ultimoNome = partesNome[2].uppercase()
+                val ultimoNome = cap(partesNome[2])
                 "$primeiroNome $inicialMeio. $ultimoNome"
             }
             else -> {
-                val primeiroNome = partesNome.first().uppercase()
-                val ultimoNome = partesNome.last().uppercase()
+                val primeiroNome = cap(partesNome.first())
+                val ultimoNome = cap(partesNome.last())
                 val iniciaisMeio = partesNome.subList(1, partesNome.size - 1)
                     .joinToString(" ") { "${it.first().uppercase()}." }
                 "$primeiroNome $iniciaisMeio $ultimoNome"
@@ -123,20 +124,27 @@ object SharedPdfHelpers {
         return if (emMaiusculas) nomeBase.uppercase() else nomeBase
     }
 
-    fun formatarNomeAlunoComQuebra(
+    fun formatarNomeAlunoComEspacamento(
         nomeCompleto: String,
         emMaiusculas: Boolean = true,
         abreviarMeio: Boolean = true,
-        separarApelido: Boolean = true
+        espacamentoStr: String = "1,0"
     ): String {
         val formatado = formatarNomeAlunoCustom(nomeCompleto, emMaiusculas, abreviarMeio)
-        if (!separarApelido) return formatado
         val partes = formatado.trim().split(Regex("\\s+"))
-        return if (partes.size > 1) {
-            partes.dropLast(1).joinToString(" ") + "\n" + partes.last()
-        } else {
-            formatado
+        if (partes.size <= 1) return formatado
+
+        val numEspacos = when (espacamentoStr) {
+            "1,0" -> 1
+            "1,15" -> 2
+            "1,5" -> 3
+            "2,0" -> 4
+            "2,5" -> 5
+            "3,0" -> 6
+            else -> 2
         }
+        val espaco = " ".repeat(numEspacos)
+        return partes.joinToString(espaco)
     }
 
     fun obterBaseFontSelecionada(context: Context): BaseFont {

@@ -278,12 +278,13 @@ class A4PdfGenerator(
 
                             addCelulaDados(table, numAluno.toString(), fonteNumero, 1, 1, Element.ALIGN_CENTER, multEspacamento)
 
-                            val nomeFormatado = SharedPdfHelpers.formatarNomeAlunoComQuebra(
+                            val nomeFormatado = SharedPdfHelpers.formatarNomeAlunoComEspacamento(
                                 nomeCompleto = aluno.nome,
                                 emMaiusculas = configuracaoPauta.nomesEmMaiusculas,
-                                abreviarMeio = configuracaoPauta.abreviarNomesMeio
+                                abreviarMeio = configuracaoPauta.abreviarNomesMeio,
+                                espacamentoStr = configuracaoPauta.espacamentoLinhasWord
                             )
-                            addCelulaDados(table, nomeFormatado, fonteDadosItal, 1, 1, Element.ALIGN_LEFT, multEspacamento)
+                            addCelulaDados(table, nomeFormatado, fonteDadosBold, 1, 1, Element.ALIGN_LEFT, multEspacamento)
 
                             val mapaMTAluno     = mutableMapOf<Long, MTData>()
                             var somaMedias      = 0f
