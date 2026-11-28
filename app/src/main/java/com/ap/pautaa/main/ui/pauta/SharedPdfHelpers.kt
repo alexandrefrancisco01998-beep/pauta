@@ -242,13 +242,13 @@ object SharedPdfHelpers {
     }
 
     /**
-     * Adiciona uma célula de nome de aluno com alinhamento tabular inteligente em colunas:
+     * Adiciona uma célula de nome de aluno com alinhamento tabular uniforme em colunas:
      * - Coluna 1: Primeiro Nome
      * - Coluna 2: Todos os Nomes do Meio / Iniciais (suporta 3, 4, 5 ou mais nomes)
      * - Coluna 3: Apelido (Último Nome)
      *
-     * Calcula proporcionalmente as larguras e auto-ajusta a fonte para que
-     * NENHUM NOME fique cortado, independentemente do tamanho do nome.
+     * Mantém o TAMANHO DA FONTE 100% UNIFORME para todos os alunos (padrão profissional).
+     * Ajusta proporcionalmente as larguras das colunas para melhor aproveitamento do espaço.
      */
     fun addCellNomeAlinhado(
         table: PdfPTable,
@@ -264,6 +264,7 @@ object SharedPdfHelpers {
         val partes = formatado.trim().split(Regex("\\s+"))
 
         val mult = espacamentoStr.replace(',', '.').toFloatOrNull() ?: 1.15f
+        val leading = font.size * mult
 
         val cell = PdfPCell()
         cell.rowspan = 1
@@ -328,40 +329,20 @@ object SharedPdfHelpers {
         innerTable.widthPercentage = 100f
         innerTable.setWidths(floatArrayOf(w1, w2, w3))
 
-        fun criarSubCelula(texto: String, colWidthPct: Float): PdfPCell {
-            if (texto.isEmpty()) {
-                val c = PdfPCell(Phrase("", font))
-                c.border = Rectangle.NO_BORDER
-                return c
-            }
-
-            val origSize = font.size
-            val bf = font.baseFont
-            val approxColWidthPt = (180f * (colWidthPct / 100f)) - 2f
-            val textWidthPt = bf.getWidthPoint(texto, origSize)
-
-            val subFontSize = if (textWidthPt > approxColWidthPt && approxColWidthPt > 10f) {
-                (origSize * (approxColWidthPt / textWidthPt)).coerceAtLeast(5f)
-            } else {
-                origSize
-            }
-
-            val subFont = Font(bf, subFontSize, font.style, font.color)
-            val subLeading = subFontSize * mult
-
-            val p = Phrase(subLeading, texto, subFont)
+        fun criarSubCelula(texto: String): PdfPCell {
+            val p = Phrase(leading, texto, font)
             val c = PdfPCell(p)
             c.border = Rectangle.NO_BORDER
             c.horizontalAlignment = Element.ALIGN_LEFT
             c.verticalAlignment = Element.ALIGN_MIDDLE
             c.setPadding(0f)
-            c.setLeading(subLeading, 0f)
+            c.setLeading(leading, 0f)
             return c
         }
 
-        innerTable.addCell(criarSubCelula(primeiroNome, w1))
-        innerTable.addCell(criarSubCelula(nomesMeio, w2))
-        innerTable.addCell(criarSubCelula(apelido, w3))
+        innerTable.addCell(criarSubCelula(primeiroNome))
+        innerTable.addCell(criarSubCelula(nomesMeio))
+        innerTable.addCell(criarSubCelula(apelido))
 
         cell.addElement(innerTable)
         table.addCell(cell)
