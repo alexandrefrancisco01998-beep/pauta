@@ -106,7 +106,7 @@ private fun fmtNota(v: Float): String =
 private fun lerNota(txt: String, padrao: Float = 10f): Float =
     txt.replace(',', '.').toFloatOrNull() ?: padrao
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun PautaConfiguracaoScreen(
     tituloPauta: String,
