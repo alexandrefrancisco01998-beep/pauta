@@ -321,6 +321,18 @@ class A4PdfGenerator(
                         }
 
                         if (paginaAtual == totalPaginas - 1) {
+                            if (configuracaoPauta.anexarEstatistica) {
+                                SharedPdfHelpers.anexarEstatisticaNaTabela(
+                                    table = table,
+                                    alunos = alunos,
+                                    mapaMT = mapaMT,
+                                    disciplinas = disciplinasLimitadas,
+                                    fonteDados = fonteDadosItal,
+                                    fonteHeader = fontePequena,
+                                    numColunasDireitaExtra = 1
+                                )
+                            }
+
                             listOf(
                                 "1º TRI. ____/____/$anoAtual",
                                 "2º TRI. ____/____/$anoAtual",
@@ -333,18 +345,6 @@ class A4PdfGenerator(
                                 }
                                 addCelulaAssinatura(table, "", fonteDadosItal, 1, 1, Element.ALIGN_CENTER)
                                 addCelulaAssinatura(table, "", fonteDadosItal, 1, 1, Element.ALIGN_CENTER)
-                            }
-
-                            if (configuracaoPauta.anexarEstatistica) {
-                                SharedPdfHelpers.anexarEstatisticaNaTabela(
-                                    table = table,
-                                    alunos = alunos,
-                                    mapaMT = mapaMT,
-                                    disciplinas = disciplinasLimitadas,
-                                    fonteDados = fonteDadosItal,
-                                    fonteHeader = fontePequena,
-                                    numColunasDireitaExtra = 1
-                                )
                             }
                         }
 

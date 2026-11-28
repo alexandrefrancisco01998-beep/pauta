@@ -439,8 +439,8 @@ object SharedPdfHelpers {
         numColunasDireitaExtra: Int = 1
     ) {
         val corPreta = BaseColor.BLACK
-        val corFundoHeader = BaseColor(220, 230, 245)
-        val corBorda = BaseColor(180, 180, 180)
+        val corFundoHeader = BaseColor.WHITE
+        val corBorda = BaseColor.BLACK
 
         val alunosFemininos = alunos.filter {
             it.genero.contains("F", ignoreCase = true) || it.genero.contains("M", ignoreCase = true)
@@ -520,9 +520,9 @@ object SharedPdfHelpers {
         }
 
         // ── SEÇÃO 1: ESTATÍSTICA ──────────────────────────────────────────────
-        addCellEst("", fonteHeader, 1, 1, Element.ALIGN_CENTER, corFundoHeader)
-        addCellEst("Estatística", fonteHeader, 1, 1, Element.ALIGN_LEFT, corFundoHeader)
-        addCellEst("", fonteHeader, 1, totalColunasDados + numColunasDireitaExtra, Element.ALIGN_CENTER, corFundoHeader)
+        addCellEst("", fonteHeader, 1, 1, Element.ALIGN_CENTER, BaseColor.WHITE)
+        addCellEst("Estatística", fonteHeader, 1, 1, Element.ALIGN_LEFT, BaseColor.WHITE)
+        addCellEst("", fonteHeader, 1, totalColunasDados + numColunasDireitaExtra, Element.ALIGN_CENTER, BaseColor.WHITE)
 
         // Métricas
         val metricas = listOf(
@@ -547,9 +547,9 @@ object SharedPdfHelpers {
         }
 
         // ── SEÇÃO 2: PARÂMETRO DE AVALIAÇÃO ───────────────────────────────────
-        addCellEst("", fonteHeader, 1, 1, Element.ALIGN_CENTER, corFundoHeader)
-        addCellEst("Parâmetro de Avaliação", fonteHeader, 1, 1, Element.ALIGN_LEFT, corFundoHeader)
-        addCellEst("", fonteHeader, 1, totalColunasDados + numColunasDireitaExtra, Element.ALIGN_CENTER, corFundoHeader)
+        addCellEst("", fonteHeader, 1, 1, Element.ALIGN_CENTER, BaseColor.WHITE)
+        addCellEst("Parâmetro de Avaliação", fonteHeader, 1, 1, Element.ALIGN_LEFT, BaseColor.WHITE)
+        addCellEst("", fonteHeader, 1, totalColunasDados + numColunasDireitaExtra, Element.ALIGN_CENTER, BaseColor.WHITE)
 
         val parametros = listOf(
             Triple("Excelente ( E )", "19 a 20", 19..20),

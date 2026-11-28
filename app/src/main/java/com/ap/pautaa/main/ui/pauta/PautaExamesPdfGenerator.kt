@@ -697,6 +697,18 @@ class PautaExamesPdfGenerator(
                             if (paginaAtual == totalPaginasJuri - 1) {
                                 val anoAtual = Calendar.getInstance().get(Calendar.YEAR)
 
+                                if (configuracaoPauta.anexarEstatistica) {
+                                    SharedPdfHelpers.anexarEstatisticaNaTabela(
+                                        table = table,
+                                        alunos = alunosDoJuri,
+                                        mapaMT = mapaMT,
+                                        disciplinas = disciplinasLimitadas.map { it.first },
+                                        fonteDados = fonteNotaManuscrita,
+                                        fonteHeader = fontePequena,
+                                        numColunasDireitaExtra = if (preferenciasComportamento) 2 else 1
+                                    )
+                                }
+
                                 SharedPdfHelpers.addCellProfessional(table, "", fonteNumero, 1, 1, Element.ALIGN_CENTER)
                                 SharedPdfHelpers.addCellProfessional(table, "1ª CH ___/___/$anoAtual", fonteTitulo, 1, 1, Element.ALIGN_LEFT)
 
@@ -730,18 +742,6 @@ class PautaExamesPdfGenerator(
                                     SharedPdfHelpers.addCellProfessional(table, "", fonteNotaManuscrita, 1, 1, Element.ALIGN_CENTER)
                                 }
                                 SharedPdfHelpers.addCellProfessional(table, "", fonteNotaManuscrita, 1, 1, Element.ALIGN_CENTER)
-
-                                if (configuracaoPauta.anexarEstatistica) {
-                                    SharedPdfHelpers.anexarEstatisticaNaTabela(
-                                        table = table,
-                                        alunos = alunosDoJuri,
-                                        mapaMT = mapaMT,
-                                        disciplinas = disciplinasLimitadas.map { it.first },
-                                        fonteDados = fonteNotaManuscrita,
-                                        fonteHeader = fontePequena,
-                                        numColunasDireitaExtra = if (preferenciasComportamento) 2 else 1
-                                    )
-                                }
                             }
 
                             document.add(table)

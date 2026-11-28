@@ -158,7 +158,6 @@ class PautaFrequenciaPdfGenerator(
                         adicionarDadosAlunos(table, alunosPagina, disciplinasLimitadas, disciplinasLetras, disciplinasCiencias, mapaMT, inicioAlunos, fontes, classeInt)
 
                         if (paginaAtual == totalPaginas - 1) {
-                            adicionarLinhasAssinatura(table, disciplinasLimitadas, fontes)
                             if (configuracaoPauta.anexarEstatistica) {
                                 SharedPdfHelpers.anexarEstatisticaNaTabela(
                                     table = table,
@@ -170,6 +169,7 @@ class PautaFrequenciaPdfGenerator(
                                     numColunasDireitaExtra = 2
                                 )
                             }
+                            adicionarLinhasAssinatura(table, disciplinasLimitadas, fontes)
                         }
 
                         document.add(table)
