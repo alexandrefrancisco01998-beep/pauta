@@ -1417,4 +1417,45 @@
     <string name="horario_agora">Agora: %1$s</string>
     <string name="horario_intervalo_ate">Intervalo até %1$s</string>
 
+    <!-- Configuração da Pauta -->
+    <string name="cfg_aba_nomes">Nomes</string>
+    <string name="cfg_aba_pagina">Página</string>
+    <string name="cfg_aba_notas">Notas</string>
+    <string name="cfg_aba_estatistica">Estatística</string>
+
+    <string name="cfg_nomes_maiusculas_titulo">Nomes em MAIÚSCULAS</string>
+    <string name="cfg_nomes_maiusculas_sub">Escreve todos os nomes em letras grandes</string>
+    <string name="cfg_abreviar_meio_titulo">Abreviar nomes do meio</string>
+    <string name="cfg_abreviar_meio_sub">Os nomes do meio ficam só com a inicial</string>
+    <string name="cfg_espaco_apelido_titulo">Espaço entre o nome e o apelido</string>
+    <string name="cfg_espaco_apelido_sub">Quanto maior o número, mais afastado fica o apelido do nome.</string>
+
+    <string name="cfg_letra_tamanho_secao">Letra e tamanho</string>
+    <string name="cfg_formato_folha_secao">Formato da folha</string>
+
+    <string name="cfg_quem_pode_admitir">Quem pode admitir?</string>
+    <string name="cfg_quem_deve_passar">Quem deve passar de classe?</string>
+    <string name="cfg_media_min_letras">Média mínima de Letras</string>
+    <string name="cfg_media_min_ciencias">Média mínima de Ciências</string>
+    <string name="cfg_classificacao_areas_titulo">Classificação por Áreas</string>
+    <string name="cfg_classificacao_areas_sub">Separa os alunos por Letras e Ciências</string>
+    <string name="cfg_media_geral_superior">Aquele que tiver média geral igual ou superior a:</string>
+    <string name="cfg_media_min_passar">Média Mínima para Passar</string>
+
+    <string name="cfg_pergunta_disciplinas_obrigatorias">Tem disciplinas em que ter nota positiva é obrigatório?</string>
+    <string name="cfg_selecione_disciplinas_obrigatorias">Selecione as disciplinas da turma onde a nota mínima é obrigatória:</string>
+    <string name="cfg_disc_letras">Disciplinas de Letras:</string>
+    <string name="cfg_disc_ciencias">Disciplinas de Ciências:</string>
+    <string name="cfg_notas_minimas_disc_obrig">Nota Mínima para Passar nas Disciplinas Obrigatórias:</string>
+    <string name="cfg_area_letras">Área de Letras:</string>
+    <string name="cfg_area_ciencias">Área de Ciências:</string>
+    <string name="cfg_nota_min_label">Nota Mín.</string>
+    <string name="cfg_aviso_frequencia">Mesmo com uma boa média na área, se o aluno tiver nota abaixo do mínimo nestas disciplinas obrigatórias, não é admitido (Excluído).</string>
+    <string name="cfg_aviso_geral">Mesmo com uma boa média geral, se o aluno tiver nota abaixo do mínimo nestas disciplinas obrigatórias, o resultado é REPROVAR.</string>
+
+    <string name="cfg_anexar_estatistica_titulo">Anexar tabela de estatística</string>
+    <string name="cfg_anexar_estatistica_sub">Junta uma tabela com o resumo dos resultados no fim da pauta</string>
+    <string name="cfg_criterio_avaliacao">Critério de avaliação</string>
+    <string name="cfg_sucesso_salvar">Configurações salvas com sucesso!</string>
+
 </resources>

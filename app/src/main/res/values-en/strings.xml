@@ -1370,4 +1370,45 @@
     <string name="resultado_aprovado">PASSED</string>
     <string name="resultado_reprovado">FAILED</string>
 
+    <!-- Pauta Configuration -->
+    <string name="cfg_aba_nomes">Names</string>
+    <string name="cfg_aba_pagina">Page</string>
+    <string name="cfg_aba_notas">Grades</string>
+    <string name="cfg_aba_estatistica">Statistics</string>
+
+    <string name="cfg_nomes_maiusculas_titulo">Names in UPPERCASE</string>
+    <string name="cfg_nomes_maiusculas_sub">Writes all names in capital letters</string>
+    <string name="cfg_abreviar_meio_titulo">Abbreviate middle names</string>
+    <string name="cfg_abreviar_meio_sub">Middle names are reduced to initials</string>
+    <string name="cfg_espaco_apelido_titulo">Spacing between name and surname</string>
+    <string name="cfg_espaco_apelido_sub">Higher numbers increase the gap before the surname.</string>
+
+    <string name="cfg_letra_tamanho_secao">Font &amp; Size</string>
+    <string name="cfg_formato_folha_secao">Paper Format</string>
+
+    <string name="cfg_quem_pode_admitir">Who is eligible for admission?</string>
+    <string name="cfg_quem_deve_passar">Who passes the grade level?</string>
+    <string name="cfg_media_min_letras">Minimum average for Humanities</string>
+    <string name="cfg_media_min_ciencias">Minimum average for Sciences</string>
+    <string name="cfg_classificacao_areas_titulo">Classification by Subject Area</string>
+    <string name="cfg_classificacao_areas_sub">Groups students by Humanities and Sciences</string>
+    <string name="cfg_media_geral_superior">Students with an overall average equal to or above:</string>
+    <string name="cfg_media_min_passar">Minimum Passing Average</string>
+
+    <string name="cfg_pergunta_disciplinas_obrigatorias">Are there mandatory subjects requiring a passing grade?</string>
+    <string name="cfg_selecione_disciplinas_obrigatorias">Select mandatory subjects that require a minimum passing grade:</string>
+    <string name="cfg_disc_letras">Humanities Subjects:</string>
+    <string name="cfg_disc_ciencias">Sciences Subjects:</string>
+    <string name="cfg_notas_minimas_disc_obrig">Minimum Grade for Mandatory Subjects:</string>
+    <string name="cfg_area_letras">Humanities Area:</string>
+    <string name="cfg_area_ciencias">Sciences Area:</string>
+    <string name="cfg_nota_min_label">Min Grade</string>
+    <string name="cfg_aviso_frequencia">Even with a high area average, scoring below the minimum in these mandatory subjects results in non-admission (Excluded).</string>
+    <string name="cfg_aviso_geral">Even with a high overall average, scoring below the minimum in these mandatory subjects results in failing.</string>
+
+    <string name="cfg_anexar_estatistica_titulo">Attach statistics table</string>
+    <string name="cfg_anexar_estatistica_sub">Appends a summary statistics table at the end of the sheet</string>
+    <string name="cfg_criterio_avaliacao">Evaluation Criterion</string>
+    <string name="cfg_sucesso_salvar">Settings saved successfully!</string>
+
 </resources>

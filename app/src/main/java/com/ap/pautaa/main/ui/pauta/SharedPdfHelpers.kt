@@ -242,10 +242,13 @@ object SharedPdfHelpers {
     }
 
     /**
-     * Adiciona uma célula de nome de aluno com alinhamento tabular em colunas:
+     * Adiciona uma célula de nome de aluno com alinhamento tabular inteligente em colunas:
      * - Coluna 1: Primeiro Nome
      * - Coluna 2: Todos os Nomes do Meio / Iniciais (suporta 3, 4, 5 ou mais nomes)
      * - Coluna 3: Apelido (Último Nome)
+     *
+     * Calcula proporcionalmente as larguras e auto-ajusta a fonte para que
+     * NENHUM NOME fique cortado, independentemente do tamanho do nome.
      */
     fun addCellNomeAlinhado(
         table: PdfPTable,
@@ -261,7 +264,6 @@ object SharedPdfHelpers {
         val partes = formatado.trim().split(Regex("\\s+"))
 
         val mult = espacamentoStr.replace(',', '.').toFloatOrNull() ?: 1.15f
-        val leading = font.size * mult
 
         val cell = PdfPCell()
         cell.rowspan = 1
@@ -271,15 +273,6 @@ object SharedPdfHelpers {
         cell.borderWidth = borderWidth
         cell.borderColor = borderColor
         cell.setPadding(3f)
-
-        val innerTable = PdfPTable(3)
-        innerTable.widthPercentage = 100f
-
-        if (abreviarMeio) {
-            innerTable.setWidths(floatArrayOf(35f, 35f, 30f))
-        } else {
-            innerTable.setWidths(floatArrayOf(30f, 42f, 28f))
-        }
 
         val primeiroNome: String
         val nomesMeio: String
@@ -297,8 +290,7 @@ object SharedPdfHelpers {
                 apelido = ""
             }
             partes.size == 2 -> {
-                // Se o aluno tiver apenas 2 nomes (ex: Alexandre Francisco),
-                // o segundo nome (apelido único) fica na posição do meio (Coluna 2) para manter a tabela organizada sem lacunas
+                // Alunos com 2 nomes (ex: Alexandre Francisco)
                 primeiroNome = partes[0]
                 nomesMeio = partes[1]
                 apelido = ""
@@ -310,20 +302,66 @@ object SharedPdfHelpers {
             }
         }
 
-        fun criarSubCelula(texto: String): PdfPCell {
-            val p = Phrase(leading, texto, font)
+        val l1 = primeiroNome.length.toFloat().coerceAtLeast(1f)
+        val l2 = nomesMeio.length.toFloat().coerceAtLeast(1f)
+        val l3 = apelido.length.toFloat().coerceAtLeast(1f)
+        val lTotal = l1 + l2 + l3
+
+        val w1: Float
+        val w2: Float
+        val w3: Float
+
+        if (partes.size <= 2) {
+            w1 = 48f
+            w2 = 50f
+            w3 = 2f
+        } else {
+            val rawW1 = (l1 / lTotal) * 100f
+            val rawW3 = (l3 / lTotal) * 100f
+
+            w1 = rawW1.coerceIn(25f, 42f)
+            w3 = rawW3.coerceIn(22f, 38f)
+            w2 = (100f - w1 - w3).coerceAtLeast(20f)
+        }
+
+        val innerTable = PdfPTable(3)
+        innerTable.widthPercentage = 100f
+        innerTable.setWidths(floatArrayOf(w1, w2, w3))
+
+        fun criarSubCelula(texto: String, colWidthPct: Float): PdfPCell {
+            if (texto.isEmpty()) {
+                val c = PdfPCell(Phrase("", font))
+                c.border = Rectangle.NO_BORDER
+                return c
+            }
+
+            val origSize = font.size
+            val bf = font.baseFont
+            val approxColWidthPt = (180f * (colWidthPct / 100f)) - 2f
+            val textWidthPt = bf.getWidthPoint(texto, origSize)
+
+            val subFontSize = if (textWidthPt > approxColWidthPt && approxColWidthPt > 10f) {
+                (origSize * (approxColWidthPt / textWidthPt)).coerceAtLeast(5f)
+            } else {
+                origSize
+            }
+
+            val subFont = Font(bf, subFontSize, font.style, font.color)
+            val subLeading = subFontSize * mult
+
+            val p = Phrase(subLeading, texto, subFont)
             val c = PdfPCell(p)
             c.border = Rectangle.NO_BORDER
             c.horizontalAlignment = Element.ALIGN_LEFT
             c.verticalAlignment = Element.ALIGN_MIDDLE
             c.setPadding(0f)
-            c.setLeading(leading, 0f)
+            c.setLeading(subLeading, 0f)
             return c
         }
 
-        innerTable.addCell(criarSubCelula(primeiroNome))
-        innerTable.addCell(criarSubCelula(nomesMeio))
-        innerTable.addCell(criarSubCelula(apelido))
+        innerTable.addCell(criarSubCelula(primeiroNome, w1))
+        innerTable.addCell(criarSubCelula(nomesMeio, w2))
+        innerTable.addCell(criarSubCelula(apelido, w3))
 
         cell.addElement(innerTable)
         table.addCell(cell)

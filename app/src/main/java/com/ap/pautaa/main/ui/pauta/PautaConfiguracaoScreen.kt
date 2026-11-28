@@ -88,11 +88,11 @@ enum class SubTelaConfiguracao {
     FORMATACAO_WORD_FOLHA
 }
 
-private enum class AbaConfiguracao(val titulo: String) {
-    NOMES("Nomes"),
-    PAGINA("Página"),
-    NOTAS("Notas"),
-    ESTATISTICA("Estatística")
+private enum class AbaConfiguracao(val tituloResId: Int) {
+    NOMES(R.string.cfg_aba_nomes),
+    PAGINA(R.string.cfg_aba_pagina),
+    NOTAS(R.string.cfg_aba_notas),
+    ESTATISTICA(R.string.cfg_aba_estatistica)
 }
 
 private val TAMANHOS_FONTE = listOf(10, 11, 12, 14, 16)
@@ -246,7 +246,7 @@ fun PautaConfiguracaoScreen(
             PautaSettingsPrefs.guardarConfiguracao(context, configFinal)
             FontesPauta.guardarSelecionada(context, fonteNome)
             onGuardar(configFinal)
-            Toast.makeText(context, "Configurações salvas com sucesso!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.cfg_sucesso_salvar), Toast.LENGTH_SHORT).show()
             onBack()
         }
     }
@@ -489,7 +489,7 @@ private fun AbasConfiguracao(
                     .padding(top = 14.dp)
             ) {
                 Text(
-                    text = item.titulo,
+                    text = stringResource(item.tituloResId),
                     fontSize = 15.sp,
                     fontWeight = if (ativa) FontWeight.Bold else FontWeight.Normal,
                     color = if (ativa) MaterialTheme.colorScheme.primary
@@ -521,23 +521,23 @@ private fun AbaNomes(
 ) {
     GrupoCard {
         LinhaSwitch(
-            titulo = "Nomes em MAIÚSCULAS",
+            titulo = stringResource(R.string.cfg_nomes_maiusculas_titulo),
             valor = maiusculas,
             onChange = onMaiusculas,
-            subtitulo = "Escreve todos os nomes em letras grandes"
+            subtitulo = stringResource(R.string.cfg_nomes_maiusculas_sub)
         )
         HorizontalDivider(Modifier.padding(horizontal = 14.dp))
         LinhaSwitch(
-            titulo = "Abreviar nomes do meio",
+            titulo = stringResource(R.string.cfg_abreviar_meio_titulo),
             valor = abreviarMeio,
             onChange = onAbreviarMeio,
-            subtitulo = "Os nomes do meio ficam só com a inicial"
+            subtitulo = stringResource(R.string.cfg_abreviar_meio_sub)
         )
     }
 
-    TituloSecao("Espaço entre o nome e o apelido")
+    TituloSecao(stringResource(R.string.cfg_espaco_apelido_titulo))
     Text(
-        text = "Quanto maior o número, mais afastado fica o apelido do nome.",
+        text = stringResource(R.string.cfg_espaco_apelido_sub),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 4.dp)
@@ -565,7 +565,7 @@ private fun AbaPagina(
     onFormato: (String) -> Unit
 ) {
     // Fonte + tamanho lado a lado, no mesmo cartão
-    TituloSecao("Letra e tamanho")
+    TituloSecao(stringResource(R.string.cfg_letra_tamanho_secao))
     GrupoCard {
         Row(
             modifier = Modifier
@@ -590,7 +590,7 @@ private fun AbaPagina(
         }
     }
 
-    TituloSecao("Formato da folha")
+    TituloSecao(stringResource(R.string.cfg_formato_folha_secao))
     GrupoCard {
         ChipsLinha(
             opcoes = FORMATOS_FOLHA,
@@ -620,27 +620,27 @@ private fun AbaNotas(
 ) {
     // PERGUNTA 1: QUEM PODE ADMITIR OU PASSAR DE CLASSE?
     val tituloPergunta1 = if (tipoPauta == TipoPautaConfiguracao.PAUTA_FREQUENCIA) {
-        "Quem pode admitir?"
+        stringResource(R.string.cfg_quem_pode_admitir)
     } else {
-        "Quem deve passar de classe?"
+        stringResource(R.string.cfg_quem_deve_passar)
     }
     TituloSecao(tituloPergunta1)
     GrupoCard {
         if (tipoPauta == TipoPautaConfiguracao.PAUTA_FREQUENCIA) {
-            LinhaNumero("Média mínima de Letras", notaLetras, onNotaLetras)
+            LinhaNumero(stringResource(R.string.cfg_media_min_letras), notaLetras, onNotaLetras)
             HorizontalDivider(Modifier.padding(horizontal = 14.dp))
-            LinhaNumero("Média mínima de Ciências", notaCiencias, onNotaCiencias)
+            LinhaNumero(stringResource(R.string.cfg_media_min_ciencias), notaCiencias, onNotaCiencias)
             HorizontalDivider(Modifier.padding(horizontal = 14.dp))
             LinhaSwitch(
-                titulo = "Classificação por Áreas",
+                titulo = stringResource(R.string.cfg_classificacao_areas_titulo),
                 valor = incluirAreas,
                 onChange = onIncluirAreas,
-                subtitulo = "Separa os alunos por Letras e Ciências"
+                subtitulo = stringResource(R.string.cfg_classificacao_areas_sub)
             )
         } else {
             Column(Modifier.padding(14.dp)) {
                 Text(
-                    text = "Aquele que tiver média geral igual ou superior a:",
+                    text = stringResource(R.string.cfg_media_geral_superior),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -648,7 +648,7 @@ private fun AbaNotas(
                 OutlinedTextField(
                     value = notaPassagem,
                     onValueChange = onNotaPassagem,
-                    label = { Text("Média Mínima para Passar") },
+                    label = { Text(stringResource(R.string.cfg_media_min_passar)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -658,11 +658,11 @@ private fun AbaNotas(
     }
 
     // PERGUNTA 2: TEM DISCIPLINAS EM QUE TER NOTA POSITIVA É OBRIGATÓRIO?
-    TituloSecao("Tem disciplinas em que ter nota positiva é obrigatório?")
+    TituloSecao(stringResource(R.string.cfg_pergunta_disciplinas_obrigatorias))
     GrupoCard {
         Column(Modifier.padding(14.dp)) {
             Text(
-                text = "Selecione as disciplinas da turma onde a nota mínima é obrigatória:",
+                text = stringResource(R.string.cfg_selecione_disciplinas_obrigatorias),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -674,7 +674,7 @@ private fun AbaNotas(
 
                 if (disciplinasLetras.isNotEmpty()) {
                     Text(
-                        text = "Disciplinas de Letras:",
+                        text = stringResource(R.string.cfg_disc_letras),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -721,7 +721,7 @@ private fun AbaNotas(
 
                 if (disciplinasCiencias.isNotEmpty()) {
                     Text(
-                        text = "Disciplinas de Ciências:",
+                        text = stringResource(R.string.cfg_disc_ciencias),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.secondary
@@ -799,7 +799,7 @@ private fun AbaNotas(
 
     // LISTA DAS DISCIPLINAS SELECIONADAS QUE PASSAM PARA BAIXO COM INPUT INDIVIDUAL
     if (disciplinasObrigatorias.isNotEmpty()) {
-        TituloSecao("Nota Mínima para Passar nas Disciplinas Obrigatórias:")
+        TituloSecao(stringResource(R.string.cfg_notas_minimas_disc_obrig))
         GrupoCard {
             Column(Modifier.padding(14.dp)) {
                 if (tipoPauta == TipoPautaConfiguracao.PAUTA_FREQUENCIA) {
@@ -808,7 +808,7 @@ private fun AbaNotas(
 
                     if (obrigatoriasLetras.isNotEmpty()) {
                         Text(
-                            text = "Área de Letras:",
+                            text = stringResource(R.string.cfg_area_letras),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
@@ -831,7 +831,7 @@ private fun AbaNotas(
                                 OutlinedTextField(
                                     value = valAtual,
                                     onValueChange = { mapaNotas[disc] = it },
-                                    label = { Text("Nota Mín.") },
+                                    label = { Text(stringResource(R.string.cfg_nota_min_label)) },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                     singleLine = true,
                                     modifier = Modifier.width(110.dp)
@@ -847,7 +847,7 @@ private fun AbaNotas(
                             Spacer(Modifier.height(12.dp))
                         }
                         Text(
-                            text = "Área de Ciências:",
+                            text = stringResource(R.string.cfg_area_ciencias),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.secondary
@@ -870,7 +870,7 @@ private fun AbaNotas(
                                 OutlinedTextField(
                                     value = valAtual,
                                     onValueChange = { mapaNotas[disc] = it },
-                                    label = { Text("Nota Mín.") },
+                                    label = { Text(stringResource(R.string.cfg_nota_min_label)) },
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                     singleLine = true,
                                     modifier = Modifier.width(110.dp)
@@ -896,7 +896,7 @@ private fun AbaNotas(
                             OutlinedTextField(
                                 value = valAtual,
                                 onValueChange = { mapaNotas[disc] = it },
-                                label = { Text("Nota Mín.") },
+                                label = { Text(stringResource(R.string.cfg_nota_min_label)) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 singleLine = true,
                                 modifier = Modifier.width(110.dp)
@@ -927,9 +927,9 @@ private fun AbaNotas(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = if (tipoPauta == TipoPautaConfiguracao.PAUTA_FREQUENCIA)
-                                "Mesmo com uma boa média na área, se o aluno tiver nota abaixo do mínimo nestas disciplinas obrigatórias, não é admitido (Excluído)."
+                                stringResource(R.string.cfg_aviso_frequencia)
                             else
-                                "Mesmo com uma boa média geral, se o aluno tiver nota abaixo do mínimo nestas disciplinas obrigatórias, o resultado é REPROVAR.",
+                                stringResource(R.string.cfg_aviso_geral),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onErrorContainer
                         )
@@ -950,15 +950,15 @@ private fun AbaEstatistica(
 ) {
     GrupoCard {
         LinhaSwitch(
-            titulo = "Anexar tabela de estatística",
+            titulo = stringResource(R.string.cfg_anexar_estatistica_titulo),
             valor = anexar,
             onChange = onAnexar,
-            subtitulo = "Junta uma tabela com o resumo dos resultados no fim da pauta"
+            subtitulo = stringResource(R.string.cfg_anexar_estatistica_sub)
         )
     }
 
     if (anexar) {
-        TituloSecao("Critério de avaliação")
+        TituloSecao(stringResource(R.string.cfg_criterio_avaliacao))
         GrupoCard {
             CriterioAvaliadoEstatistica.entries.forEachIndexed { i, op ->
                 if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 14.dp))

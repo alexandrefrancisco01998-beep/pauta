@@ -1364,4 +1364,45 @@
     <string name="escola_vazia_titulo">Voici où seront les classes de l\'école</string>
     <string name="escola_vazia_subtitulo">Vous pouvez ajouter des professeurs à l\'école lorsqu\'elle est vide.</string>
 
+    <!-- Configuration de la Pauta -->
+    <string name="cfg_aba_nomes">Noms</string>
+    <string name="cfg_aba_pagina">Page</string>
+    <string name="cfg_aba_notas">Notes</string>
+    <string name="cfg_aba_estatistica">Statistiques</string>
+
+    <string name="cfg_nomes_maiusculas_titulo">Noms en MAJUSCULES</string>
+    <string name="cfg_nomes_maiusculas_sub">Écrit tous les noms en lettres majuscules</string>
+    <string name="cfg_abreviar_meio_titulo">Abréger les prénoms secondaires</string>
+    <string name="cfg_abreviar_meio_sub">Les prénoms secondaires s\'affichent en initiales</string>
+    <string name="cfg_espaco_apelido_titulo">Espace entre le prénom et le nom</string>
+    <string name="cfg_espaco_apelido_sub">Plus le nombre est élevé, plus le nom est éloigné du prénom.</string>
+
+    <string name="cfg_letra_tamanho_secao">Police et Taille</string>
+    <string name="cfg_formato_folha_secao">Format du Papier</string>
+
+    <string name="cfg_quem_pode_admitir">Qui peut être admis ?</string>
+    <string name="cfg_quem_deve_passar">Qui doit passer de classe ?</string>
+    <string name="cfg_media_min_letras">Moyenne minimale en Lettres</string>
+    <string name="cfg_media_min_ciencias">Moyenne minimale en Sciences</string>
+    <string name="cfg_classificacao_areas_titulo">Classification par Domaines</string>
+    <string name="cfg_classificacao_areas_sub">Sépare les élèves entre Lettres et Sciences</string>
+    <string name="cfg_media_geral_superior">Ceux qui ont une moyenne générale égale ou supérieure à :</string>
+    <string name="cfg_media_min_passar">Moyenne Minimale de Passage</string>
+
+    <string name="cfg_pergunta_disciplinas_obrigatorias">Y a-t-il des matières obligatoires avec note minimale ?</string>
+    <string name="cfg_selecione_disciplinas_obrigatorias">Sélectionnez les matières obligatoires exigeant une note minimale :</string>
+    <string name="cfg_disc_letras">Matières de Lettres :</string>
+    <string name="cfg_disc_ciencias">Matières de Sciences :</string>
+    <string name="cfg_notas_minimas_disc_obrig">Note Minimale pour les Matières Obligatoires :</string>
+    <string name="cfg_area_letras">Domaine des Lettres :</string>
+    <string name="cfg_area_ciencias">Domaine des Sciences :</string>
+    <string name="cfg_nota_min_label">Note Min.</string>
+    <string name="cfg_aviso_frequencia">Même avec une bonne moyenne, si l\'élève a une note inférieure au minimum dans ces matières obligatoires, il n\'est pas admis.</string>
+    <string name="cfg_aviso_geral">Même avec une bonne moyenne générale, si l\'élève a une note inférieure au minimum dans ces matières obligatoires, le résultat est un ÉCHEC.</string>
+
+    <string name="cfg_anexar_estatistica_titulo">Joindre le tableau de statistiques</string>
+    <string name="cfg_anexar_estatistica_sub">Ajoute un tableau récapitulatif des résultats à la fin de la feuille</string>
+    <string name="cfg_criterio_avaliacao">Critère d\'évaluation</string>
+    <string name="cfg_sucesso_salvar">Paramètres enregistrés avec succès !</string>
+
 </resources>
