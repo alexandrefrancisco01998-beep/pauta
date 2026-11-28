@@ -1,15 +1,25 @@
 package com.ap.pautaa.main.ui.pauta
 
+import android.util.Log
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -20,8 +30,30 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.CloudDownload
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,10 +63,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ap.pautaa.R
 import kotlinx.coroutines.launch
 
 enum class TipoPautaConfiguracao {
@@ -87,7 +117,16 @@ fun PautaConfiguracaoScreen(
 
     val disciplinas = remember(disciplinasTurma) {
         if (disciplinasTurma.isNotEmpty()) disciplinasTurma
-        else listOf("Português", "Matemática", "Inglês", "Física", "Química", "Geografia", "História", "Biologia")
+        else listOf(
+            "Português",
+            "Matemática",
+            "Inglês",
+            "Física",
+            "Química",
+            "Geografia",
+            "História",
+            "Biologia"
+        )
     }
 
     var aba by remember { mutableStateOf(AbaConfiguracao.NOMES) }
@@ -95,7 +134,7 @@ fun PautaConfiguracaoScreen(
     // Estado ao vivo (tudo o que o professor mexe)
     var tamanhoFonte by remember { mutableIntStateOf(inicial.tamanhoFonteWord) }
 
-    // Fonte (Calibri / Times New Roman)
+    // Fonte (Calibri / Times New Roman / etc.)
     var fonteNome by remember { mutableStateOf(FontesPauta.selecionada(context)) }
     val baixadas = remember { mutableStateMapOf<String, Boolean>() }
     val baixando = remember { mutableStateListOf<String>() }
@@ -107,7 +146,7 @@ fun PautaConfiguracaoScreen(
         }
     }
 
-    val familia: FontFamily = FontesPauta.familiaPorNome(context, fonteNome)
+    val familia: FontFamily? = FontesPauta.familiaPorNome(context, fonteNome)
 
     fun escolherFonte(f: FonteRemota) {
         fonteNome = f.nome
@@ -120,6 +159,10 @@ fun PautaConfiguracaoScreen(
             baixando.remove(f.nome)
             if (r.isSuccess) {
                 baixadas[f.nome] = true
+            } else {
+                val motivo = r.exceptionOrNull()?.message ?: "erro desconhecido"
+                Log.e("FontesPauta", "Falha ao baixar ${f.nome}", r.exceptionOrNull())
+                Toast.makeText(context, "Falha ao baixar ${f.nome}: $motivo", Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -141,13 +184,17 @@ fun PautaConfiguracaoScreen(
 
     val mapaNotas = remember(disciplinas) {
         mutableStateMapOf<String, String>().apply {
-            disciplinas.forEach { d -> put(d, fmtNota(inicial.notasMinimasPorDisciplina[d] ?: 10f)) }
+            disciplinas.forEach { d ->
+                put(d, fmtNota(inicial.notasMinimasPorDisciplina[d] ?: 10f))
+            }
         }
     }
 
     fun montarConfig(): ConfiguracaoPauta {
         val porDisciplina = inicial.notasMinimasPorDisciplina.toMutableMap()
-        mapaNotas.forEach { (d, txt) -> txt.replace(',', '.').toFloatOrNull()?.let { porDisciplina[d] = it } }
+        mapaNotas.forEach { (d, txt) ->
+            txt.replace(',', '.').toFloatOrNull()?.let { porDisciplina[d] = it }
+        }
         return inicial.copy(
             anexarEstatistica = anexar,
             criterioAvaliado = criterio,
@@ -170,8 +217,10 @@ fun PautaConfiguracaoScreen(
     // "✓ Salvar" da TopBar: grava tudo de uma vez e fecha. Ponto final.
     LaunchedEffect(triggerSalvar) {
         if (triggerSalvar > 0) {
-            PautaSettingsPrefs.guardarConfiguracao(context, montarConfig())
+            val configFinal = montarConfig()
+            PautaSettingsPrefs.guardarConfiguracao(context, configFinal)
             FontesPauta.guardarSelecionada(context, fonteNome)
+            onGuardarEBaixar(configFinal)
             Toast.makeText(context, "Configurações salvas com sucesso!", Toast.LENGTH_SHORT).show()
             onBack()
         }
@@ -301,6 +350,7 @@ private fun PreviewFolha(
     resumoNotas: String
 ) {
     val corTexto = MaterialTheme.colorScheme.onSurface
+    val alturaLinha = (espacamento.replace(',', '.').toFloatOrNull() ?: 1.15f)
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
@@ -343,7 +393,7 @@ private fun PreviewFolha(
                 emMaiusculas = maiusculas,
                 abreviarMeio = abreviarMeio
             )
-            Row(Modifier.padding(vertical = 4.dp)) {
+            Row(Modifier.padding(vertical = (3f * alturaLinha).dp)) {
                 Text(
                     text = "${index + 1}.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -498,7 +548,6 @@ private fun AbaPagina(
 }
 
 // ── ABA 3: NOTAS (PERGUNTA 1: QUEM DEVE PASSAR? PERGUNTA 2: DISCIPLINAS OBRIGATÓRIAS?) ─────────
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AbaNotas(
     tipoPauta: TipoPautaConfiguracao,
@@ -527,7 +576,7 @@ private fun AbaNotas(
         } else {
             Column(Modifier.padding(14.dp)) {
                 Text(
-                    text = "Aquele que tiver média mínima:",
+                    text = "Aquele que tiver média geral igual ou superior a:",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -536,7 +585,7 @@ private fun AbaNotas(
                     value = notaPassagem,
                     onValueChange = onNotaPassagem,
                     label = { Text("Média Mínima para Passar") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -549,7 +598,7 @@ private fun AbaNotas(
     GrupoCard {
         Column(Modifier.padding(14.dp)) {
             Text(
-                text = "Selecione as disciplinas da turma onde a nota positiva é obrigatória:",
+                text = "Selecione as disciplinas da turma onde a nota mínima é obrigatória:",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -567,6 +616,9 @@ private fun AbaNotas(
                             val novaSelecao = if (selecionada) {
                                 disciplinasObrigatorias - disc
                             } else {
+                                if (mapaNotas[disc].isNullOrBlank()) {
+                                    mapaNotas[disc] = "10"
+                                }
                                 disciplinasObrigatorias + disc
                             }
                             onDisciplinasObrigatoriasChange(novaSelecao)
@@ -574,7 +626,11 @@ private fun AbaNotas(
                         label = { Text(disc, fontWeight = FontWeight.Medium) },
                         leadingIcon = {
                             if (selecionada) {
-                                Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Icon(
+                                    imageVector = Icons.Default.Check,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
                             }
                         }
                     )
@@ -606,7 +662,7 @@ private fun AbaNotas(
                             value = valAtual,
                             onValueChange = { mapaNotas[disc] = it },
                             label = { Text("Nota Mín.") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
                             modifier = Modifier.width(110.dp)
                         )
@@ -730,7 +786,7 @@ private fun LinhaNumero(titulo: String, valor: String, onChange: (String) -> Uni
         OutlinedTextField(
             value = valor,
             onValueChange = onChange,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
             modifier = Modifier.width(90.dp)
         )
@@ -857,9 +913,22 @@ private fun SeletorFonteDropdown(
                         ) {
                             Text(f.nome, fontWeight = FontWeight.SemiBold)
                             when {
-                                fBaixando -> CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                                fBaixada -> Icon(Icons.Outlined.CloudDone, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                                else -> Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                fBaixando -> CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp
+                                )
+                                fBaixada -> Icon(
+                                    imageVector = Icons.Outlined.CloudDone,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                                else -> Icon(
+                                    imageVector = Icons.Outlined.CloudDownload,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                     },
