@@ -101,7 +101,7 @@ private val FORMATOS_FOLHA = listOf("A2", "A3", "A4")
 private val NOMES_DEMO = listOf(
     "Mário António Bamba Macuácua",
     "Teresa Maria Armando Cossa",
-    "Armando Ricardo Mucavel"
+    "Armando Ricardo Pedro José Mucavel"
 )
 
 private fun fmtNota(v: Float): String =
@@ -405,14 +405,26 @@ private fun PreviewFolha(
         Spacer(Modifier.height(8.dp))
 
         NOMES_DEMO.forEachIndexed { index, nomeBruto ->
-            val textoNome = SharedPdfHelpers.formatarNomeAlunoComEspacamento(
+            val formatado = SharedPdfHelpers.formatarNomeAlunoCustom(
                 nomeCompleto = nomeBruto,
                 emMaiusculas = maiusculas,
-                abreviarMeio = abreviarMeio,
-                espacamentoStr = espacamento
+                abreviarMeio = abreviarMeio
             )
+            val partes = formatado.trim().split(Regex("\\s+"))
+            val primeiroNome = if (partes.isNotEmpty()) partes.first() else ""
+            val nomesMeio = if (partes.size > 2) partes.subList(1, partes.size - 1).joinToString(" ") else ""
+            val apelido = if (partes.size >= 2) partes.last() else ""
 
-            Row(Modifier.padding(vertical = 6.dp)) {
+            val wPrimeiro = if (abreviarMeio) 0.35f else 0.30f
+            val wMeio = if (abreviarMeio) 0.35f else 0.42f
+            val wApelido = if (abreviarMeio) 0.30f else 0.28f
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(
                     text = "${index + 1}.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -422,13 +434,34 @@ private fun PreviewFolha(
                     modifier = Modifier.width(26.dp)
                 )
                 Text(
-                    text = textoNome,
+                    text = primeiroNome,
                     color = corTexto,
                     fontFamily = familia,
                     fontSize = tamanhoNome.sp,
                     lineHeight = alturaLinha,
                     fontWeight = FontWeight.Medium,
-                    maxLines = 1
+                    maxLines = 1,
+                    modifier = Modifier.weight(wPrimeiro)
+                )
+                Text(
+                    text = nomesMeio,
+                    color = corTexto,
+                    fontFamily = familia,
+                    fontSize = tamanhoNome.sp,
+                    lineHeight = alturaLinha,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    modifier = Modifier.weight(wMeio)
+                )
+                Text(
+                    text = apelido,
+                    color = corTexto,
+                    fontFamily = familia,
+                    fontSize = tamanhoNome.sp,
+                    lineHeight = alturaLinha,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    modifier = Modifier.weight(wApelido)
                 )
             }
         }
