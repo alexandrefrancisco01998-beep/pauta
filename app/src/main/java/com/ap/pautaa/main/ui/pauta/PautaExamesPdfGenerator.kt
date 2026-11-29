@@ -204,14 +204,12 @@ class PautaExamesPdfGenerator(
 
                 val disciplinasOrdenadas = mutableListOf<Triple<Disciplina, Boolean, Boolean>>()
 
-                disciplinas.forEach { disciplina ->
-                    // Classe sem exames -> tudo simples. Com exames -> as marcadas nas definições
-                    // e também qualquer disciplina que já tenha nota de exame lançada.
+                val disciplinasMapeadas = disciplinas.map { disciplina ->
                     val marcadaNasDefinicoes = if (selecionadasExame != null) {
-                        selecionadasExame.any { it.equals(disciplina.nome.trim(), ignoreCase = true) }
+                        selecionadasExame.any { SharedPdfHelpers.ehMesmaDisciplina(it, disciplina.nome) }
                     } else {
                         disciplinasComExameLista.isEmpty() ||
-                            disciplinasComExameLista.any { disciplina.nome.contains(it, ignoreCase = true) }
+                            disciplinasComExameLista.any { SharedPdfHelpers.ehMesmaDisciplina(it, disciplina.nome) }
                     }
                     val temExameBase = configuracaoPauta.turmaTemExames &&
                         (marcadaNasDefinicoes || exameHelper.obterExamesDisciplina(disciplina.id).isNotEmpty())
@@ -219,30 +217,13 @@ class PautaExamesPdfGenerator(
                     val isEdFisica = disciplina.nome.contains("Educação Física", ignoreCase = true) ||
                             disciplina.nome.contains("Educacao Fisica", ignoreCase = true) ||
                             disciplina.nome.contains("Ed. Física", ignoreCase = true) ||
-                            disciplina.nome.contains("Ed Física", ignoreCase = true) ||
                             disciplina.nome.contains("Ed.Física", ignoreCase = true) ||
-                            disciplina.nome.contains("Ed. Fisica", ignoreCase = true) ||
-                            disciplina.nome.contains("Ed Fisica", ignoreCase = true) ||
-                            disciplina.nome.contains("Ed.Fisica", ignoreCase = true) ||
-                            disciplina.nome.contains("E.F", ignoreCase = true) ||
-                            disciplina.nome.contains("EF", ignoreCase = true) ||
-                            disciplina.nome.replace("\\s+".toRegex(), "").contains("EducaçãoFísica", ignoreCase = true) ||
-                            disciplina.nome.replace("\\s+".toRegex(), "").contains("EducacaoFisica", ignoreCase = true)
+                            disciplina.nome.contains("E.F", ignoreCase = true)
 
-                    // Marcada como exame = 4 colunas; não marcada = UMA única coluna (Freq)
-                    val temExame = temExameBase
-                    disciplinasOrdenadas.add(Triple(disciplina, temExame, isEdFisica))
+                    Triple(disciplina, temExameBase, isEdFisica)
                 }
 
-                disciplinasOrdenadas.sortWith(compareByDescending<Triple<Disciplina, Boolean, Boolean>> { it.second }
-                    .thenBy { triple ->
-                        val disciplina = triple.first
-                        ordemDisciplinas.indexOfFirst { ordem ->
-                            disciplina.nome.contains(ordem, ignoreCase = true)
-                        }.let { index -> if (index == -1) Int.MAX_VALUE else index }
-                    })
-
-                val disciplinasLimitadas = disciplinasOrdenadas.take(15)
+                val disciplinasLimitadas = disciplinasMapeadas.take(15)
 
                 if (disciplinas.size > 15) {
                     Toast.makeText(activity, activity.getString(R.string.aviso_apenas_as_primeiras_15_disciplinas_serao_inc), Toast.LENGTH_LONG).show()
@@ -274,7 +255,6 @@ class PautaExamesPdfGenerator(
                     document.open()
 
                     val corPreta = BaseColor.BLACK
-                    val corAzul = BaseColor(41, 128, 185)
                     val corVermelha = BaseColor(200, 0, 0)
 
                     val baseFont = SharedPdfHelpers.obterBaseFontSelecionada(activity)
@@ -296,7 +276,7 @@ class PautaExamesPdfGenerator(
                     val fonteHeaderPequena = Font(baseFont, maxOf(6.5f, szFinal * 0.65f), Font.BOLD, corPreta)
                     val fontePequena = Font(baseFont, maxOf(7.5f, szFinal * 0.75f), Font.BOLD, corPreta)
                     val fonteNumero = Font(baseFont, szFinal, Font.BOLD, corPreta)
-                    val fonteFinal = Font(baseFont, szFinal, Font.BOLD, corAzul)
+                    val fonteFinal = Font(baseFont, szFinal, Font.BOLD, corPreta)
 
                     val alunosPorPagina = 300
 

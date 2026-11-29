@@ -9,6 +9,7 @@ import com.ap.pautaa.Aluno
 import com.ap.pautaa.MTData
 import com.ap.pautaa.R
 import com.ap.pautaa.entity.Disciplina
+import com.ap.pautaa.main.theme.TemaPrefs
 import com.itextpdf.text.*
 import com.itextpdf.text.pdf.*
 import java.io.ByteArrayOutputStream
@@ -143,6 +144,30 @@ object SharedPdfHelpers {
         } else {
             "-"
         }
+    }
+
+    /**
+     * Compara duas disciplinas de forma exata e insensível a acentos/caixa,
+     * evitando que "Física" coincida erroneamente com "Educação Física".
+     */
+    fun ehMesmaDisciplina(nome1: String, nome2: String): Boolean {
+        val n1 = Normalizer.normalize(nome1.trim(), Normalizer.Form.NFD)
+            .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "").lowercase(Locale.ROOT)
+        val n2 = Normalizer.normalize(nome2.trim(), Normalizer.Form.NFD)
+            .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "").lowercase(Locale.ROOT)
+        return n1 == n2
+    }
+
+    /**
+     * Retorna a cor de tema selecionada pelo professor para personalizar o PDF.
+     */
+    fun obterCorTemaBase(context: Context): BaseColor {
+        val corCompose = TemaPrefs.ler(context)
+        return BaseColor(
+            (corCompose.red * 255).toInt().coerceIn(0, 255),
+            (corCompose.green * 255).toInt().coerceIn(0, 255),
+            (corCompose.blue * 255).toInt().coerceIn(0, 255)
+        )
     }
 
     // Formatar nome do aluno com abreviações mantendo a caixa original

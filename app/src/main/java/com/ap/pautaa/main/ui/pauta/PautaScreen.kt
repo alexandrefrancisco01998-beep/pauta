@@ -625,33 +625,34 @@ private fun PautaCardVisualLocal(chaveThumbnail: String, ehEmBranco: Boolean) {
         return
     }
 
+    // Cores saturadas e vibrantes para a interface do aplicativo
     val corBarra: Color
     val tagTexto: String
     val icone: ImageVector
 
     when {
         chaveThumbnail.contains("frequencia") -> {
-            corBarra = MaterialTheme.colorScheme.primary
+            corBarra = Color(0xFF0288D1)        // Azul Oceano Saturado
             tagTexto = "FREQUÊNCIA"
             icone = Icons.Default.Analytics
         }
         chaveThumbnail.contains("exames") -> {
-            corBarra = MaterialTheme.colorScheme.secondary
+            corBarra = Color(0xFF7B1FA2)        // Roxo Nobre Saturado
             tagTexto = "EXAMES"
             icone = Icons.Default.Edit
         }
         chaveThumbnail.contains("a4") -> {
-            corBarra = MaterialTheme.colorScheme.tertiary
-            tagTexto = "OFICIAL"
+            corBarra = Color(0xFF2E7D32)        // Verde Esmeralda Saturado
+            tagTexto = "A4 OFICIAL"
             icone = Icons.Default.ListAlt
         }
         chaveThumbnail.contains("bilhetinho") -> {
-            corBarra = MaterialTheme.colorScheme.primary
+            corBarra = Color(0xFFD81B60)        // Rosa Magenta Saturado
             tagTexto = "BILHETINHOS"
             icone = Icons.Default.Description
         }
         chaveThumbnail.contains("boletim") -> {
-            corBarra = MaterialTheme.colorScheme.secondary
+            corBarra = Color(0xFFE65100)        // Laranja Vibrante Saturado
             tagTexto = "BOLETIM"
             icone = Icons.Default.Description
         }
@@ -668,13 +669,13 @@ private fun PautaCardVisualLocal(chaveThumbnail: String, ehEmBranco: Boolean) {
             .aspectRatio(1.4f)
             .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
+            .border(1.5.dp, corBarra.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(26.dp)
+                    .height(28.dp)
                     .background(corBarra),
                 contentAlignment = Alignment.CenterStart
             ) {
@@ -686,7 +687,7 @@ private fun PautaCardVisualLocal(chaveThumbnail: String, ehEmBranco: Boolean) {
                         imageVector = icone,
                         contentDescription = null,
                         tint = Color.White,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(15.dp)
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
@@ -694,7 +695,7 @@ private fun PautaCardVisualLocal(chaveThumbnail: String, ehEmBranco: Boolean) {
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
-                        fontSize = 9.sp
+                        fontSize = 10.sp
                     )
                 }
             }
@@ -702,42 +703,42 @@ private fun PautaCardVisualLocal(chaveThumbnail: String, ehEmBranco: Boolean) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(8.dp),
+                    .padding(10.dp),
                 verticalArrangement = Arrangement.SpaceEvenly
             ) {
                 repeat(4) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
                             modifier = Modifier
-                                .weight(0.25f)
-                                .height(6.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f))
+                                .weight(0.22f)
+                                .height(7.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(corBarra.copy(alpha = 0.35f))
                         )
                         Box(
                             modifier = Modifier
-                                .weight(0.45f)
-                                .height(6.dp)
-                                .clip(RoundedCornerShape(2.dp))
+                                .weight(0.48f)
+                                .height(7.dp)
+                                .clip(RoundedCornerShape(3.dp))
                                 .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f))
                         )
                         Box(
                             modifier = Modifier
                                 .weight(0.15f)
-                                .height(6.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(corBarra.copy(alpha = 0.4f))
+                                .height(7.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(corBarra.copy(alpha = 0.6f))
                         )
                         Box(
                             modifier = Modifier
                                 .weight(0.15f)
-                                .height(6.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f))
+                                .height(7.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(corBarra.copy(alpha = 0.85f))
                         )
                     }
                 }
