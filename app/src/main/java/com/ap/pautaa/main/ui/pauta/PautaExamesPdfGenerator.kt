@@ -182,11 +182,11 @@ class PautaExamesPdfGenerator(
 
                 val exameHelper = ExameHelper(activity)
 
-                val disciplinasComExame = SharedPdfHelpers.obterDisciplinasComExame(classeNumer)
-
-                if (disciplinasComExame.isEmpty()) {
-                    Toast.makeText(activity, activity.getString(R.string.esta_classe_nao_possui_exames_configurados), Toast.LENGTH_LONG).show()
-                    return@launch
+                val disciplinasComExameLista = SharedPdfHelpers.obterDisciplinasComExame(classeNumer)
+                val disciplinasComExame = if (configuracaoPauta.turmaTemExames || disciplinasComExameLista.isEmpty()) {
+                    disciplinas.map { it.nome }
+                } else {
+                    disciplinasComExameLista
                 }
 
                 val ordemDisciplinas = listOf(
