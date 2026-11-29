@@ -103,7 +103,7 @@ private val DISCIPLINAS_PADRAO = listOf(
 )
 private val ESPACOS = Regex("\\s+")
 
-// ── UTILITÁRIOS ────────────────────────────────────────────────────────────────
+// ── UTILITÁRIOSss ────────────────────────────────────────────────────────────────
 private fun fmtNota(v: Float): String =
     if (v % 1f == 0f) v.toInt().toString() else v.toString().replace('.', ',')
 
