@@ -17,6 +17,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Analytics
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
@@ -400,17 +402,6 @@ fun PautaScreen(
                         geradorBilhetinhoAtual = gerador
                         gerador.iniciar()
                     } else erroTurmaNaoEncontrada()
-                },
-                contarAlunos = {
-                    withContext(Dispatchers.IO) { alunoHelper.getAlunosByTurma(turmaIdLong).size }
-                },
-                amostraA4 = { uri -> a4PdfGenerator.gerarNoUri(uri) },
-                amostraPautaFrequencia = { uri -> pautaFrequenciaPdfGenerator.gerarNoUri(uri) },
-                amostraPautaExames = { uri -> pautaExamesPdfGenerator.gerarNoUri(uri) },
-                amostraBoletim = { uri -> boletimPdfGenerator.gerarNoUri(uri) },
-                amostraBilhetinho = { gerador, uri ->
-                    geradorBilhetinhoAtual = gerador
-                    gerador.gerarNoUri(uri)
                 }
             )
         }
@@ -422,7 +413,6 @@ private data class ItemPauta(
     val titulo: String,
     val onClickDownload: () -> Unit,
     val onAbrirConfiguracao: (() -> Unit)? = null,
-    val gerarAmostra: suspend (Uri) -> Unit,
     val ehEmBranco: Boolean = false
 )
 
@@ -449,13 +439,7 @@ private fun PautaConteudoPrincipal(
     onAbrirPautaEmBranco: () -> Unit,
     onGerarBoletim: () -> Unit,
     bilhetinhos: List<Pair<String, BilhetinhoPdfGenerator>>,
-    onGerarBilhetinho: (BilhetinhoPdfGenerator) -> Unit,
-    contarAlunos: suspend () -> Int,
-    amostraA4: suspend (Uri) -> Unit,
-    amostraPautaFrequencia: suspend (Uri) -> Unit,
-    amostraPautaExames: suspend (Uri) -> Unit,
-    amostraBoletim: suspend (Uri) -> Unit,
-    amostraBilhetinho: suspend (BilhetinhoPdfGenerator, Uri) -> Unit
+    onGerarBilhetinho: (BilhetinhoPdfGenerator) -> Unit
 ) {
     val context = LocalContext.current
     val config = remember(classeNumer) { PautaSettingsPrefs.carregarConfiguracao(context, classeNumer) }
@@ -471,65 +455,59 @@ private fun PautaConteudoPrincipal(
     val txtBilhetinhos = stringResource(R.string.bilhetinhos)
     val txtMais = stringResource(R.string.mais)
 
-    val itensMaisUsados = remember(onAbrirPautaEmBranco, onGerarA4, onAbrirConfiguracaoA4, amostraA4) {
+    val itensMaisUsados = remember(onAbrirPautaEmBranco, onGerarA4, onAbrirConfiguracaoA4) {
         listOf(
             ItemPauta(
                 chave = "global_branco",
                 titulo = txtEmBranco,
                 onClickDownload = onAbrirPautaEmBranco,
                 onAbrirConfiguracao = null,
-                gerarAmostra = { },
                 ehEmBranco = true
             ),
             ItemPauta(
                 chave = "global_a4",
                 titulo = txtPautaA4,
                 onClickDownload = onGerarA4,
-                onAbrirConfiguracao = onAbrirConfiguracaoA4,
-                gerarAmostra = amostraA4
+                onAbrirConfiguracao = onAbrirConfiguracaoA4
             )
         )
     }
 
-    val itensPautasExames = remember(onGerarPautaFrequencia, onAbrirConfiguracaoFrequencia, amostraPautaFrequencia, onGerarPautaExames, onAbrirConfiguracaoExames, amostraPautaExames) {
+    val itensPautasExames = remember(onGerarPautaFrequencia, onAbrirConfiguracaoFrequencia, onGerarPautaExames, onAbrirConfiguracaoExames) {
         listOf(
             ItemPauta(
                 chave = "global_frequencia",
                 titulo = txtPautaFrequencia,
                 onClickDownload = onGerarPautaFrequencia,
-                onAbrirConfiguracao = onAbrirConfiguracaoFrequencia,
-                gerarAmostra = amostraPautaFrequencia
+                onAbrirConfiguracao = onAbrirConfiguracaoFrequencia
             ),
             ItemPauta(
                 chave = "global_exames",
                 titulo = txtPautaExames,
                 onClickDownload = onGerarPautaExames,
-                onAbrirConfiguracao = onAbrirConfiguracaoExames,
-                gerarAmostra = amostraPautaExames
+                onAbrirConfiguracao = onAbrirConfiguracaoExames
             )
         )
     }
 
-    val itensBilhetinhos = remember(bilhetinhos, onGerarBilhetinho, amostraBilhetinho) {
+    val itensBilhetinhos = remember(bilhetinhos, onGerarBilhetinho) {
         bilhetinhos.mapIndexed { index, (nome, gerador) ->
             ItemPauta(
                 chave = "global_bilhetinho_$index",
                 titulo = nome,
                 onClickDownload = { onGerarBilhetinho(gerador) },
-                onAbrirConfiguracao = null,
-                gerarAmostra = { uri -> amostraBilhetinho(gerador, uri) }
+                onAbrirConfiguracao = null
             )
         }
     }
 
-    val itensMais = remember(onGerarBoletim, amostraBoletim) {
+    val itensMais = remember(onGerarBoletim) {
         listOf(
             ItemPauta(
                 chave = "global_boletim",
                 titulo = txtBoletim,
                 onClickDownload = onGerarBoletim,
-                onAbrirConfiguracao = null,
-                gerarAmostra = amostraBoletim
+                onAbrirConfiguracao = null
             )
         )
     }
@@ -593,15 +571,70 @@ private fun PautaConteudoPrincipal(
 
         items(secoes, key = { it.titulo }) { secao ->
             when (secao.disposicao) {
-                DisposicaoSecao.GRID -> SecaoPautaGrid(secao, contarAlunos)
-                DisposicaoSecao.HORIZONTAL -> SecaoPautaHorizontal(secao, contarAlunos)
+                DisposicaoSecao.GRID -> SecaoPautaGrid(secao)
+                DisposicaoSecao.HORIZONTAL -> SecaoPautaHorizontal(secao)
             }
         }
     }
 }
 
 @Composable
-private fun SecaoPautaGrid(secao: SecaoPauta, contarAlunos: suspend () -> Int) {
+private fun PautaCardVisualLocal(chaveThumbnail: String, ehEmBranco: Boolean) {
+    if (ehEmBranco) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1.4f)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    shape = RoundedCornerShape(12.dp)
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = stringResource(R.string.comecar_do_zero),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(32.dp)
+            )
+        }
+        return
+    }
+
+    val icone = if (chaveThumbnail.contains("frequencia")) {
+        Icons.Default.Analytics
+    } else {
+        Icons.Default.Description
+    }
+
+    val corIcone = if (chaveThumbnail.contains("frequencia") || chaveThumbnail.contains("a4")) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.secondary
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(1.4f)
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surface),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icone,
+            contentDescription = null,
+            tint = corIcone,
+            modifier = Modifier.size(36.dp)
+        )
+    }
+}
+
+@Composable
+private fun SecaoPautaGrid(secao: SecaoPauta) {
     Column(modifier = Modifier.fillMaxWidth()) {
         TituloSecao(secao.titulo)
 
@@ -618,8 +651,6 @@ private fun SecaoPautaGrid(secao: SecaoPauta, contarAlunos: suspend () -> Int) {
                             titulo = item.titulo,
                             chaveThumbnail = item.chave,
                             ehEmBranco = item.ehEmBranco,
-                            contarAlunos = contarAlunos,
-                            gerarAmostra = item.gerarAmostra,
                             onClickDownload = item.onClickDownload,
                             onAbrirConfiguracao = item.onAbrirConfiguracao
                         )
@@ -635,7 +666,7 @@ private fun SecaoPautaGrid(secao: SecaoPauta, contarAlunos: suspend () -> Int) {
 }
 
 @Composable
-private fun SecaoPautaHorizontal(secao: SecaoPauta, contarAlunos: suspend () -> Int) {
+private fun SecaoPautaHorizontal(secao: SecaoPauta) {
     Column(modifier = Modifier.fillMaxWidth()) {
         TituloSecao(secao.titulo)
 
@@ -649,8 +680,6 @@ private fun SecaoPautaHorizontal(secao: SecaoPauta, contarAlunos: suspend () -> 
                         titulo = item.titulo,
                         chaveThumbnail = item.chave,
                         ehEmBranco = item.ehEmBranco,
-                        contarAlunos = contarAlunos,
-                        gerarAmostra = item.gerarAmostra,
                         onClickDownload = item.onClickDownload,
                         onAbrirConfiguracao = item.onAbrirConfiguracao
                     )
@@ -676,35 +705,10 @@ private fun PautaGridCard(
     titulo: String,
     chaveThumbnail: String,
     ehEmBranco: Boolean = false,
-    contarAlunos: suspend () -> Int,
-    gerarAmostra: suspend (Uri) -> Unit,
     onClickDownload: () -> Unit,
     onAbrirConfiguracao: (() -> Unit)? = null
 ) {
-    val context = LocalContext.current
-    var thumbnail by remember(chaveThumbnail) { mutableStateOf<Bitmap?>(null) }
-    var carregando by remember(chaveThumbnail) { mutableStateOf(!ehEmBranco) }
     var mostrarMenuOpcoes by remember { mutableStateOf(false) }
-
-    LaunchedEffect(chaveThumbnail, ehEmBranco) {
-        if (ehEmBranco) return@LaunchedEffect
-
-        val cacheExistente = PautaThumbnailGenerator.obterOuNulo(context, chaveThumbnail)
-        if (cacheExistente != null) {
-            thumbnail = cacheExistente
-            carregando = false
-            return@LaunchedEffect
-        }
-
-        carregando = true
-        thumbnail = PautaThumbnailGenerator.gerarSeNecessario(
-            context = context,
-            chave = chaveThumbnail,
-            contarAlunos = contarAlunos,
-            escreverPdfDeAmostra = gerarAmostra
-        )
-        carregando = false
-    }
 
     Box {
         Column(
@@ -728,7 +732,7 @@ private fun PautaGridCard(
                 Text(
                     text = titulo,
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
@@ -763,54 +767,7 @@ private fun PautaGridCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            if (ehEmBranco) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(1.4f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surface)
-                        .border(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                            shape = RoundedCornerShape(12.dp)
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = stringResource(R.string.comecar_do_zero),
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(32.dp)
-                    )
-                }
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(1.4f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surface),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (carregando) {
-                        CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
-                    } else if (thumbnail != null) {
-                        Image(
-                            bitmap = thumbnail!!.asImageBitmap(),
-                            contentDescription = titulo,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Default.Download,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.outlineVariant,
-                            modifier = Modifier.size(32.dp)
-                        )
-                    }
-                }
-            }
+            PautaCardVisualLocal(chaveThumbnail = chaveThumbnail, ehEmBranco = ehEmBranco)
         }
 
         DropdownMenu(
@@ -818,34 +775,22 @@ private fun PautaGridCard(
             onDismissRequest = { mostrarMenuOpcoes = false }
         ) {
             DropdownMenuItem(
-                text = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Download, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Spacer(Modifier.width(10.dp))
-                        Column {
-                            Text("1. Baixar Pauta", fontWeight = FontWeight.Bold)
-                            Text("Usar definições guardadas/padrão", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                },
+                text = { Text("Baixar Pauta") },
+                onClick = {
+                    mostrarMenuOpcoes = false
+                    onClickDownload()
+                }
+            )
+            DropdownMenuItem(
+                text = { Text("Baixar Pauta") },
                 onClick = {
                     mostrarMenuOpcoes = false
                     onClickDownload()
                 }
             )
             if (onAbrirConfiguracao != null) {
-                HorizontalDivider()
                 DropdownMenuItem(
-                    text = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-                            Spacer(Modifier.width(10.dp))
-                            Column {
-                                Text("2. Configurações", fontWeight = FontWeight.Bold)
-                                Text("Personalizar regras, estatística e folha", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    },
+                    text = { Text("Configurar Pauta") },
                     onClick = {
                         mostrarMenuOpcoes = false
                         onAbrirConfiguracao()

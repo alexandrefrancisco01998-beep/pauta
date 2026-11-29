@@ -180,8 +180,6 @@ class PautaFrequenciaPdfGenerator(
                     document.close()
                 }
 
-                Toast.makeText(activity, "Sucesso! Alunos: ${alunos.size} | Disciplinas: ${disciplinasLimitadas.size} | Classe: ${classe}ª", Toast.LENGTH_LONG).show()
-
             } catch (e: Exception) {
                 e.printStackTrace()
                 Toast.makeText(activity, "Erro ao gerar PDF A2: ${e.message}", Toast.LENGTH_LONG).show()

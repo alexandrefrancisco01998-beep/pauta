@@ -834,10 +834,6 @@ class PautaExamesPdfGenerator(
                     document.close()
                 }
 
-                val disciplinasComExameCount = disciplinasLimitadas.count { it.second }
-                val disciplinasSemExameCount = disciplinasLimitadas.count { !it.second }
-                Toast.makeText(activity, "Pauta de Exames gerada! Alunos: ${alunos.size} | Com Exame: $disciplinasComExameCount | Sem Exame: $disciplinasSemExameCount", Toast.LENGTH_LONG).show()
-
             } catch (e: Exception) {
                 e.printStackTrace()
                 Toast.makeText(activity, "Erro ao gerar Pauta de Exames: ${e.message}", Toast.LENGTH_LONG).show()
