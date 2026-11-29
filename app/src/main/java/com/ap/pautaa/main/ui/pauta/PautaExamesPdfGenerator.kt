@@ -287,8 +287,9 @@ class PautaExamesPdfGenerator(
                     val fonteTextoNormal = Font(baseFont, szFinal, Font.BOLD, corPreta)
                     val fonteTitulo = Font(baseFont, szFinal, Font.BOLD, corPreta)
                     val fonteNomeManuscrito = Font(baseFont, szFinal, Font.BOLD, corPreta)
-                    val fonteNotaManuscrita = Font(baseFont, szFinal, Font.BOLD, corPreta)
-                    val fontePequena = Font(baseFont, maxOf(8f, szFinal - 2f), Font.BOLD, corPreta)
+                    val fonteNotaManuscrita = Font(baseFont, maxOf(7.5f, szFinal * 0.75f), Font.BOLD, corPreta)
+                    val fonteHeaderPequena = Font(baseFont, maxOf(6.5f, szFinal * 0.65f), Font.BOLD, corPreta)
+                    val fontePequena = Font(baseFont, maxOf(7.5f, szFinal * 0.75f), Font.BOLD, corPreta)
                     val fonteNumero = Font(baseFont, szFinal, Font.BOLD, corPreta)
                     val fonteFinal = Font(baseFont, szFinal, Font.BOLD, corAzul)
 
@@ -443,7 +444,7 @@ class PautaExamesPdfGenerator(
 
                             val columnWidths = mutableListOf<Float>()
                             columnWidths.add(2.2f)
-                            columnWidths.add(13f)
+                            columnWidths.add(14f)
 
                             val larguraPorColuna = 2.4f
                             disciplinasLimitadas.forEach { (_, temExame, _) ->
@@ -457,13 +458,13 @@ class PautaExamesPdfGenerator(
                                 }
                             }
 
-                            columnWidths.add(2.8f)
+                            columnWidths.add(3f)
 
                             if (preferenciasComportamento) {
                                 columnWidths.add(5.5f)
                             }
 
-                            columnWidths.add(7.5f)
+                            columnWidths.add(9f)
 
                             table.setWidths(columnWidths.toFloatArray())
                             table.setHeaderRows(3)
@@ -488,19 +489,19 @@ class PautaExamesPdfGenerator(
                             // LINHA 2 DO CABEÇALHO
                             disciplinasLimitadas.forEach { (_, temExame, _) ->
                                 if (temExame) {
-                                    SharedPdfHelpers.addCellProfessional(table, "Freq", fontePequena, 2, 1, Element.ALIGN_CENTER)
-                                    SharedPdfHelpers.addCellProfessional(table, "Exame", fontePequena, 1, 2, Element.ALIGN_CENTER)
-                                    SharedPdfHelpers.addCellProfessional(table, "M", fontePequena, 2, 1, Element.ALIGN_CENTER)
+                                    SharedPdfHelpers.addCellProfessional(table, "Freq", fonteHeaderPequena, 2, 1, Element.ALIGN_CENTER)
+                                    SharedPdfHelpers.addCellProfessional(table, "Exame", fonteHeaderPequena, 1, 2, Element.ALIGN_CENTER)
+                                    SharedPdfHelpers.addCellProfessional(table, "M", fonteHeaderPequena, 2, 1, Element.ALIGN_CENTER)
                                 } else {
-                                    SharedPdfHelpers.addCellProfessional(table, "M", fontePequena, 2, 1, Element.ALIGN_CENTER)
+                                    SharedPdfHelpers.addCellProfessional(table, "M", fonteHeaderPequena, 2, 1, Element.ALIGN_CENTER)
                                 }
                             }
 
                             // LINHA 3 DO CABEÇALHO
                             disciplinasLimitadas.forEach { (_, temExame, _) ->
                                 if (temExame) {
-                                    SharedPdfHelpers.addCellProfessional(table, "1ªCh", fontePequena, 1, 1, Element.ALIGN_CENTER)
-                                    SharedPdfHelpers.addCellProfessional(table, "2ªCh", fontePequena, 1, 1, Element.ALIGN_CENTER)
+                                    SharedPdfHelpers.addCellProfessional(table, "1ªCh", fonteHeaderPequena, 1, 1, Element.ALIGN_CENTER)
+                                    SharedPdfHelpers.addCellProfessional(table, "2ªCh", fonteHeaderPequena, 1, 1, Element.ALIGN_CENTER)
                                 }
                             }
 

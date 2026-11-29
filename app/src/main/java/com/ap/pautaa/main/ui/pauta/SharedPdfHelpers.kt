@@ -287,26 +287,23 @@ object SharedPdfHelpers {
         cell.colspan = colspan
         cell.horizontalAlignment = alignment
         cell.verticalAlignment = Element.ALIGN_MIDDLE
-        cell.setPadding(4f)
+        cell.setPadding(3f)
         cell.setLeading(leading, 0f)
-        cell.borderWidth = 1f
+        cell.borderWidth = 0.5f
         cell.borderColor = BaseColor.BLACK
 
         if (rowspan > 1) {
-            cell.backgroundColor = BaseColor(240, 240, 240)
+            cell.backgroundColor = BaseColor.WHITE
         }
 
         table.addCell(cell)
     }
 
     /**
-     * Adiciona uma célula de nome de aluno com alinhamento tabular uniforme em colunas:
-     * - Coluna 1: Primeiro Nome
-     * - Coluna 2: Todos os Nomes do Meio / Iniciais (suporta 3, 4, 5 ou mais nomes)
-     * - Coluna 3: Apelido (Último Nome)
-     *
-     * Mantém o TAMANHO DA FONTE 100% UNIFORME para todos os alunos (padrão profissional).
-     * Ajusta proporcionalmente as larguras das colunas para melhor aproveitamento do espaço.
+     * Adiciona uma célula de nome de aluno perfeitamente alinhada na tabela (sem Composite Mode):
+     * - Garante alinhamento vertical exato (ALIGN_MIDDLE) no centro da linha
+     * - Elimina vazamento de texto, sobreposição e descoordenação das bordas
+     * - Mantém tamanho de fonte 100% uniforme e profissional
      */
     fun addCellNomeAlinhado(
         table: PdfPTable,
@@ -319,90 +316,24 @@ object SharedPdfHelpers {
         borderColor: BaseColor = BaseColor.BLACK
     ) {
         val formatado = formatarNomeAlunoCustom(nomeCompleto, emMaiusculas, abreviarMeio)
-        val partes = formatado.trim().split(Regex("\\s+"))
-
         val mult = espacamentoStr.replace(',', '.').toFloatOrNull() ?: 1.15f
         val leading = font.size * mult
 
-        val cell = PdfPCell()
+        val phrase = Phrase(leading, formatado, font)
+        val cell = PdfPCell(phrase)
         cell.rowspan = 1
         cell.colspan = 1
+        cell.horizontalAlignment = Element.ALIGN_LEFT
         cell.verticalAlignment = Element.ALIGN_MIDDLE
         cell.backgroundColor = BaseColor.WHITE
         cell.borderWidth = borderWidth
         cell.borderColor = borderColor
-        cell.setPadding(3f)
+        cell.setPaddingLeft(5f)
+        cell.setPaddingRight(5f)
+        cell.setPaddingTop(3f)
+        cell.setPaddingBottom(3f)
+        cell.setLeading(leading, 0f)
 
-        val primeiroNome: String
-        val nomesMeio: String
-        val apelido: String
-
-        when {
-            partes.isEmpty() -> {
-                primeiroNome = ""
-                nomesMeio = ""
-                apelido = ""
-            }
-            partes.size == 1 -> {
-                primeiroNome = partes[0]
-                nomesMeio = ""
-                apelido = ""
-            }
-            partes.size == 2 -> {
-                // Alunos com 2 nomes (ex: Alexandre Francisco)
-                primeiroNome = partes[0]
-                nomesMeio = partes[1]
-                apelido = ""
-            }
-            else -> {
-                primeiroNome = partes.first()
-                nomesMeio = partes.subList(1, partes.size - 1).joinToString(" ")
-                apelido = partes.last()
-            }
-        }
-
-        val l1 = primeiroNome.length.toFloat().coerceAtLeast(1f)
-        val l2 = nomesMeio.length.toFloat().coerceAtLeast(1f)
-        val l3 = apelido.length.toFloat().coerceAtLeast(1f)
-        val lTotal = l1 + l2 + l3
-
-        val w1: Float
-        val w2: Float
-        val w3: Float
-
-        if (partes.size <= 2) {
-            w1 = 48f
-            w2 = 50f
-            w3 = 2f
-        } else {
-            val rawW1 = (l1 / lTotal) * 100f
-            val rawW3 = (l3 / lTotal) * 100f
-
-            w1 = rawW1.coerceIn(25f, 42f)
-            w3 = rawW3.coerceIn(22f, 38f)
-            w2 = (100f - w1 - w3).coerceAtLeast(20f)
-        }
-
-        val innerTable = PdfPTable(3)
-        innerTable.widthPercentage = 100f
-        innerTable.setWidths(floatArrayOf(w1, w2, w3))
-
-        fun criarSubCelula(texto: String): PdfPCell {
-            val p = Phrase(leading, texto, font)
-            val c = PdfPCell(p)
-            c.border = Rectangle.NO_BORDER
-            c.horizontalAlignment = Element.ALIGN_LEFT
-            c.verticalAlignment = Element.ALIGN_MIDDLE
-            c.setPadding(0f)
-            c.setLeading(leading, 0f)
-            return c
-        }
-
-        innerTable.addCell(criarSubCelula(primeiroNome))
-        innerTable.addCell(criarSubCelula(nomesMeio))
-        innerTable.addCell(criarSubCelula(apelido))
-
-        cell.addElement(innerTable)
         table.addCell(cell)
     }
 
@@ -424,11 +355,11 @@ object SharedPdfHelpers {
         cell.colspan = colspan
         cell.horizontalAlignment = alinhamentoHorizontal
         cell.verticalAlignment = Element.ALIGN_MIDDLE
-        cell.setPadding(6f)
+        cell.setPadding(3f)
         cell.setLeading(leading, 0f)
         cell.backgroundColor = corFundo
         cell.borderColor = BaseColor.BLACK
-        cell.borderWidth = 1f
+        cell.borderWidth = 0.5f
         table.addCell(cell)
     }
 
