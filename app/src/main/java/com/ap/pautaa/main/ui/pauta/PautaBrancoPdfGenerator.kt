@@ -110,6 +110,9 @@ class PautaBrancoPdfGenerator(
                 val outputStream = activity.contentResolver.openOutputStream(uri)
                     ?: throw Exception(activity.getString(R.string.nao_foi_possivel_abrir_stream_saida))
                 escreverPdf(outputStream, dados, fecharAoFinalizar = true)
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(activity, activity.getString(R.string.pdf_gerado_com_sucesso_2), Toast.LENGTH_SHORT).show()
+                }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
                     Toast.makeText(activity, activity.getString(R.string.erro_ao_gerar_pdf, e.message ?: ""), Toast.LENGTH_LONG).show()

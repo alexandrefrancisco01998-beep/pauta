@@ -20,6 +20,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ListAlt
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -28,11 +30,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import coil.request.CachePolicy
 import androidx.lifecycle.coroutineScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.AlunoHelper
@@ -594,26 +603,60 @@ private fun PautaCardVisualLocal(chaveThumbnail: String, ehEmBranco: Boolean) {
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.Default.Add,
-                contentDescription = stringResource(R.string.comecar_do_zero),
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(32.dp)
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = stringResource(R.string.comecar_do_zero),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(32.dp)
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.comecar_do_zero),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
         return
     }
 
-    val icone = if (chaveThumbnail.contains("frequencia")) {
-        Icons.Default.Analytics
-    } else {
-        Icons.Default.Description
-    }
+    val corBarra: Color
+    val tagTexto: String
+    val icone: ImageVector
 
-    val corIcone = if (chaveThumbnail.contains("frequencia") || chaveThumbnail.contains("a4")) {
-        MaterialTheme.colorScheme.primary
-    } else {
-        MaterialTheme.colorScheme.secondary
+    when {
+        chaveThumbnail.contains("frequencia") -> {
+            corBarra = MaterialTheme.colorScheme.primary
+            tagTexto = "FREQUÊNCIA"
+            icone = Icons.Default.Analytics
+        }
+        chaveThumbnail.contains("exames") -> {
+            corBarra = MaterialTheme.colorScheme.secondary
+            tagTexto = "EXAMES"
+            icone = Icons.Default.Edit
+        }
+        chaveThumbnail.contains("a4") -> {
+            corBarra = MaterialTheme.colorScheme.tertiary
+            tagTexto = "A4 OFICIAL"
+            icone = Icons.Default.ListAlt
+        }
+        chaveThumbnail.contains("bilhetinho") -> {
+            corBarra = MaterialTheme.colorScheme.primary
+            tagTexto = "BILHETINHOS"
+            icone = Icons.Default.Description
+        }
+        chaveThumbnail.contains("boletim") -> {
+            corBarra = MaterialTheme.colorScheme.secondary
+            tagTexto = "BOLETIM"
+            icone = Icons.Default.Description
+        }
+        else -> {
+            corBarra = MaterialTheme.colorScheme.primary
+            tagTexto = "PAUTA"
+            icone = Icons.Default.Description
+        }
     }
 
     Box(
@@ -621,15 +664,82 @@ private fun PautaCardVisualLocal(chaveThumbnail: String, ehEmBranco: Boolean) {
             .fillMaxWidth()
             .aspectRatio(1.4f)
             .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surface),
-        contentAlignment = Alignment.Center
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), RoundedCornerShape(12.dp))
     ) {
-        Icon(
-            imageVector = icone,
-            contentDescription = null,
-            tint = corIcone,
-            modifier = Modifier.size(36.dp)
-        )
+        Column(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(26.dp)
+                    .background(corBarra),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 10.dp)
+                ) {
+                    Icon(
+                        imageVector = icone,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = tagTexto,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        fontSize = 9.sp
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(8.dp),
+                verticalArrangement = Arrangement.SpaceEvenly
+            ) {
+                repeat(4) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(0.25f)
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f))
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(0.45f)
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.15f))
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(0.15f)
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(corBarra.copy(alpha = 0.4f))
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(0.15f)
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f))
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

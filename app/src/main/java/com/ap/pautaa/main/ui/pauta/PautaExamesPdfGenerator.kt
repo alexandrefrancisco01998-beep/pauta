@@ -442,10 +442,10 @@ class PautaExamesPdfGenerator(
                             table.spacingAfter = 10f
 
                             val columnWidths = mutableListOf<Float>()
-                            columnWidths.add(2f)
-                            columnWidths.add(12f)
+                            columnWidths.add(2.2f)
+                            columnWidths.add(13f)
 
-                            val larguraPorColuna = 2.5f
+                            val larguraPorColuna = 2.4f
                             disciplinasLimitadas.forEach { (_, temExame, _) ->
                                 if (temExame) {
                                     columnWidths.add(larguraPorColuna)
@@ -457,16 +457,17 @@ class PautaExamesPdfGenerator(
                                 }
                             }
 
-                            columnWidths.add(3f)
+                            columnWidths.add(2.8f)
 
                             if (preferenciasComportamento) {
-                                columnWidths.add(6.5f)
+                                columnWidths.add(5.5f)
                             }
 
-                            columnWidths.add(8.5f)
+                            columnWidths.add(7.5f)
 
                             table.setWidths(columnWidths.toFloatArray())
 
+                            // LINHA 1 DO CABEÇALHO
                             SharedPdfHelpers.addCellProfessional(table, "N°", fonteTitulo, 3, 1, Element.ALIGN_CENTER)
                             SharedPdfHelpers.addCellProfessional(table, activity.getString(R.string.nome_completo_upper), fonteTitulo, 3, 1, Element.ALIGN_CENTER)
 
@@ -475,14 +476,15 @@ class PautaExamesPdfGenerator(
                                 SharedPdfHelpers.addCellProfessional(table, disciplina.nome.uppercase(), fontePequena, 1, colspan, Element.ALIGN_CENTER)
                             }
 
-                            SharedPdfHelpers.addCellProfessionalComCor(table, "MG", fonteFinal, 3, 1, Element.ALIGN_CENTER, BaseColor(230, 255, 240))
+                            SharedPdfHelpers.addCellProfessionalComCor(table, "MG", fonteFinal, 3, 1, Element.ALIGN_CENTER, BaseColor.WHITE)
 
                             if (preferenciasComportamento) {
-                                SharedPdfHelpers.addCellProfessionalComCor(table, "COMP.", fonteFinal, 3, 1, Element.ALIGN_CENTER, BaseColor(230, 240, 255))
+                                SharedPdfHelpers.addCellProfessionalComCor(table, "COMP.", fonteFinal, 3, 1, Element.ALIGN_CENTER, BaseColor.WHITE)
                             }
 
-                            SharedPdfHelpers.addCellProfessionalComCor(table, activity.getString(R.string.resultado_upper), fonteFinal, 3, 1, Element.ALIGN_CENTER, BaseColor(255, 240, 230))
+                            SharedPdfHelpers.addCellProfessionalComCor(table, activity.getString(R.string.resultado_upper), fonteFinal, 3, 1, Element.ALIGN_CENTER, BaseColor.WHITE)
 
+                            // LINHA 2 DO CABEÇALHO
                             disciplinasLimitadas.forEach { (_, temExame, _) ->
                                 if (temExame) {
                                     SharedPdfHelpers.addCellProfessional(table, "Freq", fontePequena, 2, 1, Element.ALIGN_CENTER)
@@ -493,6 +495,7 @@ class PautaExamesPdfGenerator(
                                 }
                             }
 
+                            // LINHA 3 DO CABEÇALHO
                             disciplinasLimitadas.forEach { (_, temExame, _) ->
                                 if (temExame) {
                                     SharedPdfHelpers.addCellProfessional(table, "1ªCh", fontePequena, 1, 1, Element.ALIGN_CENTER)
@@ -833,6 +836,8 @@ class PautaExamesPdfGenerator(
 
                     document.close()
                 }
+
+                Toast.makeText(activity, activity.getString(R.string.pdf_gerado_com_sucesso_2), Toast.LENGTH_SHORT).show()
 
             } catch (e: Exception) {
                 e.printStackTrace()

@@ -180,6 +180,8 @@ class PautaFrequenciaPdfGenerator(
                     document.close()
                 }
 
+                Toast.makeText(activity, activity.getString(R.string.pdf_gerado_com_sucesso_2), Toast.LENGTH_SHORT).show()
+
             } catch (e: Exception) {
                 e.printStackTrace()
                 Toast.makeText(activity, "Erro ao gerar PDF A2: ${e.message}", Toast.LENGTH_LONG).show()
