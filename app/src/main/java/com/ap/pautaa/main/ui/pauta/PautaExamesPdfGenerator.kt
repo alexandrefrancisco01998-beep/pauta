@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -853,20 +854,11 @@ private fun DialogoJuriContent(
     onCancelar: () -> Unit
 ) {
     var gerarPorJuri by remember { mutableStateOf(true) }
-    var numeroAlunos by remember { mutableStateOf("25") }
+    var alunosPorJuriFloat by remember { mutableFloatStateOf(25f) }
+    val numeroAlunosInt = alunosPorJuriFloat.toInt()
+    var numeroAlunosTexto by remember(numeroAlunosInt) { mutableStateOf(numeroAlunosInt.toString()) }
     var erro by remember { mutableStateOf<String?>(null) }
     val keyboardController = LocalSoftwareKeyboardController.current
-    val focusRequester = remember { FocusRequester() }
-
-    LaunchedEffect(gerarPorJuri) {
-        if (gerarPorJuri) {
-            delay(150)
-            runCatching {
-                focusRequester.requestFocus()
-                keyboardController?.show()
-            }
-        }
-    }
 
     Column(Modifier.padding(24.dp)) {
         Text(stringResource(R.string.pauta_de_exames), style = MaterialTheme.typography.titleLarge)
@@ -878,12 +870,51 @@ private fun DialogoJuriContent(
         RadioOpcao(texto = stringResource(R.string.nao), selecionado = !gerarPorJuri) { gerarPorJuri = false }
 
         if (gerarPorJuri) {
-            Spacer(Modifier.height(12.dp))
-            OutlinedTextField(
-                value = numeroAlunos,
-                onValueChange = { input ->
-                    numeroAlunos = input.filter { it.isDigit() }
+            Spacer(Modifier.height(16.dp))
+
+            Text(
+                text = "${stringResource(R.string.n_de_alunos_por_juri)}: $numeroAlunosInt",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            // Barra Progressiva (Slider) de 5 a 100 alunos por júri
+            Slider(
+                value = alunosPorJuriFloat,
+                onValueChange = {
+                    alunosPorJuriFloat = it
                     erro = null
+                },
+                valueRange = 5f..100f,
+                steps = 94,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Row(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("5", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("25", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("50", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("100", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            OutlinedTextField(
+                value = numeroAlunosTexto,
+                onValueChange = { input ->
+                    val limpo = input.filter { it.isDigit() }
+                    numeroAlunosTexto = limpo
+                    val valorInt = limpo.toIntOrNull()
+                    if (valorInt != null && valorInt in 1..200) {
+                        alunosPorJuriFloat = valorInt.toFloat().coerceIn(5f, 100f)
+                        erro = null
+                    }
                 },
                 label = { Text(stringResource(R.string.n_de_alunos_por_juri)) },
                 singleLine = true,
@@ -898,9 +929,7 @@ private fun DialogoJuriContent(
                 ),
                 isError = erro != null,
                 supportingText = { erro?.let { Text(it) } },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focusRequester)
+                modifier = Modifier.fillMaxWidth()
             )
         }
 
@@ -915,8 +944,8 @@ private fun DialogoJuriContent(
             Button(onClick = {
                 keyboardController?.hide()
                 if (gerarPorJuri) {
-                    val n = numeroAlunos.toIntOrNull()
-                    if (n == null || n <= 0) {
+                    val n = numeroAlunosTexto.toIntOrNull() ?: numeroAlunosInt
+                    if (n <= 0) {
                         erro = errNumValidoJuri
                         return@Button
                     }
