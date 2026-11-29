@@ -466,6 +466,7 @@ class PautaExamesPdfGenerator(
                             columnWidths.add(7.5f)
 
                             table.setWidths(columnWidths.toFloatArray())
+                            table.setHeaderRows(3)
 
                             // LINHA 1 DO CABEÇALHO
                             SharedPdfHelpers.addCellProfessional(table, "N°", fonteTitulo, 3, 1, Element.ALIGN_CENTER)
