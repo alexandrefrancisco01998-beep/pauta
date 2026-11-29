@@ -209,7 +209,7 @@ class PautaExamesPdfGenerator(
                 val disciplinasOrdenadas = mutableListOf<Triple<Disciplina, Boolean, Boolean>>()
 
                 disciplinas.forEach { disciplina ->
-                    val temExame = disciplinasComExame.any {
+                    val temExameBase = disciplinasComExame.any {
                         disciplina.nome.contains(it, ignoreCase = true)
                     }
 
@@ -226,6 +226,8 @@ class PautaExamesPdfGenerator(
                             disciplina.nome.replace("\\s+".toRegex(), "").contains("EducaçãoFísica", ignoreCase = true) ||
                             disciplina.nome.replace("\\s+".toRegex(), "").contains("EducacaoFisica", ignoreCase = true)
 
+                    // Disciplinas sem exame (ex.: Ed. Física) ocupam UMA única coluna (Freq)
+                    val temExame = temExameBase && !isEdFisica
                     disciplinasOrdenadas.add(Triple(disciplina, temExame, isEdFisica))
                 }
 
@@ -493,7 +495,7 @@ class PautaExamesPdfGenerator(
                                     SharedPdfHelpers.addCellProfessional(table, "Exame", fonteHeaderPequena, 1, 2, Element.ALIGN_CENTER)
                                     SharedPdfHelpers.addCellProfessional(table, "M", fonteHeaderPequena, 2, 1, Element.ALIGN_CENTER)
                                 } else {
-                                    SharedPdfHelpers.addCellProfessional(table, "M", fonteHeaderPequena, 2, 1, Element.ALIGN_CENTER)
+                                    SharedPdfHelpers.addCellProfessional(table, "Freq", fonteHeaderPequena, 2, 1, Element.ALIGN_CENTER)
                                 }
                             }
 
@@ -543,13 +545,11 @@ class PautaExamesPdfGenerator(
                                     }
 
                                     if (isEdFisica) {
-                                        if (preferenciasEdFisica) {
-                                            SharedPdfHelpers.addCellProfessional(table, SharedPdfHelpers.formatarNota(frequenciaArredondada), fonteNotaManuscrita, 1, 1, Element.ALIGN_CENTER)
-                                            if (frequenciaArredondada != null) {
-                                                mediasDisciplinasArredondadas.add(frequenciaArredondada)
-                                            }
+                                        // Ed. Física não tem exame: UMA única coluna (Freq).
+                                        val textoEdFisica = if (preferenciasEdFisica) {
+                                            SharedPdfHelpers.formatarNota(frequenciaArredondada)
                                         } else {
-                                            val qualidade = when {
+                                            when {
                                                 frequenciaArredondada == null -> "---"
                                                 frequenciaArredondada >= 18 -> "EXCL"
                                                 frequenciaArredondada >= 16 -> "M.B"
@@ -557,8 +557,13 @@ class PautaExamesPdfGenerator(
                                                 frequenciaArredondada >= 10 -> "SUF"
                                                 else -> "INSUF"
                                             }
-                                            SharedPdfHelpers.addCellProfessional(table, qualidade, fonteNotaManuscrita, 1, 1, Element.ALIGN_CENTER)
                                         }
+
+                                        if (preferenciasEdFisica && frequenciaArredondada != null) {
+                                            mediasDisciplinasArredondadas.add(frequenciaArredondada)
+                                        }
+
+                                        SharedPdfHelpers.addCellProfessional(table, textoEdFisica, fonteNotaManuscrita, 1, 1, Element.ALIGN_CENTER)
                                     } else if (temExame) {
                                         val exame1 = exameHelper.obterExameAluno(aluno.id, disciplina.id, 1)
                                         val exame2 = exameHelper.obterExameAluno(aluno.id, disciplina.id, 2)
@@ -736,7 +741,8 @@ class PautaExamesPdfGenerator(
                                         disciplinas = disciplinasLimitadas.map { it.first },
                                         fonteDados = fonteNotaManuscrita,
                                         fonteHeader = fontePequena,
-                                        numColunasDireitaExtra = if (preferenciasComportamento) 2 else 1
+                                        numColunasDireitaExtra = if (preferenciasComportamento) 2 else 1,
+                                        disciplinasComExame = disciplinasLimitadas.map { it.second }
                                     )
                                 }
 

@@ -532,7 +532,8 @@ object SharedPdfHelpers {
         disciplinas: List<Disciplina>,
         fonteDados: Font,
         fonteHeader: Font,
-        numColunasDireitaExtra: Int = 1
+        numColunasDireitaExtra: Int = 1,
+        disciplinasComExame: List<Boolean>? = null
     ) {
         val corPreta = BaseColor.BLACK
         val corFundoHeader = BaseColor.WHITE
@@ -545,7 +546,16 @@ object SharedPdfHelpers {
             !it.genero.contains("F", ignoreCase = true) && !it.genero.contains("M", ignoreCase = true)
         }
 
-        val totalColunasDisciplinas = disciplinas.size * 4
+        // Mapa de colunas: disciplina com exame = 4 colunas; sem exame = 1 coluna (Freq)
+        val colunas = mutableListOf<Pair<Int, Int>>()
+        disciplinas.forEachIndexed { i, _ ->
+            if (disciplinasComExame?.getOrNull(i) ?: true) {
+                repeat(4) { sub -> colunas.add(i to sub) }
+            } else {
+                colunas.add(i to 3)
+            }
+        }
+        val totalColunasDisciplinas = colunas.size
         val totalColunasDados = totalColunasDisciplinas + 1 // +1 para MG
         val totalColunasTabela = 2 + totalColunasDisciplinas + 1 + numColunasDireitaExtra
 
@@ -559,8 +569,8 @@ object SharedPdfHelpers {
                 return if (mts.size == disciplinas.size && disciplinas.isNotEmpty()) mts.average().toFloat() else null
             }
 
-            val dIndex = colIdx / 4
-            val subIndex = colIdx % 4
+            if (colIdx >= colunas.size) return null
+            val (dIndex, subIndex) = colunas[colIdx]
             if (dIndex >= disciplinas.size) return null
 
             val d = disciplinas[dIndex]
