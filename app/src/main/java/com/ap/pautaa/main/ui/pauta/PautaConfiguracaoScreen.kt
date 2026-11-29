@@ -29,6 +29,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material3.CircularProgressIndicator
@@ -86,6 +90,7 @@ enum class SubTelaConfiguracao {
 private enum class AbaConfiguracao(val tituloResId: Int) {
     NOMES(R.string.cfg_aba_nomes),
     PAGINA(R.string.cfg_aba_pagina),
+    DISCIPLINAS(R.string.cfg_aba_disciplinas),
     NOTAS(R.string.cfg_aba_notas),
     ESTATISTICA(R.string.cfg_aba_estatistica)
 }
@@ -136,6 +141,24 @@ fun PautaConfiguracaoScreen(
     val scope = rememberCoroutineScope()
     val inicial = remember { PautaSettingsPrefs.carregarConfiguracao(context, classeNumer) }
     val disciplinas = remember(disciplinasTurma) { disciplinasTurma.ifEmpty { DISCIPLINAS_PADRAO } }
+
+    val listaDisciplinas = remember(disciplinas) {
+        mutableStateListOf<String>().apply { addAll(disciplinas) }
+    }
+
+    fun moverDisciplinaCima(index: Int) {
+        if (index > 0 && index < listaDisciplinas.size) {
+            val item = listaDisciplinas.removeAt(index)
+            listaDisciplinas.add(index - 1, item)
+        }
+    }
+
+    fun moverDisciplinaBaixo(index: Int) {
+        if (index >= 0 && index < listaDisciplinas.size - 1) {
+            val item = listaDisciplinas.removeAt(index)
+            listaDisciplinas.add(index + 1, item)
+        }
+    }
 
     var aba by remember { mutableStateOf(AbaConfiguracao.NOMES) }
 
@@ -212,6 +235,7 @@ fun PautaConfiguracaoScreen(
             notaMinimaPassagemClasse = notaPassagem.paraNota() ?: 10f,
             disciplinasObrigatoriasAdmissao = disciplinasObrigatorias,
             disciplinasComExame = if (tipoPauta == TipoPautaConfiguracao.PAUTA_EXAMES) disciplinasComExame else inicial.disciplinasComExame,
+            ordemDisciplinas = listaDisciplinas.toList(),
             notasMinimasPorDisciplina = porDisciplina,
             tamanhoFonteWord = tamanhoFonte,
             espacamentoLinhasWord = espacamento,
@@ -299,6 +323,12 @@ fun PautaConfiguracaoScreen(
                                     onTamanhoFonte = { tamanhoFonte = it },
                                     formato = formato,
                                     onFormato = { formato = it }
+                                )
+
+                                AbaConfiguracao.DISCIPLINAS -> AbaDisciplinas(
+                                    disciplinas = listaDisciplinas,
+                                    onMoverCima = ::moverDisciplinaCima,
+                                    onMoverBaixo = ::moverDisciplinaBaixo
                                 )
 
                                 AbaConfiguracao.NOTAS -> AbaNotas(
@@ -542,6 +572,87 @@ private fun AbaPagina(
 
     TituloSecao(stringResource(R.string.cfg_formato_folha_secao))
     GrupoCard { ChipsLinha(FORMATOS_FOLHA, formato, onFormato) }
+}
+
+// ── ABA DISCIPLINAS (REORDENAR SEQUÊNCIA) ──────────────────────────────────────
+@Composable
+private fun AbaDisciplinas(
+    disciplinas: List<String>,
+    onMoverCima: (Int) -> Unit,
+    onMoverBaixo: (Int) -> Unit
+) {
+    TituloSecao(stringResource(R.string.cfg_ordem_disciplinas_titulo))
+    Text(
+        text = stringResource(R.string.cfg_ordem_disciplinas_sub),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 4.dp)
+    )
+    Spacer(Modifier.height(8.dp))
+
+    GrupoCard {
+        Column(Modifier.padding(vertical = 6.dp)) {
+            disciplinas.forEachIndexed { index, disc ->
+                if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 14.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            modifier = Modifier.size(26.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = "${index + 1}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            text = disc,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+
+                    Row {
+                        IconButton(
+                            onClick = { onMoverCima(index) },
+                            enabled = index > 0,
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.KeyboardArrowUp,
+                                contentDescription = stringResource(R.string.btn_mover_cima)
+                            )
+                        }
+                        IconButton(
+                            onClick = { onMoverBaixo(index) },
+                            enabled = index < disciplinas.size - 1,
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.KeyboardArrowDown,
+                                contentDescription = stringResource(R.string.btn_mover_baixo)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 // ── ABA 3: NOTAS ───────────────────────────────────────────────────────────────

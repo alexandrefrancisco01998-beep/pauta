@@ -46,8 +46,8 @@ interface DisciplinaDao {
     @Query("SELECT * FROM disciplinas WHERE turmaId = :turmaId AND nome = :nome AND (codigo_unico IS NULL OR codigo_unico = '')")
     suspend fun buscarSemCodigoPorNomeNaTurma(turmaId: Long, nome: String): List<Disciplina>
 
-    // Método síncrono para buscar disciplinas por turma (para usar no PDF)
-    @Query("SELECT * FROM disciplinas WHERE turmaId = :turmaId ORDER BY nome ASC")
+    // Método síncrono para buscar disciplinas por turma preservando a ordem de cadastro/orientação
+    @Query("SELECT * FROM disciplinas WHERE turmaId = :turmaId ORDER BY id ASC")
     suspend fun buscarPorTurmaIdSync(turmaId: Long): List<Disciplina>
 
     @Query("SELECT * FROM disciplinas ORDER BY nome ASC")

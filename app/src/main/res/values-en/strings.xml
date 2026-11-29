@@ -1424,4 +1424,10 @@
     <string name="menu_configurar_pauta">Configure Sheet</string>
     <string name="titulo_pauta_topbar">Sheet</string>
 
+    <string name="cfg_aba_disciplinas">Subjects</string>
+    <string name="cfg_ordem_disciplinas_titulo">Order of Subjects on Sheet</string>
+    <string name="cfg_ordem_disciplinas_sub">Reorder subjects to define how they will appear in PDF</string>
+    <string name="btn_mover_cima">Move up</string>
+    <string name="btn_mover_baixo">Move down</string>
+
 </resources>

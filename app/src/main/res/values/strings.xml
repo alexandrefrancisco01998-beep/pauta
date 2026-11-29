@@ -1471,4 +1471,10 @@
     <string name="menu_configurar_pauta">Configurar Pauta</string>
     <string name="titulo_pauta_topbar">Pauta</string>
 
+    <string name="cfg_aba_disciplinas">Disciplinas</string>
+    <string name="cfg_ordem_disciplinas_titulo">Ordem das Disciplinas na Pauta</string>
+    <string name="cfg_ordem_disciplinas_sub">Organize as disciplinas para definir como vão aparecer no PDF</string>
+    <string name="btn_mover_cima">Mover para cima</string>
+    <string name="btn_mover_baixo">Mover para baixo</string>
+
 </resources>

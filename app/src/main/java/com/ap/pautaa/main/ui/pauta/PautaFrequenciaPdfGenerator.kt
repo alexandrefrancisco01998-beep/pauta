@@ -99,7 +99,18 @@ class PautaFrequenciaPdfGenerator(
                 val classe = turma?.classe ?: return@launch
                 val turmaNome = turma?.nome ?: "N/D"
 
-                val disciplinas = disciplinaHelper.getDisciplinasByTurma(turmaId).sortedBy { it.id }
+                val disciplinasCruas = disciplinaHelper.getDisciplinasByTurma(turmaId)
+                val disciplinas = if (configuracaoPauta.ordemDisciplinas.isNotEmpty()) {
+                    disciplinasCruas.sortedBy { disc ->
+                        val idx = configuracaoPauta.ordemDisciplinas.indexOfFirst {
+                            SharedPdfHelpers.ehMesmaDisciplina(it, disc.nome)
+                        }
+                        if (idx == -1) Int.MAX_VALUE else idx
+                    }
+                } else {
+                    disciplinasCruas
+                }
+
                 if (disciplinas.isEmpty()) {
                     Toast.makeText(activity, activity.getString(R.string.nenhuma_disciplina_encontrada_para_esta_turma), Toast.LENGTH_SHORT).show()
                     return@launch

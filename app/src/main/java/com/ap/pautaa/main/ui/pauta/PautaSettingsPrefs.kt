@@ -1,6 +1,7 @@
 package com.ap.pautaa.main.ui.pauta
 
 import android.content.Context
+import org.json.JSONArray
 import org.json.JSONObject
 
 object PautaSettingsPrefs {
@@ -26,6 +27,7 @@ object PautaSettingsPrefs {
             .putFloat("notaMinimaPassagemClasse", config.notaMinimaPassagemClasse)
             .putStringSet("disciplinasObrigatoriasAdmissao", config.disciplinasObrigatoriasAdmissao)
             .putString("notasMinimasPorDisciplinaJson", jsonDisciplinas.toString())
+            .putString("ordemDisciplinasJson", JSONArray(config.ordemDisciplinas).toString())
             .putInt("tamanhoFonteWord", config.tamanhoFonteWord)
             .putString("espacamentoLinhasWord", config.espacamentoLinhasWord)
             .putBoolean("abreviarNomesMeio", config.abreviarNomesMeio)
@@ -80,6 +82,17 @@ object PautaSettingsPrefs {
             } catch (_: Exception) {}
         }
 
+        val ordemLista = mutableListOf<String>()
+        val jsonOrdemStr = prefs.getString("ordemDisciplinasJson", null)
+        if (!jsonOrdemStr.isNullOrEmpty()) {
+            try {
+                val jsonArr = JSONArray(jsonOrdemStr)
+                for (i in 0 until jsonArr.length()) {
+                    ordemLista.add(jsonArr.getString(i))
+                }
+            } catch (_: Exception) {}
+        }
+
         val disciplinasExame: Set<String>? =
             if (prefs.contains("disciplinasComExame"))
                 prefs.getStringSet("disciplinasComExame", emptySet())?.toSet() ?: emptySet()
@@ -102,6 +115,7 @@ object PautaSettingsPrefs {
             notaMinimaPassagemClasse = notaPassagem,
             disciplinasObrigatoriasAdmissao = disciplinasObrigatorias,
             disciplinasComExame = disciplinasExame,
+            ordemDisciplinas = ordemLista,
             notasMinimasPorDisciplina = mapaDisciplinas,
             tamanhoFonteWord = tamanhoFonte,
             espacamentoLinhasWord = espacamentoWord,

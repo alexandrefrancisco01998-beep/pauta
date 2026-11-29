@@ -1418,4 +1418,10 @@
     <string name="menu_configurar_pauta">Configurer la feuille</string>
     <string name="titulo_pauta_topbar">Pauta</string>
 
+    <string name="cfg_aba_disciplinas">Matières</string>
+    <string name="cfg_ordem_disciplinas_titulo">Ordre des matières sur la pauta</string>
+    <string name="cfg_ordem_disciplinas_sub">Organisez les matières pour définir leur appariton dans le PDF</string>
+    <string name="btn_mover_cima">Déplacer vers le haut</string>
+    <string name="btn_mover_baixo">Déplacer vers le bas</string>
+
 </resources>
