@@ -2,10 +2,6 @@ package com.ap.pautaa.main.ui.pauta
 
 import android.util.Log
 import android.widget.Toast
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -38,7 +34,6 @@ import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -67,10 +62,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ap.pautaa.R
@@ -103,14 +98,29 @@ private val NOMES_DEMO = listOf(
     "Teresa Maria Armando Cossa",
     "Armando Ricardo Pedro José Mucavel"
 )
+private val DISCIPLINAS_PADRAO = listOf(
+    "Português", "Matemática", "Inglês", "Física", "Química", "Geografia", "História", "Biologia"
+)
+private val ESPACOS = Regex("\\s+")
 
+// ── UTILITÁRIOS ────────────────────────────────────────────────────────────────
 private fun fmtNota(v: Float): String =
     if (v % 1f == 0f) v.toInt().toString() else v.toString().replace('.', ',')
 
-private fun lerNota(txt: String, padrao: Float = 10f): Float =
-    txt.replace(',', '.').toFloatOrNull() ?: padrao
+private fun String.paraNota(): Float? = replace(',', '.').toFloatOrNull()
 
-@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+private fun motivoErroDownload(e: Throwable?): String {
+    val msg = e?.message.orEmpty()
+    fun tem(vararg termos: String) = termos.any { msg.contains(it, ignoreCase = true) }
+    return when {
+        tem("Object does not exist", "404") -> "Ficheiro não encontrado no servidor Firebase."
+        tem("unauthorized", "403") -> "Sem permissão de acesso no servidor."
+        tem("network", "connection", "host") -> "Sem ligação à internet ou rede instável."
+        else -> e?.localizedMessage ?: e?.message ?: "Falha na transferência do ficheiro."
+    }
+}
+
+// ── ECRÃ PRINCIPAL ─────────────────────────────────────────────────────────────
 @Composable
 fun PautaConfiguracaoScreen(
     tituloPauta: String,
@@ -123,76 +133,14 @@ fun PautaConfiguracaoScreen(
     onGuardar: (ConfiguracaoPauta) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val inicial = remember { PautaSettingsPrefs.carregarConfiguracao(context, classeNumer) }
-
-    val disciplinas = remember(disciplinasTurma) {
-        if (disciplinasTurma.isNotEmpty()) disciplinasTurma
-        else listOf(
-            "Português",
-            "Matemática",
-            "Inglês",
-            "Física",
-            "Química",
-            "Geografia",
-            "História",
-            "Biologia"
-        )
-    }
+    val disciplinas = remember(disciplinasTurma) { disciplinasTurma.ifEmpty { DISCIPLINAS_PADRAO } }
 
     var aba by remember { mutableStateOf(AbaConfiguracao.NOMES) }
 
-    // Estado ao vivo (tudo o que o professor mexe)
+    // Estado ao vivo
     var tamanhoFonte by remember { mutableIntStateOf(inicial.tamanhoFonteWord) }
-
-    // Fonte (Calibri / Times New Roman / etc.)
-    var fonteNome by remember { mutableStateOf(FontesPauta.selecionada(context)) }
-    val baixadas = remember { mutableStateMapOf<String, Boolean>() }
-    val baixando = remember { mutableStateListOf<String>() }
-    val errosDownload = remember { mutableStateMapOf<String, String>() }
-    val scope = rememberCoroutineScope()
-
-    LaunchedEffect(Unit) {
-        FontesPauta.todas.forEach { f ->
-            baixadas[f.nome] = FontesPauta.baixada(context, f)
-        }
-    }
-
-    val familia: FontFamily = FontesPauta.familiaPorNome(context, fonteNome)
-
-    fun escolherFonte(f: FonteRemota) {
-        fonteNome = f.nome
-        if (baixadas[f.nome] == true) return
-        if (f.nome in baixando) return
-
-        baixando.add(f.nome)
-        scope.launch {
-            val r = FontesPauta.baixar(context, f)
-            baixando.remove(f.nome)
-            if (r.isSuccess) {
-                baixadas[f.nome] = true
-                errosDownload.remove(f.nome)
-            } else {
-                val exception = r.exceptionOrNull()
-                val motivo = when {
-                    exception?.message?.contains("Object does not exist", ignoreCase = true) == true ||
-                            exception?.message?.contains("404", ignoreCase = true) == true ->
-                        "Ficheiro não encontrado no servidor Firebase."
-                    exception?.message?.contains("unauthorized", ignoreCase = true) == true ||
-                            exception?.message?.contains("403", ignoreCase = true) == true ->
-                        "Sem permissão de acesso no servidor."
-                    exception?.message?.contains("network", ignoreCase = true) == true ||
-                            exception?.message?.contains("connection", ignoreCase = true) == true ||
-                            exception?.message?.contains("host", ignoreCase = true) == true ->
-                        "Sem ligação à internet ou rede instável."
-                    else -> exception?.localizedMessage ?: exception?.message ?: "Falha na transferência do ficheiro."
-                }
-                errosDownload[f.nome] = motivo
-                Log.e("FontesPauta", "Falha ao baixar ${f.nome}: $motivo", exception)
-                Toast.makeText(context, "Não foi possível baixar ${f.nome}: $motivo", Toast.LENGTH_LONG).show()
-            }
-        }
-    }
-
     var espacamento by remember { mutableStateOf(inicial.espacamentoLinhasWord) }
     var abreviarMeio by remember { mutableStateOf(inicial.abreviarNomesMeio) }
     var maiusculas by remember { mutableStateOf(inicial.nomesEmMaiusculas) }
@@ -204,33 +152,58 @@ fun PautaConfiguracaoScreen(
     var notaLetras by remember { mutableStateOf(fmtNota(inicial.notaMinimaLetras)) }
     var notaCiencias by remember { mutableStateOf(fmtNota(inicial.notaMinimaCiencias)) }
     var notaPassagem by remember { mutableStateOf(fmtNota(inicial.notaMinimaPassagemClasse)) }
-
-    var disciplinasObrigatorias by remember {
-        mutableStateOf(inicial.disciplinasObrigatoriasAdmissao.toSet())
-    }
+    var disciplinasObrigatorias by remember { mutableStateOf(inicial.disciplinasObrigatoriasAdmissao.toSet()) }
 
     val mapaNotas = remember(disciplinas) {
         mutableStateMapOf<String, String>().apply {
-            disciplinas.forEach { d ->
-                put(d, fmtNota(inicial.notasMinimasPorDisciplina[d] ?: 10f))
+            disciplinas.forEach { put(it, fmtNota(inicial.notasMinimasPorDisciplina[it] ?: 10f)) }
+        }
+    }
+
+    // Fonte (Calibri / Times New Roman / etc.)
+    var fonteNome by remember { mutableStateOf(FontesPauta.selecionada(context)) }
+    val baixadas = remember { mutableStateMapOf<String, Boolean>() }
+    val baixando = remember { mutableStateListOf<String>() }
+    val errosDownload = remember { mutableStateMapOf<String, String>() }
+    val familia: FontFamily = FontesPauta.familiaPorNome(context, fonteNome)
+
+    LaunchedEffect(Unit) {
+        FontesPauta.todas.forEach { baixadas[it.nome] = FontesPauta.baixada(context, it) }
+    }
+
+    fun escolherFonte(f: FonteRemota) {
+        fonteNome = f.nome
+        if (baixadas[f.nome] == true || f.nome in baixando) return
+
+        baixando.add(f.nome)
+        scope.launch {
+            val r = FontesPauta.baixar(context, f)
+            baixando.remove(f.nome)
+            if (r.isSuccess) {
+                baixadas[f.nome] = true
+                errosDownload.remove(f.nome)
+            } else {
+                val exception = r.exceptionOrNull()
+                val motivo = motivoErroDownload(exception)
+                errosDownload[f.nome] = motivo
+                Log.e("FontesPauta", "Falha ao baixar ${f.nome}: $motivo", exception)
+                Toast.makeText(context, "Não foi possível baixar ${f.nome}: $motivo", Toast.LENGTH_LONG).show()
             }
         }
     }
 
     fun montarConfig(): ConfiguracaoPauta {
         val porDisciplina = inicial.notasMinimasPorDisciplina.toMutableMap()
-        mapaNotas.forEach { (d, txt) ->
-            txt.replace(',', '.').toFloatOrNull()?.let { porDisciplina[d] = it }
-        }
+        mapaNotas.forEach { (d, txt) -> txt.paraNota()?.let { porDisciplina[d] = it } }
         return inicial.copy(
             turmaTemExames = turmaTemExames,
             anexarEstatistica = anexar,
             criterioAvaliado = criterio,
             incluirAreasLetrasCiencias = incluirAreas,
             formatoFolha = formato,
-            notaMinimaLetras = lerNota(notaLetras),
-            notaMinimaCiencias = lerNota(notaCiencias),
-            notaMinimaPassagemClasse = lerNota(notaPassagem),
+            notaMinimaLetras = notaLetras.paraNota() ?: 10f,
+            notaMinimaCiencias = notaCiencias.paraNota() ?: 10f,
+            notaMinimaPassagemClasse = notaPassagem.paraNota() ?: 10f,
             disciplinasObrigatoriasAdmissao = disciplinasObrigatorias,
             notasMinimasPorDisciplina = porDisciplina,
             tamanhoFonteWord = tamanhoFonte,
@@ -242,7 +215,7 @@ fun PautaConfiguracaoScreen(
 
     LaunchedEffect(Unit) { onSubTelaChange(SubTelaConfiguracao.PRINCIPAL) }
 
-    // "✓ Salvar" da TopBar: grava tudo de uma vez e fecha. Ponto final.
+    // "✓ Salvar" da TopBar: grava tudo de uma vez e fecha.
     LaunchedEffect(triggerSalvar) {
         if (triggerSalvar > 0) {
             val configFinal = montarConfig()
@@ -259,12 +232,10 @@ fun PautaConfiguracaoScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
     ) {
-        val alturaTotal = maxHeight
-        val alturaPreview = (alturaTotal * 0.38f).coerceAtLeast(180.dp)
-        val alturaPainel = alturaTotal - alturaPreview
+        val alturaPreview = (maxHeight * 0.38f).coerceAtLeast(180.dp)
 
         Column(Modifier.fillMaxSize()) {
-            // METADE DE CIMA: PREVIEW DA FOLHA AO VIVO
+            // CIMA: preview da folha ao vivo
             PreviewFolha(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -279,14 +250,14 @@ fun PautaConfiguracaoScreen(
                 familia = familia
             )
 
-            // METADE DE BAIXO: PAINEL COM ABAS ESTILO WPS OFFICE
+            // BAIXO: painel com abas
             Surface(
                 shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
                 color = MaterialTheme.colorScheme.surfaceContainer,
                 shadowElevation = 8.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(alturaPainel)
+                    .weight(1f)
             ) {
                 Column(Modifier.fillMaxSize()) {
                     AbasConfiguracao(selecionada = aba, onSelecionar = { aba = it })
@@ -316,7 +287,7 @@ fun PautaConfiguracaoScreen(
                                     baixadas = baixadas,
                                     baixando = baixando,
                                     erros = errosDownload,
-                                    onEscolherFonte = { escolherFonte(it) },
+                                    onEscolherFonte = ::escolherFonte,
                                     tamanhoFonte = tamanhoFonte,
                                     onTamanhoFonte = { tamanhoFonte = it },
                                     formato = formato,
@@ -356,7 +327,7 @@ fun PautaConfiguracaoScreen(
     }
 }
 
-// ── PREVIEW DA FOLHA AO VIVO ──────────────────────────────────────────────────
+// ── PREVIEW DA FOLHA AO VIVO ───────────────────────────────────────────────────
 @Composable
 private fun PreviewFolha(
     modifier: Modifier,
@@ -366,22 +337,19 @@ private fun PreviewFolha(
     abreviarMeio: Boolean,
     maiusculas: Boolean,
     formato: String,
-    familia: FontFamily?
+    familia: FontFamily
 ) {
     val corTexto = MaterialTheme.colorScheme.onSurface
-    val multiplicador = espacamento.replace(',', '.').toFloatOrNull() ?: 1.15f
     val tamanhoNome = tamanhoFonte + 2
-    val alturaLinha = (tamanhoNome * 1.2f * multiplicador).sp
+    val alturaLinha = (tamanhoNome * 1.2f * (espacamento.paraNota() ?: 1.15f)).sp
+    val pesos = if (abreviarMeio) listOf(0.35f, 0.35f, 0.30f) else listOf(0.30f, 0.42f, 0.28f)
 
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 20.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth()
-        ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = tituloPauta,
                 color = corTexto,
@@ -410,19 +378,16 @@ private fun PreviewFolha(
         Spacer(Modifier.height(8.dp))
 
         NOMES_DEMO.forEachIndexed { index, nomeBruto ->
-            val formatado = SharedPdfHelpers.formatarNomeAlunoCustom(
+            val partes = SharedPdfHelpers.formatarNomeAlunoCustom(
                 nomeCompleto = nomeBruto,
                 emMaiusculas = maiusculas,
                 abreviarMeio = abreviarMeio
+            ).trim().split(ESPACOS)
+            val colunas = listOf(
+                partes.first(),
+                if (partes.size > 2) partes.subList(1, partes.size - 1).joinToString(" ") else "",
+                if (partes.size >= 2) partes.last() else ""
             )
-            val partes = formatado.trim().split(Regex("\\s+"))
-            val primeiroNome = if (partes.isNotEmpty()) partes.first() else ""
-            val nomesMeio = if (partes.size > 2) partes.subList(1, partes.size - 1).joinToString(" ") else ""
-            val apelido = if (partes.size >= 2) partes.last() else ""
-
-            val wPrimeiro = if (abreviarMeio) 0.35f else 0.30f
-            val wMeio = if (abreviarMeio) 0.35f else 0.42f
-            val wApelido = if (abreviarMeio) 0.30f else 0.28f
 
             Row(
                 modifier = Modifier
@@ -438,52 +403,30 @@ private fun PreviewFolha(
                     lineHeight = alturaLinha,
                     modifier = Modifier.width(26.dp)
                 )
-                Text(
-                    text = primeiroNome,
-                    color = corTexto,
-                    fontFamily = familia,
-                    fontSize = tamanhoNome.sp,
-                    lineHeight = alturaLinha,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    modifier = Modifier.weight(wPrimeiro)
-                )
-                Text(
-                    text = nomesMeio,
-                    color = corTexto,
-                    fontFamily = familia,
-                    fontSize = tamanhoNome.sp,
-                    lineHeight = alturaLinha,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    modifier = Modifier.weight(wMeio)
-                )
-                Text(
-                    text = apelido,
-                    color = corTexto,
-                    fontFamily = familia,
-                    fontSize = tamanhoNome.sp,
-                    lineHeight = alturaLinha,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    modifier = Modifier.weight(wApelido)
-                )
+                colunas.forEachIndexed { i, texto ->
+                    Text(
+                        text = texto,
+                        color = corTexto,
+                        fontFamily = familia,
+                        fontSize = tamanhoNome.sp,
+                        lineHeight = alturaLinha,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        modifier = Modifier.weight(pesos[i])
+                    )
+                }
             }
         }
     }
 }
 
-// ── ABAS (ESTILO WPS OFFICE) ───────────────────────────────────────────────────
+// ── ABAS ───────────────────────────────────────────────────────────────────────
 @Composable
 private fun AbasConfiguracao(
     selecionada: AbaConfiguracao,
     onSelecionar: (AbaConfiguracao) -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp)
-    ) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
         AbaConfiguracao.entries.forEach { item ->
             val ativa = item == selecionada
             Column(
@@ -547,13 +490,7 @@ private fun AbaNomes(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 4.dp)
     )
-    GrupoCard {
-        ChipsLinha(
-            opcoes = ESPACAMENTOS,
-            selecionada = espacamento,
-            onSelecionar = onEspacamento
-        )
-    }
+    GrupoCard { ChipsLinha(ESPACAMENTOS, espacamento, onEspacamento) }
 }
 
 // ── ABA 2: PÁGINA ──────────────────────────────────────────────────────────────
@@ -569,7 +506,6 @@ private fun AbaPagina(
     formato: String,
     onFormato: (String) -> Unit
 ) {
-    // Fonte + tamanho lado a lado, no mesmo cartão
     TituloSecao(stringResource(R.string.cfg_letra_tamanho_secao))
     GrupoCard {
         Row(
@@ -596,17 +532,10 @@ private fun AbaPagina(
     }
 
     TituloSecao(stringResource(R.string.cfg_formato_folha_secao))
-    GrupoCard {
-        ChipsLinha(
-            opcoes = FORMATOS_FOLHA,
-            selecionada = formato,
-            onSelecionar = onFormato
-        )
-    }
+    GrupoCard { ChipsLinha(FORMATOS_FOLHA, formato, onFormato) }
 }
 
-// ── ABA 3: NOTAS (PERGUNTA 1: QUEM PODE ADMITIR/PASSAR? PERGUNTA 2: DISCIPLINAS OBRIGATÓRIAS) ─────────
-@OptIn(ExperimentalLayoutApi::class)
+// ── ABA 3: NOTAS ───────────────────────────────────────────────────────────────
 @Composable
 private fun AbaNotas(
     tipoPauta: TipoPautaConfiguracao,
@@ -625,7 +554,9 @@ private fun AbaNotas(
     incluirAreas: Boolean,
     onIncluirAreas: (Boolean) -> Unit
 ) {
-    // PERGUNTA 0: ESTA TURMA TEM EXAMES?
+    val frequencia = tipoPauta == TipoPautaConfiguracao.PAUTA_FREQUENCIA
+
+    // Esta turma tem exames?
     GrupoCard {
         LinhaSwitch(
             titulo = stringResource(R.string.cfg_turma_tem_exames_titulo),
@@ -635,15 +566,12 @@ private fun AbaNotas(
         )
     }
 
-    // PERGUNTA 1: QUEM PODE ADMITIR OU PASSAR DE CLASSE?
-    val tituloPergunta1 = if (tipoPauta == TipoPautaConfiguracao.PAUTA_FREQUENCIA) {
-        stringResource(R.string.cfg_quem_pode_admitir)
-    } else {
-        stringResource(R.string.cfg_quem_deve_passar)
-    }
-    TituloSecao(tituloPergunta1)
+    // Quem pode admitir / passar de classe?
+    TituloSecao(
+        stringResource(if (frequencia) R.string.cfg_quem_pode_admitir else R.string.cfg_quem_deve_passar)
+    )
     GrupoCard {
-        if (tipoPauta == TipoPautaConfiguracao.PAUTA_FREQUENCIA) {
+        if (frequencia) {
             LinhaNumero(stringResource(R.string.cfg_media_min_letras), notaLetras, onNotaLetras)
             HorizontalDivider(Modifier.padding(horizontal = 14.dp))
             LinhaNumero(stringResource(R.string.cfg_media_min_ciencias), notaCiencias, onNotaCiencias)
@@ -674,7 +602,7 @@ private fun AbaNotas(
         }
     }
 
-    // PERGUNTA 2: TEM DISCIPLINAS EM QUE TER NOTA POSITIVA É OBRIGATÓRIO?
+    // Disciplinas em que nota positiva é obrigatória
     TituloSecao(stringResource(R.string.cfg_pergunta_disciplinas_obrigatorias))
     GrupoCard {
         Column(Modifier.padding(14.dp)) {
@@ -685,274 +613,163 @@ private fun AbaNotas(
             )
             Spacer(Modifier.height(10.dp))
 
-            if (tipoPauta == TipoPautaConfiguracao.PAUTA_FREQUENCIA) {
-                val disciplinasLetras = disciplinas.filter { SharedPdfHelpers.ehDisciplinaLetras(it) }
-                val disciplinasCiencias = disciplinas.filter { !SharedPdfHelpers.ehDisciplinaLetras(it) }
-
-                if (disciplinasLetras.isNotEmpty()) {
-                    Text(
-                        text = stringResource(R.string.cfg_disc_letras),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        disciplinasLetras.forEach { disc ->
-                            val selecionada = disc in disciplinasObrigatorias
-                            FilterChip(
-                                selected = selecionada,
-                                onClick = {
-                                    val novaSelecao = if (selecionada) {
-                                        disciplinasObrigatorias - disc
-                                    } else {
-                                        if (mapaNotas[disc].isNullOrBlank()) {
-                                            mapaNotas[disc] = "10"
-                                        }
-                                        disciplinasObrigatorias + disc
-                                    }
-                                    onDisciplinasObrigatoriasChange(novaSelecao)
-                                },
-                                label = { Text(disc, fontWeight = FontWeight.Medium) },
-                                leadingIcon = {
-                                    if (selecionada) {
-                                        Icon(
-                                            imageVector = Icons.Default.Check,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                }
-                            )
-                        }
-                    }
-                    if (disciplinasCiencias.isNotEmpty()) {
-                        Spacer(Modifier.height(12.dp))
-                        HorizontalDivider()
-                        Spacer(Modifier.height(12.dp))
-                    }
-                }
-
-                if (disciplinasCiencias.isNotEmpty()) {
-                    Text(
-                        text = stringResource(R.string.cfg_disc_ciencias),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.secondary
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        disciplinasCiencias.forEach { disc ->
-                            val selecionada = disc in disciplinasObrigatorias
-                            FilterChip(
-                                selected = selecionada,
-                                onClick = {
-                                    val novaSelecao = if (selecionada) {
-                                        disciplinasObrigatorias - disc
-                                    } else {
-                                        if (mapaNotas[disc].isNullOrBlank()) {
-                                            mapaNotas[disc] = "10"
-                                        }
-                                        disciplinasObrigatorias + disc
-                                    }
-                                    onDisciplinasObrigatoriasChange(novaSelecao)
-                                },
-                                label = { Text(disc, fontWeight = FontWeight.Medium) },
-                                leadingIcon = {
-                                    if (selecionada) {
-                                        Icon(
-                                            imageVector = Icons.Default.Check,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-                                }
-                            )
-                        }
-                    }
-                }
-            } else {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    disciplinas.forEach { disc ->
-                        val selecionada = disc in disciplinasObrigatorias
-                        FilterChip(
-                            selected = selecionada,
-                            onClick = {
-                                val novaSelecao = if (selecionada) {
-                                    disciplinasObrigatorias - disc
-                                } else {
-                                    if (mapaNotas[disc].isNullOrBlank()) {
-                                        mapaNotas[disc] = "10"
-                                    }
-                                    disciplinasObrigatorias + disc
-                                }
-                                onDisciplinasObrigatoriasChange(novaSelecao)
-                            },
-                            label = { Text(disc, fontWeight = FontWeight.Medium) },
-                            leadingIcon = {
-                                if (selecionada) {
-                                    Icon(
-                                        imageVector = Icons.Default.Check,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
-                        )
+            GruposPorArea(
+                disciplinas = disciplinas,
+                porArea = frequencia,
+                tituloLetras = stringResource(R.string.cfg_disc_letras),
+                tituloCiencias = stringResource(R.string.cfg_disc_ciencias),
+                estiloTitulo = MaterialTheme.typography.labelLarge
+            ) { grupo ->
+                ChipsDisciplinas(grupo, disciplinasObrigatorias) { disc ->
+                    if (disc in disciplinasObrigatorias) {
+                        onDisciplinasObrigatoriasChange(disciplinasObrigatorias - disc)
+                    } else {
+                        if (mapaNotas[disc].isNullOrBlank()) mapaNotas[disc] = "10"
+                        onDisciplinasObrigatoriasChange(disciplinasObrigatorias + disc)
                     }
                 }
             }
         }
     }
 
-    // LISTA DAS DISCIPLINAS SELECIONADAS QUE PASSAM PARA BAIXO COM INPUT INDIVIDUAL
+    // Nota mínima de cada disciplina obrigatória
     if (disciplinasObrigatorias.isNotEmpty()) {
         TituloSecao(stringResource(R.string.cfg_notas_minimas_disc_obrig))
         GrupoCard {
             Column(Modifier.padding(14.dp)) {
-                if (tipoPauta == TipoPautaConfiguracao.PAUTA_FREQUENCIA) {
-                    val obrigatoriasLetras = disciplinasObrigatorias.filter { SharedPdfHelpers.ehDisciplinaLetras(it) }
-                    val obrigatoriasCiencias = disciplinasObrigatorias.filter { !SharedPdfHelpers.ehDisciplinaLetras(it) }
-
-                    if (obrigatoriasLetras.isNotEmpty()) {
-                        Text(
-                            text = stringResource(R.string.cfg_area_letras),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        obrigatoriasLetras.forEachIndexed { index, disc ->
-                            if (index > 0) HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                            val valAtual = mapaNotas[disc] ?: "10"
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = disc,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                OutlinedTextField(
-                                    value = valAtual,
-                                    onValueChange = { mapaNotas[disc] = it },
-                                    label = { Text(stringResource(R.string.cfg_nota_min_label)) },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                    singleLine = true,
-                                    modifier = Modifier.width(110.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    if (obrigatoriasCiencias.isNotEmpty()) {
-                        if (obrigatoriasLetras.isNotEmpty()) {
-                            Spacer(Modifier.height(12.dp))
-                            HorizontalDivider()
-                            Spacer(Modifier.height(12.dp))
-                        }
-                        Text(
-                            text = stringResource(R.string.cfg_area_ciencias),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.secondary
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        obrigatoriasCiencias.forEachIndexed { index, disc ->
-                            if (index > 0) HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                            val valAtual = mapaNotas[disc] ?: "10"
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = disc,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                OutlinedTextField(
-                                    value = valAtual,
-                                    onValueChange = { mapaNotas[disc] = it },
-                                    label = { Text(stringResource(R.string.cfg_nota_min_label)) },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                    singleLine = true,
-                                    modifier = Modifier.width(110.dp)
-                                )
-                            }
-                        }
-                    }
-                } else {
-                    disciplinasObrigatorias.forEachIndexed { index, disc ->
-                        if (index > 0) HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                        val valAtual = mapaNotas[disc] ?: "10"
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = disc,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.weight(1f)
-                            )
-                            OutlinedTextField(
-                                value = valAtual,
-                                onValueChange = { mapaNotas[disc] = it },
-                                label = { Text(stringResource(R.string.cfg_nota_min_label)) },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                singleLine = true,
-                                modifier = Modifier.width(110.dp)
-                            )
-                        }
-                    }
+                GruposPorArea(
+                    disciplinas = disciplinasObrigatorias,
+                    porArea = frequencia,
+                    tituloLetras = stringResource(R.string.cfg_area_letras),
+                    tituloCiencias = stringResource(R.string.cfg_area_ciencias),
+                    estiloTitulo = MaterialTheme.typography.labelMedium
+                ) { grupo ->
+                    LinhasNotaMinima(grupo, mapaNotas)
                 }
 
                 Spacer(Modifier.height(12.dp))
+                AvisoNotas(
+                    stringResource(if (frequencia) R.string.cfg_aviso_frequencia else R.string.cfg_aviso_geral)
+                )
+            }
+        }
+    }
+}
 
-                // AVISO EXPLICATIVO
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.3f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Warning,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = if (tipoPauta == TipoPautaConfiguracao.PAUTA_FREQUENCIA)
-                                stringResource(R.string.cfg_aviso_frequencia)
-                            else
-                                stringResource(R.string.cfg_aviso_geral),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer
-                        )
+/** Mostra [conteudo] uma vez, ou dividido em Letras / Ciências quando [porArea] é verdadeiro. */
+@Composable
+private fun GruposPorArea(
+    disciplinas: Collection<String>,
+    porArea: Boolean,
+    tituloLetras: String,
+    tituloCiencias: String,
+    estiloTitulo: TextStyle,
+    conteudo: @Composable (List<String>) -> Unit
+) {
+    if (!porArea) {
+        conteudo(disciplinas.toList())
+        return
+    }
+
+    val letras = disciplinas.filter { SharedPdfHelpers.ehDisciplinaLetras(it) }
+    val ciencias = disciplinas.filterNot { SharedPdfHelpers.ehDisciplinaLetras(it) }
+
+    @Composable
+    fun Area(titulo: String, cor: Color, itens: List<String>) {
+        Text(
+            text = titulo,
+            style = estiloTitulo,
+            fontWeight = FontWeight.Bold,
+            color = cor
+        )
+        Spacer(Modifier.height(6.dp))
+        conteudo(itens)
+    }
+
+    if (letras.isNotEmpty()) Area(tituloLetras, MaterialTheme.colorScheme.primary, letras)
+    if (letras.isNotEmpty() && ciencias.isNotEmpty()) {
+        Spacer(Modifier.height(12.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(12.dp))
+    }
+    if (ciencias.isNotEmpty()) Area(tituloCiencias, MaterialTheme.colorScheme.secondary, ciencias)
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ChipsDisciplinas(
+    disciplinas: List<String>,
+    selecionadas: Set<String>,
+    onAlternar: (String) -> Unit
+) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        disciplinas.forEach { disc ->
+            val selecionada = disc in selecionadas
+            FilterChip(
+                selected = selecionada,
+                onClick = { onAlternar(disc) },
+                label = { Text(disc, fontWeight = FontWeight.Medium) },
+                leadingIcon = {
+                    if (selecionada) {
+                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                     }
                 }
-            }
+            )
+        }
+    }
+}
+
+@Composable
+private fun LinhasNotaMinima(disciplinas: List<String>, mapaNotas: MutableMap<String, String>) {
+    disciplinas.forEachIndexed { index, disc ->
+        if (index > 0) HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = disc,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+            OutlinedTextField(
+                value = mapaNotas[disc] ?: "10",
+                onValueChange = { mapaNotas[disc] = it },
+                label = { Text(stringResource(R.string.cfg_nota_min_label)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                singleLine = true,
+                modifier = Modifier.width(110.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun AvisoNotas(texto: String) {
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.3f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = Icons.Default.Warning,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = texto,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onErrorContainer
+            )
         }
     }
 }
@@ -995,7 +812,7 @@ private fun AbaEstatistica(
     }
 }
 
-// ── COMPONENTES REUTILIZÁVEIS DA INTERFACE ──────────────────────────────────────
+// ── COMPONENTES REUTILIZÁVEIS ──────────────────────────────────────────────────
 @Composable
 private fun GrupoCard(content: @Composable ColumnScope.() -> Unit) {
     Surface(
@@ -1086,24 +903,6 @@ private fun ChipsLinha(opcoes: List<String>, selecionada: String, onSelecionar: 
     }
 }
 
-@Composable
-private fun ChipsNumericos(opcoes: List<Int>, selecionado: Int, onSelecionar: (Int) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(10.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        opcoes.forEach { op ->
-            FilterChip(
-                selected = op == selecionado,
-                onClick = { onSelecionar(op) },
-                label = { Text("${op}pt", fontWeight = FontWeight.Bold) }
-            )
-        }
-    }
-}
-
 /** Campo com contorno + seta, que abre um menu com a mesma largura do campo. */
 @Composable
 private fun CampoDropdown(
@@ -1131,10 +930,9 @@ private fun CampoDropdown(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 10.dp, top = 14.dp, bottom = 14.dp)
-            ) {
-                conteudo()
-            }
+                    .padding(start = 16.dp, end = 10.dp, top = 14.dp, bottom = 14.dp),
+                content = conteudo
+            )
         }
 
         DropdownMenu(
@@ -1148,7 +946,8 @@ private fun CampoDropdown(
 }
 
 @Composable
-private fun IconeEstadoFonte(baixada: Boolean, baixando: Boolean, erro: Boolean, tamanho: Dp = 22.dp) {
+private fun IconeEstadoFonte(baixada: Boolean, baixando: Boolean, erro: Boolean) {
+    val tamanho = 22.dp
     when {
         baixando -> CircularProgressIndicator(
             modifier = Modifier.size(tamanho - 4.dp),
@@ -1179,7 +978,6 @@ private fun SeletorFonteDropdown(
     onEscolher: (FonteRemota) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val fonteObj = FontesPauta.porNome(fonteAtual)
     val erro = erros[fonteAtual]
 
     CampoDropdown(
@@ -1187,7 +985,7 @@ private fun SeletorFonteDropdown(
         corBorda = if (erro != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline,
         conteudo = {
             Text(
-                text = fonteObj.nome,
+                text = FontesPauta.porNome(fonteAtual).nome,
                 style = MaterialTheme.typography.bodyLarge,
                 maxLines = 1,
                 modifier = Modifier.weight(1f)
@@ -1201,7 +999,6 @@ private fun SeletorFonteDropdown(
         },
         menu = { fechar ->
             FontesPauta.todas.forEach { f ->
-                val selecionada = f.nome == fonteAtual
                 DropdownMenuItem(
                     text = {
                         Row(
@@ -1211,7 +1008,7 @@ private fun SeletorFonteDropdown(
                         ) {
                             Text(
                                 text = f.nome,
-                                fontWeight = if (selecionada) FontWeight.Bold else FontWeight.Normal,
+                                fontWeight = if (f.nome == fonteAtual) FontWeight.Bold else FontWeight.Normal,
                                 style = MaterialTheme.typography.bodyLarge
                             )
                             IconeEstadoFonte(
