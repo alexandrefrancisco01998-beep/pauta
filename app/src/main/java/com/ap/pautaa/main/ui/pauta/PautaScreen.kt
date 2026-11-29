@@ -266,6 +266,12 @@ fun PautaScreen(
 
     var triggerSalvarConfig by remember { mutableIntStateOf(0) }
 
+    val txtTituloPautaTopBar = stringResource(R.string.titulo_pauta_topbar)
+    val txtEditarPautaEmBranco = stringResource(R.string.editar_pauta_em_branco)
+    val txtDefinicoesPauta = stringResource(R.string.definicoes_da_pauta_titulo)
+    val txtParametrosNotas = stringResource(R.string.cfg_subtela_parametros)
+    val txtFormatacaoPapel = stringResource(R.string.cfg_subtela_formatacao)
+
     BackHandler(enabled = configuracaoVisivel) {
         if (subTelaConfigAtual != SubTelaConfiguracao.PRINCIPAL) {
             subTelaConfigAtual = SubTelaConfiguracao.PRINCIPAL
@@ -276,21 +282,18 @@ fun PautaScreen(
     }
     BackHandler(enabled = editorVisivel && !configuracaoVisivel) {
         editorVisivel = false
-        tituloToolbar = "Pauta"
+        tituloToolbar = txtTituloPautaTopBar
     }
     BackHandler(enabled = !editorVisivel && !configuracaoVisivel) {
         onBack()
     }
 
-    val txtEditarPautaEmBranco = stringResource(R.string.editar_pauta_em_branco)
-    val txtDefinicoesPauta = stringResource(R.string.definicoes_da_pauta_titulo)
-
     LaunchedEffect(editorVisivel, configuracaoVisivel, subTelaConfigAtual, nomeTurma, tituloPautaConfigurar) {
         if (configuracaoVisivel) {
             val tituloHeader = when (subTelaConfigAtual) {
                 SubTelaConfiguracao.PRINCIPAL -> txtDefinicoesPauta
-                SubTelaConfiguracao.PARAMETROS_NOTAS -> "Parâmetros & Notas"
-                SubTelaConfiguracao.FORMATACAO_WORD_FOLHA -> "Formatação & Papel"
+                SubTelaConfiguracao.PARAMETROS_NOTAS -> txtParametrosNotas
+                SubTelaConfiguracao.FORMATACAO_WORD_FOLHA -> txtFormatacaoPapel
             }
             onTopBarActionsChange(
                 PautaTopBarActions(
@@ -318,7 +321,7 @@ fun PautaScreen(
                     onResetar = { pautaEditorState.resetar(context) },
                     onFechar = {
                         editorVisivel = false
-                        tituloToolbar = "Pauta"
+                        tituloToolbar = txtTituloPautaTopBar
                     }
                 )
             )
@@ -639,7 +642,7 @@ private fun PautaCardVisualLocal(chaveThumbnail: String, ehEmBranco: Boolean) {
         }
         chaveThumbnail.contains("a4") -> {
             corBarra = MaterialTheme.colorScheme.tertiary
-            tagTexto = "A4 OFICIAL"
+            tagTexto = "OFICIAL"
             icone = Icons.Default.ListAlt
         }
         chaveThumbnail.contains("bilhetinho") -> {
@@ -885,14 +888,10 @@ private fun PautaGridCard(
             onDismissRequest = { mostrarMenuOpcoes = false }
         ) {
             DropdownMenuItem(
-                text = { Text("Baixar Pauta") },
-                onClick = {
-                    mostrarMenuOpcoes = false
-                    onClickDownload()
-                }
-            )
-            DropdownMenuItem(
-                text = { Text("Baixar Pauta") },
+                text = { Text(stringResource(R.string.menu_baixar_pauta)) },
+                leadingIcon = {
+                    Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(20.dp))
+                },
                 onClick = {
                     mostrarMenuOpcoes = false
                     onClickDownload()
@@ -900,7 +899,10 @@ private fun PautaGridCard(
             )
             if (onAbrirConfiguracao != null) {
                 DropdownMenuItem(
-                    text = { Text("Configurar Pauta") },
+                    text = { Text(stringResource(R.string.menu_configurar_pauta)) },
+                    leadingIcon = {
+                        Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(20.dp))
+                    },
                     onClick = {
                         mostrarMenuOpcoes = false
                         onAbrirConfiguracao()

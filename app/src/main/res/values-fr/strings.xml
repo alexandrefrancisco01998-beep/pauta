@@ -98,7 +98,7 @@
     <string name="id_da_turma_nao_encontrado">ID de la classe non trouvé</string>
     <string name="nenhum_dado_de_pauta_disponivel">Aucune donnée de feuille disponible</string>
     <string name="em_branco">Vierge</string>
-    <string name="pauta_a4">Feuille A4</string>
+    <string name="pauta_a4">Feuille</string>
     <string name="pauta_com_frequencia">Feuille avec présence</string>
     <string name="pauta_de_exames">Feuille d\'examens</string>
     <string name="boletim">Bulletin</string>
@@ -1407,5 +1407,15 @@
     <string name="cfg_turma_tem_exames_titulo">Cette classe a-t-elle des examens ?</string>
     <string name="cfg_turma_tem_exames_sub">Active le bouton de saisie et la structure d\'examens dans la pauta</string>
     <string name="btn_lancar_exames">Saisir les Examens</string>
+    <string name="candidatos_aos_exames">Candidats aux examens</string>
+    <string name="candidatos_elegiveis">%1$d candidats éligibles</string>
+    <string name="selecione_candidato_boletim">Sélectionnez le candidat pour générer le bulletin :</string>
+    <string name="nenhum_candidato_encontrado">Aucun candidat aux examens trouvé dans cette classe.</string>
+
+    <string name="cfg_subtela_parametros">Paramètres &amp; Notes</string>
+    <string name="cfg_subtela_formatacao">Mise en page &amp; Papier</string>
+    <string name="menu_baixar_pauta">Télécharger la feuille</string>
+    <string name="menu_configurar_pauta">Configurer la feuille</string>
+    <string name="titulo_pauta_topbar">Pauta</string>
 
 </resources>

@@ -86,7 +86,7 @@ class PautaExamesPdfGenerator(
     }
 
     fun iniciar(config: ConfiguracaoPauta? = null) {
-        configuracaoPauta = config ?: PautaSettingsPrefs.carregarConfiguracao(activity)
+        configuracaoPauta = config ?: PautaSettingsPrefs.carregarConfiguracao(activity, classeNumer)
         iniciarDialogo()
     }
 
@@ -143,7 +143,7 @@ class PautaExamesPdfGenerator(
     }
 
     private fun executarGeracaoPauta(opcaoEdFisica: Boolean, mostrarComportamento: Boolean, opcaoSemExame: Boolean, config: ConfiguracaoPauta? = null) {
-        configuracaoPauta = config ?: PautaSettingsPrefs.carregarConfiguracao(activity)
+        configuracaoPauta = config ?: PautaSettingsPrefs.carregarConfiguracao(activity, classeNumer)
         preferenciasEdFisica = opcaoEdFisica
         preferenciasComportamento = mostrarComportamento
         preferenciasFaltou = opcaoSemExame
@@ -183,11 +183,7 @@ class PautaExamesPdfGenerator(
                 val exameHelper = ExameHelper(activity)
 
                 val disciplinasComExameLista = SharedPdfHelpers.obterDisciplinasComExame(classeNumer)
-                val disciplinasComExame = if (configuracaoPauta.turmaTemExames || disciplinasComExameLista.isEmpty()) {
-                    disciplinas.map { it.nome }
-                } else {
-                    disciplinasComExameLista
-                }
+                val selecionadasExame = configuracaoPauta.disciplinasComExame
 
                 val ordemDisciplinas = listOf(
                     "Português", "Língua Portuguesa", "L.P",
@@ -209,9 +205,16 @@ class PautaExamesPdfGenerator(
                 val disciplinasOrdenadas = mutableListOf<Triple<Disciplina, Boolean, Boolean>>()
 
                 disciplinas.forEach { disciplina ->
-                    val temExameBase = disciplinasComExame.any {
-                        disciplina.nome.contains(it, ignoreCase = true)
+                    // Classe sem exames -> tudo simples. Com exames -> as marcadas nas definições
+                    // e também qualquer disciplina que já tenha nota de exame lançada.
+                    val marcadaNasDefinicoes = if (selecionadasExame != null) {
+                        selecionadasExame.any { it.equals(disciplina.nome.trim(), ignoreCase = true) }
+                    } else {
+                        disciplinasComExameLista.isEmpty() ||
+                            disciplinasComExameLista.any { disciplina.nome.contains(it, ignoreCase = true) }
                     }
+                    val temExameBase = configuracaoPauta.turmaTemExames &&
+                        (marcadaNasDefinicoes || exameHelper.obterExamesDisciplina(disciplina.id).isNotEmpty())
 
                     val isEdFisica = disciplina.nome.contains("Educação Física", ignoreCase = true) ||
                             disciplina.nome.contains("Educacao Fisica", ignoreCase = true) ||
@@ -226,8 +229,8 @@ class PautaExamesPdfGenerator(
                             disciplina.nome.replace("\\s+".toRegex(), "").contains("EducaçãoFísica", ignoreCase = true) ||
                             disciplina.nome.replace("\\s+".toRegex(), "").contains("EducacaoFisica", ignoreCase = true)
 
-                    // Disciplinas sem exame (ex.: Ed. Física) ocupam UMA única coluna (Freq)
-                    val temExame = temExameBase && !isEdFisica
+                    // Marcada como exame = 4 colunas; não marcada = UMA única coluna (Freq)
+                    val temExame = temExameBase
                     disciplinasOrdenadas.add(Triple(disciplina, temExame, isEdFisica))
                 }
 
@@ -544,8 +547,8 @@ class PautaExamesPdfGenerator(
                                         round(it).toInt().toDouble()
                                     }
 
-                                    if (isEdFisica) {
-                                        // Ed. Física não tem exame: UMA única coluna (Freq).
+                                    if (isEdFisica && !temExame) {
+                                        // Ed. Física sem exame: UMA única coluna (Freq).
                                         val textoEdFisica = if (preferenciasEdFisica) {
                                             SharedPdfHelpers.formatarNota(frequenciaArredondada)
                                         } else {

@@ -153,6 +153,12 @@ fun PautaConfiguracaoScreen(
     var notaCiencias by remember { mutableStateOf(fmtNota(inicial.notaMinimaCiencias)) }
     var notaPassagem by remember { mutableStateOf(fmtNota(inicial.notaMinimaPassagemClasse)) }
     var disciplinasObrigatorias by remember { mutableStateOf(inicial.disciplinasObrigatoriasAdmissao.toSet()) }
+    var disciplinasComExame by remember {
+        mutableStateOf(
+            // O utilizador marca quais disciplinas têm exame (nada pré-marcado)
+            inicial.disciplinasComExame ?: emptySet()
+        )
+    }
 
     val mapaNotas = remember(disciplinas) {
         mutableStateMapOf<String, String>().apply {
@@ -205,6 +211,7 @@ fun PautaConfiguracaoScreen(
             notaMinimaCiencias = notaCiencias.paraNota() ?: 10f,
             notaMinimaPassagemClasse = notaPassagem.paraNota() ?: 10f,
             disciplinasObrigatoriasAdmissao = disciplinasObrigatorias,
+            disciplinasComExame = if (tipoPauta == TipoPautaConfiguracao.PAUTA_EXAMES) disciplinasComExame else inicial.disciplinasComExame,
             notasMinimasPorDisciplina = porDisciplina,
             tamanhoFonteWord = tamanhoFonte,
             espacamentoLinhasWord = espacamento,
@@ -299,6 +306,8 @@ fun PautaConfiguracaoScreen(
                                     disciplinas = disciplinas,
                                     turmaTemExames = turmaTemExames,
                                     onTurmaTemExamesChange = { turmaTemExames = it },
+                                    disciplinasComExame = disciplinasComExame,
+                                    onDisciplinasComExameChange = { disciplinasComExame = it },
                                     disciplinasObrigatorias = disciplinasObrigatorias,
                                     onDisciplinasObrigatoriasChange = { disciplinasObrigatorias = it },
                                     mapaNotas = mapaNotas,
@@ -542,6 +551,8 @@ private fun AbaNotas(
     disciplinas: List<String>,
     turmaTemExames: Boolean,
     onTurmaTemExamesChange: (Boolean) -> Unit,
+    disciplinasComExame: Set<String>,
+    onDisciplinasComExameChange: (Set<String>) -> Unit,
     disciplinasObrigatorias: Set<String>,
     onDisciplinasObrigatoriasChange: (Set<String>) -> Unit,
     mapaNotas: MutableMap<String, String>,
@@ -556,14 +567,40 @@ private fun AbaNotas(
 ) {
     val frequencia = tipoPauta == TipoPautaConfiguracao.PAUTA_FREQUENCIA
 
-    // Esta turma tem exames?
-    GrupoCard {
-        LinhaSwitch(
-            titulo = stringResource(R.string.cfg_turma_tem_exames_titulo),
-            valor = turmaTemExames,
-            onChange = onTurmaTemExamesChange,
-            subtitulo = stringResource(R.string.cfg_turma_tem_exames_sub)
-        )
+    // Esta turma tem exames? (só aparece na Pauta de Exames)
+    if (tipoPauta == TipoPautaConfiguracao.PAUTA_EXAMES) {
+        GrupoCard {
+            LinhaSwitch(
+                titulo = stringResource(R.string.cfg_turma_tem_exames_titulo),
+                valor = turmaTemExames,
+                onChange = onTurmaTemExamesChange,
+                subtitulo = stringResource(R.string.cfg_turma_tem_exames_sub)
+            )
+        }
+    }
+
+    // Só na Pauta de Exames: escolher quais disciplinas têm colunas de exame.
+    // As restantes ficam simples (uma única coluna "Freq").
+    if (tipoPauta == TipoPautaConfiguracao.PAUTA_EXAMES && turmaTemExames) {
+        TituloSecao("Disciplinas com exame")
+        GrupoCard {
+            Column(Modifier.padding(14.dp)) {
+                Text(
+                    text = "Marque as disciplinas que têm exame: terão 4 colunas (Freq, 1ªCh, 2ªCh, M). As não marcadas ficam só com 1 coluna (Freq). Disciplinas com exame já lançado entram automaticamente.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(10.dp))
+                ChipsDisciplinas(
+                    disciplinas = disciplinas,
+                    selecionadas = disciplinasComExame
+                ) { disc ->
+                    onDisciplinasComExameChange(
+                        if (disc in disciplinasComExame) disciplinasComExame - disc else disciplinasComExame + disc
+                    )
+                }
+            }
+        }
     }
 
     // Quem pode admitir / passar de classe?

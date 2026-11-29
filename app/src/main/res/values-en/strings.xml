@@ -1202,7 +1202,7 @@
     <string name="id_da_turma_nao_encontrado">Class ID not found</string>
     <string name="nenhum_dado_de_pauta_disponivel">No grade sheet data available</string>
     <string name="em_branco">Blank</string>
-    <string name="pauta_a4">A4 Sheet</string>
+    <string name="pauta_a4">Sheet</string>
     <string name="pauta_com_frequencia">Sheet with attendance</string>
     <string name="pauta_de_exames">Exam sheet</string>
     <string name="boletim">Report Card</string>
@@ -1413,5 +1413,15 @@
     <string name="cfg_turma_tem_exames_titulo">Does this class have exams?</string>
     <string name="cfg_turma_tem_exames_sub">Enables the exam entry button and exam sheet structure</string>
     <string name="btn_lancar_exames">Enter Exam Grades</string>
+    <string name="candidatos_aos_exames">Exam candidates</string>
+    <string name="candidatos_elegiveis">%1$d eligible candidates</string>
+    <string name="selecione_candidato_boletim">Select candidate to generate report card:</string>
+    <string name="nenhum_candidato_encontrado">No exam candidates found in this class.</string>
+
+    <string name="cfg_subtela_parametros">Parameters &amp; Grades</string>
+    <string name="cfg_subtela_formatacao">Formatting &amp; Paper</string>
+    <string name="menu_baixar_pauta">Download Sheet</string>
+    <string name="menu_configurar_pauta">Configure Sheet</string>
+    <string name="titulo_pauta_topbar">Sheet</string>
 
 </resources>

@@ -4,6 +4,13 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -83,24 +90,32 @@ class BoletimPdfGenerator(
             try {
                 val alunos = alunoHelper.getAlunosByTurma(turmaId)
 
-                if (alunos.isEmpty()) {
-                    Toast.makeText(activity, activity.getString(R.string.nenhum_aluno_encontrado_nesta_turma), Toast.LENGTH_SHORT).show()
+                val candidatosElegiveis = alunos.filter { aluno ->
+                    val motivo = aluno.motivoSaida.lowercase().trim()
+                    val saiu = aluno.statusSaida == "saiu"
+                    val ehDesistenteOuSaida = saiu || motivo.contains("desist") ||
+                            motivo.contains("transfer") || motivo.contains("falec") ||
+                            motivo.isNotEmpty()
+                    !ehDesistenteOuSaida
+                }.sortedBy { it.nome.trim() }
+
+                if (candidatosElegiveis.isEmpty()) {
+                    Toast.makeText(activity, activity.getString(R.string.nenhum_candidato_encontrado), Toast.LENGTH_SHORT).show()
                     return@launch
                 }
 
-                val nomesAlunos = alunos.map { it.nome }.toTypedArray()
-
-                AlertDialog.Builder(activity)
-                    .setTitle(activity.getString(R.string.selecione_o_aluno_para_criar_boletim))
-                    .setItems(nomesAlunos) { dialog, position ->
-                        val alunoSelecionado = alunos[position]
-                        alunoParaBoletim = alunoSelecionado
-
-                        val nomeArquivo = "Boletim_${alunoSelecionado.nome.replace(" ", "_")}_${System.currentTimeMillis()}.pdf"
-                        onLaunchBoletim(nomeArquivo)
-                    }
-                    .setNegativeButton(activity.getString(R.string.cancelar), null)
-                    .show()
+                activity.mostrarDialogoCompose(cancelable = true) { fecharDialogo ->
+                    CandidatosExamesDialogContent(
+                        candidatos = candidatosElegiveis,
+                        onSelecionarCandidato = { alunoSelecionado ->
+                            fecharDialogo()
+                            alunoParaBoletim = alunoSelecionado
+                            val nomeArquivo = "Boletim_${alunoSelecionado.nome.replace(" ", "_")}_${System.currentTimeMillis()}.pdf"
+                            onLaunchBoletim(nomeArquivo)
+                        },
+                        onCancelar = fecharDialogo
+                    )
+                }
 
             } catch (e: Exception) {
                 Toast.makeText(activity, "Erro ao carregar alunos: ${e.message}", Toast.LENGTH_LONG).show()
@@ -611,6 +626,127 @@ private fun DialogoFormatoPapelContent(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ==================== CONTEÚDO COMPOSE DOS CANDIDATOS AOS EXAMES ====================
+
+@Composable
+private fun CandidatosExamesDialogContent(
+    candidatos: List<Aluno>,
+    onSelecionarCandidato: (Aluno) -> Unit,
+    onCancelar: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(20.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.candidatos_aos_exames),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = stringResource(R.string.candidatos_elegiveis, candidatos.size),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            IconButton(onClick = onCancelar) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = stringResource(R.string.onboarding_btn_fechar)
+                )
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Spacer(Modifier.height(10.dp))
+
+        if (candidatos.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(32.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = stringResource(R.string.nenhum_candidato_encontrado),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 400.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                itemsIndexed(candidatos, key = { _, item -> item.id }) { index, candidato ->
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelecionarCandidato(candidato) }
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp)
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = "${index + 1}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = candidato.nome,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                val infoGen = if (candidato.genero.contains("F", ignoreCase = true)) "Feminino" else "Masculino"
+                                val infoIdade = if (candidato.idade > 0) " • ${candidato.idade} anos" else ""
+                                Text(
+                                    text = "$infoGen$infoIdade",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
                 }
             }

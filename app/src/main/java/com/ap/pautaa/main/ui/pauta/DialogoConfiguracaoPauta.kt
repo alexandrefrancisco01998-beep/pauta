@@ -43,6 +43,8 @@ data class ConfiguracaoPauta(
     val notaMinimaCiencias: Float = 10f,
     val notaMinimaPassagemClasse: Float = 10f,
     val disciplinasObrigatoriasAdmissao: Set<String> = emptySet(),
+    // null = ainda não configurado (usa o padrão da classe); vazio = nenhuma disciplina com exame
+    val disciplinasComExame: Set<String>? = null,
     val notasMinimasPorDisciplina: Map<String, Float> = emptyMap(),
     val tamanhoFonteWord: Int = 11,
     val espacamentoLinhasWord: String = "1,15",

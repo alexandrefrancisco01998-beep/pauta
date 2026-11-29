@@ -30,6 +30,11 @@ object PautaSettingsPrefs {
             .putString("espacamentoLinhasWord", config.espacamentoLinhasWord)
             .putBoolean("abreviarNomesMeio", config.abreviarNomesMeio)
             .putBoolean("nomesEmMaiusculas", config.nomesEmMaiusculas)
+            .also { ed ->
+                val sel = config.disciplinasComExame
+                if (sel != null) ed.putStringSet("disciplinasComExame", sel.toSet())
+                else ed.remove("disciplinasComExame")
+            }
             .apply()
     }
 
@@ -75,6 +80,11 @@ object PautaSettingsPrefs {
             } catch (_: Exception) {}
         }
 
+        val disciplinasExame: Set<String>? =
+            if (prefs.contains("disciplinasComExame"))
+                prefs.getStringSet("disciplinasComExame", emptySet())?.toSet() ?: emptySet()
+            else null
+
         val tamanhoFonte = prefs.getInt("tamanhoFonteWord", 11)
         val espacamentoWord = prefs.getString("espacamentoLinhasWord", "1,15") ?: "1,15"
         val abreviarNomes = prefs.getBoolean("abreviarNomesMeio", true)
@@ -91,6 +101,7 @@ object PautaSettingsPrefs {
             notaMinimaCiencias = notaCiencias,
             notaMinimaPassagemClasse = notaPassagem,
             disciplinasObrigatoriasAdmissao = disciplinasObrigatorias,
+            disciplinasComExame = disciplinasExame,
             notasMinimasPorDisciplina = mapaDisciplinas,
             tamanhoFonteWord = tamanhoFonte,
             espacamentoLinhasWord = espacamentoWord,

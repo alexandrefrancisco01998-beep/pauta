@@ -1290,7 +1290,7 @@
     <string name="id_da_turma_nao_encontrado">Id da turma não encontrado</string>
     <string name="nenhum_dado_de_pauta_disponivel">Nenhum dado de pauta disponível</string>
     <string name="em_branco">Em Branco</string>
-    <string name="pauta_a4">Pauta A4</string>
+    <string name="pauta_a4">Pauta</string>
     <string name="pauta_com_frequencia">Pauta com frequência</string>
     <string name="pauta_de_exames">Pauta de exames</string>
     <string name="boletim">Boletim</string>
@@ -1460,5 +1460,15 @@
     <string name="cfg_turma_tem_exames_titulo">Esta turma tem exames?</string>
     <string name="cfg_turma_tem_exames_sub">Ativa o botão de lançamento e a estrutura de exames na pauta</string>
     <string name="btn_lancar_exames">Lançar Exames</string>
+    <string name="candidatos_aos_exames">Candidatos aos exames</string>
+    <string name="candidatos_elegiveis">%1$d candidatos elegíveis</string>
+    <string name="selecione_candidato_boletim">Selecione o candidato para gerar o boletim:</string>
+    <string name="nenhum_candidato_encontrado">Nenhum candidato a exame encontrado nesta turma.</string>
+
+    <string name="cfg_subtela_parametros">Parâmetros &amp; Notas</string>
+    <string name="cfg_subtela_formatacao">Formatação &amp; Papel</string>
+    <string name="menu_baixar_pauta">Baixar Pauta</string>
+    <string name="menu_configurar_pauta">Configurar Pauta</string>
+    <string name="titulo_pauta_topbar">Pauta</string>
 
 </resources>
