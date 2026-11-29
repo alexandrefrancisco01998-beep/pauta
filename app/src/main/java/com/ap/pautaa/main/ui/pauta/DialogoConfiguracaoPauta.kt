@@ -33,6 +33,7 @@ enum class CriterioExclusaoFrequencia(val labelResId: Int) {
 }
 
 data class ConfiguracaoPauta(
+    val turmaTemExames: Boolean = false,
     val anexarEstatistica: Boolean = true,
     val criterioAvaliado: CriterioAvaliadoEstatistica = CriterioAvaliadoEstatistica.AT,
     val criterioExclusao: CriterioExclusaoFrequencia = CriterioExclusaoFrequencia.TODOS,

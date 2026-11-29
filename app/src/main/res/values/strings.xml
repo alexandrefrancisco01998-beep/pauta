@@ -1457,5 +1457,8 @@
     <string name="cfg_anexar_estatistica_sub">Junta uma tabela com o resumo dos resultados no fim da pauta</string>
     <string name="cfg_criterio_avaliacao">Critério de avaliação</string>
     <string name="cfg_sucesso_salvar">Configurações salvas com sucesso!</string>
+    <string name="cfg_turma_tem_exames_titulo">Esta turma tem exames?</string>
+    <string name="cfg_turma_tem_exames_sub">Ativa o botão de lançamento e a estrutura de exames na pauta</string>
+    <string name="btn_lancar_exames">Lançar Exames</string>
 
 </resources>

@@ -5,11 +5,13 @@ import com.ap.pautaa.Aluno
 import com.ap.pautaa.MTData
 import com.ap.pautaa.R
 import com.ap.pautaa.entity.Disciplina
+import com.ap.pautaa.main.ui.pauta.ConfiguracaoPauta
+import com.ap.pautaa.main.ui.pauta.PautaSettingsPrefs
+import com.ap.pautaa.main.ui.pauta.SharedPdfHelpers
 import com.itextpdf.text.BaseColor
 import com.itextpdf.text.Element
 import com.itextpdf.text.pdf.BaseFont
 import com.itextpdf.text.pdf.PdfContentByte
-import kotlin.math.round
 
 /**
  * Estilo 8 — Clipboard Laranja
@@ -167,7 +169,7 @@ object Estilo8ClipboardLaranja {
 
         // ── RODAPÉ ────────────────────────────────────────────────────
         desenharRodape(cb, bf, bfBold, fsRodape, contentX, contentW, y,
-            somaNotas, contNotas, COR_LINHA, COR_SUBTEXTO, COR_APROVADO, COR_REPROVADO, arredondar, context, aluno)
+            somaNotas, contNotas, COR_LINHA, COR_SUBTEXTO, COR_APROVADO, COR_REPROVADO, arredondar, context, aluno, disciplinas, notasAluno)
     }
 
     private fun desenharPontilhado(
@@ -199,25 +201,23 @@ object Estilo8ClipboardLaranja {
         corLinha: BaseColor, corSub: BaseColor, corAprov: BaseColor, corReprov: BaseColor,
         arredondar: (Float) -> String,
         context: Context? = null,
-        aluno: Aluno? = null
+        aluno: Aluno? = null,
+        disciplinas: List<Disciplina> = emptyList(),
+        notasAluno: Map<Long, MTData> = emptyMap()
     ) {
         val mediaGeral   = if (contNotas > 0) somaNotas / contNotas else null
-        val mediaArredondada = mediaGeral?.let { round(it).toInt() }
         val mediaStr     = if (mediaGeral != null) arredondar(mediaGeral) else "-"
         val textoAprovado = context?.getString(R.string.resultado_aprovado) ?: "APROVADO"
-        val textoReprovado = context?.getString(R.string.resultado_reprovado) ?: "REPROVADO"
-
-        val resultadoStr = if (aluno != null && (aluno.statusSaida == "saiu" || aluno.motivoSaida.isNotBlank())) {
-            val motivo = aluno.motivoSaida.lowercase().trim()
-            when {
-                motivo.contains("transfer") -> "TRANSFERIDO"
-                motivo.contains("desist")   -> "DESISTIDO"
-                motivo.contains("falec")    -> "FALECIDO"
-                motivo.isNotEmpty()         -> aluno.motivoSaida.uppercase()
-                else                        -> "DESISTIDO"
-            }
-        } else if (mediaArredondada != null) {
-            if (mediaArredondada >= 10) textoAprovado else textoReprovado
+        val config       = context?.let { PautaSettingsPrefs.carregarConfiguracao(it) } ?: ConfiguracaoPauta()
+        val resultadoStr = if (aluno != null) {
+            SharedPdfHelpers.resolverResultadoBilhetinho(
+                aluno = aluno,
+                mediaGeral = mediaGeral,
+                disciplinas = disciplinas,
+                notasAluno = notasAluno,
+                config = config,
+                context = context
+            )
         } else {
             "-"
         }

@@ -1404,5 +1404,8 @@
     <string name="cfg_anexar_estatistica_sub">Ajoute un tableau récapitulatif des résultats à la fin de la feuille</string>
     <string name="cfg_criterio_avaliacao">Critère d\'évaluation</string>
     <string name="cfg_sucesso_salvar">Paramètres enregistrés avec succès !</string>
+    <string name="cfg_turma_tem_exames_titulo">Cette classe a-t-elle des examens ?</string>
+    <string name="cfg_turma_tem_exames_sub">Active le bouton de saisie et la structure d\'examens dans la pauta</string>
+    <string name="btn_lancar_exames">Saisir les Examens</string>
 
 </resources>

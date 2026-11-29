@@ -115,6 +115,7 @@ private fun lerNota(txt: String, padrao: Float = 10f): Float =
 fun PautaConfiguracaoScreen(
     tituloPauta: String,
     tipoPauta: TipoPautaConfiguracao = TipoPautaConfiguracao.PAUTA_A4,
+    classeNumer: String = "",
     disciplinasTurma: List<String> = emptyList(),
     triggerSalvar: Int = 0,
     onBack: () -> Unit,
@@ -122,7 +123,7 @@ fun PautaConfiguracaoScreen(
     onGuardar: (ConfiguracaoPauta) -> Unit = {}
 ) {
     val context = LocalContext.current
-    val inicial = remember { PautaSettingsPrefs.carregarConfiguracao(context) }
+    val inicial = remember { PautaSettingsPrefs.carregarConfiguracao(context, classeNumer) }
 
     val disciplinas = remember(disciplinasTurma) {
         if (disciplinasTurma.isNotEmpty()) disciplinasTurma
@@ -199,6 +200,7 @@ fun PautaConfiguracaoScreen(
     var anexar by remember { mutableStateOf(inicial.anexarEstatistica) }
     var criterio by remember { mutableStateOf(inicial.criterioAvaliado) }
     var incluirAreas by remember { mutableStateOf(inicial.incluirAreasLetrasCiencias) }
+    var turmaTemExames by remember { mutableStateOf(inicial.turmaTemExames) }
     var notaLetras by remember { mutableStateOf(fmtNota(inicial.notaMinimaLetras)) }
     var notaCiencias by remember { mutableStateOf(fmtNota(inicial.notaMinimaCiencias)) }
     var notaPassagem by remember { mutableStateOf(fmtNota(inicial.notaMinimaPassagemClasse)) }
@@ -221,6 +223,7 @@ fun PautaConfiguracaoScreen(
             txt.replace(',', '.').toFloatOrNull()?.let { porDisciplina[d] = it }
         }
         return inicial.copy(
+            turmaTemExames = turmaTemExames,
             anexarEstatistica = anexar,
             criterioAvaliado = criterio,
             incluirAreasLetrasCiencias = incluirAreas,
@@ -323,6 +326,8 @@ fun PautaConfiguracaoScreen(
                                 AbaConfiguracao.NOTAS -> AbaNotas(
                                     tipoPauta = tipoPauta,
                                     disciplinas = disciplinas,
+                                    turmaTemExames = turmaTemExames,
+                                    onTurmaTemExamesChange = { turmaTemExames = it },
                                     disciplinasObrigatorias = disciplinasObrigatorias,
                                     onDisciplinasObrigatoriasChange = { disciplinasObrigatorias = it },
                                     mapaNotas = mapaNotas,
@@ -606,6 +611,8 @@ private fun AbaPagina(
 private fun AbaNotas(
     tipoPauta: TipoPautaConfiguracao,
     disciplinas: List<String>,
+    turmaTemExames: Boolean,
+    onTurmaTemExamesChange: (Boolean) -> Unit,
     disciplinasObrigatorias: Set<String>,
     onDisciplinasObrigatoriasChange: (Set<String>) -> Unit,
     mapaNotas: MutableMap<String, String>,
@@ -618,6 +625,16 @@ private fun AbaNotas(
     incluirAreas: Boolean,
     onIncluirAreas: (Boolean) -> Unit
 ) {
+    // PERGUNTA 0: ESTA TURMA TEM EXAMES?
+    GrupoCard {
+        LinhaSwitch(
+            titulo = stringResource(R.string.cfg_turma_tem_exames_titulo),
+            valor = turmaTemExames,
+            onChange = onTurmaTemExamesChange,
+            subtitulo = stringResource(R.string.cfg_turma_tem_exames_sub)
+        )
+    }
+
     // PERGUNTA 1: QUEM PODE ADMITIR OU PASSAR DE CLASSE?
     val tituloPergunta1 = if (tipoPauta == TipoPautaConfiguracao.PAUTA_FREQUENCIA) {
         stringResource(R.string.cfg_quem_pode_admitir)

@@ -59,6 +59,7 @@ data class PautaTopBarActions(
 fun PautaScreen(
     turmaId: String,
     onBack: () -> Unit,
+    onAbrirLancarExames: ((turmaId: String) -> Unit)? = null,
     onTopBarActionsChange: (PautaTopBarActions) -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -332,6 +333,7 @@ fun PautaScreen(
             PautaConfiguracaoScreen(
                 tituloPauta = tituloPautaConfigurar,
                 tipoPauta = tipoConfig,
+                classeNumer = classeNumer,
                 disciplinasTurma = disciplinasTurma,
                 triggerSalvar = triggerSalvarConfig,
                 onBack = {
@@ -350,9 +352,11 @@ fun PautaScreen(
             PautaConteudoPrincipal(
                 turmaId = turmaIdLong,
                 nomeTurma = nomeTurma,
+                classeNumer = classeNumer,
+                onAbrirLancarExames = if (onAbrirLancarExames != null) { { onAbrirLancarExames(turmaId) } } else null,
                 onGerarA4 = {
                     if (turmaIdLong != 0L) {
-                        val config = PautaSettingsPrefs.carregarConfiguracao(context)
+                        val config = PautaSettingsPrefs.carregarConfiguracao(context, classeNumer)
                         a4PdfGenerator.iniciar(config)
                     } else erroTurmaNaoEncontrada()
                 },
@@ -363,7 +367,7 @@ fun PautaScreen(
                 },
                 onGerarPautaFrequencia = {
                     if (turmaIdLong != 0L) {
-                        val config = PautaSettingsPrefs.carregarConfiguracao(context)
+                        val config = PautaSettingsPrefs.carregarConfiguracao(context, classeNumer)
                         pautaFrequenciaPdfGenerator.iniciar(config)
                     } else erroTurmaNaoEncontrada()
                 },
@@ -374,7 +378,7 @@ fun PautaScreen(
                 },
                 onGerarPautaExames = {
                     if (turmaIdLong != 0L) {
-                        val config = PautaSettingsPrefs.carregarConfiguracao(context)
+                        val config = PautaSettingsPrefs.carregarConfiguracao(context, classeNumer)
                         pautaExamesPdfGenerator.iniciar(config)
                     } else erroTurmaNaoEncontrada()
                 },
@@ -434,6 +438,8 @@ private data class SecaoPauta(
 private fun PautaConteudoPrincipal(
     turmaId: Long,
     nomeTurma: String,
+    classeNumer: String = "",
+    onAbrirLancarExames: (() -> Unit)? = null,
     onGerarA4: () -> Unit,
     onAbrirConfiguracaoA4: () -> Unit,
     onGerarPautaFrequencia: () -> Unit,
@@ -451,6 +457,9 @@ private fun PautaConteudoPrincipal(
     amostraBoletim: suspend (Uri) -> Unit,
     amostraBilhetinho: suspend (BilhetinhoPdfGenerator, Uri) -> Unit
 ) {
+    val context = LocalContext.current
+    val config = remember(classeNumer) { PautaSettingsPrefs.carregarConfiguracao(context, classeNumer) }
+
     val txtEmBranco = stringResource(R.string.em_branco)
     val txtPautaA4 = stringResource(R.string.pauta_a4)
     val txtPautaFrequencia = stringResource(R.string.pauta_com_frequencia)
@@ -537,8 +546,51 @@ private fun PautaConteudoPrincipal(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp)
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
+        if (config.turmaTemExames && onAbrirLancarExames != null) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .clickable { onAbrirLancarExames() }
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp)
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.btn_lancar_exames),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = stringResource(R.string.cfg_turma_tem_exames_sub),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Button(
+                            onClick = onAbrirLancarExames,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary
+                            )
+                        ) {
+                            Text(stringResource(R.string.btn_lancar_exames))
+                        }
+                    }
+                }
+            }
+        }
+
         items(secoes, key = { it.titulo }) { secao ->
             when (secao.disposicao) {
                 DisposicaoSecao.GRID -> SecaoPautaGrid(secao, contarAlunos)

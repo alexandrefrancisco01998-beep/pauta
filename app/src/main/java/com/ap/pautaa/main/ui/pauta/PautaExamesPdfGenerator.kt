@@ -16,9 +16,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.CoroutineScope
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.AlunoHelper
@@ -853,6 +856,17 @@ private fun DialogoJuriContent(
     var numeroAlunos by remember { mutableStateOf("") }
     var erro by remember { mutableStateOf<String?>(null) }
     val keyboardController = LocalSoftwareKeyboardController.current
+    val focusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(gerarPorJuri) {
+        if (gerarPorJuri) {
+            delay(150)
+            try {
+                focusRequester.requestFocus()
+                keyboardController?.show()
+            } catch (_: Exception) {}
+        }
+    }
 
     Column(Modifier.padding(24.dp)) {
         Text(stringResource(R.string.pauta_de_exames), style = MaterialTheme.typography.titleLarge)
@@ -869,6 +883,7 @@ private fun DialogoJuriContent(
                 value = numeroAlunos,
                 onValueChange = { numeroAlunos = it; erro = null },
                 label = { Text(stringResource(R.string.n_de_alunos_por_juri)) },
+                singleLine = true,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Number,
                     imeAction = ImeAction.Done
@@ -880,7 +895,9 @@ private fun DialogoJuriContent(
                 ),
                 isError = erro != null,
                 supportingText = { erro?.let { Text(it) } },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(focusRequester)
             )
         }
 

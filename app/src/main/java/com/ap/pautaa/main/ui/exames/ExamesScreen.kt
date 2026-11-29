@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.ap.pautaa.R
 
@@ -269,7 +270,8 @@ private fun CampoNota(
             isError = erro != null,
             placeholder = { Text(if (isEducacaoFisica) stringResource(R.string.placeholder_nota) else stringResource(R.string.placeholder_intervalo_nota)) },
             keyboardOptions = KeyboardOptions(
-                keyboardType = if (isEducacaoFisica) KeyboardType.Text else KeyboardType.Decimal
+                keyboardType = if (isEducacaoFisica) KeyboardType.Text else KeyboardType.Number,
+                imeAction = ImeAction.Next
             ),
             modifier = Modifier
                 .fillMaxWidth()

@@ -15,6 +15,7 @@ object PautaSettingsPrefs {
 
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
+            .putBoolean("turmaTemExames", config.turmaTemExames)
             .putBoolean("anexarEstatistica", config.anexarEstatistica)
             .putString("criterioAvaliado", config.criterioAvaliado.name)
             .putString("criterioExclusao", config.criterioExclusao.name)
@@ -32,8 +33,13 @@ object PautaSettingsPrefs {
             .apply()
     }
 
-    fun carregarConfiguracao(context: Context): ConfiguracaoPauta {
+    fun carregarConfiguracao(context: Context, classeNumer: String = ""): ConfiguracaoPauta {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val numClasse = classeNumer.replace(Regex("[^0-9]"), "").toIntOrNull() ?: 0
+        val ehClasseExamePadrao = numClasse == 6 || numClasse == 9 || numClasse == 12 ||
+                classeNumer.contains("6") || classeNumer.contains("9") || classeNumer.contains("12")
+        val temExames = prefs.getBoolean("turmaTemExames", ehClasseExamePadrao)
+
         val anexar = prefs.getBoolean("anexarEstatistica", true)
         val avaliadoStr = prefs.getString("criterioAvaliado", "AT") ?: "AT"
         val exclusaoStr = prefs.getString("criterioExclusao", "TODOS") ?: "TODOS"
@@ -75,6 +81,7 @@ object PautaSettingsPrefs {
         val maiusculas = prefs.getBoolean("nomesEmMaiusculas", true)
 
         return ConfiguracaoPauta(
+            turmaTemExames = temExames,
             anexarEstatistica = anexar,
             criterioAvaliado = avaliado,
             criterioExclusao = exclusao,

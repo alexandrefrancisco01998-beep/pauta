@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
+import com.ap.pautaa.DisciplinaHelper
 import com.ap.pautaa.ExameHelper
 import com.ap.pautaa.MTHelper
 import com.ap.pautaa.R
@@ -57,6 +58,7 @@ class ExamesViewModel(
     private val mtHelper = MTHelper(application)
     private val exameHelper = ExameHelper(application)
     private val alunoHelper = AlunoHelper(application)
+    private val disciplinaHelper = DisciplinaHelper(application)
     private val disciplinaDao = AppDatabase.getDatabase(application).disciplinaDao()
 
     private val _uiState = MutableStateFlow(ExamesUiState())
@@ -88,7 +90,12 @@ class ExamesViewModel(
             _uiState.update { it.copy(carregandoDisciplinas = true) }
 
             val disciplinas = withContext(Dispatchers.IO) {
-                disciplinaDao.buscarPorTurmaIdSync(turmaId).map { DisciplinaSimples(it.id, it.nome) }
+                val locais = disciplinaDao.buscarPorTurmaIdSync(turmaId)
+                if (locais.isNotEmpty()) {
+                    locais.map { DisciplinaSimples(it.id, it.nome) }
+                } else {
+                    disciplinaHelper.getDisciplinasByTurma(turmaId).map { DisciplinaSimples(it.id, it.nome) }
+                }
             }
 
             _uiState.update {

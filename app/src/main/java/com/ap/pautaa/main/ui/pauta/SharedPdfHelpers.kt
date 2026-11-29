@@ -7,6 +7,7 @@ import android.graphics.drawable.Drawable
 import androidx.core.content.ContextCompat
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.MTData
+import com.ap.pautaa.R
 import com.ap.pautaa.entity.Disciplina
 import com.itextpdf.text.*
 import com.itextpdf.text.pdf.*
@@ -76,6 +77,63 @@ object SharedPdfHelpers {
         return valor?.let {
             String.format(Locale.US, "%.1f", it)
         } ?: "---"
+    }
+
+    /**
+     * Resolve o resultado do aluno no bilhetinho respeitando a mesma regra da pauta
+     * e a configuração definida pelo professor.
+     */
+    fun resolverResultadoBilhetinho(
+        aluno: Aluno,
+        mediaGeral: Float?,
+        disciplinas: List<Disciplina>,
+        notasAluno: Map<Long, MTData>,
+        config: ConfiguracaoPauta,
+        context: Context?
+    ): String {
+        if (aluno.statusSaida == "saiu" || aluno.motivoSaida.isNotBlank()) {
+            val motivo = aluno.motivoSaida.lowercase().trim()
+            return when {
+                motivo.contains("transfer") -> "TRANSFERIDO"
+                motivo.contains("desist")   -> "DESISTIDO"
+                motivo.contains("falec")    -> "FALECIDO"
+                motivo.isNotEmpty()         -> aluno.motivoSaida.uppercase()
+                else                        -> "DESISTIDO"
+            }
+        }
+
+        if (mediaGeral == null) return "-"
+
+        val mediaArredondada = round(mediaGeral).toInt()
+        val notaMinimaPassagem = round(config.notaMinimaPassagemClasse).toInt()
+
+        var reprovouObrigatoria = false
+        if (config.disciplinasObrigatoriasAdmissao.isNotEmpty()) {
+            disciplinas.forEach { disc ->
+                val ehObrigatoria = config.disciplinasObrigatoriasAdmissao.any {
+                    it.contains(disc.nome, ignoreCase = true) || disc.nome.contains(it, ignoreCase = true)
+                }
+                if (ehObrigatoria) {
+                    val mtData = notasAluno[disc.id]
+                    val notaFinalDisc = if (temTodasNotasTrimestre(mtData)) mtData?.mediaFinal else null
+                    val notaFinalArred = notaFinalDisc?.let { round(it).toInt() }
+                    val minIndividual = (config.notasMinimasPorDisciplina[disc.nome] ?: config.notaMinimaPassagemClasse).let { round(it).toInt() }
+
+                    if (notaFinalArred == null || notaFinalArred < minIndividual) {
+                        reprovouObrigatoria = true
+                    }
+                }
+            }
+        }
+
+        val textoAprovado = context?.getString(R.string.resultado_aprovado) ?: "APROVADO"
+        val textoReprovado = context?.getString(R.string.resultado_reprovado) ?: "REPROVADO"
+
+        return if (!reprovouObrigatoria && mediaArredondada >= notaMinimaPassagem) {
+            textoAprovado
+        } else {
+            textoReprovado
+        }
     }
 
     // Formatar nota como Float

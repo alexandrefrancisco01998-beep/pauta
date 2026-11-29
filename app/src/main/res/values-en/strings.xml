@@ -1410,5 +1410,8 @@
     <string name="cfg_anexar_estatistica_sub">Appends a summary statistics table at the end of the sheet</string>
     <string name="cfg_criterio_avaliacao">Evaluation Criterion</string>
     <string name="cfg_sucesso_salvar">Settings saved successfully!</string>
+    <string name="cfg_turma_tem_exames_titulo">Does this class have exams?</string>
+    <string name="cfg_turma_tem_exames_sub">Enables the exam entry button and exam sheet structure</string>
+    <string name="btn_lancar_exames">Enter Exam Grades</string>
 
 </resources>

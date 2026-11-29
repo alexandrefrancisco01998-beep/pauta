@@ -508,6 +508,7 @@ fun App(
                                 PautaScreen(
                                     turmaId = pauta.turmaId,
                                     onBack = { navController.popBackStack() },
+                                    onAbrirLancarExames = { id -> navController.navigate(Exames(turmaId = id)) },
                                     onTopBarActionsChange = { pautaActions = it }
                                 )
                             }
