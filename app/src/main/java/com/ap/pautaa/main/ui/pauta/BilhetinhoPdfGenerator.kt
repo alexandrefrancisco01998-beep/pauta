@@ -256,9 +256,13 @@ class BilhetinhoPdfGenerator(
             TipoPeriodo.PRIMEIRO_TRIMESTRE -> mtData.mt1
             TipoPeriodo.SEGUNDO_TRIMESTRE  -> mtData.mt2
             TipoPeriodo.TERCEIRO_TRIMESTRE -> mtData.mt3
-            TipoPeriodo.RESULTADO_FINAL    -> mtData.mediaFinal
-                ?: listOfNotNull(mtData.mt1, mtData.mt2, mtData.mt3)
-                    .let { if (it.isEmpty()) null else it.average().toFloat() }
+            TipoPeriodo.RESULTADO_FINAL    -> {
+                if (SharedPdfHelpers.temTodasNotasTrimestre(mtData)) {
+                    mtData.mediaFinal ?: ((mtData.mt1!! + mtData.mt2!! + mtData.mt3!!) / 3f)
+                } else {
+                    null
+                }
+            }
         }
         return notaRaw?.let { round(it) }
     }

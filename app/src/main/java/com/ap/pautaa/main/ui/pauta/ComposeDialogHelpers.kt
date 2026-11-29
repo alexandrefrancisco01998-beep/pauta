@@ -1,5 +1,6 @@
 package com.ap.pautaa.main.ui.pauta
 
+import android.view.WindowManager
 import androidx.appcompat.app.AlertDialog
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
@@ -48,6 +49,16 @@ fun ComponentActivity.mostrarDialogoCompose(
         .setView(composeView)
         .setCancelable(cancelable)
         .create()
+
+    dialog.window?.clearFlags(
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+        WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
+    )
+    dialog.window?.setSoftInputMode(
+        WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE or
+        WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+    )
+
     dialog.show()
     return dialog
 }

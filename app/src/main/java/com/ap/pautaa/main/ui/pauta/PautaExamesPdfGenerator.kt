@@ -852,8 +852,8 @@ private fun DialogoJuriContent(
     onContinuar: (gerarPorJuri: Boolean, alunosPorJuri: Int) -> Unit,
     onCancelar: () -> Unit
 ) {
-    var gerarPorJuri by remember { mutableStateOf(false) }
-    var numeroAlunos by remember { mutableStateOf("") }
+    var gerarPorJuri by remember { mutableStateOf(true) }
+    var numeroAlunos by remember { mutableStateOf("25") }
     var erro by remember { mutableStateOf<String?>(null) }
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
@@ -861,10 +861,10 @@ private fun DialogoJuriContent(
     LaunchedEffect(gerarPorJuri) {
         if (gerarPorJuri) {
             delay(150)
-            try {
+            runCatching {
                 focusRequester.requestFocus()
                 keyboardController?.show()
-            } catch (_: Exception) {}
+            }
         }
     }
 
@@ -881,7 +881,10 @@ private fun DialogoJuriContent(
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
                 value = numeroAlunos,
-                onValueChange = { numeroAlunos = it; erro = null },
+                onValueChange = { input ->
+                    numeroAlunos = input.filter { it.isDigit() }
+                    erro = null
+                },
                 label = { Text(stringResource(R.string.n_de_alunos_por_juri)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
