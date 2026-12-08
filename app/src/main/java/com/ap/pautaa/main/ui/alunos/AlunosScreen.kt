@@ -537,7 +537,7 @@ private fun massAddAlunos(
         else     -> (10..14).random()
     }
 
-    val existentes = alunoHelper.getAlunosByDisciplina(turmaId)
+    val existentes = alunoHelper.getAlunosByTurma(turmaId)
         .map { it.nome.trim().lowercase() }
         .toSet()
     val jaAdicionados = mutableSetOf<String>()
