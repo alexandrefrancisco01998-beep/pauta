@@ -250,15 +250,19 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
         userRef.child("followers").get().addOnSuccessListener { snapshot ->
             if (observedUserId != userId) return@addOnSuccessListener
             val count = snapshot.childrenCount.toInt()
-            _uiState.update { it.copy(seguidores = count) }
-            firestore.collection("users").document(userId).update("followersCount", count)
+            if (count != _uiState.value.seguidores) {
+                _uiState.update { it.copy(seguidores = count) }
+                firestore.collection("users").document(userId).update("followersCount", count)
+            }
         }
 
         userRef.child("following").get().addOnSuccessListener { snapshot ->
             if (observedUserId != userId) return@addOnSuccessListener
             val count = snapshot.childrenCount.toInt()
-            _uiState.update { it.copy(seguindo = count) }
-            firestore.collection("users").document(userId).update("followingCount", count)
+            if (count != _uiState.value.seguindo) {
+                _uiState.update { it.copy(seguindo = count) }
+                firestore.collection("users").document(userId).update("followingCount", count)
+            }
             salvarCache(_uiState.value.sobre)
         }
     }

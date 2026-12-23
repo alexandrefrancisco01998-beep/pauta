@@ -294,9 +294,6 @@ export const lancarNotasIndividuais = functions.https.onCall(
             `${caminho}/atualizadoEm`
           ] = admin.database.ServerValue.TIMESTAMP;
 
-          // Um documento NotificacaoNota por campo alterado: o modelo do
-          // app só suporta um valorNota/tipo por notificação, então uma
-          // chamada com várias notas gera várias notificações aqui.
           for (const alteracao of alunoInfo.alteracoes) {
             adicionarNotificacao({
               uid,

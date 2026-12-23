@@ -84,8 +84,14 @@ class NotasCacheOnline(
     fun get(alunoId: Long, campo: Int): String =
         cache[alunoId]?.get(campo) ?: ""
 
-    /** Atualiza cache e persiste no Firestore. */
+    /** Atualiza cache e persiste no Firestore apenas se o valor tiver mudado. */
     suspend fun set(alunoId: Long, campo: Int, valor: String) {
+        val valorAnterior = get(alunoId, campo)
+        if (valor == valorAnterior) {
+            // Nota não mudou — evita pedido de rede desnecessário ao Firestore.
+            return
+        }
+
         cache.getOrPut(alunoId) { HashMap() }[campo] = valor
         val firestoreId = firestoreIdPorAluno[alunoId] ?: return
         if (disciplinaFirestoreId.isBlank()) return

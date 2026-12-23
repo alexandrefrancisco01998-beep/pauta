@@ -4,7 +4,6 @@ import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
-import com.ap.pautaa.backupautmatico.BackupAgendador
 import com.ap.pautaa.main.theme.AppSettings
 import com.ap.pautaa.pro.ProStatusChecker
 import com.google.firebase.FirebaseApp
@@ -40,7 +39,8 @@ class MyApp : Application() {
         ProStatusChecker.init(this)
 
         // ── BACKUP ────────────────────────────────────────────────────────────
-        BackupAgendador.activar(this)
+        // Backup automático periódico desativado — backups são acionados apenas manualmente pelo utilizador.
+
 
         // ── CANAIS DE NOTIFICAÇÃO ─────────────────────────────────────────────
         criarCanalNotificacao(

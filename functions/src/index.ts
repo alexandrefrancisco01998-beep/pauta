@@ -1,4 +1,3 @@
-
 export { notificarNovoSeguidor } from "./functions/notificarNovoSeguidor";
 export { buscarNotificacoesPendentes } from "./functions/buscarNotificacoesPendentes";
 export { marcarNotificacoesLidas } from "./functions/marcarNotificacoesLidas";
@@ -17,21 +16,10 @@ export { lancarNotasIndividuais } from "./functions/backup/lancarNotasIndividuai
 export { restaurarBackupTurmas } from "./functions/restaurarBackupTurmas";
 export { entrarNaSala } from "./functions/entrarNaSala";
 export { gerarCaderneta } from "./functions/gerarCaderneta";
-export { processDebitoPayment, checkDebitoPayStatus, debitoPayWebhook , verificarAcessoPro} from "./functions/debitoPay";
-export { criarBackupTurma }      from "./functions/backup/criarBackupTurma";
+export { processDebitoPayment, checkDebitoPayStatus, debitoPayWebhook, verificarAcessoPro } from "./functions/debitoPay";
+export { criarBackupTurma } from "./functions/backup/criarBackupTurma";
 export { consultarNotasPorCodigo } from "./functions/consulta/consultarNotasPorCodigo";
 export { listarFilhosVinculados, removerVinculoFilho } from "./functions/consulta/vinculosFilhos";
 export { enviarNotificacaoParaUsuario, enviarNotificacaoParaVarios } from "./functions/notificacoes/enviarPush";
 export { registrarFcmToken } from "./functions/notificacoes/registrarFcmToken";
-
-export {
-  testPublishLessonNow,
-  seedTopicBank,
-  scheduledFacebookPost,
-  publishNow,
-} from "./functions/facebookbot";
-
-export { extrairNomesFoto }      from "./functions/extrairNomesFoto";
-
-
-
+export { extrairNomesFoto } from "./functions/extrairNomesFoto";

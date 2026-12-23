@@ -81,7 +81,7 @@ object NivelCumprimentoOnlineRepository {
         return NivelCumprimento(linhas)
     }
 
-    /** Grava (com merge) uma única célula — chamada a cada edição do professor. */
+    /** Grava (com merge) uma única célula — apenas se o valor de ap ou ad tiver mudado. */
     suspend fun salvarCelula(
         firestore: FirebaseFirestore,
         salaId: String,
@@ -89,8 +89,14 @@ object NivelCumprimentoOnlineRepository {
         disciplina: String,
         classeIndex: Int,
         ap: Int,
-        ad: Int
+        ad: Int,
+        valorAnterior: ApAd? = null
     ) {
+        if (valorAnterior != null && valorAnterior.ap == ap && valorAnterior.ad == ad) {
+            // Célula não sofreu alteração real — evita pedido de rede ao Firestore.
+            return
+        }
+
         val dados = mapOf(
             "disciplinas" to mapOf(
                 chaveSegura(disciplina) to mapOf(

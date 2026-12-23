@@ -337,16 +337,17 @@ fun AlunosSalaOnlineScreen(
                             "dataCriacao" to Timestamp.now()
                         )
 
-                        firestore.collection("salas")
+                        val batch = firestore.batch()
+                        val novoAlunoRef = firestore.collection("salas")
                             .document(salaId)
                             .collection("alunos")
-                            .add(alunoData)
-                            .await()
+                            .document()
+                        batch.set(novoAlunoRef, alunoData)
 
-                        firestore.collection("salas")
-                            .document(salaId)
-                            .update("totalAlunos", FieldValue.increment(1))
-                            .await()
+                        val salaRef = firestore.collection("salas").document(salaId)
+                        batch.update(salaRef, "totalAlunos", FieldValue.increment(1))
+
+                        batch.commit().await()
 
                         Toast.makeText(context, strAddSucesso, Toast.LENGTH_SHORT).show()
                     } catch (e: Exception) {
@@ -403,12 +404,13 @@ fun AlunosSalaOnlineScreen(
                             val docs = firestore.collection("salas").document(salaId)
                                 .collection("alunos").get().await()
                             val target = docs.documents.find { it.id.hashCode().toLong() == aluno.id }
-                            target?.reference?.delete()?.await()
-
-                            firestore.collection("salas")
-                                .document(salaId)
-                                .update("totalAlunos", FieldValue.increment(-1))
-                                .await()
+                            if (target != null) {
+                                val batch = firestore.batch()
+                                batch.delete(target.reference)
+                                val salaRef = firestore.collection("salas").document(salaId)
+                                batch.update(salaRef, "totalAlunos", FieldValue.increment(-1))
+                                batch.commit().await()
+                            }
 
                             Toast.makeText(context, strRemovidoSucesso, Toast.LENGTH_SHORT).show()
                         } catch (e: Exception) {

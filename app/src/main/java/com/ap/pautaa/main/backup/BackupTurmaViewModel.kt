@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
 import com.ap.pautaa.R
+import com.ap.pautaa.backupautmatico.BackupAgendador
 import com.ap.pautaa.entity.Turma
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.Dispatchers
@@ -61,12 +62,15 @@ class BackupTurmaViewModel(
 
             withContext(Dispatchers.Main) {
                 _estado.value = when (resultado) {
-                    is BackupTurmaEnviador.Resultado.Sucesso -> EstadoBackupTurma.Concluido(
-                        codigoTurma = resultado.codigoTurma,
-                        totalAlunos = resultado.totalAlunos,
-                        totalDisciplinas = resultado.totalDisciplinas,
-                        totalNotas = resultado.totalNotas
-                    )
+                    is BackupTurmaEnviador.Resultado.Sucesso -> {
+                        BackupAgendador.salvarDataUltimoBackup(context)
+                        EstadoBackupTurma.Concluido(
+                            codigoTurma = resultado.codigoTurma,
+                            totalAlunos = resultado.totalAlunos,
+                            totalDisciplinas = resultado.totalDisciplinas,
+                            totalNotas = resultado.totalNotas
+                        )
+                    }
                     is BackupTurmaEnviador.Resultado.Falha -> EstadoBackupTurma.Erro(
                         titulo = context.getString(R.string.online_erro_criar_sala, "").removeSuffix(": "),
                         mensagem = resultado.mensagemAmigavel

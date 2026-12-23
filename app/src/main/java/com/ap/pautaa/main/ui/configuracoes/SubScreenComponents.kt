@@ -139,6 +139,14 @@ internal fun guardarCampoPerfil(
         onResult(usuarioNaoAutenticado)
         return
     }
+
+    val valorAtualCache = carregarCampoDoCache(context, campo)
+    if (valor.trim() == valorAtualCache.trim()) {
+        // Valor não mudou — conclui imediatamente sem gerar pedido de rede ao Firestore.
+        onResult(null)
+        return
+    }
+
     FirebaseFirestore.getInstance().collection("users").document(uid)
         .update(campo, valor)
         .addOnSuccessListener {

@@ -1,6 +1,7 @@
 package com.ap.pautaa
 
 import android.content.Context
+import android.util.Log
 import androidx.work.*
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
@@ -21,9 +22,20 @@ class TokenSyncWorker(
         return try {
             withContext(Dispatchers.IO) {
                 val token = FirebaseMessaging.getInstance().token.await()
+                val prefs = applicationContext.getSharedPreferences("token_sync_prefs", Context.MODE_PRIVATE)
+                val lastSyncedKey = "last_fcm_token_$userId"
+                val lastSyncedToken = prefs.getString(lastSyncedKey, null)
+
+                if (token.isNotBlank() && token == lastSyncedToken) {
+                    Log.d("TokenSyncWorker", "Token FCM idêntico ao já sincronizado. Ignorando escrita no Firestore.")
+                    return@withContext
+                }
+
                 FirebaseFirestore.getInstance().collection("users").document(userId)
                     .set(mapOf("fcmToken" to token), SetOptions.merge())
                     .await()
+
+                prefs.edit().putString(lastSyncedKey, token).apply()
             }
             Result.success()
         } catch (e: Exception) {

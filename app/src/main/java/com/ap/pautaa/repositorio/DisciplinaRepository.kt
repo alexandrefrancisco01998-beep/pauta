@@ -14,7 +14,13 @@ class DisciplinaRepository(context: Context) {
     }
 
     suspend fun updateDisciplina(disciplina: Disciplina) {
-        disciplinaDao.atualizar(disciplina)
+        val idLong = disciplina.id
+        val existente = if (idLong > 0) disciplinaDao.buscarPorId(idLong) else null
+        val codigoManter = disciplina.codigo_unico ?: existente?.codigo_unico
+        
+        disciplinaDao.atualizar(
+            disciplina.copy(codigo_unico = codigoManter)
+        )
     }
 
     suspend fun deleteDisciplina(disciplina: Disciplina) {
@@ -29,7 +35,6 @@ class DisciplinaRepository(context: Context) {
         return disciplinaDao.buscarTodas()
     }
 
-    // Aqui está o método que estava faltando
     fun getDisciplinasByTurmaLive(turmaId: Long): LiveData<List<Disciplina>> {
         return disciplinaDao.buscarPorTurmaId(turmaId)
     }

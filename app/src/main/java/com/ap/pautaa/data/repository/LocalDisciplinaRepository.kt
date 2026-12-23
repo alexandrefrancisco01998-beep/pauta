@@ -14,7 +14,6 @@ class LocalDisciplinaRepository(
     override fun getDisciplinas(parentId: String): Flow<List<DisciplinaModel>> {
         val turmaId = parentId.toLongOrNull() ?: 0L
 
-        // Converte o LiveData do DAO em Flow e mapeia para o modelo de domínio
         return disciplinaDao.buscarPorTurmaId(turmaId).asFlow().map { lista ->
             lista.map { entity ->
                 DisciplinaModel(
@@ -23,7 +22,8 @@ class LocalDisciplinaRepository(
                     professor = entity.prof,
                     cargaHoraria = entity.nomecarga,
                     detalhes = entity.descricao,
-                    turmaId = entity.turmaId
+                    turmaId = entity.turmaId,
+                    codigoUnico = entity.codigo_unico
                 )
             }
         }
@@ -36,20 +36,26 @@ class LocalDisciplinaRepository(
                 prof = disciplina.professor,
                 nomecarga = disciplina.cargaHoraria,
                 descricao = disciplina.detalhes,
-                turmaId = parentId.toLongOrNull() ?: 0L
+                turmaId = parentId.toLongOrNull() ?: 0L,
+                codigo_unico = disciplina.codigoUnico
             )
         )
     }
 
     override suspend fun atualizarDisciplina(parentId: String, disciplina: DisciplinaModel): Result<Unit> = runCatching {
+        val idLong = disciplina.id.toLongOrNull() ?: 0L
+        val existente = disciplinaDao.buscarPorId(idLong)
+        val codigoUnicoManter = disciplina.codigoUnico ?: existente?.codigo_unico
+
         disciplinaDao.atualizar(
             Disciplina(
-                id = disciplina.id.toLongOrNull() ?: 0L,
+                id = idLong,
                 nome = disciplina.nome,
                 prof = disciplina.professor,
                 nomecarga = disciplina.cargaHoraria,
                 descricao = disciplina.detalhes,
-                turmaId = parentId.toLongOrNull() ?: 0L
+                turmaId = parentId.toLongOrNull() ?: 0L,
+                codigo_unico = codigoUnicoManter
             )
         )
     }
@@ -62,7 +68,8 @@ class LocalDisciplinaRepository(
                 prof = disciplina.professor,
                 nomecarga = disciplina.cargaHoraria,
                 descricao = disciplina.detalhes,
-                turmaId = parentId.toLongOrNull() ?: 0L
+                turmaId = parentId.toLongOrNull() ?: 0L,
+                codigo_unico = disciplina.codigoUnico
             )
         )
     }

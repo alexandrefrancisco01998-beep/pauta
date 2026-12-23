@@ -1,8 +1,17 @@
 package com.ap.pautaa.main.ui.perfil
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.LocationCity
@@ -10,6 +19,8 @@ import androidx.compose.material.icons.outlined.MilitaryTech
 import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material.icons.outlined.WorkHistory
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,7 +29,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -29,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.R
 import com.ap.pautaa.perfil.repositorio.PerfilProfessorData
+import java.util.Calendar
 
 enum class CardInteracao {
     ULTIMA_AVALIACAO,
@@ -101,37 +112,43 @@ fun InteracaoCard(
     )
 
     Column(
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
     ) {
         Text(
             text = stringResource(R.string.perfil_resumo_profissional_titulo),
             fontSize = 18.sp,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+            modifier = Modifier.padding(vertical = 8.dp)
         )
 
-        val linhaCor = MaterialTheme.colorScheme.outlineVariant
-
-        HorizontalDivider(linhaCor)
-
-        itens.chunked(3).forEachIndexed { _, linha ->
-            Row(modifier = Modifier.fillMaxWidth()) {
-                linha.forEachIndexed { indiceColuna, item ->
-                    GradeItem(
-                        modifier = Modifier.weight(1f),
-                        icon = item.icon,
-                        valor = item.valor,
-                        rotulo = item.rotulo,
-                        isClickable = isDono,
-                        onClick = { onAbrirCard(item.tipo, data) }
-                    )
-                    if (indiceColuna < linha.size - 1) {
-                        VerticalDivider(linhaCor)
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            itens.chunked(3).forEach { linha ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    linha.forEach { item ->
+                        GradeItem(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                            icon = item.icon,
+                            valor = item.valor,
+                            rotulo = item.rotulo,
+                            isClickable = isDono,
+                            onClick = { onAbrirCard(item.tipo, data) }
+                        )
                     }
                 }
             }
-            HorizontalDivider(linhaCor)
         }
     }
 }
@@ -141,25 +158,10 @@ private fun calcularAnosServico(
     placeholder: String
 ): String {
     val ano = anoInicio.toIntOrNull() ?: return placeholder
-    val anoAtual = java.util.Calendar.getInstance()
-        .get(java.util.Calendar.YEAR)
+    val anoAtual = Calendar.getInstance()
+        .get(Calendar.YEAR)
 
     return (anoAtual - ano).coerceAtLeast(0).toString()
-}
-
-@Composable
-private fun HorizontalDivider(cor: Color? = null) {
-    // Divisor horizontal corrigido utilizando Color do Compose
-}
-
-@Composable
-private fun VerticalDivider(cor: Color) {
-    Box(
-        modifier = Modifier
-            .fillMaxHeight()
-            .width(1.dp)
-            .background(cor)
-    )
 }
 
 @Composable
@@ -171,47 +173,52 @@ private fun GradeItem(
     isClickable: Boolean,
     onClick: () -> Unit
 ) {
-    val itemModifier = if (isClickable) {
-        modifier.clickable(onClick = onClick)
-    } else {
-        modifier
-    }
+    val cardClickModifier = if (isClickable) Modifier.clickable(onClick = onClick) else Modifier
 
-    Column(
-        modifier = itemModifier
-            .padding(vertical = 20.dp, horizontal = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(cardClickModifier),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = rotulo,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(28.dp)
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 16.dp, horizontal = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = rotulo,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(26.dp)
+            )
 
-        Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-        Text(
-            text = valor,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth()
-        )
+            Text(
+                text = valor,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth()
+            )
 
-        Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(2.dp))
 
-        Text(
-            text = rotulo,
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth()
-        )
+            Text(
+                text = rotulo,
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
     }
 }

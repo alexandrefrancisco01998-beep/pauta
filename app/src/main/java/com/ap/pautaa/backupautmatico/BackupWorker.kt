@@ -59,7 +59,8 @@ class BackupWorker(
                 }
             }
 
-            Log.d(TAG, "BACKUP AUTOMÁTICO CONCLUÍDO")
+            Log.d(TAG, "BACKUP MANUAL CONCLUÍDO COM SUCESSO")
+            BackupAgendador.salvarDataUltimoBackup(context)
             Result.success()
 
         } catch (e: Exception) {

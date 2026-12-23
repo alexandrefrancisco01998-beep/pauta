@@ -3,65 +3,22 @@ package com.ap.pautaa.backupautmatico
 import android.content.Context
 import android.util.Log
 import androidx.work.*
-import java.util.Calendar
-import java.util.concurrent.TimeUnit
 
 object BackupAgendador {
 
     private const val TAG = "BackupAgendador"
     private const val WORK_NAME = "backup_automatico_pautaa"
 
-    // Janela permitida para o backup automático rodar
-    const val HORA_INICIO = 17
-    const val HORA_FIM = 22
-
-    fun activar(context: Context) {
-        val constraints = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.UNMETERED)
-            .build()
-
-        // Roda 1x por dia (24h). O horário exato dentro da janela é controlado
-        // pelo delay inicial + pela verificação de janela dentro do Worker.
-        val workRequest = PeriodicWorkRequestBuilder<BackupWorker>(
-            24, TimeUnit.HOURS
-        )
-            .setInitialDelay(calcularDelayInicial(), TimeUnit.MILLISECONDS)
-            .setConstraints(constraints)
-            .setBackoffCriteria(
-                BackoffPolicy.EXPONENTIAL,
-                WorkRequest.MIN_BACKOFF_MILLIS,
-                TimeUnit.MILLISECONDS
-            )
-            .build()
-
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            WORK_NAME,
-            ExistingPeriodicWorkPolicy.KEEP,
-            workRequest
-        )
-
-        Log.d(TAG, " Backup automático activado (1x/dia, janela ${HORA_INICIO}h-${HORA_FIM}h)")
-    }
+    private const val PREFS_NAME = "backup_prefs"
+    private const val KEY_ULTIMO_BACKUP = "ultimo_backup_timestamp"
 
     /**
-     * Calcula quanto tempo falta até o próximo horário-alvo dentro da janela
-     * (usa o início da janela, HORA_INICIO, como horário-alvo).
-     * Se já passou da hora hoje, agenda para amanhã.
+     * O agendamento automático periódico foi desativado para evitar gravações
+     * desnecessárias no Cloud Firestore. Cancela qualquer agendamento anterior existente.
      */
-    private fun calcularDelayInicial(): Long {
-        val agora = Calendar.getInstance()
-        val alvo = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, HORA_INICIO)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-
-        if (!alvo.after(agora)) {
-            alvo.add(Calendar.DAY_OF_YEAR, 1)
-        }
-
-        return alvo.timeInMillis - agora.timeInMillis
+    fun activar(context: Context) {
+        cancelar(context)
+        Log.d(TAG, "Agendamento periódico desativado. Utilizando apenas backup manual sob procura.")
     }
 
     fun executarAgora(context: Context) {
@@ -74,11 +31,23 @@ object BackupAgendador {
             .build()
 
         WorkManager.getInstance(context).enqueue(workRequest)
-        Log.d(TAG, " Backup imediato enfileirado")
+        Log.d(TAG, "Backup manual imediato enfileirado")
     }
 
     fun cancelar(context: Context) {
         WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
-        Log.d(TAG, "Backup automático cancelado")
+        Log.d(TAG, "Trabalho periódico de backup cancelado")
+    }
+
+    fun salvarDataUltimoBackup(context: Context, timestamp: Long = System.currentTimeMillis()) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putLong(KEY_ULTIMO_BACKUP, timestamp)
+            .apply()
+    }
+
+    fun obterDataUltimoBackup(context: Context): Long {
+        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getLong(KEY_ULTIMO_BACKUP, 0L)
     }
 }

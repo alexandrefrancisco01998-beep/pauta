@@ -6,7 +6,8 @@ data class DisciplinaModel(
     val professor: String = "",
     val cargaHoraria: String = "",
     val detalhes: String = "",
-    val turmaId: Long = 0L
+    val turmaId: Long = 0L,
+    val codigoUnico: String? = null
 ) {
     val descricaoFormatada: String
         get() = professor.ifBlank { "Pauta e notas" }
