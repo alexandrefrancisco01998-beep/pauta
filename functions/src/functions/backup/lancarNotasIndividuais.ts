@@ -47,7 +47,7 @@ function normalizarChaveCampo(campo: number | string): string {
 }
 
 function validarValorNota(valor: string): boolean {
-  if (!valor || valor.trim() === '') return true; // nota apagada / em branco
+  if (!valor || valor.trim() === '') return true;
   const v = parseFloat(valor.trim().replace(',', '.'));
   return !isNaN(v) && v >= 0.0 && v <= 20.0;
 }
@@ -124,7 +124,6 @@ export const lancarNotasIndividuais = functions.https.onCall(
       );
     }
 
-    // Validação de notas (0 a 20) no servidor
     for (const n of notas) {
       if (!validarValorNota(n.valorNovo)) {
         throw new functions.https.HttpsError(
@@ -143,7 +142,6 @@ export const lancarNotasIndividuais = functions.https.onCall(
       .collection('disciplinas')
       .doc(codigoDiscLimpo);
 
-    // Validação de permissão por disciplina (suporte a vários professores por turma)
     const discSnap = await disciplinaRef.get();
     if (discSnap.exists) {
       const profUidExistente = discSnap.data()?.professorUid as string | undefined;
@@ -155,7 +153,6 @@ export const lancarNotasIndividuais = functions.https.onCall(
       }
     }
 
-    // Atualiza metadados da disciplina com professorUid
     await disciplinaRef.set(
       {
         nome: disciplinaNome ?? '',
@@ -213,11 +210,18 @@ export const lancarNotasIndividuais = functions.https.onCall(
       }
 
       const campoChave = normalizarChaveCampo(nota.campo);
+      const valorAntigo = notasAntigasPorCodigo.get(codigoAluno)?.[campoChave];
+      const valorNovoLimpo = (nota.valorNovo ?? '').trim();
 
+      // Se a nota não mudou em relação à já gravada no servidor, evita regravar e notificar
+      if (valorNovoLimpo === (valorAntigo ?? '').trim()) {
+        continue;
+      }
+
+      // CRÍTICO: Usar notação de ponto (`notas.campo_X`) em vez de substituir o objeto `notas` inteiro.
+      // Desta forma, as notas anteriores do mesmo aluno na mesma disciplina NUNCA são apagadas.
       const updateData: Record<string, unknown> = {
-        notas: {
-          [campoChave]: nota.valorNovo
-        },
+        [`notas.${campoChave}`]: nota.valorNovo,
         atualizadoEm: admin.firestore.FieldValue.serverTimestamp()
       };
 
@@ -227,7 +231,6 @@ export const lancarNotasIndividuais = functions.https.onCall(
 
       batch.set(alunoDocRef, updateData, { merge: true });
 
-      // Também atualiza o espelho privado do professor
       const alunoRefPrivado = db
         .collection('backups')
         .doc(userId)
@@ -239,9 +242,6 @@ export const lancarNotasIndividuais = functions.https.onCall(
         .doc(codigoAluno);
 
       batch.set(alunoRefPrivado, updateData, { merge: true });
-
-      const valorAntigo = notasAntigasPorCodigo.get(codigoAluno)?.[campoChave];
-      const valorNovoLimpo = (nota.valorNovo ?? '').trim();
 
       let tipo: TipoAlteracaoNota;
       if (valorNovoLimpo === '') {
@@ -310,14 +310,10 @@ export const lancarNotasIndividuais = functions.https.onCall(
         const alunoInfo = Array.from(alunosAfetados.values())[i];
 
         if (!alunoDoc.exists) {
-          console.warn(
-            `Aluno não encontrado no Firestore: ${alunoInfo.codigoAluno}`
-          );
           continue;
         }
 
         const alunoData = alunoDoc.data() || {};
-
         const encarregados =
           Array.isArray(alunoData.encarregadosVinculados)
             ? alunoData.encarregadosVinculados
@@ -365,7 +361,7 @@ export const lancarNotasIndividuais = functions.https.onCall(
           }
         }
 
-        if (uidsValidos.length > 0) {
+        if (uidsValidos.length > 0 && alunoInfo.alteracoes.length > 0) {
           const { titulo, corpo } = montarMensagemNotificacao(
             alunoInfo.alunoNome,
             disciplinaNome,
@@ -407,14 +403,7 @@ export const lancarNotasIndividuais = functions.https.onCall(
         notificacoesAEnviar.map((n) =>
           enviarNotificacaoParaVarios(n.uids, n.titulo, n.corpo, n.dadosExtra)
         )
-      ).then((resultados) => {
-        const falhas = resultados.filter((r) => r.status === 'rejected');
-        if (falhas.length > 0) {
-          console.warn(
-            `Falha ao enviar ${falhas.length} notificação(ões) de notas`
-          );
-        }
-      });
+      );
     }
 
     return {

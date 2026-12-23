@@ -122,7 +122,6 @@ export const consultarNotasPorCodigo = onCall(
 
         for (const [campo, valor] of Object.entries(notasRaw)) {
           if (valor !== null && valor !== undefined && String(valor).length > 0) {
-            // Normaliza a chave para o padrão "campo_X" caso tenha sido gravada sem o prefixo
             const campoChave = campo.startsWith("campo_") ? campo : `campo_${campo}`;
             notas[campoChave] = String(valor);
           }
@@ -175,27 +174,12 @@ export const consultarNotasPorCodigo = onCall(
         );
       }
 
-      if (primeiraVinculacao) {
-        const notifRef = db.collection("notificacoesAluno").doc();
-        batch.set(notifRef, {
-          uid,
-          codigoAluno: codigoLimpo,
-          codigoTurma: codigoTurmaLimpo,
-          turmaNome,
-          disciplina: disciplinasComNotas.length > 0 ? "Boletim de Notas" : "Vínculo de Aluno",
-          professorNome: "Sistema Pauta",
-          tipo: "NOTA_LANCADA",
-          valorNota: "",
-          lida: false,
-          timestamp: admin.firestore.FieldValue.serverTimestamp(),
-        });
-      }
-
       await batch.commit();
     } catch (err) {
       logger.error("Falha ao salvar vínculo (não bloqueante)", { uid, codigoLimpo, err });
     }
 
+    // Notifica apenas o professor de que um novo encarregado se vinculou pela primeira vez
     if (professorUid && primeiraVinculacao) {
       await enviarNotificacaoParaUsuario(
         professorUid,

@@ -3,7 +3,6 @@ import * as crypto from "crypto";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { admin } from "../../shared/admin";
 import { getDatabase } from "firebase-admin/database";
-import { enviarNotificacaoParaVarios } from "../notificacoes/enviarPush";
 
 const CHARS  = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const REGION = "us-central1";
@@ -117,6 +116,16 @@ function validarPayload(data: CriarBackupRequest): string | null {
     return "A turma precisa ter ao menos uma disciplina";
   for (const disc of data.disciplinas) {
     if (!Array.isArray(disc.alunos)) return `Disciplina '${disc.nome}' sem lista de alunos`;
+    for (const aluno of disc.alunos) {
+      for (const [_, val] of Object.entries(aluno.notas || {})) {
+        if (val !== null && val !== undefined && String(val).trim() !== "") {
+          const v = parseFloat(String(val).trim().replace(",", "."));
+          if (isNaN(v) || v < 0.0 || v > 20.0) {
+            return `Nota inválida ('${val}') para o aluno ${aluno.nome} na disciplina ${disc.nome}. A nota deve estar entre 0 e 20.`;
+          }
+        }
+      }
+    }
   }
   return null;
 }
@@ -127,9 +136,6 @@ export const criarBackupTurma = onCall(
     enforceAppCheck: false,
   },
   async (request): Promise<CriarBackupResponse> => {
-
-    logger.info("AUTH", request.auth);
-    logger.info("APPCHECK", request.app);
 
     if (!request.auth) {
       throw new HttpsError(
@@ -165,9 +171,6 @@ export const criarBackupTurma = onCall(
         : undefined;
 
       if (snapLegada.exists && codigoLegado) {
-        logger.info("Migrando documento legado (chave turma.id) para chave por código", {
-          userId, turmaIdLegado: turma.id, codigoLegado,
-        });
         codigoTurma = codigoLegado;
         turmaRef = turmasCollection.doc(limparCodigo(codigoLegado));
         const snapNova = await turmaRef.get();
@@ -184,12 +187,6 @@ export const criarBackupTurma = onCall(
         const codigoCandidata = candidata?.data()?.codigoUnico as string | undefined;
 
         if (candidata && codigoCandidata) {
-          logger.warn(
-            "codigoUnico ausente no payload e sem chave legada — recuperado por " +
-            "nome+classe+diretor. Provável reinstalação/limpeza de dados do app " +
-            "após a turma já ter migrado para a chave nova.",
-            { userId, turmaIdRecebido: turma.id, codigoRecuperado: codigoCandidata }
-          );
           codigoTurma = codigoCandidata;
           turmaRef = candidata.ref;
           documentoJaExistia = true;
@@ -222,10 +219,6 @@ export const criarBackupTurma = onCall(
           .get();
         const codigoCandidata = candidataSnap.docs[0]?.data()?.codigoUnico as string | undefined;
         if (codigoCandidata) {
-          logger.warn(
-            "Disciplina sem codigoUnico no payload — recuperada por nome dentro da turma.",
-            { userId, disciplinaIdRecebido: disc.id, codigoRecuperado: codigoCandidata }
-          );
           codigo = codigoCandidata;
         }
       }
@@ -265,10 +258,6 @@ export const criarBackupTurma = onCall(
             .get();
           const codigoCandidata = candidataSnap.docs[0]?.data()?.codigoUnicoAluno as string | undefined;
           if (codigoCandidata) {
-            logger.warn(
-              "Aluno sem codigoUnico no payload — recuperado por nome+número dentro da disciplina.",
-              { userId, alunoIdRecebido: aluno.id, codigoRecuperado: codigoCandidata }
-            );
             codigo = codigoCandidata;
           }
         }
@@ -300,33 +289,9 @@ export const criarBackupTurma = onCall(
       opsNoBatchAtual++;
     }
 
-    // ── Remoção de disciplinas obsoletas/antigas da turma para evitar duplicados ──
-    try {
-      const discExistentesSnap = await db
-        .collection("backups_codigo")
-        .doc(codigoTurmaLimpo)
-        .collection("disciplinas")
-        .get();
-
-      const codigosAtivosValidos = new Set(
-        disciplinasResolvidas.map((d) => limparCodigo(d.codigo))
-      );
-
-      for (const docExistente of discExistentesSnap.docs) {
-        const idDoc = docExistente.id;
-        if (!codigosAtivosValidos.has(idDoc)) {
-          proximaOperacao((b) => b.delete(docExistente.ref));
-          const refPrivada = turmaRef.collection("disciplinas").doc(idDoc);
-          proximaOperacao((b) => b.delete(refPrivada));
-          logger.info("Disciplina obsoleta/renomeada excluída no backup", {
-            codigoTurmaLimpo,
-            codigoDiscExcluido: idDoc,
-          });
-        }
-      }
-    } catch (cleanErr) {
-      logger.error("Erro ao limpar disciplinas obsoletas (não bloqueante)", { cleanErr });
-    }
+    // CRÍTICO: NÃO apagar outras disciplinas em backups_codigo!
+    // Num sistema multi-professor, cada professor envia apenas a sua disciplina.
+    // Apagar disciplinas ausentes do payload faria a disciplina dos outros professores desaparecer!
 
     proximaOperacao((b) =>
       b.set(turmaRef, {
@@ -366,6 +331,7 @@ export const criarBackupTurma = onCall(
         b.set(discRef, {
           nome: disc.nome ?? "",
           professorNome: disc.professorNome ?? "",
+          professorUid: userId,
           nomecarga: disc.nomecarga ?? "",
           descricao: disc.descricao ?? "",
           codigoUnico: codigoDisc,
@@ -377,6 +343,7 @@ export const criarBackupTurma = onCall(
         b.set(discCodigoRef, {
           nome: disc.nome ?? "",
           professorNome: disc.professorNome ?? "",
+          professorUid: userId,
           nomecarga: disc.nomecarga ?? "",
           descricao: disc.descricao ?? "",
           codigoUnico: codigoDisc,
@@ -391,6 +358,15 @@ export const criarBackupTurma = onCall(
         const alunoRef       = discRef.collection("alunos").doc(codigoAlunoLimpo);
         const alunoCodigoRef = discCodigoRef.collection("alunos").doc(codigoAlunoLimpo);
 
+        // Prepara objeto de notas normalizando chaves para `campo_X`
+        const notasNormalizadas: Record<string, string> = {};
+        for (const [campoKey, val] of Object.entries(aluno.notas || {})) {
+          if (val !== null && val !== undefined) {
+            const k = campoKey.startsWith("campo_") ? campoKey : `campo_${campoKey}`;
+            notasNormalizadas[k] = String(val);
+          }
+        }
+
         const alunoData = {
           nome: aluno.nome ?? "",
           genero: aluno.genero ?? "",
@@ -401,7 +377,7 @@ export const criarBackupTurma = onCall(
           tipoDeficiencia: aluno.tipoDeficiencia ?? "",
           ehOrfao: aluno.ehOrfao ?? false,
           tipoOrfao: aluno.tipoOrfao ?? "",
-          notas: aluno.notas ?? {},
+          notas: notasNormalizadas,
           ultimoIdLocalAndroid: aluno.id,
         };
 
@@ -433,13 +409,10 @@ export const criarBackupTurma = onCall(
       throw new HttpsError("internal", "Falha ao salvar o backup. Tente novamente.");
     }
 
-    // ── Propagação automática de notas para encarregados vinculados ──
+    // ── Propagação silenciosa de notas para encarregados vinculados (sem inundar notificações) ──
     try {
       const rtdb = getDatabase();
       const atualizacoesRtdb: Record<string, unknown> = {};
-      const notificacoesPush: { uids: string[]; titulo: string; corpo: string; dadosExtra: Record<string, string> }[] = [];
-      const notificacoesCol = db.collection("notificacoesAluno");
-      const notifDocOps: { uid: string; codigoAluno: string; disciplina: string; professor: string }[] = [];
 
       for (const { input: disc, codigoRef: discCodigoRef, codigo: codigoDisc } of disciplinasResolvidas) {
         const codigoDiscLimpo = limparCodigo(codigoDisc);
@@ -461,35 +434,13 @@ export const criarBackupTurma = onCall(
                 atualizacoesRtdb[`${caminho}/codigoTurma`] = codigoTurmaLimpo;
                 atualizacoesRtdb[`${caminho}/codigoDisciplina`] = codigoDiscLimpo;
 
-                for (const [campo, valor] of Object.entries(aluno.notas || {})) {
+                for (const [campoKey, valor] of Object.entries(aluno.notas || {})) {
                   if (valor !== null && valor !== undefined) {
-                    atualizacoesRtdb[`${caminho}/notas/${campo}`] = String(valor);
+                    const k = campoKey.startsWith("campo_") ? campoKey : `campo_${campoKey}`;
+                    atualizacoesRtdb[`${caminho}/notas/${k}`] = String(valor);
                   }
                 }
                 atualizacoesRtdb[`${caminho}/atualizadoEm`] = admin.database.ServerValue.TIMESTAMP;
-
-                notifDocOps.push({
-                  uid,
-                  codigoAluno: codigoAlunoLimpo,
-                  disciplina: disc.nome ?? "",
-                  professor: disc.professorNome ?? "",
-                });
-              }
-
-              if (uidsValidos.length > 0 && Object.keys(aluno.notas || {}).length > 0) {
-                notificacoesPush.push({
-                  uids: uidsValidos,
-                  titulo: "Notas atualizadas",
-                  corpo: `${aluno.nome ?? "Aluno"} — ${disc.nome ?? "Disciplina"}`,
-                  dadosExtra: {
-                    tipo: "NOTA_LANCADA",
-                    codigoAluno: codigoAlunoLimpo,
-                    codigoTurma: codigoTurmaLimpo,
-                    codigoDisciplina: codigoDiscLimpo,
-                    disciplina: disc.nome ?? "",
-                    turmaNome: turma.nome ?? "",
-                  },
-                });
               }
             }
           }
@@ -499,32 +450,6 @@ export const criarBackupTurma = onCall(
       if (Object.keys(atualizacoesRtdb).length > 0) {
         await rtdb.ref().update(atualizacoesRtdb);
         logger.info("Notas do backup sincronizadas no Realtime Database para encarregados", { codigoTurma });
-      }
-
-      if (notifDocOps.length > 0) {
-        const notifBatch = db.batch();
-        for (const op of notifDocOps) {
-          notifBatch.set(notificacoesCol.doc(), {
-            uid: op.uid,
-            codigoAluno: op.codigoAluno,
-            codigoTurma: codigoTurmaLimpo,
-            turmaNome: turma.nome ?? "",
-            disciplina: op.disciplina,
-            professorNome: op.professor,
-            tipo: "NOTA_LANCADA",
-            valorNota: "",
-            lida: false,
-            timestamp: admin.firestore.FieldValue.serverTimestamp(),
-          });
-        }
-        await notifBatch.commit();
-        logger.info("Avisos salvos na coleção notificacoesAluno para encarregados", { count: notifDocOps.length });
-      }
-
-      if (notificacoesPush.length > 0) {
-        await Promise.allSettled(
-          notificacoesPush.map((n) => enviarNotificacaoParaVarios(n.uids, n.titulo, n.corpo, n.dadosExtra))
-        );
       }
     } catch (rtdbErr) {
       logger.error("Erro não bloqueante na sincronização para encarregados durante o backup", { rtdbErr });
