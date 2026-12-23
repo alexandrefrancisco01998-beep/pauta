@@ -34,36 +34,13 @@ fun AnosServicoBottomSheet(
         onGuardar(novosAnos)
     }
 
-    FullScreenBottomSheet(
+    FormBottomSheet(
         titulo = stringResource(R.string.perfil_card_anos_servico),
         onDismiss = fechar,
-        footer = {
-            Button(
-                onClick = { executarSalvar() },
-                enabled = !salvando && textoAnos.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                if (salvando) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Text(stringResource(R.string.acao_salvar))
-                }
-            }
-        }
+        onSalvar = { executarSalvar() },
+        podeSalvar = textoAnos.isNotBlank(),
+        salvando = salvando
     ) {
-        OutlinedTextField(
-            value = textoAnos,
-            onValueChange = { textoAnos = it },
-            label = { Text(stringResource(R.string.perfil_card_anos_servico)) },
-            singleLine = true,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 16.dp)
-        )
+        Campo(textoAnos, stringResource(R.string.perfil_card_anos_servico), numero = true) { textoAnos = it }
     }
 }

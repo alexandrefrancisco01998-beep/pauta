@@ -81,6 +81,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -185,8 +186,8 @@ fun PerfilScreen(
 
                 Spacer(Modifier.height(PerfilSpacing.secao))
 
-                // Seção 2 — Vitrine Profissional (Cards Interativos)
-                InteracaoCard(
+                // Seção 2 — Painel do professor
+                PerfilPainel(
                     userId = perfilUserId,
                     isDono = uiState.donoDoPerfil,
                     onAbrirCard = { card, data ->
@@ -196,35 +197,6 @@ fun PerfilScreen(
                 )
 
                 Spacer(Modifier.height(PerfilSpacing.secao))
-
-                // Seção 3 — Tabs + Conteúdo Fluído
-                PerfilTabs(
-                    abaSelecionada = uiState.abaSelecionada,
-                    onAbaSelecionada = { viewModel.selecionarAba(it) }
-                )
-
-                Spacer(Modifier.height(PerfilSpacing.padrao))
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                ) {
-                    when (uiState.abaSelecionada) {
-                        PerfilTab.DESTAQUES -> ConteudoDestaques(
-                            uiState = uiState,
-                            onAbrirTodosProfessores = onAbrirTodosProfessores,
-                            onAbrirProfessor = onAbrirProfessor,
-                            onAbrirMaterial = onAbrirMaterial
-                        )
-                        PerfilTab.AULAS -> ConteudoAulas(onAbrirMapa = onAbrirMapa)
-                        PerfilTab.MATERIAIS -> ConteudoMateriais(
-                            carregando = uiState.carregando,
-                            publicacoes = uiState.publicacoes,
-                            onAbrirMaterial = onAbrirMaterial
-                        )
-                    }
-                }
 
                 Spacer(Modifier.height(32.dp))
             }
@@ -272,7 +244,7 @@ fun PerfilScreen(
                     perfilInteracaoViewModel.salvarAnoInicioServico(
                         userId = perfilUserId,
                         ano = novosAnos.toString(),
-                        privado = perfilProfessorData.anoInicioServicoPrivado
+                        privado = false
                     ) {}
                     cardInteracaoSelecionado = null
                 },
@@ -320,8 +292,13 @@ private fun PerfilCabecalho(
         }
     }
 
-    Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RectangleShape,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
             Box {
                 FotoPerfil(
                     fotoUrl = uiState.fotoUrl,
@@ -373,7 +350,9 @@ private fun PerfilCabecalho(
                     }
                 }
                 Text(
-                    text = uiState.especialidade.ifBlank { stringResource(R.string.perfil_especialidade_nao_definida) },
+                    text = uiState.especialidade
+                        .takeUnless { it.isBlank() || it == stringResource(R.string.perfil_especialidade_nao_definida) }
+                        ?: "Instituição de formação não definida",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -482,6 +461,7 @@ private fun PerfilCabecalho(
             }
         }
     }
+}
 }
 
 @Composable

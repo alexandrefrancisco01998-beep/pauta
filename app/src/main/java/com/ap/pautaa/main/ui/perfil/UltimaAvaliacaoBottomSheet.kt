@@ -5,7 +5,7 @@ import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,7 +26,6 @@ fun UltimaAvaliacaoBottomSheet(
     onDismiss: () -> Unit
 ) {
     val viewModel: PerfilInteracaoViewModel = viewModel()
-    val context = LocalContext.current
     var mostrarNovaAvaliacao by remember { mutableStateOf(false) }
     var avaliacaoParaApagar by remember { mutableStateOf<ArquivoAvaliacao?>(null) }
 
@@ -68,9 +67,6 @@ fun UltimaAvaliacaoBottomSheet(
                         AvaliacaoItemRow(
                             avaliacao = avaliacao,
                             ehDono = ehDono,
-                            onClick = {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(avaliacao.documentUrl)))
-                            },
                             onApagar = { avaliacaoParaApagar = avaliacao }
                         )
                         HorizontalDivider()
@@ -103,20 +99,18 @@ fun UltimaAvaliacaoBottomSheet(
 private fun AvaliacaoItemRow(
     avaliacao: ArquivoAvaliacao,
     ehDono: Boolean,
-    onClick: () -> Unit,
     onApagar: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
-            imageVector = Icons.Default.PictureAsPdf,
+            imageVector = Icons.Default.Assignment,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.error,
+            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(24.dp)
         )
         Column(
