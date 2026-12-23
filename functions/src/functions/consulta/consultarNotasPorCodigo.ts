@@ -35,9 +35,6 @@ export const consultarNotasPorCodigo = onCall(
   },
   async (request): Promise<ConsultaResponse> => {
 
-    logger.info("AUTH", request.auth);
-    logger.info("APPCHECK", request.app);
-
     if (!request.auth) {
       throw new HttpsError(
         "unauthenticated",
@@ -84,16 +81,27 @@ export const consultarNotasPorCodigo = onCall(
     const alunoRefsParaVincular: FirebaseFirestore.DocumentReference[] = [];
 
     if (!disciplinasSnap.empty) {
-      for (const discDoc of disciplinasSnap.docs) {
+      const formatado = `${codigoLimpo.slice(0, 4)}-${codigoLimpo.slice(4)}`;
+      const encontrados = await Promise.all(
+        disciplinasSnap.docs.map(async (discDoc) => {
+          const alunos = discDoc.ref.collection("alunos");
+          const direto = await alunos
+            .where("codigoUnicoAluno", "in", [codigoLimpo, formatado])
+            .limit(1)
+            .get();
+          const alunoDoc = !direto.empty
+            ? direto.docs[0]
+            : (await alunos.get()).docs.find(
+                (doc) => normalizarCodigo((doc.data().codigoUnicoAluno as string) ?? "") === codigoLimpo
+              );
+          return { discDoc, alunoDoc };
+        })
+      );
+
+      for (const { discDoc, alunoDoc } of encontrados) {
         const discData       = discDoc.data();
         const nomeDisciplina = (discData.nome as string) ?? "";
         const codigoDisc     = (discData.codigoUnico as string) ?? discDoc.id;
-
-        const alunosSnap = await discDoc.ref.collection("alunos").get();
-        const alunoDoc   = alunosSnap.docs.find((doc) => {
-          const codigoSalvo = (doc.data().codigoUnicoAluno as string) ?? "";
-          return normalizarCodigo(codigoSalvo) === codigoLimpo;
-        });
 
         if (!alunoDoc) continue;
 
@@ -114,7 +122,9 @@ export const consultarNotasPorCodigo = onCall(
 
         for (const [campo, valor] of Object.entries(notasRaw)) {
           if (valor !== null && valor !== undefined && String(valor).length > 0) {
-            notas[campo] = String(valor);
+            // Normaliza a chave para o padrão "campo_X" caso tenha sido gravada sem o prefixo
+            const campoChave = campo.startsWith("campo_") ? campo : `campo_${campo}`;
+            notas[campoChave] = String(valor);
           }
         }
 
@@ -165,27 +175,27 @@ export const consultarNotasPorCodigo = onCall(
         );
       }
 
-      // Registra a notificação in-app na coleção notificacoesAluno
-      const notifRef = db.collection("notificacoesAluno").doc();
-      batch.set(notifRef, {
-        uid,
-        codigoAluno: codigoLimpo,
-        codigoTurma: codigoTurmaLimpo,
-        turmaNome,
-        disciplina: disciplinasComNotas.length > 0 ? "Boletim de Notas" : "Vínculo de Aluno",
-        professorNome: "Sistema Pauta",
-        tipo: "NOTA_LANCADA",
-        valorNota: "",
-        lida: false,
-        timestamp: admin.firestore.FieldValue.serverTimestamp(),
-      });
+      if (primeiraVinculacao) {
+        const notifRef = db.collection("notificacoesAluno").doc();
+        batch.set(notifRef, {
+          uid,
+          codigoAluno: codigoLimpo,
+          codigoTurma: codigoTurmaLimpo,
+          turmaNome,
+          disciplina: disciplinasComNotas.length > 0 ? "Boletim de Notas" : "Vínculo de Aluno",
+          professorNome: "Sistema Pauta",
+          tipo: "NOTA_LANCADA",
+          valorNota: "",
+          lida: false,
+          timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      }
 
       await batch.commit();
     } catch (err) {
       logger.error("Falha ao salvar vínculo (não bloqueante)", { uid, codigoLimpo, err });
     }
 
-    // Notifica o professor apenas na primeira vinculação deste encarregado
     if (professorUid && primeiraVinculacao) {
       await enviarNotificacaoParaUsuario(
         professorUid,

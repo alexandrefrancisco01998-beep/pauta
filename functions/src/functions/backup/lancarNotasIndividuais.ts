@@ -22,7 +22,7 @@ interface NotaPendentePayload {
   alunoId: number;
   alunoNome: string;
   codigoUnicoAluno?: string;
-  campo: number;
+  campo: number | string;
   valorNovo: string;
 }
 
@@ -39,6 +39,17 @@ interface LancarNotasRequest {
 
 function normalizarCodigo(codigo: string): string {
   return (codigo || '').replace(/-/g, '').toUpperCase();
+}
+
+function normalizarChaveCampo(campo: number | string): string {
+  const s = String(campo).trim();
+  return s.startsWith('campo_') ? s : `campo_${s}`;
+}
+
+function validarValorNota(valor: string): boolean {
+  if (!valor || valor.trim() === '') return true; // nota apagada / em branco
+  const v = parseFloat(valor.trim().replace(',', '.'));
+  return !isNaN(v) && v >= 0.0 && v <= 20.0;
 }
 
 function montarMensagemNotificacao(
@@ -88,6 +99,7 @@ export const lancarNotasIndividuais = functions.https.onCall(
       );
     }
 
+    const userId = context.auth.uid;
     const data = request.data as LancarNotasRequest;
 
     const {
@@ -112,6 +124,16 @@ export const lancarNotasIndividuais = functions.https.onCall(
       );
     }
 
+    // Validação de notas (0 a 20) no servidor
+    for (const n of notas) {
+      if (!validarValorNota(n.valorNovo)) {
+        throw new functions.https.HttpsError(
+          'invalid-argument',
+          `Valor de nota inválido ('${n.valorNovo}'). A nota deve estar entre 0 e 20.`
+        );
+      }
+    }
+
     const codigoTurmaLimpo = normalizarCodigo(codigoUnicoTurma);
     const codigoDiscLimpo = normalizarCodigo(codigoUnicoDisciplina);
 
@@ -121,9 +143,32 @@ export const lancarNotasIndividuais = functions.https.onCall(
       .collection('disciplinas')
       .doc(codigoDiscLimpo);
 
-    const alunosCol = disciplinaRef.collection('alunos');
+    // Validação de permissão por disciplina (suporte a vários professores por turma)
+    const discSnap = await disciplinaRef.get();
+    if (discSnap.exists) {
+      const profUidExistente = discSnap.data()?.professorUid as string | undefined;
+      if (profUidExistente && profUidExistente !== userId) {
+        throw new functions.https.HttpsError(
+          'permission-denied',
+          'Apenas o professor responsável por esta disciplina pode alterar as notas.'
+        );
+      }
+    }
 
+    // Atualiza metadados da disciplina com professorUid
+    await disciplinaRef.set(
+      {
+        nome: disciplinaNome ?? '',
+        professorNome: professorNome ?? '',
+        professorUid: userId,
+        codigoUnico: codigoDiscLimpo
+      },
+      { merge: true }
+    );
+
+    const alunosCol = disciplinaRef.collection('alunos');
     const alunosSnap = await alunosCol.get();
+
     const alunoRefPorCodigo = new Map<string, admin.firestore.DocumentReference>();
     const notasAntigasPorCodigo = new Map<string, Record<string, string>>();
 
@@ -160,7 +205,6 @@ export const lancarNotasIndividuais = functions.https.onCall(
 
       if (nota.codigoUnicoAluno) {
         codigoAluno = normalizarCodigo(nota.codigoUnicoAluno);
-
         alunoDocRef =
           alunoRefPorCodigo.get(codigoAluno) ?? alunosCol.doc(codigoAluno);
       } else {
@@ -168,9 +212,11 @@ export const lancarNotasIndividuais = functions.https.onCall(
         alunoDocRef = alunosCol.doc(codigoAluno);
       }
 
+      const campoChave = normalizarChaveCampo(nota.campo);
+
       const updateData: Record<string, unknown> = {
         notas: {
-          [nota.campo.toString()]: nota.valorNovo
+          [campoChave]: nota.valorNovo
         },
         atualizadoEm: admin.firestore.FieldValue.serverTimestamp()
       };
@@ -181,8 +227,20 @@ export const lancarNotasIndividuais = functions.https.onCall(
 
       batch.set(alunoDocRef, updateData, { merge: true });
 
-      const campoStr = nota.campo.toString();
-      const valorAntigo = notasAntigasPorCodigo.get(codigoAluno)?.[campoStr];
+      // Também atualiza o espelho privado do professor
+      const alunoRefPrivado = db
+        .collection('backups')
+        .doc(userId)
+        .collection('turmas')
+        .doc(codigoTurmaLimpo)
+        .collection('disciplinas')
+        .doc(codigoDiscLimpo)
+        .collection('alunos')
+        .doc(codigoAluno);
+
+      batch.set(alunoRefPrivado, updateData, { merge: true });
+
+      const valorAntigo = notasAntigasPorCodigo.get(codigoAluno)?.[campoChave];
       const valorNovoLimpo = (nota.valorNovo ?? '').trim();
 
       let tipo: TipoAlteracaoNota;
@@ -195,7 +253,7 @@ export const lancarNotasIndividuais = functions.https.onCall(
       }
 
       const alteracao: AlteracaoNota = {
-        campo: campoStr,
+        campo: campoChave,
         tipo,
         valorNovo: nota.valorNovo
       };
@@ -203,7 +261,7 @@ export const lancarNotasIndividuais = functions.https.onCall(
       const existente = alunosAfetados.get(codigoAluno);
 
       if (existente) {
-        existente.notas[campoStr] = nota.valorNovo;
+        existente.notas[campoChave] = nota.valorNovo;
         existente.alteracoes.push(alteracao);
       } else {
         alunosAfetados.set(codigoAluno, {
@@ -211,7 +269,7 @@ export const lancarNotasIndividuais = functions.https.onCall(
           codigoAluno,
           alunoNome: nota.alunoNome,
           notas: {
-            [campoStr]: nota.valorNovo
+            [campoChave]: nota.valorNovo
           },
           alteracoes: [alteracao]
         });
@@ -266,9 +324,6 @@ export const lancarNotasIndividuais = functions.https.onCall(
             : [];
 
         if (encarregados.length === 0) {
-          console.log(
-            `Nenhum encarregado vinculado ao aluno ${alunoInfo.codigoAluno}`
-          );
           continue;
         }
 
@@ -286,8 +341,8 @@ export const lancarNotasIndividuais = functions.https.onCall(
           atualizacoesRtdb[`${caminho}/codigoTurma`] = codigoTurmaLimpo;
           atualizacoesRtdb[`${caminho}/codigoDisciplina`] = codigoDiscLimpo;
 
-          for (const [campo, valor] of Object.entries(alunoInfo.notas)) {
-            atualizacoesRtdb[`${caminho}/notas/${campo}`] = valor;
+          for (const [campoKey, valor] of Object.entries(alunoInfo.notas)) {
+            atualizacoesRtdb[`${caminho}/notas/${campoKey}`] = valor;
           }
 
           atualizacoesRtdb[
@@ -361,20 +416,6 @@ export const lancarNotasIndividuais = functions.https.onCall(
         }
       });
     }
-
-    console.log(
-      JSON.stringify({
-        message:
-          'Notas individuais lançadas no Firestore e sincronizadas no Realtime Database',
-        totalGravadas: notas.length,
-        alunosAfetados: alunosAfetados.size,
-        encarregadosAtualizados:
-          Object.keys(atualizacoesRtdb).length > 0,
-        codigoUnicoTurma,
-        codigoUnicoDisciplina,
-        userId: context.auth.uid
-      })
-    );
 
     return {
       success: true,

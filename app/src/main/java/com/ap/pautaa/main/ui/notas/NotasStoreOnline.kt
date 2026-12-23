@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
+import com.ap.pautaa.util.NotaValidator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -51,6 +52,10 @@ class NotasStoreOnline(
 
     /** Atualiza o estado (UI reage já) e persiste no Firestore com debounce de 600ms. */
     override fun editar(alunoId: Long, alunoNome: String, campo: Int, valor: String) {
+        if (!NotaValidator.isNotaValida(valor)) {
+            Log.w("NotasStoreOnline", "Nota inválida rejeitada: '$valor'")
+            return
+        }
         porAluno.getOrPut(alunoId) { mutableStateMapOf() }[campo] = valor
         val chave = "$alunoId:$campo"
         debounceJobs[chave]?.cancel()

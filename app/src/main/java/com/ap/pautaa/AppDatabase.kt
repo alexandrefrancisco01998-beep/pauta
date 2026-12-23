@@ -11,12 +11,14 @@ import com.ap.pautaa.dao.DirecaoDao
 import com.ap.pautaa.dao.DisciplinaDao
 import com.ap.pautaa.dao.NivelDao
 import com.ap.pautaa.dao.NotaDao
+import com.ap.pautaa.dao.NotaPendenteDao
 import com.ap.pautaa.dao.PublicacaoDao
 import com.ap.pautaa.dao.TurmaDao
 import com.ap.pautaa.entity.Direcao
 import com.ap.pautaa.entity.Disciplina
 import com.ap.pautaa.entity.Nive
 import com.ap.pautaa.entity.Nota
+import com.ap.pautaa.entity.NotaPendenteEntity
 import com.ap.pautaa.entity.PublicacaoEntity
 import com.ap.pautaa.entity.Turma
 
@@ -27,9 +29,10 @@ import com.ap.pautaa.entity.Turma
         Nota::class,
         Nive::class,
         Direcao::class,
-        PublicacaoEntity::class
+        PublicacaoEntity::class,
+        NotaPendenteEntity::class
     ],
-    version = 11,
+    version = 12,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -37,6 +40,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun turmaDao(): TurmaDao
     abstract fun disciplinaDao(): DisciplinaDao
     abstract fun notaDao(): NotaDao
+    abstract fun notaPendenteDao(): NotaPendenteDao
     abstract fun nivelDao(): NivelDao
     abstract fun publicacaoDao(): PublicacaoDao
     abstract fun direcaoDao(): DirecaoDao
@@ -467,6 +471,33 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                Log.d(TAG, "Executando migração 11 → 12")
+                createTableSafely(
+                    database, "notas_pendentes", """
+                    CREATE TABLE IF NOT EXISTS notas_pendentes (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        alunoId INTEGER NOT NULL,
+                        alunoNome TEXT NOT NULL,
+                        codigoUnicoAluno TEXT,
+                        disciplinaId INTEGER NOT NULL,
+                        disciplinaNome TEXT NOT NULL,
+                        codigoUnicoDisciplina TEXT,
+                        turmaId INTEGER NOT NULL,
+                        turmaNome TEXT NOT NULL,
+                        codigoUnicoTurma TEXT,
+                        professorNome TEXT NOT NULL,
+                        campo INTEGER NOT NULL,
+                        valorNovo TEXT NOT NULL,
+                        criadoEm INTEGER NOT NULL,
+                        tentativas INTEGER NOT NULL
+                    )
+                """.trimIndent()
+                )
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -484,7 +515,8 @@ abstract class AppDatabase : RoomDatabase() {
                         MIGRATION_7_8,
                         MIGRATION_8_9,
                         MIGRATION_9_10,
-                        MIGRATION_10_11
+                        MIGRATION_10_11,
+                        MIGRATION_11_12
                     )
                     .addCallback(object : RoomDatabase.Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {

@@ -9,6 +9,7 @@ import com.ap.pautaa.AppDatabase
 import com.ap.pautaa.R
 import com.ap.pautaa.backupautmatico.BackupAgendador
 import com.ap.pautaa.entity.Turma
+import com.ap.pautaa.worker.NotasSyncWorker
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,7 +36,16 @@ class BackupTurmaViewModel(
             )
             return
         }
-        _estado.value = EstadoBackupTurma.ConfirmarBackup(turma)
+        viewModelScope.launch(Dispatchers.IO) {
+            val totalPendentes = try {
+                appDatabase.notaPendenteDao().getQuantidadePendentes()
+            } catch (e: Exception) {
+                0
+            }
+            withContext(Dispatchers.Main) {
+                _estado.value = EstadoBackupTurma.ConfirmarBackup(turma, totalPendentes)
+            }
+        }
     }
 
     fun cancelar() {
@@ -48,6 +58,9 @@ class BackupTurmaViewModel(
 
     fun confirmarBackup(turma: Turma) {
         _estado.value = EstadoBackupTurma.EmProgresso(context.getString(R.string.backup_enviador_progresso_preparando))
+
+        // agendaWorker para notas pendentes
+        NotasSyncWorker.agendar(context)
 
         viewModelScope.launch(Dispatchers.IO) {
             val resultado = BackupTurmaEnviador.enviar(
@@ -103,7 +116,7 @@ class BackupTurmaViewModel(
 
 sealed class EstadoBackupTurma {
     data object Ocioso : EstadoBackupTurma()
-    data class ConfirmarBackup(val turma: Turma) : EstadoBackupTurma()
+    data class ConfirmarBackup(val turma: Turma, val totalPendentes: Int = 0) : EstadoBackupTurma()
     data class EmProgresso(val mensagem: String) : EstadoBackupTurma()
     data class Concluido(
         val codigoTurma: String,

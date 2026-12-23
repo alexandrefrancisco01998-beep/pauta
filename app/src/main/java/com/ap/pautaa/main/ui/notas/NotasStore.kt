@@ -1,12 +1,18 @@
 package com.ap.pautaa.main.ui.notas
 
+import android.content.Context
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
+import com.ap.pautaa.AppDatabase
+import com.ap.pautaa.entity.NotaPendenteEntity
+import com.ap.pautaa.util.NotaValidator
+import com.ap.pautaa.worker.NotasSyncWorker
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -17,6 +23,7 @@ class NotasStore(
     private val cache: NotasCache,
     private val disciplinaId: Long,
     private val scope: CoroutineScope,
+    private val context: Context? = null,
     private val syncRemoto: NotasSyncRemoto = NotasSyncRemoto()
 ) : INotasStore {
     val porAluno = mutableStateMapOf<Long, SnapshotStateMap<Int, String>>()
@@ -100,6 +107,12 @@ class NotasStore(
     override fun valor(alunoId: Long, campo: Int): String = porAluno[alunoId]?.get(campo) ?: ""
 
     override fun editar(alunoId: Long, alunoNome: String, campo: Int, valor: String) {
+        // Validação 0 a 20: Se o valor for inválido (ex: 111 ou letras), rejeita a edição.
+        if (!NotaValidator.isNotaValida(valor)) {
+            Log.w("NotasStore", "Nota inválida rejeitada: '$valor'")
+            return
+        }
+
         porAluno.getOrPut(alunoId) { mutableStateMapOf() }[campo] = valor
         val chave = "$alunoId:$campo"
         debounceJobs[chave]?.cancel()
@@ -111,19 +124,78 @@ class NotasStore(
                 debounceJobs.remove(chave)
             }
         }
-        pendentes[chave] = NotaPendente(
+
+        val nPendente = NotaPendente(
             alunoId = alunoId,
             alunoNome = alunoNome,
             codigoUnicoAluno = codigosUnicosAluno[alunoId],
             campo = campo,
             valorNovo = valor
         )
+        pendentes[chave] = nPendente
+
+        // Salva na fila persistente do Room (SQLite)
+        context?.let { ctx ->
+            scope.launch(Dispatchers.IO) {
+                try {
+                    val db = AppDatabase.getDatabase(ctx)
+                    db.notaPendenteDao().insertOrUpdate(
+                        NotaPendenteEntity(
+                            alunoId = alunoId,
+                            alunoNome = alunoNome,
+                            codigoUnicoAluno = codigosUnicosAluno[alunoId],
+                            disciplinaId = disciplinaId,
+                            disciplinaNome = ctxDisciplinaNome,
+                            codigoUnicoDisciplina = ctxCodigoUnicoDisciplina,
+                            turmaId = ctxTurmaId,
+                            turmaNome = ctxTurmaNome,
+                            codigoUnicoTurma = ctxCodigoUnicoTurma,
+                            professorNome = ctxProfessorNome,
+                            campo = campo,
+                            valorNovo = valor
+                        )
+                    )
+                    NotasSyncWorker.agendar(ctx)
+                } catch (e: Exception) {
+                    Log.e("NotasStore", "Erro ao gravar nota_pendente no Room", e)
+                }
+            }
+        }
+
         agendarAutoSync()
     }
 
-    private fun gravarImediato(alunoId: Long, campo: Int, valor: String) {
+    private fun gravarImediato(alunoId: Long, alunoNome: String, campo: Int, valor: String) {
         porAluno.getOrPut(alunoId) { mutableStateMapOf() }[campo] = valor
         scope.launch { cache.set(alunoId, disciplinaId, campo, valor) }
+
+        // Também grava campos calculados (MACS/MT) na fila persistente
+        context?.let { ctx ->
+            scope.launch(Dispatchers.IO) {
+                try {
+                    val db = AppDatabase.getDatabase(ctx)
+                    db.notaPendenteDao().insertOrUpdate(
+                        NotaPendenteEntity(
+                            alunoId = alunoId,
+                            alunoNome = alunoNome,
+                            codigoUnicoAluno = codigosUnicosAluno[alunoId],
+                            disciplinaId = disciplinaId,
+                            disciplinaNome = ctxDisciplinaNome,
+                            codigoUnicoDisciplina = ctxCodigoUnicoDisciplina,
+                            turmaId = ctxTurmaId,
+                            turmaNome = ctxTurmaNome,
+                            codigoUnicoTurma = ctxCodigoUnicoTurma,
+                            professorNome = ctxProfessorNome,
+                            campo = campo,
+                            valorNovo = valor
+                        )
+                    )
+                    NotasSyncWorker.agendar(ctx)
+                } catch (e: Exception) {
+                    Log.e("NotasStore", "Erro ao gravar nota calculada no Room", e)
+                }
+            }
+        }
     }
 
     override fun recalcularTrimestre(
@@ -137,7 +209,7 @@ class NotasStore(
             valor(alunoId, base + it).replace(",", ".").toFloatOrNull()
         }
         val macsStr = if (acsVals.isNotEmpty()) fmt.format(acsVals.average()) else ""
-        gravarImediato(alunoId, base + 3, macsStr)
+        gravarImediato(alunoId, nome, base + 3, macsStr)
 
         val macs = macsStr.replace(",", ".").toFloatOrNull()
         val at = valor(alunoId, base + 4).replace(",", ".").toFloatOrNull()
@@ -145,10 +217,10 @@ class NotasStore(
         if (macs != null || at != null) {
             val mt = round(((macs ?: 0f) * 2f + (at ?: 0f)) / 3f)
             val mtStr = fmt.format(mt)
-            gravarImediato(alunoId, base + 5, mtStr)
+            gravarImediato(alunoId, nome, base + 5, mtStr)
             scope.launch { onMTAtualizada(alunoId, nome, trimestre, mt) }
         } else {
-            gravarImediato(alunoId, base + 5, "")
+            gravarImediato(alunoId, nome, base + 5, "")
             scope.launch { onMTAtualizada(alunoId, nome, trimestre, null) }
         }
     }
@@ -173,6 +245,10 @@ class NotasStore(
         professorNome: String,
         externalScope: CoroutineScope = scope
     ) {
+        context?.let { ctx ->
+            NotasSyncWorker.agendar(ctx)
+        }
+
         if (pendentes.isEmpty()) return
 
         val lote = pendentes.values.toList()
@@ -191,7 +267,7 @@ class NotasStore(
                     notas = lote
                 )
             } catch (e: Exception) {
-                Log.w("NotasStore", "Falha ao sincronizar notas — tentando de novo no próximo envio", e)
+                Log.w("NotasStore", "Falha ao sincronizar notas — tentando de novo via WorkManager", e)
                 lote.forEach { n -> pendentes.putIfAbsent("${n.alunoId}:${n.campo}", n) }
             }
         }

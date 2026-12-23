@@ -54,7 +54,7 @@ fun NotasScreen(
     val mtHelper = remember { MTHelper(context) }
     val alunoHelper = remember { AlunoHelper(context) }
     val appDatabase = remember { AppDatabase.getDatabase(context) }
-    val store = remember(disciplinaIdLong) { NotasStore(notasCache, disciplinaIdLong, scope) }
+    val store = remember(disciplinaIdLong) { NotasStore(notasCache, disciplinaIdLong, scope, context) }
 
     var alunosList by remember { mutableStateOf<List<Aluno>>(emptyList()) }
     var carregandoAlunos by remember { mutableStateOf(true) }

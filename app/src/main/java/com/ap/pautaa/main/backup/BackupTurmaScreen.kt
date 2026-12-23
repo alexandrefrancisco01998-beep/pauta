@@ -58,6 +58,7 @@ fun BackupTurmaHost(
         is EstadoBackupTurma.ConfirmarBackup -> {
             DialogoConfirmarBackup(
                 nomeTurma = atual.turma.nome ?: stringResource(R.string.online_turma_sem_nome),
+                totalPendentes = atual.totalPendentes,
                 onConfirmar = { viewModel.confirmarBackup(atual.turma) },
                 onCancelar = viewModel::cancelar
             )
@@ -84,6 +85,7 @@ fun BackupTurmaHost(
 @Composable
 private fun DialogoConfirmarBackup(
     nomeTurma: String,
+    totalPendentes: Int,
     onConfirmar: () -> Unit,
     onCancelar: () -> Unit,
 ) {
@@ -98,10 +100,23 @@ private fun DialogoConfirmarBackup(
         },
         title = { Text(stringResource(R.string.backup_ui_confirmar_guardar_titulo, nomeTurma)) },
         text = {
-            Text(stringResource(R.string.backup_ui_confirmar_guardar_msg))
+            Column {
+                Text(stringResource(R.string.backup_ui_confirmar_guardar_msg))
+                if (totalPendentes > 0) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = "Existem $totalPendentes alteração(ões) de notas pendentes que serão sincronizadas.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
         },
         confirmButton = {
-            TextButton(onClick = onConfirmar) { Text(stringResource(R.string.backup_ui_btn_sim_guardar)) }
+            TextButton(onClick = onConfirmar) {
+                Text(if (totalPendentes > 0) "Sincronizar Tudo & Guardar" else stringResource(R.string.backup_ui_btn_sim_guardar))
+            }
         },
         dismissButton = {
             TextButton(onClick = onCancelar) { Text(stringResource(R.string.backup_ui_btn_agora_nao)) }
