@@ -186,8 +186,8 @@ fun PerfilScreen(
 
                 Spacer(Modifier.height(PerfilSpacing.secao))
 
-                // Seção 2 — Vitrine Profissional (Cards Interativos)
-                InteracaoCard(
+                // Seção 2 — Painel do professor
+                PerfilPainel(
                     userId = perfilUserId,
                     isDono = uiState.donoDoPerfil,
                     onAbrirCard = { card, data ->
@@ -197,35 +197,6 @@ fun PerfilScreen(
                 )
 
                 Spacer(Modifier.height(PerfilSpacing.secao))
-
-                // Seção 3 — Tabs + Conteúdo Fluído
-                PerfilTabs(
-                    abaSelecionada = uiState.abaSelecionada,
-                    onAbaSelecionada = { viewModel.selecionarAba(it) }
-                )
-
-                Spacer(Modifier.height(PerfilSpacing.padrao))
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                ) {
-                    when (uiState.abaSelecionada) {
-                        PerfilTab.DESTAQUES -> ConteudoDestaques(
-                            uiState = uiState,
-                            onAbrirTodosProfessores = onAbrirTodosProfessores,
-                            onAbrirProfessor = onAbrirProfessor,
-                            onAbrirMaterial = onAbrirMaterial
-                        )
-                        PerfilTab.AULAS -> ConteudoAulas(onAbrirMapa = onAbrirMapa)
-                        PerfilTab.MATERIAIS -> ConteudoMateriais(
-                            carregando = uiState.carregando,
-                            publicacoes = uiState.publicacoes,
-                            onAbrirMaterial = onAbrirMaterial
-                        )
-                    }
-                }
 
                 Spacer(Modifier.height(32.dp))
             }
