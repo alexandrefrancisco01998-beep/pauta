@@ -244,7 +244,7 @@ fun PerfilScreen(
                     perfilInteracaoViewModel.salvarAnoInicioServico(
                         userId = perfilUserId,
                         ano = novosAnos.toString(),
-                        privado = perfilProfessorData.anoInicioServicoPrivado
+                        privado = false
                     ) {}
                     cardInteracaoSelecionado = null
                 },
@@ -350,7 +350,9 @@ private fun PerfilCabecalho(
                     }
                 }
                 Text(
-                    text = uiState.especialidade.ifBlank { stringResource(R.string.perfil_especialidade_nao_definida) },
+                    text = uiState.especialidade
+                        .takeUnless { it.isBlank() || it == stringResource(R.string.perfil_especialidade_nao_definida) }
+                        ?: "Instituição de formação não definida",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

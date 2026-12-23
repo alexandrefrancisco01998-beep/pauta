@@ -26,7 +26,6 @@ fun CertificadosBottomSheet(
     onDismiss: () -> Unit
 ) {
     val viewModel: PerfilInteracaoViewModel = viewModel()
-    val context = LocalContext.current
     var mostrarNovoCertificado by remember { mutableStateOf(false) }
     var certificadoParaApagar by remember { mutableStateOf<Certificado?>(null) }
 
@@ -78,11 +77,6 @@ fun CertificadosBottomSheet(
                         CertificadoItemRow(
                             certificado = certificado,
                             ehDono = ehDono,
-                            onClick = {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, Uri.parse(certificado.documentUrl))
-                                )
-                            },
                             onApagar = { certificadoParaApagar = certificado }
                         )
                         HorizontalDivider()
@@ -115,13 +109,11 @@ fun CertificadosBottomSheet(
 private fun CertificadoItemRow(
     certificado: Certificado,
     ehDono: Boolean,
-    onClick: () -> Unit,
     onApagar: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

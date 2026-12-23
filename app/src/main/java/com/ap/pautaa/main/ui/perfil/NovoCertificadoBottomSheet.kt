@@ -33,159 +33,27 @@ fun NovoCertificadoBottomSheet(
     var curso by remember { mutableStateOf("") }
     var nota by remember { mutableStateOf("") }
     var ano by remember { mutableStateOf("") }
-    var pdfUri by remember { mutableStateOf<Uri?>(null) }
-    var tipoPrivacidade by remember { mutableStateOf(TipoPrivacidade.PARTICULAR) }
     var salvando by remember { mutableStateOf(false) }
-    var expandedAno by remember { mutableStateOf(false) }
     var erro by remember { mutableStateOf<String?>(null) }
-    val anos = (1990..2026).reversed().map { it.toString() }
 
-    val pdfPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri -> pdfUri = uri }
-
-    val msgErroCampos = stringResource(R.string.erro_preencher_campos_pdf)
-
-    val executarSalvar = {
-        if (curso.isBlank() || nota.isBlank() || ano.isBlank() || pdfUri == null) {
-            erro = msgErroCampos
-        } else {
+    FormBottomSheet(
+        titulo = stringResource(R.string.certificado_novo_titulo),
+        onDismiss = onDismiss,
+        onSalvar = {
             salvando = true
             salvarCertificado(
-                userId = userId,
-                curso = curso,
-                nota = nota,
-                ano = ano,
-                uri = pdfUri!!,
-                privado = tipoPrivacidade.privado,
+                userId = userId, curso = curso, nota = nota, ano = ano,
                 onSucesso = { salvando = false; onSalvo() },
                 onErro = { msg -> salvando = false; erro = msg }
             )
-        }
-    }
-
-    FullScreenBottomSheet(
-        titulo = stringResource(R.string.certificado_novo_titulo),
-        onDismiss = onDismiss,
-        footer = {
-            Button(
-                onClick = { executarSalvar() },
-                enabled = !salvando,
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                if (salvando) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Text(stringResource(R.string.acao_salvar))
-                }
-            }
-            erro?.let {
-                Text(
-                    it,
-                    color = MaterialTheme.colorScheme.error,
-                    fontSize = 13.sp,
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-            }
-        }
+        },
+        podeSalvar = nota.isNotBlank() && ano.length == 4 && curso.isNotBlank(),
+        salvando = salvando,
+        erro = erro
     ) {
-        Box(
-            modifier = Modifier
-                .padding(top = 16.dp)
-                .align(Alignment.CenterHorizontally)
-                .size(88.dp)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                Icons.Default.School,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(40.dp)
-            )
-        }
-
-        OutlinedTextField(
-            value = curso,
-            onValueChange = { curso = it },
-            label = { Text(stringResource(R.string.campo_curso)) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 24.dp)
-        )
-
-        OutlinedTextField(
-            value = nota,
-            onValueChange = { nota = it },
-            label = { Text(stringResource(R.string.campo_nota)) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 12.dp)
-        )
-
-        ExposedDropdownMenuBox(
-            expanded = expandedAno,
-            onExpandedChange = { expandedAno = it },
-            modifier = Modifier.padding(top = 12.dp)
-        ) {
-            OutlinedTextField(
-                value = ano,
-                onValueChange = {},
-                readOnly = true,
-                label = { Text(stringResource(R.string.campo_ano)) },
-                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedAno) },
-                modifier = Modifier
-                    .menuAnchor()
-                    .fillMaxWidth()
-            )
-            ExposedDropdownMenu(
-                expanded = expandedAno,
-                onDismissRequest = { expandedAno = false }
-            ) {
-                anos.forEach { opcao ->
-                    DropdownMenuItem(
-                        text = { Text(opcao) },
-                        onClick = { ano = opcao; expandedAno = false }
-                    )
-                }
-            }
-        }
-
-        OutlinedButton(
-            onClick = { pdfPicker.launch(arrayOf("application/pdf")) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 16.dp)
-        ) {
-            Icon(Icons.Default.AttachFile, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.acao_anexar_pdf))
-        }
-
-        pdfUri?.let { uri ->
-            Text(
-                text = uri.lastPathSegment ?: stringResource(R.string.arquivo_generico_pdf),
-                color = MaterialTheme.colorScheme.primary,
-                fontSize = 13.sp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp, bottom = 8.dp),
-                textAlign = TextAlign.Center
-            )
-        }
-
-        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-
-        SeletorPrivacidade(
-            tipo = tipoPrivacidade,
-            onTipoChange = { tipoPrivacidade = it },
-            modifier = Modifier.padding(bottom = 16.dp)
-        )
+        Campo(curso, stringResource(R.string.campo_curso)) { curso = it }
+        Campo(nota, stringResource(R.string.campo_nota), numero = true) { nota = it }
+        Campo(ano, stringResource(R.string.campo_ano), numero = true) { ano = it.take(4) }
     }
 }
 
@@ -194,8 +62,6 @@ private fun salvarCertificado(
     curso: String,
     nota: String,
     ano: String,
-    uri: Uri,
-    privado: Boolean,
     onSucesso: () -> Unit,
     onErro: (String) -> Unit
 ) {
@@ -205,32 +71,16 @@ private fun salvarCertificado(
         return
     }
 
-    val storageRef = FirebaseStorage.getInstance().reference
-        .child("certificados/$currentUserId/${UUID.randomUUID()}.pdf")
-
-    storageRef.putFile(uri)
-        .addOnSuccessListener {
-            storageRef.downloadUrl.addOnSuccessListener { downloadUrl ->
-                val id = FirebaseDatabase.getInstance()
-                    .getReference("userCertificados").child(currentUserId).push().key
-                    ?: return@addOnSuccessListener onErro("Erro ao gerar ID")
-
-                val dados = mapOf(
-                    "curso" to curso,
-                    "nota" to nota,
-                    "ano" to ano,
-                    "documentUrl" to downloadUrl.toString(),
-                    "documentName" to "$curso.pdf",
-                    "privado" to privado,
-                    "timestamp" to System.currentTimeMillis()
-                )
-
-                FirebaseDatabase.getInstance()
-                    .getReference("userCertificados").child(currentUserId).child(id)
-                    .setValue(dados)
-                    .addOnSuccessListener { onSucesso() }
-                    .addOnFailureListener { e -> onErro(e.message ?: "Erro ao salvar") }
-            }
-        }
-        .addOnFailureListener { e -> onErro(e.message ?: "Erro no upload") }
+    val ref = FirebaseDatabase.getInstance()
+        .getReference("userCertificados").child(currentUserId).push()
+    val dados = mapOf(
+        "curso" to curso,
+        "nota" to nota,
+        "ano" to ano,
+        "privado" to false,
+        "timestamp" to System.currentTimeMillis()
+    )
+    ref.setValue(dados)
+        .addOnSuccessListener { onSucesso() }
+        .addOnFailureListener { e -> onErro(e.message ?: "Erro ao salvar") }
 }

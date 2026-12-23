@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -37,7 +40,7 @@ fun BottomSheetHeader(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onFechar) {
-                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.acao_fechar))
+                Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.acao_fechar))
             }
             Text(
                 text = titulo,
@@ -305,4 +308,61 @@ private fun OpcaoPrivacidade(
         }
         RadioButton(selected = selecionado, onClick = onClick)
     }
+}
+
+/** Único modelo de formulário: voltar, título, Salvar no canto superior direito e campos padrão. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FormBottomSheet(
+    titulo: String,
+    onDismiss: () -> Unit,
+    onSalvar: (() -> Unit)?,
+    podeSalvar: Boolean = true,
+    salvando: Boolean = false,
+    erro: String? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        dragHandle = null
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.acao_fechar))
+                }
+                Text(titulo, style = MaterialTheme.typography.titleLarge, maxLines = 1,
+                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
+                if (onSalvar != null) {
+                    Button(onClick = onSalvar, enabled = podeSalvar && !salvando) {
+                        if (salvando) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        else Text(stringResource(R.string.acao_salvar))
+                    }
+                }
+            }
+            Column(
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                erro?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                content()
+            }
+        }
+    }
+}
+
+@Composable
+fun Campo(valor: String, rotulo: String, numero: Boolean = false, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = valor,
+        onValueChange = onChange,
+        label = { Text(rotulo) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = if (numero) KeyboardType.Number else KeyboardType.Text),
+        modifier = Modifier.fillMaxWidth()
+    )
 }

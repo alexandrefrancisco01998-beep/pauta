@@ -27,7 +27,7 @@ import java.util.Calendar
 
 enum class CardInteracao { ULTIMA_AVALIACAO, CERTIFICADOS, ZIP, ESCALAO, ANOS_SERVICO, ESPECIALIDADE }
 
-/** Painel do perfil com dados reais. Visitantes só vêem o que não está marcado como privado. */
+/** Painel do perfil com dados reais. Tudo é público. */
 @Composable
 fun PerfilPainel(
     userId: String,
@@ -49,12 +49,12 @@ fun PerfilPainel(
         return
     }
 
-    val avaliacoes = vm.avaliacoes.value.filter { isDono || !it.privado }
-    val certificados = vm.certificados.value.filter { isDono || !it.privado }
-    val zips = vm.ziRegistos.value.filter { isDono || !it.privado }
-    val escaloes = vm.trajetoriaEscalao.value.filter { isDono || !it.privado }
-    val especialidade = data.especialidade.takeIf { isDono || !data.especialidadePrivada }.orEmpty()
-    val anoInicio = data.anoInicioServico.takeIf { isDono || !data.anoInicioServicoPrivado }?.toIntOrNull()
+    val avaliacoes = vm.avaliacoes.value
+    val certificados = vm.certificados.value
+    val zips = vm.ziRegistos.value
+    val escaloes = vm.trajetoriaEscalao.value
+    val especialidade = data.especialidade
+    val anoInicio = data.anoInicioServico.toIntOrNull()
         ?.takeIf { it > 1900 }
     val escalao = escaloes.firstOrNull()?.categoria.orEmpty()
 
@@ -85,7 +85,7 @@ fun PerfilPainel(
         }
 
         run {
-            Seccao("Especialidade", abrir(CardInteracao.ESPECIALIDADE)) {
+            Seccao("Formação", abrir(CardInteracao.ESPECIALIDADE)) {
                 Text(especialidade.ifBlank { if (isDono) "Toque para definir" else "Ainda sem dados." })
             }
         }
@@ -261,41 +261,69 @@ private fun RadarCaracteristicas(userId: String) {
         onDispose { ref.removeEventListener(listener) }
     }
 
-    val v = valores
+    // TESTE: sem dados reais, inventa valores fixos e diferentes para cada professor.
+    val teste = remember(userId) {
+        val r = kotlin.random.Random(userId.hashCode())
+        EIXOS.map { r.nextInt(40, 96).toFloat() }
+    }
+    val v = valores ?: teste
     Seccao("Características do professor") {
-        if (v == null) {
-            Text("Ainda sem dados.")
-            return@Seccao
-        }
-        val cor = MaterialTheme.colorScheme.primary
+        // Cada característica é uma fatia do hexágono; o nome fica do lado de fora dela.
+        val cor = Color(0xFF981E48)
         val grelha = MaterialTheme.colorScheme.outlineVariant
-        val estilo = MaterialTheme.typography.labelSmall.copy(
-            color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center
-        )
+        val cinza = MaterialTheme.colorScheme.onSurfaceVariant
+        val estilo = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurface)
         val medidor = rememberTextMeasurer()
-        Canvas(Modifier.fillMaxWidth().height(260.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(230.dp)) {
             val centro = Offset(size.width / 2, size.height / 2)
-            val raio = minOf(size.width / 2 - 80.dp.toPx(), size.height / 2 - 36.dp.toPx())
-            fun ponto(i: Int, r: Float): Offset {
+            val raio = minOf(size.width * 0.24f, size.height / 2 - 34.dp.toPx())
+            val cantos = androidx.compose.ui.graphics.PathEffect.cornerPathEffect(8.dp.toPx())
+            fun vertice(i: Int, r: Float): Offset {
                 val a = Math.toRadians(i * 60.0 - 90.0)
                 return centro + Offset(cos(a).toFloat() * r, sin(a).toFloat() * r)
             }
-            fun poligono(r: (Int) -> Float) = Path().apply {
-                EIXOS.indices.forEach { i ->
-                    val p = ponto(i, r(i))
-                    if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
+            EIXOS.indices.forEach { i ->
+                val r = raio * v[i] / 100f
+                val p = vertice(i, r)
+                val q = vertice(i + 1, r)
+                val fatia = Path().apply {
+                    moveTo(centro.x, centro.y); lineTo(p.x, p.y); lineTo(q.x, q.y); close()
                 }
-                close()
+                drawPath(fatia, cor.copy(alpha = if (v[i] < 50f) 0.5f else 1f))
             }
-            drawPath(poligono { raio }, grelha, style = Stroke(1.dp.toPx()))
-            EIXOS.indices.forEach { drawLine(grelha, centro, ponto(it, raio), 1.dp.toPx()) }
-            val area = poligono { raio * v[it] / 100f }
-            drawPath(area, cor.copy(alpha = 0.6f))
-            drawPath(area, cor, style = Stroke(2.dp.toPx()))
+            listOf(0.07f, 0.34f, 0.67f, 1f).forEach { nivel ->
+                val anel = Path().apply {
+                    repeat(6) {
+                        val p = vertice(it, raio * nivel)
+                        if (it == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
+                    }
+                    close()
+                }
+                drawPath(anel, grelha, style = Stroke(1.dp.toPx(), pathEffect = cantos))
+            }
+            repeat(6) { drawLine(grelha, centro, vertice(it, raio), 1.dp.toPx()) }
             EIXOS.forEachIndexed { i, (_, nome) ->
-                val texto = medidor.measure("$nome\n${v[i].toInt()}%", estilo)
-                val p = ponto(i, raio + 36.dp.toPx())
-                drawText(texto, topLeft = p - Offset(texto.size.width / 2f, texto.size.height / 2f))
+                val direita = i < 3
+                val meio = i == 1 || i == 4
+                val texto = medidor.measure(
+                    androidx.compose.ui.text.buildAnnotatedString {
+                        append(nome + "\n")
+                        pushStyle(androidx.compose.ui.text.SpanStyle(color = cinza))
+                        append("${v[i].toInt()}%")
+                        pop()
+                    },
+                    estilo.copy(textAlign = if (direita) TextAlign.Left else TextAlign.Right)
+                )
+                val dx = if (meio) raio * 0.866f + 8.dp.toPx() else raio * 0.62f
+                val x = if (direita) centro.x + dx else centro.x - dx - texto.size.width
+                val dy = if (meio) 0f else if (i == 0 || i == 5) -raio * 1.15f else raio * 1.15f
+                drawText(
+                    texto,
+                    topLeft = Offset(
+                        x.coerceIn(0f, (size.width - texto.size.width).coerceAtLeast(0f)),
+                        centro.y + dy - texto.size.height / 2f
+                    )
+                )
             }
         }
     }

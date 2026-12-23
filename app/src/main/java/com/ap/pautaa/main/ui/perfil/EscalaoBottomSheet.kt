@@ -119,14 +119,13 @@ private fun RegistarMudancaEscalaoSheet(
     var categoria by remember { mutableStateOf("") }
     var data by remember { mutableStateOf("") }
     var observacao by remember { mutableStateOf("") }
-    var tipoPrivacidade by remember { mutableStateOf(TipoPrivacidade.PARTICULAR) }
     var salvando by remember { mutableStateOf(false) }
 
     val executarSalvar = {
         if (categoria.isNotBlank() && data.isNotBlank()) {
             salvando = true
             viewModel.adicionarMudancaEscalao(
-                userId, categoria, data, observacao, tipoPrivacidade.privado
+                userId, categoria, data, observacao, false
             ) { sucesso ->
                 salvando = false
                 if (sucesso) onSalvo()
@@ -134,59 +133,15 @@ private fun RegistarMudancaEscalaoSheet(
         }
     }
 
-    FullScreenBottomSheet(
+    FormBottomSheet(
         titulo = stringResource(R.string.escalao_registar_mudanca),
         onDismiss = onDismiss,
-        footer = {
-            Button(
-                onClick = { executarSalvar() },
-                enabled = !salvando && categoria.isNotBlank() && data.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                if (salvando) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Text(stringResource(R.string.acao_salvar))
-                }
-            }
-        }
+        onSalvar = { executarSalvar() },
+        podeSalvar = categoria.isNotBlank() && data.isNotBlank(),
+        salvando = salvando
     ) {
-        OutlinedTextField(
-            value = categoria,
-            onValueChange = { categoria = it },
-            label = { Text(stringResource(R.string.campo_nova_categoria)) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 16.dp)
-        )
-        OutlinedTextField(
-            value = data,
-            onValueChange = { data = it },
-            label = { Text(stringResource(R.string.campo_data_exemplo)) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 12.dp)
-        )
-        OutlinedTextField(
-            value = observacao,
-            onValueChange = { observacao = it },
-            label = { Text(stringResource(R.string.campo_observacao_opcional)) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 12.dp)
-        )
-
-        HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-
-        SeletorPrivacidade(
-            tipo = tipoPrivacidade,
-            onTipoChange = { tipoPrivacidade = it },
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
+        Campo(categoria, stringResource(R.string.campo_nova_categoria)) { categoria = it }
+        Campo(data, stringResource(R.string.campo_data_exemplo)) { data = it }
+        Campo(observacao, stringResource(R.string.campo_observacao_opcional)) { observacao = it }
     }
 }
