@@ -1,0 +1,65 @@
+
+workflows:
+  pauta-android:
+    name: Pauta Android Release
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    cancel_previous_builds: true
+
+    environment:
+      groups:
+        - pauta_secrets
+      java: 17
+
+    scripts:
+      - name: Preparar assinatura
+        script: |
+          set -e
+
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$CM_BUILD_DIR/pauta.jks"
+
+          {
+            echo "RELEASE_STORE_FILE=$CM_BUILD_DIR/pauta.jks"
+            echo "RELEASE_STORE_PASSWORD=$RELEASE_STORE_PASSWORD"
+            echo "RELEASE_KEY_ALIAS=$RELEASE_KEY_ALIAS"
+            echo "RELEASE_KEY_PASSWORD=$RELEASE_KEY_PASSWORD"
+          } >> "$CM_BUILD_DIR/gradle.properties"
+
+          chmod +x ./gradlew
+
+      - name: Compilar APK e AAB Release
+        script: |
+          set -e
+          ./gradlew bundleRelease assembleRelease --no-daemon
+
+      - name: Notificar Telegram
+        script: |
+          set -e
+
+          APK=$(find app/build/outputs/apk/release -name "*.apk" | head -1)
+          AAB=$(find app/build/outputs/bundle/release -name "*.aab" | head -1)
+
+          curl -sS --fail-with-body \
+            -X POST \
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=✅ Pauta Android compilado com sucesso!"
+
+          if [ -n "$APK" ]; then
+            curl -sS --fail-with-body \
+              -F "chat_id=${TELEGRAM_CHAT_ID}" \
+              -F "document=@${APK}" \
+              "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument"
+          fi
+
+          if [ -n "$AAB" ]; then
+            curl -sS --fail-with-body \
+              -F "chat_id=${TELEGRAM_CHAT_ID}" \
+              -F "document=@${AAB}" \
+              "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument"
+          fi
+
+    artifacts:
+      - app/build/outputs/apk/release/*.apk
+      - app/build/outputs/bundle/release/*.aab
+      - build/**/reports/**/*.html
