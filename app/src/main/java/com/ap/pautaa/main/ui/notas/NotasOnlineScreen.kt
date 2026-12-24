@@ -40,6 +40,7 @@ fun NotasOnlineScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val appScope = remember { ProcessLifecycleOwner.get().lifecycleScope }
 
     var disciplinaNomeState by remember(disciplinaNome) {
         mutableStateOf(disciplinaNome.ifBlank { "Disciplina" })
@@ -52,12 +53,26 @@ fun NotasOnlineScreen(
     val cache = remember(salaId, disciplinaFirestoreId) {
         NotasCacheOnline(salaId = salaId, disciplinaFirestoreId = disciplinaFirestoreId, firestore = firestore)
     }
-    val store = remember(salaId, disciplinaFirestoreId) { NotasStoreOnline(cache, scope) }
+    val store = remember(salaId, disciplinaFirestoreId) {
+        NotasStoreOnline(cache, scope, context, appScope)
+    }
 
     // Id numérico local usado só para o MTHelper (que persiste médias por turma/disciplina
     // no SQLite local) — deriva-se do id do Firestore, tal como fazia o NotaProf.
     val disciplinaIdLocal = remember(disciplinaFirestoreId) { disciplinaFirestoreId.hashCode().toLong() }
     val turmaIdLocal = remember(salaId) { salaId.hashCode().toLong() }
+
+    LaunchedEffect(store, turmaIdLocal, disciplinaIdLocal, disciplinaNomeState) {
+        store.configurarContexto(
+            turmaId = turmaIdLocal,
+            turmaNome = turmaNome,
+            codigoUnicoTurma = salaId,
+            disciplinaId = disciplinaIdLocal,
+            disciplinaNome = disciplinaNomeState,
+            codigoUnicoDisciplina = disciplinaFirestoreId,
+            professorNome = professorNome
+        )
+    }
 
     var alunosList by remember { mutableStateOf<List<Aluno>>(emptyList()) }
     var carregandoAlunos by remember { mutableStateOf(true) }
@@ -88,6 +103,7 @@ fun NotasOnlineScreen(
             }.sortedWith { a, b -> collator.compare(a.nome.trim(), b.nome.trim()) }
 
             alunosList = alunos
+            store.configurarCodigosUnicosAlunos(alunos.associate { it.id to it.codigoUnicoAluno })
             if (alunos.isEmpty()) {
                 Toast.makeText(context, "Nenhum aluno encontrado", Toast.LENGTH_SHORT).show()
             }
@@ -114,17 +130,7 @@ fun NotasOnlineScreen(
     DisposableEffect(Unit) {
         onDispose {
             // Sincronização remota utilizando o ciclo de vida do Processo para não ser abortada ao sair do Composable
-            val appScope = ProcessLifecycleOwner.get().lifecycleScope
-            store.sincronizarPendentes(
-                turmaId = turmaIdLocal,
-                turmaNome = turmaNome,
-                codigoUnicoTurma = salaId,
-                disciplinaId = disciplinaIdLocal,
-                disciplinaNome = disciplinaNomeState,
-                codigoUnicoDisciplina = disciplinaFirestoreId,
-                professorNome = professorNome,
-                externalScope = appScope
-            )
+            store.sincronizarPendentes(externalScope = appScope)
             onTopBarActionsChange(NotasTopBarActions())
         }
     }
@@ -135,6 +141,7 @@ fun NotasOnlineScreen(
                 ativo = true,
                 disciplinaNome = disciplinaNomeState,
                 modoRapido = modoRapido,
+                onGuardarNotas = { store.sincronizarPendentes(appScope) },
                 onToggleModoRapido = { modoRapido = !modoRapido },
                 // CadernetaExporter depende do NotaRepository/SQLite local, por isso
                 // a exportação de disciplinas online ainda não está disponível.

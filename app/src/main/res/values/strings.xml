@@ -470,6 +470,7 @@
     <string name="topbar_exportar_pdf">Exportar PDF</string>
     <string name="topbar_exportar_word">Exportar Word</string>
     <string name="topbar_exportar_excel">Exportar Excel</string>
+    <string name="topbar_sincronizar_notas">Guardar e sincronizar notas</string>
     <string name="topbar_filtro_todos">Todos</string>
     <string name="topbar_filtro_homens">Homens</string>
     <string name="topbar_filtro_mulheres">Mulheres</string>

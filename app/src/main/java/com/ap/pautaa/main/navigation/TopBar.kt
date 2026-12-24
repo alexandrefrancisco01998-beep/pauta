@@ -431,6 +431,12 @@ fun AppTopBar(
                         }
                     }
                 } else if (isNotas && notasActions.ativo) {
+                    IconButton(onClick = notasActions.onGuardarNotas) {
+                        Icon(
+                            Icons.Outlined.Sync,
+                            contentDescription = stringResource(R.string.topbar_sincronizar_notas)
+                        )
+                    }
                     IconButton(onClick = notasActions.onToggleModoRapido) {
                         Icon(
                             Icons.Outlined.Bolt,

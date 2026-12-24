@@ -1,11 +1,13 @@
 package com.ap.pautaa.main.ui.notas
 
+import android.content.Context
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
+import com.ap.pautaa.entity.NotaPendenteEntity
 import com.ap.pautaa.util.NotaValidator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -22,7 +24,8 @@ import kotlin.math.round
 class NotasStoreOnline(
     private val cache: NotasCacheOnline,
     private val scope: CoroutineScope,
-    private val syncRemoto: NotasSyncRemoto = NotasSyncRemoto()
+    context: Context,
+    persistenceScope: CoroutineScope = scope
 ) : INotasStore {
     val porAluno = mutableStateMapOf<Long, SnapshotStateMap<Int, String>>()
     override var pronto by mutableStateOf(false)
@@ -30,7 +33,37 @@ class NotasStoreOnline(
 
     private val fmt = DecimalFormat("#0.0")
     private val debounceJobs = HashMap<String, Job>()
-    private val pendentes = LinkedHashMap<String, NotaPendente>()
+    private val queueWriter = NotasQueueWriter(context, persistenceScope)
+    private var turmaId = -1L
+    private var turmaNome = ""
+    private var codigoUnicoTurma: String? = null
+    private var disciplinaId = -1L
+    private var disciplinaNome = ""
+    private var codigoUnicoDisciplina: String? = null
+    private var professorNome = ""
+    private val codigosUnicosAluno = HashMap<Long, String?>()
+
+    fun configurarContexto(
+        turmaId: Long,
+        turmaNome: String,
+        codigoUnicoTurma: String?,
+        disciplinaId: Long,
+        disciplinaNome: String,
+        codigoUnicoDisciplina: String?,
+        professorNome: String
+    ) {
+        this.turmaId = turmaId
+        this.turmaNome = turmaNome
+        this.codigoUnicoTurma = codigoUnicoTurma
+        this.disciplinaId = disciplinaId
+        this.disciplinaNome = disciplinaNome
+        this.codigoUnicoDisciplina = codigoUnicoDisciplina
+        this.professorNome = professorNome
+    }
+
+    fun configurarCodigosUnicosAlunos(codigos: Map<Long, String?>) {
+        codigosUnicosAluno.putAll(codigos)
+    }
 
     suspend fun carregar(alunos: List<com.ap.pautaa.Aluno>) {
         pronto = false
@@ -67,19 +100,39 @@ class NotasStoreOnline(
                 debounceJobs.remove(chave)
             }
         }
-        pendentes[chave] = NotaPendente(
-            alunoId = alunoId,
-            alunoNome = alunoNome,
-            codigoUnicoAluno = null,
-            campo = campo,
-            valorNovo = valor
-        )
+        guardarNaFila(alunoId, alunoNome, campo, valor)
     }
 
-    /** Grava já, sem debounce e sem entrar no buffer de pendências — valores calculados (MACS/MT). */
+    /** Grava os valores calculados localmente e os mantém na fila persistente. */
     private fun gravarImediato(alunoId: Long, campo: Int, valor: String) {
         porAluno.getOrPut(alunoId) { mutableStateMapOf() }[campo] = valor
         scope.launch { cache.set(alunoId, campo, valor) }
+        guardarNaFila(alunoId, "", campo, valor)
+    }
+
+    private fun guardarNaFila(alunoId: Long, alunoNome: String, campo: Int, valor: String) {
+        val codigoAluno = codigosUnicosAluno[alunoId]
+        val turmaKey = codigoUnicoTurma?.takeIf { it.isNotBlank() } ?: turmaId.toString()
+        val disciplinaKey =
+            codigoUnicoDisciplina?.takeIf { it.isNotBlank() } ?: disciplinaId.toString()
+        val alunoKey = codigoAluno?.takeIf { it.isNotBlank() } ?: alunoId.toString()
+        queueWriter.guardar(
+            NotaPendenteEntity(
+                alunoId = alunoId,
+                alunoNome = alunoNome,
+                codigoUnicoAluno = codigoAluno,
+                disciplinaId = disciplinaId,
+                disciplinaNome = disciplinaNome,
+                codigoUnicoDisciplina = codigoUnicoDisciplina,
+                turmaId = turmaId,
+                turmaNome = turmaNome,
+                codigoUnicoTurma = codigoUnicoTurma,
+                professorNome = professorNome,
+                campo = campo,
+                valorNovo = valor,
+                queueKey = "online:$turmaKey:$disciplinaKey:$alunoKey:$campo"
+            )
+        )
     }
 
     /** Recalcula MACS e MT de um trimestre e notifica o MTHelper (via callback). */
@@ -123,38 +176,7 @@ class NotasStoreOnline(
         return preenchidos to relevantes.size
     }
 
-    /** Envia ao backend as notas editadas pelo professor desde o último envio. */
-    fun sincronizarPendentes(
-        turmaId: Long,
-        turmaNome: String,
-        codigoUnicoTurma: String?,
-        disciplinaId: Long,
-        disciplinaNome: String,
-        codigoUnicoDisciplina: String?,
-        professorNome: String,
-        externalScope: CoroutineScope = scope
-    ) {
-        if (pendentes.isEmpty()) return
-
-        val lote = pendentes.values.toList()
-        pendentes.clear()
-
-        externalScope.launch {
-            try {
-                syncRemoto.lancarNotas(
-                    turmaId = turmaId,
-                    turmaNome = turmaNome,
-                    codigoUnicoTurma = codigoUnicoTurma,
-                    disciplinaId = disciplinaId,
-                    disciplinaNome = disciplinaNome,
-                    codigoUnicoDisciplina = codigoUnicoDisciplina,
-                    professorNome = professorNome,
-                    notas = lote
-                )
-            } catch (e: Exception) {
-                Log.w("NotasStoreOnline", "Falha ao sincronizar notas — tentando de novo no próximo envio", e)
-                lote.forEach { n -> pendentes.putIfAbsent("${n.alunoId}:${n.campo}", n) }
-            }
-        }
+    fun sincronizarPendentes(externalScope: CoroutineScope = scope) {
+        queueWriter.sincronizarQuandoPronto(externalScope)
     }
 }

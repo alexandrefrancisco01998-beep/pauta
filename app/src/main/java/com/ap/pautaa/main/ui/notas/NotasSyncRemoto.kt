@@ -9,7 +9,8 @@ data class NotaPendente(
     val alunoNome: String,
     val codigoUnicoAluno: String?,
     val campo: Int,
-    val valorNovo: String
+    val valorNovo: String,
+    val operationId: String
 )
 
 class NotasSyncRemoto(
@@ -38,7 +39,8 @@ class NotasSyncRemoto(
                     "alunoId" to n.alunoId,
                     "alunoNome" to n.alunoNome,
                     "campo" to n.campo,
-                    "valorNovo" to n.valorNovo
+                    "valorNovo" to n.valorNovo,
+                    "operationId" to n.operationId
                 ).apply {
                     n.codigoUnicoAluno?.takeIf { it.isNotBlank() }?.let { put("codigoUnicoAluno", it) }
                 }

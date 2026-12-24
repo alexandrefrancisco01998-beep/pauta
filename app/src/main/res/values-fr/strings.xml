@@ -484,6 +484,7 @@
     <string name="topbar_exportar_pdf">Exporter PDF</string>
     <string name="topbar_exportar_word">Exporter Word</string>
     <string name="topbar_exportar_excel">Exporter Excel</string>
+    <string name="topbar_sincronizar_notas">Enregistrer et synchroniser les notes</string>
     <string name="topbar_filtro_todos">Tous</string>
     <string name="topbar_filtro_homens">Hommes</string>
     <string name="topbar_filtro_mulheres">Femmes</string>

@@ -12,6 +12,7 @@ data class NotasTopBarActions(
     val disciplinaNome: String = "",
     val modoRapido: Boolean = false,
     val onToggleModoRapido: () -> Unit = {},
+    val onGuardarNotas: () -> Unit = {},
     val onExportarPdf: () -> Unit = {},
     val onExportarWord: () -> Unit = {},
     val onExportarExcel: () -> Unit = {}
