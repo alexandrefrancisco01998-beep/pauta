@@ -3,6 +3,7 @@ package com.ap.pautaa.main.ui.notas
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,21 +25,21 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.Grading
+import androidx.compose.material.icons.outlined.PersonAddAlt1
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.Surface
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.ripple
@@ -62,6 +63,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ap.pautaa.Aluno
+import java.util.Locale
 
 private val LARGURA_NUM        = 52.dp
 private val LARGURA_NOME       = 160.dp
@@ -90,16 +92,12 @@ fun NotaScreen(
     onExamesClick: (() -> Unit)? = null
 ) {
     val listState        = rememberLazyListState()
-    val scrollHorizontal  = rememberScrollState()
+    val scrollHorizontal = rememberScrollState()
     var alunoResumo      by remember { mutableStateOf<Aluno?>(null) }
     var trimestreRapido  by remember { mutableIntStateOf(1) }
     var campoRapidoIndex by remember { mutableIntStateOf(0) }
+    var nomesOcultos     by remember { mutableStateOf(false) }
 
-    // Alimenta o Store com o codigoUnicoAluno de cada aluno carregado, para
-    // as edições (NotasStore.editar) conseguirem anexá-lo ao NotaPendente
-    // enviado ao backend (ver NotasSyncRemoto/lancarNotasIndividuais.ts).
-    // Cast seguro porque INotasStore não expõe este método — só a
-    // implementação concreta usada em produção precisa dele.
     LaunchedEffect(alunos, store) {
         (store as? NotasStore)?.configurarCodigosUnicosAlunos(
             alunos.associate { aluno -> aluno.id to aluno.codigoUnicoAluno }
@@ -114,7 +112,6 @@ fun NotaScreen(
             .fillMaxSize()
             .nestedScroll(rememberNestedScrollInteropConnection())
     ) {
-
         if (mostrarDica) CartaoDica(onFechar = onFecharDica)
 
         if (carregandoAlunos || !store.pronto) {
@@ -134,6 +131,8 @@ fun NotaScreen(
                         trimestreRapido   = trimestreRapido,
                         campoRapidoIndex  = campoRapidoIndex,
                         campoRapido       = campoRapido,
+                        nomesOcultos      = nomesOcultos,
+                        onToggleNomes     = { nomesOcultos = !nomesOcultos },
                         onTrimestreChange = { trimestreRapido = it + 1 },
                         onCampoChange     = { campoRapidoIndex = it },
                         onResumoClick     = { alunoResumo = it },
@@ -146,9 +145,10 @@ fun NotaScreen(
                         listState        = listState,
                         scrollHorizontal = scrollHorizontal,
                         alturaCabecalho  = alturaCabecalho,
+                        nomesOcultos     = nomesOcultos,
+                        onToggleNomes    = { nomesOcultos = !nomesOcultos },
                         onResumoClick    = { alunoResumo = it },
-                        onMTAtualizada   = onMTAtualizada,
-                        onExamesClick    = onExamesClick
+                        onMTAtualizada   = onMTAtualizada
                     )
                 }
             }
@@ -184,6 +184,8 @@ private fun TabelaModoRapido(
     trimestreRapido: Int,
     campoRapidoIndex: Int,
     campoRapido: Int,
+    nomesOcultos: Boolean,
+    onToggleNomes: () -> Unit,
     onTrimestreChange: (Int) -> Unit,
     onCampoChange: (Int) -> Unit,
     onResumoClick: (Aluno) -> Unit,
@@ -196,6 +198,8 @@ private fun TabelaModoRapido(
             alturaTotal       = alturaCabecalho,
             trimestreRapido   = trimestreRapido,
             campoRapidoIndex  = campoRapidoIndex,
+            nomesOcultos      = nomesOcultos,
+            onToggleNomes     = onToggleNomes,
             onTrimestreChange = onTrimestreChange,
             onCampoChange     = onCampoChange
         )
@@ -209,6 +213,7 @@ private fun TabelaModoRapido(
                     corTexto        = corTexto,
                     campoRapido     = campoRapido,
                     trimestreRapido = trimestreRapido,
+                    nomesOcultos    = nomesOcultos,
                     onResumoClick   = onResumoClick,
                     onMTAtualizada  = onMTAtualizada
                 )
@@ -224,11 +229,12 @@ private fun TabelaModoNormal(
     listState: LazyListState,
     scrollHorizontal: ScrollState,
     alturaCabecalho: Dp,
+    nomesOcultos: Boolean,
+    onToggleNomes: () -> Unit,
     onResumoClick: (Aluno) -> Unit,
-    onMTAtualizada: suspend (Long, String, Int, Float?) -> Unit,
-    onExamesClick: (() -> Unit)? = null
+    onMTAtualizada: suspend (Long, String, Int, Float?) -> Unit
 ) {
-    val larguraFixa = LARGURA_NUM + LARGURA_NOME
+    val larguraFixa = if (nomesOcultos) LARGURA_NUM else LARGURA_NUM + LARGURA_NOME
     val corGrelha = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
     val corTexto  = MaterialTheme.colorScheme.onSurface
 
@@ -245,7 +251,11 @@ private fun TabelaModoNormal(
                 .fillMaxWidth()
                 .background(MaterialTheme.colorScheme.surface)
         ) {
-            CabecalhoFixo(alturaTotal = alturaCabecalho, onExamesClick = onExamesClick)
+            CabecalhoFixo(
+                alturaTotal   = alturaCabecalho,
+                nomesOcultos  = nomesOcultos,
+                onToggleNomes = onToggleNomes
+            )
             VerticalDivider(modifier = Modifier.height(alturaCabecalho).alpha(alphaDivisor))
             Box(
                 modifier = Modifier
@@ -267,6 +277,7 @@ private fun TabelaModoNormal(
                             store         = store,
                             corGrelha     = corGrelha,
                             corTexto      = corTexto,
+                            nomesOcultos  = nomesOcultos,
                             onResumoClick = onResumoClick,
                             modifier      = Modifier.width(larguraFixa)
                         )
@@ -292,10 +303,65 @@ private fun TabelaModoNormal(
 }
 
 @Composable
+private fun BotaoAlternarNomes(
+    nomesOcultos: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(ALTURA_CABECALHO - 8.dp),
+        shape = RoundedCornerShape(8.dp),
+        color = if (nomesOcultos) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.secondaryContainer
+        },
+        border = BorderStroke(
+            1.dp,
+            if (nomesOcultos) {
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
+            } else {
+                MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f)
+            }
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(
+                imageVector = if (nomesOcultos) Icons.Outlined.PersonAddAlt1 else Icons.Outlined.VisibilityOff,
+                contentDescription = if (nomesOcultos) "Devolver nomes" else "Dispensar nomes",
+                tint = if (nomesOcultos) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.secondary
+                },
+                modifier = Modifier.size(15.dp)
+            )
+            if (!nomesOcultos) {
+                Text(
+                    text = "Dispensar",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.secondary,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun CabecalhoRapido(
     alturaTotal      : Dp,
     trimestreRapido  : Int,
     campoRapidoIndex : Int,
+    nomesOcultos     : Boolean,
+    onToggleNomes    : () -> Unit,
     onTrimestreChange: (Int) -> Unit,
     onCampoChange    : (Int) -> Unit
 ) {
@@ -325,13 +391,16 @@ private fun CabecalhoRapido(
                 onSelecionar = onCampoChange,
                 modifier     = Modifier.weight(1f)
             )
+            BotaoAlternarNomes(nomesOcultos = nomesOcultos, onClick = onToggleNomes)
         }
         Row(
             modifier = Modifier.fillMaxWidth().height(ALTURA_CABECALHO),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            CelulaCabecalho("Nº",   LARGURA_NUM)
-            CelulaCabecalho("Nome", LARGURA_NOME)
+            CelulaCabecalho("Nº", LARGURA_NUM)
+            if (!nomesOcultos) {
+                CelulaCabecalho("Nome", LARGURA_NOME)
+            }
             Box(
                 modifier = Modifier.weight(1f).height(ALTURA_CABECALHO),
                 contentAlignment = Alignment.Center
@@ -349,49 +418,31 @@ private fun CabecalhoRapido(
 }
 
 @Composable
-private fun CabecalhoFixo(alturaTotal: Dp, onExamesClick: (() -> Unit)? = null) {
-    Column(modifier = Modifier.width(LARGURA_NUM + LARGURA_NOME).height(alturaTotal)) {
-        // Linha de trimestres: mostra botão de exames se disponível
+private fun CabecalhoFixo(
+    alturaTotal: Dp,
+    nomesOcultos: Boolean,
+    onToggleNomes: () -> Unit
+) {
+    val largura = if (nomesOcultos) LARGURA_NUM else LARGURA_NUM + LARGURA_NOME
+    Column(modifier = Modifier.width(largura).height(alturaTotal)) {
         Row(
             modifier = Modifier
-                .width(LARGURA_NUM + LARGURA_NOME)
+                .width(largura)
                 .height(ALTURA_CABECALHO)
                 .padding(horizontal = 4.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            onExamesClick?.let { onClick ->
-                Surface(
-                    onClick = onClick,
-                    modifier = Modifier.fillMaxWidth().height(ALTURA_CABECALHO - 8.dp),
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Grading,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Text(
-                            text = "Exames",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.secondary,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
+            BotaoAlternarNomes(
+                nomesOcultos = nomesOcultos,
+                onClick = onToggleNomes,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
         Row(Modifier.height(ALTURA_CABECALHO)) {
-            CelulaCabecalho("Nº",   LARGURA_NUM)
-            CelulaCabecalho("Nome", LARGURA_NOME)
+            CelulaCabecalho("Nº", LARGURA_NUM)
+            if (!nomesOcultos) {
+                CelulaCabecalho("Nome", LARGURA_NOME)
+            }
         }
     }
 }
@@ -473,10 +524,10 @@ private fun DropdownCabecalho(
                 modifier   = Modifier.weight(1f)
             )
             Icon(
-                imageVector         = Icons.Filled.ArrowDropDown,
-                contentDescription  = null,
-                tint                = MaterialTheme.colorScheme.onSurface,
-                modifier            = Modifier.size(20.dp)
+                imageVector        = Icons.Filled.ArrowDropDown,
+                contentDescription = null,
+                tint               = MaterialTheme.colorScheme.onSurface,
+                modifier           = Modifier.size(20.dp)
             )
         }
 
@@ -522,6 +573,7 @@ private fun LinhaRapida(
     corTexto        : Color,
     campoRapido     : Int,
     trimestreRapido : Int,
+    nomesOcultos    : Boolean,
     onResumoClick   : (Aluno) -> Unit,
     onMTAtualizada  : suspend (Long, String, Int, Float?) -> Unit
 ) {
@@ -546,21 +598,23 @@ private fun LinhaRapida(
                 Text(text = "${index + 1}", style = MaterialTheme.typography.labelSmall, color = corTexto)
             }
 
-            Text(
-                text     = abreviarNome(aluno.nome ?: ""),
-                style    = MaterialTheme.typography.bodyMedium,
-                color    = corTexto,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .width(LARGURA_NOME)
-                    .padding(start = 8.dp)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication        = ripple(),
-                        onClick           = { onResumoClick(aluno) }
-                    )
-            )
+            if (!nomesOcultos) {
+                Text(
+                    text     = abreviarNome(aluno.nome ?: ""),
+                    style    = MaterialTheme.typography.bodyMedium,
+                    color    = corTexto,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .width(LARGURA_NOME)
+                        .padding(start = 8.dp)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication        = ripple(),
+                            onClick           = { onResumoClick(aluno) }
+                        )
+                )
+            }
 
             Box(
                 modifier         = Modifier.weight(1f).fillMaxHeight(),
@@ -587,6 +641,7 @@ private fun LinhaFixa(
     store        : INotasStore,
     corGrelha    : Color,
     corTexto     : Color,
+    nomesOcultos : Boolean,
     onResumoClick: (Aluno) -> Unit,
     modifier     : Modifier = Modifier
 ) {
@@ -611,26 +666,28 @@ private fun LinhaFixa(
             Text(text = "${index + 1}", style = MaterialTheme.typography.labelSmall, color = corTexto)
         }
 
-        Box(
-            modifier = Modifier
-                .width(LARGURA_NOME)
-                .fillMaxHeight()
-                .grelhaCelula(corGrelha)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication        = ripple(),
-                    onClick           = { onResumoClick(aluno) }
-                ),
-            contentAlignment = Alignment.CenterStart
-        ) {
-            Text(
-                text     = abreviarNome(aluno.nome ?: ""),
-                style    = MaterialTheme.typography.bodyMedium,
-                color    = corTexto,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 8.dp)
-            )
+        if (!nomesOcultos) {
+            Box(
+                modifier = Modifier
+                    .width(LARGURA_NOME)
+                    .fillMaxHeight()
+                    .grelhaCelula(corGrelha)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication        = ripple(),
+                        onClick           = { onResumoClick(aluno) }
+                    ),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Text(
+                    text     = abreviarNome(aluno.nome ?: ""),
+                    style    = MaterialTheme.typography.bodyMedium,
+                    color    = corTexto,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+            }
         }
     }
 }
@@ -677,7 +734,7 @@ private fun LinhaCelulas(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text       = mf?.let { "%.1f".format(it) } ?: "-",
+                text       = mf?.let { String.format(Locale.US, "%.1f", it) } ?: "-",
                 style      = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
                 color      = when {
@@ -713,14 +770,20 @@ private fun CartaoDica(onFechar: () -> Unit) {
                 Icon(Icons.Filled.Close, contentDescription = "Fechar")
             }
         }
-        Text("Preenche os campos ACS e AT de cada trimestre.",
+        Text(
+            "Preenche os campos ACS e AT de cada trimestre.",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurface)
-        Text("A MACS e a MT são calculadas automaticamente.",
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            "A MACS e a MT são calculadas automaticamente.",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurface)
-        Text("Toca no ícone de progresso circular para ver o resumo individual do aluno.",
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            "Toca no ícone de progresso circular para ver o resumo individual do aluno.",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurface)
+            color = MaterialTheme.colorScheme.onSurface
+        )
     }
 }
