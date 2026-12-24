@@ -1,5 +1,6 @@
 import * as functions from 'firebase-functions/v2';
 import * as admin from 'firebase-admin';
+import { createHash } from 'node:crypto';
 import { getDatabase } from 'firebase-admin/database';
 import { enviarNotificacaoParaVarios } from '../notificacoes/enviarPush';
 
@@ -24,6 +25,7 @@ interface NotaPendentePayload {
   codigoUnicoAluno?: string;
   campo: number | string;
   valorNovo: string;
+  operationId?: string;
 }
 
 interface LancarNotasRequest {
@@ -44,6 +46,15 @@ function normalizarCodigo(codigo: string): string {
 function normalizarChaveCampo(campo: number | string): string {
   const s = String(campo).trim();
   return s.startsWith('campo_') ? s : `campo_${s}`;
+}
+
+function criarIdDeterministico(valor: string): string {
+  return createHash('sha256').update(valor).digest('hex');
+}
+
+function campoCalculado(campo: string): boolean {
+  const indice = Number(campo.replace('campo_', ''));
+  return [3, 5, 9, 11, 15, 17].includes(indice);
 }
 
 function validarValorNota(valor: string): boolean {
@@ -131,6 +142,15 @@ export const lancarNotasIndividuais = functions.https.onCall(
           `Valor de nota inválido ('${n.valorNovo}'). A nota deve estar entre 0 e 20.`
         );
       }
+      if (
+        n.operationId !== undefined &&
+        (typeof n.operationId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(n.operationId))
+      ) {
+        throw new functions.https.HttpsError(
+          'invalid-argument',
+          'Identificador da operação de nota inválido.'
+        );
+      }
     }
 
     const codigoTurmaLimpo = normalizarCodigo(codigoUnicoTurma);
@@ -167,7 +187,6 @@ export const lancarNotasIndividuais = functions.https.onCall(
     const alunosSnap = await alunosCol.get();
 
     const alunoRefPorCodigo = new Map<string, admin.firestore.DocumentReference>();
-    const notasAntigasPorCodigo = new Map<string, Record<string, string>>();
 
     for (const doc of alunosSnap.docs) {
       const codigoSalvo = normalizarCodigo(
@@ -176,107 +195,8 @@ export const lancarNotasIndividuais = functions.https.onCall(
 
       if (codigoSalvo) {
         alunoRefPorCodigo.set(codigoSalvo, doc.ref);
-        notasAntigasPorCodigo.set(
-          codigoSalvo,
-          (doc.data().notas as Record<string, string>) ?? {}
-        );
       }
     }
-
-    const batch = db.batch();
-
-    const alunosAfetados = new Map<
-      string,
-      {
-        ref: admin.firestore.DocumentReference;
-        codigoAluno: string;
-        alunoNome: string;
-        notas: Record<string, string>;
-        alteracoes: AlteracaoNota[];
-      }
-    >();
-
-    for (const nota of notas) {
-      let alunoDocRef: admin.firestore.DocumentReference;
-      let codigoAluno: string;
-
-      if (nota.codigoUnicoAluno) {
-        codigoAluno = normalizarCodigo(nota.codigoUnicoAluno);
-        alunoDocRef =
-          alunoRefPorCodigo.get(codigoAluno) ?? alunosCol.doc(codigoAluno);
-      } else {
-        codigoAluno = nota.alunoId.toString();
-        alunoDocRef = alunosCol.doc(codigoAluno);
-      }
-
-      const campoChave = normalizarChaveCampo(nota.campo);
-      const valorAntigo = notasAntigasPorCodigo.get(codigoAluno)?.[campoChave];
-      const valorNovoLimpo = (nota.valorNovo ?? '').trim();
-
-      // Se a nota não mudou em relação à já gravada no servidor, evita regravar e notificar
-      if (valorNovoLimpo === (valorAntigo ?? '').trim()) {
-        continue;
-      }
-
-      // CRÍTICO: Usar notação de ponto (`notas.campo_X`) em vez de substituir o objeto `notas` inteiro.
-      // Desta forma, as notas anteriores do mesmo aluno na mesma disciplina NUNCA são apagadas.
-      const updateData: Record<string, unknown> = {
-        [`notas.${campoChave}`]: nota.valorNovo,
-        atualizadoEm: admin.firestore.FieldValue.serverTimestamp()
-      };
-
-      if (nota.codigoUnicoAluno) {
-        updateData.codigoUnicoAluno = codigoAluno;
-      }
-
-      batch.set(alunoDocRef, updateData, { merge: true });
-
-      const alunoRefPrivado = db
-        .collection('backups')
-        .doc(userId)
-        .collection('turmas')
-        .doc(codigoTurmaLimpo)
-        .collection('disciplinas')
-        .doc(codigoDiscLimpo)
-        .collection('alunos')
-        .doc(codigoAluno);
-
-      batch.set(alunoRefPrivado, updateData, { merge: true });
-
-      let tipo: TipoAlteracaoNota;
-      if (valorNovoLimpo === '') {
-        tipo = 'NOTA_DELETADA';
-      } else if (valorAntigo === undefined || valorAntigo === '') {
-        tipo = 'NOTA_LANCADA';
-      } else {
-        tipo = 'NOTA_ALTERADA';
-      }
-
-      const alteracao: AlteracaoNota = {
-        campo: campoChave,
-        tipo,
-        valorNovo: nota.valorNovo
-      };
-
-      const existente = alunosAfetados.get(codigoAluno);
-
-      if (existente) {
-        existente.notas[campoChave] = nota.valorNovo;
-        existente.alteracoes.push(alteracao);
-      } else {
-        alunosAfetados.set(codigoAluno, {
-          ref: alunoDocRef,
-          codigoAluno,
-          alunoNome: nota.alunoNome,
-          notas: {
-            [campoChave]: nota.valorNovo
-          },
-          alteracoes: [alteracao]
-        });
-      }
-    }
-
-    await batch.commit();
 
     const atualizacoesRtdb: Record<string, unknown> = {};
     const notificacoesAEnviar: {
@@ -286,112 +206,169 @@ export const lancarNotasIndividuais = functions.https.onCall(
       dadosExtra: Record<string, string>;
     }[] = [];
     const notificacoesCol = db.collection('notificacoesAluno');
-    let notificacaoBatch = db.batch();
-    let notificacaoBatchCount = 0;
-    const notificacaoBatches: FirebaseFirestore.WriteBatch[] = [];
-
-    function adicionarNotificacao(doc: Record<string, unknown>) {
-      if (notificacaoBatchCount >= 400) {
-        notificacaoBatches.push(notificacaoBatch);
-        notificacaoBatch = db.batch();
-        notificacaoBatchCount = 0;
-      }
-      notificacaoBatch.set(notificacoesCol.doc(), doc);
-      notificacaoBatchCount++;
+    const notasUnicas = new Map<string, NotaPendentePayload>();
+    for (const nota of notas) {
+      const codigoAluno = nota.codigoUnicoAluno
+        ? normalizarCodigo(nota.codigoUnicoAluno)
+        : nota.alunoId.toString();
+      const campo = normalizarChaveCampo(nota.campo);
+      notasUnicas.set(`${codigoAluno}:${campo}`, { ...nota, campo });
     }
 
-    if (alunosAfetados.size > 0) {
-      const alunosDocs = await Promise.all(
-        Array.from(alunosAfetados.values()).map((aluno) => aluno.ref.get())
-      );
+    for (const nota of notasUnicas.values()) {
+      const codigoAluno = nota.codigoUnicoAluno
+        ? normalizarCodigo(nota.codigoUnicoAluno)
+        : nota.alunoId.toString();
+      const alunoDocRef =
+        alunoRefPorCodigo.get(codigoAluno) ?? alunosCol.doc(codigoAluno);
+      const alunoRefPrivado = db
+        .collection('backups')
+        .doc(userId)
+        .collection('turmas')
+        .doc(codigoTurmaLimpo)
+        .collection('disciplinas')
+        .doc(codigoDiscLimpo)
+        .collection('alunos')
+        .doc(codigoAluno);
+      const campoChave = normalizarChaveCampo(nota.campo);
+      const valorNovoLimpo = (nota.valorNovo ?? '').trim();
+      const operationKey = nota.operationId ?? db.collection('_notaOperacoes').doc().id;
+      const operationRef = nota.operationId
+        ? disciplinaRef
+            .collection('operacoesNota')
+            .doc(criarIdDeterministico(`${operationKey}:${codigoAluno}:${campoChave}`))
+        : null;
+      const resultado = await db.runTransaction(async (transaction) => {
+        const leituras = [transaction.get(alunoDocRef)];
+        if (operationRef) leituras.push(transaction.get(operationRef));
+        const snapshots = await Promise.all(leituras);
+        const alunoDoc = snapshots[0];
+        const operacaoDoc = operationRef ? snapshots[1] : undefined;
 
-      for (let i = 0; i < alunosDocs.length; i++) {
-        const alunoDoc = alunosDocs[i];
-        const alunoInfo = Array.from(alunosAfetados.values())[i];
+        if (operacaoDoc?.exists) return null;
 
-        if (!alunoDoc.exists) {
-          continue;
+        const alunoData = alunoDoc.data() ?? {};
+        const notasAntigas = (alunoData.notas as Record<string, string>) ?? {};
+        const valorAntigo = (notasAntigas[campoChave] ?? '').trim();
+        const alterado = valorNovoLimpo !== valorAntigo;
+
+        if (operationRef) {
+          transaction.set(operationRef, {
+            codigoAluno,
+            campo: campoChave,
+            valorNovo: valorNovoLimpo,
+            criadoEm: admin.firestore.FieldValue.serverTimestamp()
+          });
         }
+        if (!alterado) return null;
 
-        const alunoData = alunoDoc.data() || {};
-        const encarregados =
-          Array.isArray(alunoData.encarregadosVinculados)
-            ? alunoData.encarregadosVinculados
-            : [];
+        const updateData: Record<string, unknown> = {
+          [`notas.${campoChave}`]: nota.valorNovo,
+          atualizadoEm: admin.firestore.FieldValue.serverTimestamp()
+        };
+        if (nota.codigoUnicoAluno) updateData.codigoUnicoAluno = codigoAluno;
 
-        if (encarregados.length === 0) {
-          continue;
-        }
+        transaction.set(alunoDocRef, updateData, { merge: true });
+        transaction.set(alunoRefPrivado, updateData, { merge: true });
 
-        const uidsValidos = encarregados.filter(
-          (uid): uid is string => typeof uid === 'string' && !!uid.trim()
-        );
+        const encarregados = Array.isArray(alunoData.encarregadosVinculados)
+          ? alunoData.encarregadosVinculados
+          : [];
+        const uidsValidos = [...new Set(
+          encarregados.filter(
+            (uid): uid is string => typeof uid === 'string' && !!uid.trim()
+          )
+        )];
 
-        for (const uid of uidsValidos) {
-          const caminho =
-            `notas_tempo_real/${uid}/` +
-            `${alunoInfo.codigoAluno}/${codigoDiscLimpo}`;
+        if (!campoCalculado(campoChave)) {
+          const tipo: TipoAlteracaoNota =
+            valorNovoLimpo === ''
+              ? 'NOTA_DELETADA'
+              : valorAntigo === ''
+                ? 'NOTA_LANCADA'
+                : 'NOTA_ALTERADA';
+          const notificationId = criarIdDeterministico(
+            `${operationKey}:${codigoAluno}:${campoChave}`
+          );
 
-          atualizacoesRtdb[`${caminho}/nomeDisciplina`] = disciplinaNome;
-          atualizacoesRtdb[`${caminho}/professor`] = professorNome;
-          atualizacoesRtdb[`${caminho}/codigoTurma`] = codigoTurmaLimpo;
-          atualizacoesRtdb[`${caminho}/codigoDisciplina`] = codigoDiscLimpo;
-
-          for (const [campoKey, valor] of Object.entries(alunoInfo.notas)) {
-            atualizacoesRtdb[`${caminho}/notas/${campoKey}`] = valor;
-          }
-
-          atualizacoesRtdb[
-            `${caminho}/atualizadoEm`
-          ] = admin.database.ServerValue.TIMESTAMP;
-
-          for (const alteracao of alunoInfo.alteracoes) {
-            adicionarNotificacao({
+          for (const uid of uidsValidos) {
+            const notificationRef = notificacoesCol.doc(
+              criarIdDeterministico(`${notificationId}:${uid}`)
+            );
+            transaction.set(notificationRef, {
               uid,
-              codigoAluno: alunoInfo.codigoAluno,
+              codigoAluno,
               codigoTurma: codigoTurmaLimpo,
               turmaNome: data.turmaNome ?? '',
               disciplina: disciplinaNome,
               professorNome,
-              tipo: alteracao.tipo,
-              valorNota: alteracao.valorNovo,
+              tipo,
+              valorNota: nota.valorNovo,
+              operationId: operationKey,
+              campo: campoChave,
               lida: false,
               timestamp: admin.firestore.FieldValue.serverTimestamp()
             });
           }
         }
 
-        if (uidsValidos.length > 0 && alunoInfo.alteracoes.length > 0) {
-          const { titulo, corpo } = montarMensagemNotificacao(
-            alunoInfo.alunoNome,
-            disciplinaNome,
-            alunoInfo.alteracoes
-          );
+        return {
+          codigoAluno,
+          alunoNome: nota.alunoNome,
+          campo: campoChave,
+          valorNovo: nota.valorNovo,
+          valorAntigo,
+          uidsValidos
+        };
+      });
 
-          notificacoesAEnviar.push({
-            uids: uidsValidos,
-            titulo,
-            corpo,
-            dadosExtra: {
-              tipo: alunoInfo.alteracoes[0].tipo,
-              codigoAluno: alunoInfo.codigoAluno,
-              codigoTurma: codigoTurmaLimpo,
-              codigoDisciplina: codigoDiscLimpo,
-              disciplina: disciplinaNome,
-              turmaNome: data.turmaNome ?? '',
-              professorNome
-            }
-          });
-        }
+      if (!resultado) continue;
+
+      for (const uid of resultado.uidsValidos) {
+        const caminho =
+          `notas_tempo_real/${uid}/${resultado.codigoAluno}/${codigoDiscLimpo}`;
+        atualizacoesRtdb[`${caminho}/nomeDisciplina`] = disciplinaNome;
+        atualizacoesRtdb[`${caminho}/professor`] = professorNome;
+        atualizacoesRtdb[`${caminho}/codigoTurma`] = codigoTurmaLimpo;
+        atualizacoesRtdb[`${caminho}/codigoDisciplina`] = codigoDiscLimpo;
+        atualizacoesRtdb[`${caminho}/notas/${resultado.campo}`] = resultado.valorNovo;
+        atualizacoesRtdb[`${caminho}/atualizadoEm`] =
+          admin.database.ServerValue.TIMESTAMP;
       }
-    }
 
-    if (notificacaoBatchCount > 0) {
-      notificacaoBatches.push(notificacaoBatch);
-    }
-
-    if (notificacaoBatches.length > 0) {
-      await Promise.all(notificacaoBatches.map((b) => b.commit()));
+      if (!campoCalculado(resultado.campo) && resultado.uidsValidos.length > 0) {
+        const tipo: TipoAlteracaoNota =
+          resultado.valorNovo.trim() === ''
+            ? 'NOTA_DELETADA'
+            : resultado.valorAntigo === ''
+              ? 'NOTA_LANCADA'
+              : 'NOTA_ALTERADA';
+        const alteracao: AlteracaoNota = {
+          campo: resultado.campo,
+          tipo,
+          valorNovo: resultado.valorNovo
+        };
+        const { titulo, corpo } = montarMensagemNotificacao(
+          resultado.alunoNome,
+          disciplinaNome,
+          [alteracao]
+        );
+        notificacoesAEnviar.push({
+          uids: resultado.uidsValidos,
+          titulo,
+          corpo,
+          dadosExtra: {
+            tipo,
+            codigoAluno: resultado.codigoAluno,
+            codigoTurma: codigoTurmaLimpo,
+            codigoDisciplina: codigoDiscLimpo,
+            disciplina: disciplinaNome,
+            turmaNome: data.turmaNome ?? '',
+            professorNome,
+            operationId: nota.operationId ?? ''
+          }
+        });
+      }
     }
 
     if (Object.keys(atualizacoesRtdb).length > 0) {

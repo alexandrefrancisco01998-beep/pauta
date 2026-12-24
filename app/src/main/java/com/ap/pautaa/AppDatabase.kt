@@ -32,7 +32,7 @@ import com.ap.pautaa.entity.Turma
         PublicacaoEntity::class,
         NotaPendenteEntity::class
     ],
-    version = 12,
+    version = 13,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -498,6 +498,37 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_12_13 = object : Migration(12, 13) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "ALTER TABLE notas_pendentes ADD COLUMN queueKey TEXT NOT NULL DEFAULT ''"
+                )
+                database.execSQL(
+                    "ALTER TABLE notas_pendentes ADD COLUMN operationId TEXT NOT NULL DEFAULT ''"
+                )
+                database.execSQL(
+                    """
+                    UPDATE notas_pendentes
+                    SET queueKey = CAST(turmaId AS TEXT) || ':' ||
+                        CAST(disciplinaId AS TEXT) || ':' ||
+                        CAST(alunoId AS TEXT) || ':' || CAST(campo AS TEXT),
+                        operationId = lower(hex(randomblob(16)))
+                    """.trimIndent()
+                )
+                database.execSQL(
+                    """
+                    DELETE FROM notas_pendentes
+                    WHERE id NOT IN (
+                        SELECT MAX(id) FROM notas_pendentes GROUP BY queueKey
+                    )
+                    """.trimIndent()
+                )
+                database.execSQL(
+                    "CREATE UNIQUE INDEX index_notas_pendentes_queueKey ON notas_pendentes(queueKey)"
+                )
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -516,7 +547,8 @@ abstract class AppDatabase : RoomDatabase() {
                         MIGRATION_8_9,
                         MIGRATION_9_10,
                         MIGRATION_10_11,
-                        MIGRATION_11_12
+                        MIGRATION_11_12,
+                        MIGRATION_12_13
                     )
                     .addCallback(object : RoomDatabase.Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {

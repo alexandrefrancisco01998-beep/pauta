@@ -399,6 +399,7 @@
     <string name="topbar_exportar_pdf">Export PDF</string>
     <string name="topbar_exportar_word">Export Word</string>
     <string name="topbar_exportar_excel">Export Excel</string>
+    <string name="topbar_sincronizar_notas">Save and sync grades</string>
     <string name="topbar_filtro_todos">All</string>
     <string name="topbar_filtro_homens">Men</string>
     <string name="topbar_filtro_mulheres">Women</string>

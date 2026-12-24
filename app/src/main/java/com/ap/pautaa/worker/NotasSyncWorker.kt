@@ -33,7 +33,14 @@ class NotasSyncWorker(
         val alunoHelper = AlunoHelper(applicationContext)
 
         // Agrupa por turmaId e disciplinaId
-        val grupos = pendentes.groupBy { "${it.turmaId}:${it.disciplinaId}" }
+        val grupos = pendentes.groupBy {
+            val turma = it.codigoUnicoTurma?.takeIf { codigo -> codigo.isNotBlank() }
+                ?: it.turmaId.toString()
+            val disciplina =
+                it.codigoUnicoDisciplina?.takeIf { codigo -> codigo.isNotBlank() }
+                    ?: it.disciplinaId.toString()
+            "$turma:$disciplina"
+        }
         val idsSucesso = mutableListOf<Long>()
         var teveErro = false
 
@@ -90,7 +97,8 @@ class NotasSyncWorker(
                     alunoNome = p.alunoNome,
                     codigoUnicoAluno = codAluno,
                     campo = p.campo,
-                    valorNovo = p.valorNovo
+                    valorNovo = p.valorNovo,
+                    operationId = p.operationId
                 )
             }
 
@@ -118,11 +126,7 @@ class NotasSyncWorker(
             Log.d(TAG, "${idsSucesso.size} notas pendentes marcadas como enviadas com sucesso.")
         }
 
-        if (teveErro) {
-            if (runAttemptCount < 5) Result.retry() else Result.failure()
-        } else {
-            Result.success()
-        }
+        if (teveErro) Result.retry() else Result.success()
     }
 
     companion object {
@@ -145,7 +149,7 @@ class NotasSyncWorker(
 
             WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
                 WORK_NAME,
-                ExistingWorkPolicy.REPLACE,
+                ExistingWorkPolicy.APPEND_OR_REPLACE,
                 request
             )
         }

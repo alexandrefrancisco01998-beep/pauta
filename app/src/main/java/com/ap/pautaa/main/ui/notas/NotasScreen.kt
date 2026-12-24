@@ -39,6 +39,7 @@ fun NotasScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val appScope = remember { ProcessLifecycleOwner.get().lifecycleScope }
 
     val turmaIdLong = remember(turmaId) { turmaId.toLongOrNull() ?: -1L }
     val disciplinaIdLong = remember(disciplinaId) { disciplinaId.toLongOrNull() ?: -1L }
@@ -54,7 +55,9 @@ fun NotasScreen(
     val mtHelper = remember { MTHelper(context) }
     val alunoHelper = remember { AlunoHelper(context) }
     val appDatabase = remember { AppDatabase.getDatabase(context) }
-    val store = remember(disciplinaIdLong) { NotasStore(notasCache, disciplinaIdLong, scope, context) }
+    val store = remember(disciplinaIdLong) {
+        NotasStore(notasCache, disciplinaIdLong, scope, context, appScope)
+    }
 
     var alunosList by remember { mutableStateOf<List<Aluno>>(emptyList()) }
     var carregandoAlunos by remember { mutableStateOf(true) }
@@ -63,6 +66,14 @@ fun NotasScreen(
     var codigoUnicoDisciplina by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(turmaIdLong, disciplinaIdLong) {
+        store.configurarContexto(
+            turmaId = turmaIdLong,
+            turmaNome = turmaNome,
+            codigoUnicoTurma = null,
+            disciplinaNome = disciplinaNomeState,
+            codigoUnicoDisciplina = null,
+            professorNome = professorNome
+        )
         val (codTurma, codDisc) = withContext(Dispatchers.IO) {
             val t = appDatabase.turmaDao().getTurmaById(turmaIdLong)?.codigo_unico
             val d = appDatabase.disciplinaDao().buscarPorId(disciplinaIdLong)?.codigo_unico
@@ -123,16 +134,7 @@ fun NotasScreen(
 
     DisposableEffect(Unit) {
         onDispose {
-            val appScope = ProcessLifecycleOwner.get().lifecycleScope
-            store.sincronizarPendentes(
-                turmaId = turmaIdLong,
-                turmaNome = turmaNome,
-                codigoUnicoTurma = codigoUnicoTurma,
-                disciplinaNome = disciplinaNomeState,
-                codigoUnicoDisciplina = codigoUnicoDisciplina,
-                professorNome = professorNome,
-                externalScope = appScope
-            )
+            store.sincronizarPendentes(externalScope = appScope)
             onTopBarActionsChange(NotasTopBarActions())
         }
     }
@@ -194,6 +196,7 @@ fun NotasScreen(
                 ativo = true,
                 disciplinaNome = disciplinaNomeState,
                 modoRapido = modoRapido,
+                onGuardarNotas = { store.sincronizarPendentes(appScope) },
                 onToggleModoRapido = { modoRapido = !modoRapido },
                 onExportarPdf = { escolherLocalPdf.launch(exportador.nomeArquivoPdf()) },
                 onExportarWord = { baixarCadernetaRemota("docx") },
