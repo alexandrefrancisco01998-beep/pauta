@@ -9,6 +9,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -37,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,8 +50,8 @@ private val ITENS_TRIMESTRE = listOf("1º Trimestre", "2º Trimestre", "3º Trim
 private val ITENS_CAMPO = listOf("1ºACS", "2ºACS", "3ºACS", "AT")
 private val CAMPO_OFFSETS = listOf(0, 1, 2, 4)
 
-private const val ATRASO_MAX_ENTRADA_MS = 300L
-private const val ATRASO_POR_LINHA_MS = 25L
+private const val ATRASO_MAX_ENTRADA_MS = 180L
+private const val ATRASO_POR_LINHA_MS = 15L
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,11 +81,11 @@ fun LancamentoRapidoScreen(
             targetState = trimestre to campoIndex,
             transitionSpec = {
                 val entrarDaDireita = targetState.second >= initialState.second &&
-                        targetState.first >= initialState.first
+                    targetState.first >= initialState.first
                 val direcao = if (entrarDaDireita) 1 else -1
-                (slideInHorizontally(tween(280)) { largura -> direcao * largura / 4 } + fadeIn(tween(220)))
+                (slideInHorizontally(tween(220)) { largura -> direcao * largura / 4 } + fadeIn(tween(180)))
                     .togetherWith(
-                        slideOutHorizontally(tween(220)) { largura -> -direcao * largura / 4 } + fadeOut(tween(160))
+                        slideOutHorizontally(tween(180)) { largura -> -direcao * largura / 4 } + fadeOut(tween(140))
                     )
             },
             label = "trocaCampo"
@@ -107,6 +110,17 @@ fun LancamentoRapidoScreen(
                             onResumoClick = { alunoResumo = it },
                             onMTAtualizada = onMTAtualizada,
                             modifier = Modifier.animateItem()
+                        )
+                    }
+                    item {
+                        Text(
+                            text = "Toque na nota para digitar (0 a 20)",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
                         )
                     }
                 }
@@ -190,7 +204,7 @@ private fun LinhaLancamentoRapido(
 
     AnimatedVisibility(
         visible = visivel,
-        enter = fadeIn(tween(220)) + slideInVertically(tween(220)) { it / 4 }
+        enter = fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 4 }
     ) {
         Row(
             modifier = modifier
@@ -222,16 +236,27 @@ private fun LinhaLancamentoRapido(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
 
-            NotaCell(
-                valor = store.valor(aluno.id, campoReal),
-                onValorChange = { novo ->
-                    store.editar(aluno.id, aluno.nome ?: "", campoReal, novo)
-                    store.recalcularTrimestre(aluno.id, aluno.nome ?: "", trimestre, onMTAtualizada)
-                }
-            )
+            Box(
+                modifier = Modifier
+                    .size(width = 84.dp, height = 48.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                NotaCell(
+                    valor = store.valor(aluno.id, campoReal),
+                    largura = 84.dp,
+                    altura = 48.dp,
+                    onValorChange = { novo ->
+                        store.editar(aluno.id, aluno.nome ?: "", campoReal, novo)
+                        store.recalcularTrimestre(aluno.id, aluno.nome ?: "", trimestre, onMTAtualizada)
+                    }
+                )
+            }
         }
     }
 }
