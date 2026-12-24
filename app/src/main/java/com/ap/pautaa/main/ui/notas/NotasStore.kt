@@ -61,28 +61,6 @@ class NotasStore(
 
     private val pendentes = LinkedHashMap<String, NotaPendente>()
 
-    private var autoSyncJob: Job? = null
-    private val AUTO_SYNC_DEBOUNCE_MS = 4000L
-
-    private fun agendarAutoSync() {
-        autoSyncJob?.cancel()
-        autoSyncJob = scope.launch {
-            try {
-                delay(AUTO_SYNC_DEBOUNCE_MS)
-                sincronizarPendentes(
-                    turmaId = ctxTurmaId,
-                    turmaNome = ctxTurmaNome,
-                    codigoUnicoTurma = ctxCodigoUnicoTurma,
-                    disciplinaNome = ctxDisciplinaNome,
-                    codigoUnicoDisciplina = ctxCodigoUnicoDisciplina,
-                    professorNome = ctxProfessorNome
-                )
-            } finally {
-                autoSyncJob = null
-            }
-        }
-    }
-
     suspend fun carregar(alunoIds: List<Long>) {
         pronto = false
         porAluno.clear()
@@ -118,7 +96,6 @@ class NotasStore(
             campo = campo,
             valorNovo = valor
         )
-        agendarAutoSync()
     }
 
     private fun gravarImediato(alunoId: Long, campo: Int, valor: String) {
