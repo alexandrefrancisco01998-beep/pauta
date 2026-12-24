@@ -1,5 +1,6 @@
 package com.ap.pautaa.main.ui.perfil
 
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.background
@@ -61,9 +62,19 @@ fun PerfilPainel(
     fun abrir(card: CardInteracao): (() -> Unit)? =
         if (isDono) ({ onAbrirCard(card, data) }) else null
 
+    // Tela de detalhes aberta por cima do perfil.
+    var detalhe by remember(userId) { mutableStateOf<Pair<CardInteracao, Detalhe>?>(null) }
+    detalhe?.let { (card, d) ->
+        DetalheTela(
+            d,
+            onFechar = { detalhe = null },
+            onEditar = if (isDono) ({ detalhe = null; onAbrirCard(card, data) }) else null
+        )
+    }
+
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         if (isDono) {
             val campos = listOf(
@@ -85,8 +96,23 @@ fun PerfilPainel(
         }
 
         run {
-            Seccao("Formação", abrir(CardInteracao.ESPECIALIDADE)) {
-                Text(especialidade.ifBlank { if (isDono) "Toque para definir" else "Ainda sem dados." })
+            val formacao = rememberFormacao(userId)
+            val abrirFormacao: (() -> Unit)? = if (especialidade.isBlank()) abrir(CardInteracao.ESPECIALIDADE) else ({
+                detalhe = CardInteracao.ESPECIALIDADE to Detalhe(
+                    "Formação", "🎓", especialidade, "Instituição de formação",
+                    listOf(
+                        "Ano de conclusão" to formacao?.ano.orEmpty(),
+                        "Nível de formação" to formacao?.nivel.orEmpty(),
+                        "Especialidade" to formacao?.especialidade.orEmpty()
+                    ),
+                    "Formação realizada em $especialidade."
+                )
+            })
+            Seccao("Formação", abrirFormacao) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Imagem("🎓")
+                    Text(especialidade.ifBlank { if (isDono) "Toque para definir" else "Ainda sem dados." })
+                }
             }
         }
 
@@ -110,20 +136,55 @@ fun PerfilPainel(
         run {
             Seccao("Certificados: ${certificados.size}", abrir(CardInteracao.CERTIFICADOS)) {
                 if (certificados.isEmpty()) Text(if (isDono) "Toque para adicionar" else "Ainda sem dados.")
-                certificados.forEach { Linha(it.curso, it.ano) }
+                certificados.forEachIndexed { i, c ->
+                    if (i > 0) HorizontalDivider()
+                    Row(
+                        Modifier.fillMaxWidth().clickable {
+                            detalhe = CardInteracao.CERTIFICADOS to Detalhe(
+                                "Detalhes do certificado", "📜", c.curso, "Certificado",
+                                listOf("Ano de conclusão" to c.ano, "Nota" to c.nota),
+                                "Certificado de ${c.curso}, concluído em ${c.ano}.", partilhar = true
+                            )
+                        },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Imagem("📜")
+                        Text(c.curso, Modifier.weight(1f))
+                        Text("${c.ano}  ›", fontWeight = FontWeight.Bold)
+                    }
+                }
             }
         }
 
         run {
-            Seccao("Categoria", abrir(CardInteracao.ESCALAO)) {
+            val abrirCategoria: (() -> Unit)? = if (escaloes.isEmpty()) abrir(CardInteracao.ESCALAO) else ({
+                val e = escaloes.first()
+                detalhe = CardInteracao.ESCALAO to Detalhe(
+                    "Detalhes da categoria", "💼", e.categoria, "Categoria profissional",
+                    listOf("Carreira" to "Docente", "Data" to e.data, "Observação" to e.observacao),
+                    "Categoria profissional ${e.categoria}, registada em ${e.data}."
+                )
+            })
+            Seccao("Categoria", abrirCategoria) {
                 if (escaloes.isEmpty()) Text(if (isDono) "Toque para registar" else "Ainda sem dados.")
                 else Text(escalao, fontWeight = FontWeight.Bold)
-                escaloes.forEach { Linha(it.categoria, it.data) }
+                escaloes.forEachIndexed { i, e ->
+                    if (i > 0) HorizontalDivider()
+                    Linha(e.categoria, e.data)
+                }
             }
         }
 
         run {
-            Seccao("Anos de serviço", abrir(CardInteracao.ANOS_SERVICO)) {
+            val abrirAnos: (() -> Unit)? = if (anoInicio == null) abrir(CardInteracao.ANOS_SERVICO) else ({
+                val n = (Calendar.getInstance().get(Calendar.YEAR) - anoInicio).coerceAtLeast(0)
+                detalhe = CardInteracao.ANOS_SERVICO to Detalhe(
+                    "Anos de serviço", "📅", "$n anos", "Desde $anoInicio",
+                    emptyList(), "O professor tem $n anos de serviço na carreira docente, desde $anoInicio."
+                )
+            })
+            Seccao("Anos de serviço", abrirAnos) {
                 if (anoInicio == null) Text(if (isDono) "Toque para definir" else "Ainda sem dados.")
                 else {
                     val anos = (Calendar.getInstance().get(Calendar.YEAR) - anoInicio).coerceAtLeast(0)
@@ -192,14 +253,15 @@ private fun Caixa(texto: String, fundo: Color, cor: Color, modifier: Modifier = 
 
 @Composable
 private fun Seccao(titulo: String, onClick: (() -> Unit)? = null, conteudo: @Composable ColumnScope.() -> Unit) {
-    Card(
+    // Cartão contornado do Material 3 (estilo Google).
+    OutlinedCard(
         modifier = Modifier.fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+            .then(if (onClick != null) Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick) else Modifier),
+        shape = RoundedCornerShape(12.dp)
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(titulo, style = MaterialTheme.typography.titleMedium)
+            HorizontalDivider()
             conteudo()
         }
     }
@@ -213,33 +275,49 @@ private fun Linha(rotulo: String, valor: String) {
     }
 }
 
-/** Área com a evolução das notas (0 a 20) e os anos por baixo. */
+/** Área com a evolução das notas (0 a 20): nota por cima de cada ponto e ano por baixo. */
 @Composable
 private fun GraficoNotas(notas: List<Pair<String, Float>>) {
     val cor = MaterialTheme.colorScheme.primary
-    Canvas(Modifier.fillMaxWidth().height(110.dp).padding(6.dp)) {
+    val estiloNota = MaterialTheme.typography.labelLarge.copy(
+        color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold
+    )
+    val estiloAno = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val medidor = rememberTextMeasurer()
+    Canvas(Modifier.fillMaxWidth().height(160.dp)) {
+        val margem = 18.dp.toPx()
+        val topo = 28.dp.toPx()
+        val base = size.height - 22.dp.toPx()
         val pontos = notas.mapIndexed { i, (_, n) ->
-            val x = if (notas.size == 1) size.width / 2 else size.width * i / (notas.size - 1)
-            Offset(x, size.height * (1f - n.coerceIn(0f, 20f) / 20f))
+            val x = if (notas.size == 1) size.width / 2
+                else margem + (size.width - 2 * margem) * i / (notas.size - 1)
+            Offset(x, base - (base - topo) * n.coerceIn(0f, 20f) / 20f)
         }
         val area = Path().apply {
-            moveTo(pontos.first().x, size.height)
+            moveTo(pontos.first().x, base)
             pontos.forEach { lineTo(it.x, it.y) }
-            lineTo(pontos.last().x, size.height)
+            lineTo(pontos.last().x, base)
             close()
         }
         drawPath(area, cor.copy(alpha = 0.15f))
         pontos.zipWithNext { a, b -> drawLine(cor, a, b, strokeWidth = 3.dp.toPx()) }
-        pontos.forEach { drawCircle(cor, 4.dp.toPx(), it) }
-    }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        notas.forEach { Text(it.first, style = MaterialTheme.typography.labelSmall) }
+        pontos.forEachIndexed { i, p ->
+            drawCircle(cor, 4.dp.toPx(), p)
+            val (ano, n) = notas[i]
+            val nota = medidor.measure(
+                if (n % 1f == 0f) n.toInt().toString() else n.toString().replace('.', ','), estiloNota
+            )
+            drawText(nota, topLeft = Offset(p.x - nota.size.width / 2f, p.y - nota.size.height - 6.dp.toPx()))
+            val rotulo = medidor.measure(ano, estiloAno)
+            drawText(rotulo, topLeft = Offset(p.x - rotulo.size.width / 2f, base + 6.dp.toPx()))
+        }
     }
 }
 
 private val EIXOS = listOf(
-    "aprovacoes" to "Aprovações", "participacao" to "Participação", "tecnologia" to "Tecnologia",
-    "planificacao" to "Planificação", "feedback" to "Feedback", "pontualidade" to "Pontualidade"
+    "planificacao" to "Planificação", "assiduidade" to "Assiduidade",
+    "acompanhamento" to "Acompanhamento\ndos alunos", "prazos" to "Cumprimento\nde prazos",
+    "avaliacoes" to "Avaliações", "gestao" to "Gestão\nda turma"
 )
 
 /** Lê userCaracteristicas/{uid}: seis valores de 0 a 100. */

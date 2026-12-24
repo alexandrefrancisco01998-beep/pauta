@@ -1,5 +1,10 @@
 package com.ap.pautaa.main.ui.perfil
 
+import androidx.compose.runtime.DisposableEffect
+import com.google.firebase.database.ValueEventListener
+import com.google.firebase.database.DatabaseError
+import com.google.firebase.database.DataSnapshot
+import com.google.firebase.database.FirebaseDatabase
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,6 +26,11 @@ fun EspecialidadeBottomSheet(
 ) {
     val viewModel: PerfilInteracaoViewModel = viewModel()
     var instituicao by remember { mutableStateOf(especialidadeAtual) }
+    val formacao = rememberFormacao(userId)
+    // Preenchidos quando os dados guardados chegam.
+    var ano by remember(formacao) { mutableStateOf(formacao?.ano.orEmpty()) }
+    var nivel by remember(formacao) { mutableStateOf(formacao?.nivel.orEmpty()) }
+    var area by remember(formacao) { mutableStateOf(formacao?.especialidade.orEmpty()) }
     var salvando by remember { mutableStateOf(false) }
     var erro by remember { mutableStateOf<String?>(null) }
 
@@ -30,17 +40,51 @@ fun EspecialidadeBottomSheet(
         onSalvar = if (ehDono) {
             {
                 salvando = true
-                viewModel.salvarEspecialidade(userId, instituicao.trim(), false) { ok ->
-                    salvando = false
-                    if (ok) onDismiss() else erro = "Erro ao salvar"
-                }
+                FirebaseDatabase.getInstance().getReference("userPerfilData").child(userId)
+                    .updateChildren(mapOf<String, Any>(
+                        "formacaoAno" to ano,
+                        "formacaoNivel" to nivel.trim(),
+                        "formacaoEspecialidade" to area.trim()
+                    ))
+                    .addOnSuccessListener {
+                        viewModel.salvarEspecialidade(userId, instituicao.trim(), false) { ok ->
+                            salvando = false
+                            if (ok) onDismiss() else erro = "Erro ao salvar"
+                        }
+                    }
+                    .addOnFailureListener { salvando = false; erro = "Erro ao salvar" }
             }
         } else null,
-        podeSalvar = instituicao.isNotBlank(),
+        podeSalvar = formacao != null && instituicao.isNotBlank() && (ano.isEmpty() || ano.length == 4),
         salvando = salvando,
         erro = erro
     ) {
-        if (ehDono) Campo(instituicao, "Instituição de formação") { instituicao = it }
-        else Text(especialidadeAtual.ifBlank { "Ainda sem dados." })
+        if (ehDono) {
+            Campo(instituicao, "Instituição de formação") { instituicao = it }
+            Campo(ano, "Ano de conclusão", numero = true) { ano = it.filter(Char::isDigit).take(4) }
+            Campo(nivel, "Nível de formação") { nivel = it }
+            Campo(area, "Especialidade") { area = it }
+        } else Text(especialidadeAtual.ifBlank { "Ainda sem dados." })
     }
+}
+
+data class Formacao(val ano: String = "", val nivel: String = "", val especialidade: String = "")
+
+/** Lê os campos da formação em userPerfilData/{uid}. Devolve null enquanto carrega. */
+@Composable
+fun rememberFormacao(userId: String): Formacao? {
+    var formacao by remember(userId) { mutableStateOf<Formacao?>(null) }
+    DisposableEffect(userId) {
+        val ref = FirebaseDatabase.getInstance().getReference("userPerfilData").child(userId)
+        val listener = object : ValueEventListener {
+            override fun onDataChange(s: DataSnapshot) {
+                fun ler(chave: String) = s.child(chave).value as? String ?: ""
+                formacao = Formacao(ler("formacaoAno"), ler("formacaoNivel"), ler("formacaoEspecialidade"))
+            }
+            override fun onCancelled(error: DatabaseError) {}
+        }
+        ref.addValueEventListener(listener)
+        onDispose { ref.removeEventListener(listener) }
+    }
+    return formacao
 }
