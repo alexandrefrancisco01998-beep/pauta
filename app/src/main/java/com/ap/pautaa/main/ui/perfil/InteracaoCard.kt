@@ -6,7 +6,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,7 +18,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -33,7 +38,7 @@ import java.util.Calendar
 
 enum class CardInteracao { ULTIMA_AVALIACAO, CERTIFICADOS, ZIP, ESCALAO, ANOS_SERVICO, ESPECIALIDADE }
 
-/** Painel do perfil com dados reais. Tudo é público. */
+/** Painel do perfil com dados reais. Tudo é público. Margens laterais reduzidas. */
 @Composable
 fun PerfilPainel(
     userId: String,
@@ -67,7 +72,6 @@ fun PerfilPainel(
     fun abrir(card: CardInteracao): (() -> Unit)? =
         if (isDono) ({ onAbrirCard(card, data) }) else null
 
-    // Tela de detalhes aberta por cima do perfil.
     var detalhe by remember(userId) { mutableStateOf<Pair<CardInteracao, Detalhe>?>(null) }
     detalhe?.let { (card, d) ->
         DetalheTela(
@@ -78,8 +82,8 @@ fun PerfilPainel(
     }
 
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         if (isDono) {
             val campos = listOf(
@@ -100,6 +104,26 @@ fun PerfilPainel(
             }
         }
 
+        // 1. Características do Professor (Radar)
+        RadarCaracteristicas(userId)
+
+        // 2. Avaliação de Desempenho (com gráfico de até 4 anos + scroll horizontal para mais anos)
+        val porAno = avaliacoes.sortedBy { it.ano }.mapNotNull { av ->
+            av.nota.substringBefore('/').replace(',', '.').trim().toFloatOrNull()?.let { av.ano to it }
+        }
+        val ultima = data.ultimaAvaliacaoNota
+        val tituloAvaliacao = "Avaliação de desempenho" + when {
+            ultima.isBlank() -> ""
+            ultima.contains('/') || ultima.toFloatOrNull() == null -> ": $ultima"
+            else -> ": $ultima/20"
+        }
+        Seccao(tituloAvaliacao, abrir(CardInteracao.ULTIMA_AVALIACAO)) {
+            if (porAno.isNotEmpty()) GraficoNotas(porAno)
+            else if (ultima.isBlank()) Text("Ainda sem avaliações.")
+            else Text(data.ultimaAvaliacaoAno)
+        }
+
+        // 3. Formação (Card de formação posicionado DEPOIS de avaliação)
         run {
             val formacao = rememberFormacao(userId)
             val abrirFormacao: (() -> Unit)? = if (especialidade.isBlank()) abrir(CardInteracao.ESPECIALIDADE) else ({
@@ -121,23 +145,7 @@ fun PerfilPainel(
             }
         }
 
-        RadarCaracteristicas(userId)
-
-        val porAno = avaliacoes.sortedBy { it.ano }.mapNotNull { av ->
-            av.nota.substringBefore('/').replace(',', '.').trim().toFloatOrNull()?.let { av.ano to it }
-        }
-        val ultima = data.ultimaAvaliacaoNota
-        val titulo = "Avaliação de desempenho" + when {
-            ultima.isBlank() -> ""
-            ultima.contains('/') || ultima.toFloatOrNull() == null -> ": $ultima"
-            else -> ": $ultima/20"
-        }
-        Seccao(titulo, abrir(CardInteracao.ULTIMA_AVALIACAO)) {
-            if (porAno.isNotEmpty()) GraficoNotas(porAno)
-            else if (ultima.isBlank()) Text("Ainda sem avaliações.")
-            else Text(data.ultimaAvaliacaoAno)
-        }
-
+        // 4. Certificados
         run {
             Seccao("Certificados: ${certificados.size}", abrir(CardInteracao.CERTIFICADOS)) {
                 if (certificados.isEmpty()) Text(if (isDono) "Toque para adicionar" else "Ainda sem dados.")
@@ -162,6 +170,7 @@ fun PerfilPainel(
             }
         }
 
+        // 5. Categoria
         run {
             val abrirCategoria: (() -> Unit)? = if (escaloes.isEmpty()) abrir(CardInteracao.ESCALAO) else ({
                 val e = escaloes.first()
@@ -181,6 +190,7 @@ fun PerfilPainel(
             }
         }
 
+        // 6. Anos de Serviço
         run {
             val abrirAnos: (() -> Unit)? = if (anoInicio == null) abrir(CardInteracao.ANOS_SERVICO) else ({
                 val n = (Calendar.getInstance().get(Calendar.YEAR) - anoInicio).coerceAtLeast(0)
@@ -198,6 +208,7 @@ fun PerfilPainel(
             }
         }
 
+        // 7. Minha ZIP
         Seccao(if (isDono) "Minha ZIP" else "ZIP", abrir(CardInteracao.ZIP)) {
             if (data.nomeZip.isBlank()) Text("Ainda sem ZIP.")
             else ArvoreZip(data.nomeZip, data.nomeEscola)
@@ -282,7 +293,7 @@ private fun Linha(rotulo: String, valor: String) {
     }
 }
 
-/** Área com a evolução das notas (0 a 20): nota por cima de cada ponto e ano por baixo. */
+/** Gráfico de notas: suporta até 4 anos diretamente; se houver mais, permite scroll horizontal. */
 @Composable
 private fun GraficoNotas(notas: List<Pair<String, Float>>) {
     val cor = MaterialTheme.colorScheme.primary
@@ -291,33 +302,55 @@ private fun GraficoNotas(notas: List<Pair<String, Float>>) {
     )
     val estiloAno = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
     val medidor = rememberTextMeasurer()
-    Canvas(Modifier.fillMaxWidth().height(160.dp)) {
-        val margem = 18.dp.toPx()
-        val topo = 28.dp.toPx()
-        val base = size.height - 22.dp.toPx()
-        val pontos = notas.mapIndexed { i, (_, n) ->
-            val x = if (notas.size == 1) size.width / 2
-                else margem + (size.width - 2 * margem) * i / (notas.size - 1)
-            Offset(x, base - (base - topo) * n.coerceIn(0f, 20f) / 20f)
+
+    val mostrarScroll = notas.size > 4
+    val larguraCanvas = if (mostrarScroll) (notas.size * 72).dp.coerceAtLeast(340.dp) else 0.dp
+
+    @Composable
+    fun DesenhoGrafico(modifier: Modifier) {
+        Canvas(modifier.height(160.dp)) {
+            val margem = 24.dp.toPx()
+            val topo = 28.dp.toPx()
+            val base = size.height - 22.dp.toPx()
+            val pontos = notas.mapIndexed { i, (_, n) ->
+                val x = if (notas.size == 1) size.width / 2
+                    else margem + (size.width - 2 * margem) * i / (notas.size - 1).coerceAtLeast(1)
+                Offset(x, base - (base - topo) * n.coerceIn(0f, 20f) / 20f)
+            }
+            if (pontos.size > 1) {
+                val area = Path().apply {
+                    moveTo(pontos.first().x, base)
+                    pontos.forEach { lineTo(it.x, it.y) }
+                    lineTo(pontos.last().x, base)
+                    close()
+                }
+                drawPath(area, cor.copy(alpha = 0.15f))
+                pontos.zipWithNext { a, b -> drawLine(cor, a, b, strokeWidth = 3.dp.toPx()) }
+            }
+            pontos.forEachIndexed { i, p ->
+                drawCircle(cor, 4.dp.toPx(), p)
+                val (ano, n) = notas[i]
+                val nota = medidor.measure(
+                    if (n % 1f == 0f) n.toInt().toString() else n.toString().replace('.', ','), estiloNota
+                )
+                drawText(nota, topLeft = Offset(p.x - nota.size.width / 2f, p.y - nota.size.height - 6.dp.toPx()))
+                val rotulo = medidor.measure(ano, estiloAno)
+                drawText(rotulo, topLeft = Offset(p.x - rotulo.size.width / 2f, base + 6.dp.toPx()))
+            }
         }
-        val area = Path().apply {
-            moveTo(pontos.first().x, base)
-            pontos.forEach { lineTo(it.x, it.y) }
-            lineTo(pontos.last().x, base)
-            close()
+    }
+
+    if (mostrarScroll) {
+        val scrollState = rememberScrollState()
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(scrollState)
+        ) {
+            DesenhoGrafico(Modifier.width(larguraCanvas))
         }
-        drawPath(area, cor.copy(alpha = 0.15f))
-        pontos.zipWithNext { a, b -> drawLine(cor, a, b, strokeWidth = 3.dp.toPx()) }
-        pontos.forEachIndexed { i, p ->
-            drawCircle(cor, 4.dp.toPx(), p)
-            val (ano, n) = notas[i]
-            val nota = medidor.measure(
-                if (n % 1f == 0f) n.toInt().toString() else n.toString().replace('.', ','), estiloNota
-            )
-            drawText(nota, topLeft = Offset(p.x - nota.size.width / 2f, p.y - nota.size.height - 6.dp.toPx()))
-            val rotulo = medidor.measure(ano, estiloAno)
-            drawText(rotulo, topLeft = Offset(p.x - rotulo.size.width / 2f, base + 6.dp.toPx()))
-        }
+    } else {
+        DesenhoGrafico(Modifier.fillMaxWidth())
     }
 }
 
@@ -372,30 +405,7 @@ private fun RadarCaracteristicas(userId: String) {
         }
     }
 
-    val nivel = caracteristicasLocal?.nivelGamificacao ?: 1
-    val pontos = caracteristicasLocal?.pontosGamificacao ?: 0
-    val docsCount = caracteristicasLocal?.documentosGeradosCount ?: 0
-
     Seccao("Características do professor") {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Nível $nivel  •  $pontos XP",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                text = "📄 $docsCount docs gerados",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        // Cada característica é uma fatia do hexágono; o nome fica do lado de fora dela.
         val cor = Color(0xFF981E48)
         val grelha = MaterialTheme.colorScheme.outlineVariant
         val cinza = MaterialTheme.colorScheme.onSurfaceVariant
@@ -404,7 +414,7 @@ private fun RadarCaracteristicas(userId: String) {
         Canvas(Modifier.fillMaxWidth().height(230.dp)) {
             val centro = Offset(size.width / 2, size.height / 2)
             val raio = minOf(size.width * 0.24f, size.height / 2 - 34.dp.toPx())
-            val cantos = androidx.compose.ui.graphics.PathEffect.cornerPathEffect(8.dp.toPx())
+            val cantos = PathEffect.cornerPathEffect(8.dp.toPx())
             fun vertice(i: Int, r: Float): Offset {
                 val a = Math.toRadians(i * 60.0 - 90.0)
                 return centro + Offset(cos(a).toFloat() * r, sin(a).toFloat() * r)
@@ -433,9 +443,9 @@ private fun RadarCaracteristicas(userId: String) {
                 val direita = i < 3
                 val meio = i == 1 || i == 4
                 val texto = medidor.measure(
-                    androidx.compose.ui.text.buildAnnotatedString {
+                    buildAnnotatedString {
                         append(nome + "\n")
-                        pushStyle(androidx.compose.ui.text.SpanStyle(color = cinza))
+                        pushStyle(SpanStyle(color = cinza))
                         append("${v[i].toInt()}%")
                         pop()
                     },
