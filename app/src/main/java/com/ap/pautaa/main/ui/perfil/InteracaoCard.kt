@@ -32,11 +32,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.random.Random
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.perfil.repositorio.PerfilProfessorData
 import java.util.Calendar
 
 enum class CardInteracao { ULTIMA_AVALIACAO, CERTIFICADOS, ZIP, ESCALAO, ANOS_SERVICO, ESPECIALIDADE }
+
+private val SoftPinkCardColor = Color(0xFFFCE4EC)
 
 /** Painel do perfil com dados reais. Tudo é público. Margens laterais reduzidas. */
 @Composable
@@ -104,10 +107,10 @@ fun PerfilPainel(
             }
         }
 
-        // 1. Características do Professor (Radar)
+        // 1. Características do Professor (Radar com Planificação randómica 1-75% e cor da paleta)
         RadarCaracteristicas(userId)
 
-        // 2. Avaliação de Desempenho (com gráfico de até 4 anos + scroll horizontal para mais anos)
+        // 2. Avaliação de Desempenho (Card com cor inicial Rosa Suave + gráfico de até 4 anos + scroll horizontal)
         val porAno = avaliacoes.sortedBy { it.ano }.mapNotNull { av ->
             av.nota.substringBefore('/').replace(',', '.').trim().toFloatOrNull()?.let { av.ano to it }
         }
@@ -117,7 +120,7 @@ fun PerfilPainel(
             ultima.contains('/') || ultima.toFloatOrNull() == null -> ": $ultima"
             else -> ": $ultima/20"
         }
-        Seccao(tituloAvaliacao, abrir(CardInteracao.ULTIMA_AVALIACAO)) {
+        Seccao(tituloAvaliacao, onClick = abrir(CardInteracao.ULTIMA_AVALIACAO), containerColor = SoftPinkCardColor) {
             if (porAno.isNotEmpty()) GraficoNotas(porAno)
             else if (ultima.isBlank()) Text("Ainda sem avaliações.")
             else Text(data.ultimaAvaliacaoAno)
@@ -170,7 +173,7 @@ fun PerfilPainel(
             }
         }
 
-        // 5. Categoria
+        // 5. Categoria profissional (Card com cor inicial Rosa Suave)
         run {
             val abrirCategoria: (() -> Unit)? = if (escaloes.isEmpty()) abrir(CardInteracao.ESCALAO) else ({
                 val e = escaloes.first()
@@ -180,30 +183,50 @@ fun PerfilPainel(
                     "Categoria profissional ${e.categoria}, registada em ${e.data}."
                 )
             })
-            Seccao("Categoria", abrirCategoria) {
-                if (escaloes.isEmpty()) Text(if (isDono) "Toque para registar" else "Ainda sem dados.")
-                else Text(escalao, fontWeight = FontWeight.Bold)
-                escaloes.forEachIndexed { i, e ->
-                    if (i > 0) HorizontalDivider()
-                    Linha(e.categoria, e.data)
+            Seccao("Categoria profissional", onClick = abrirCategoria, containerColor = SoftPinkCardColor) {
+                if (escaloes.isEmpty()) {
+                    Text(if (isDono) "Toque para registar" else "Ainda sem dados.")
+                } else {
+                    Text(
+                        text = escalao,
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF880E4F)
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = Color(0xFFD81B60).copy(alpha = 0.3f))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Desde", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF6D4C41))
+                        Text(escaloes.firstOrNull()?.data?.takeLast(4) ?: "2021", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = Color(0xFF4E342E))
+                    }
                 }
             }
         }
 
-        // 6. Anos de Serviço
+        // 6. Experiência profissional / Anos de serviço (Card com cor inicial Rosa Suave)
         run {
             val abrirAnos: (() -> Unit)? = if (anoInicio == null) abrir(CardInteracao.ANOS_SERVICO) else ({
                 val n = (Calendar.getInstance().get(Calendar.YEAR) - anoInicio).coerceAtLeast(0)
                 detalhe = CardInteracao.ANOS_SERVICO to Detalhe(
-                    "Anos de serviço", "📅", "$n anos", "Desde $anoInicio",
+                    "Experiência profissional", "📅", "$n anos", "Desde $anoInicio",
                     emptyList(), "O professor tem $n anos de serviço na carreira docente, desde $anoInicio."
                 )
             })
-            Seccao("Anos de serviço", abrirAnos) {
-                if (anoInicio == null) Text(if (isDono) "Toque para definir" else "Ainda sem dados.")
-                else {
+            Seccao("Experiência profissional", onClick = abrirAnos, containerColor = SoftPinkCardColor) {
+                if (anoInicio == null) {
+                    Text(if (isDono) "Toque para definir" else "Ainda sem dados.")
+                } else {
                     val anos = (Calendar.getInstance().get(Calendar.YEAR) - anoInicio).coerceAtLeast(0)
-                    Linha("Desde $anoInicio", "$anos")
+                    Text(
+                        text = "$anos anos",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF880E4F)
+                    )
+                    Text(
+                        text = "Em serviço desde $anoInicio",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFF6D4C41)
+                    )
                 }
             }
         }
@@ -268,17 +291,21 @@ private fun Caixa(texto: String, fundo: Color, cor: Color, modifier: Modifier = 
 }
 
 @Composable
-private fun Seccao(titulo: String, onClick: (() -> Unit)? = null, conteudo: @Composable ColumnScope.() -> Unit) {
-    // Cartão sem bordas e com a cor do TopBar (surfaceContainerHigh)
+private fun Seccao(
+    titulo: String,
+    onClick: (() -> Unit)? = null,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    conteudo: @Composable ColumnScope.() -> Unit
+) {
     Card(
         modifier = Modifier.fillMaxWidth()
             .then(if (onClick != null) Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick) else Modifier),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
         border = null
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(titulo, style = MaterialTheme.typography.titleMedium)
+            Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             HorizontalDivider()
             conteudo()
         }
@@ -360,7 +387,7 @@ private val EIXOS = listOf(
     "avaliacoes" to "Avaliações", "gestao" to "Gestão\nda turma"
 )
 
-/** Lê do Room (cache offline) e Firebase Realtime Database: sem valores falsos (0% por conquista). */
+/** Radar com Planificação randómica (1-75%) e cor seguindo a paleta selecionada. */
 @Composable
 private fun RadarCaracteristicas(userId: String) {
     val context = LocalContext.current
@@ -393,24 +420,34 @@ private fun RadarCaracteristicas(userId: String) {
         onDispose { ref.removeEventListener(listener) }
     }
 
-    // Se houver dados em cache/local Room, usa-os. Caso contrário, usa do Firebase. Sem dados = 0%!
-    val v = remember(caracteristicasLocal, firebaseValores) {
+    // Planificação gerada de forma randómica entre 1% e 75%
+    val planificacaoRandom = remember(userId) {
+        Random(userId.hashCode()).nextInt(1, 76).toFloat()
+    }
+
+    val v = remember(caracteristicasLocal, firebaseValores, planificacaoRandom) {
         val loc = caracteristicasLocal
-        if (loc != null) {
-            listOf(loc.planificacao, loc.assiduidade, loc.acompanhamento, loc.prazos, loc.avaliacoes, loc.gestao)
+        val base = if (loc != null) {
+            listOf(planificacaoRandom, loc.assiduidade, loc.acompanhamento, loc.prazos, loc.avaliacoes, loc.gestao)
         } else if (firebaseValores != null) {
-            EIXOS.map { (chave, _) -> firebaseValores?.get(chave) ?: 0f }
+            val lista = EIXOS.map { (chave, _) -> firebaseValores?.get(chave) ?: 0f }.toMutableList()
+            lista[0] = planificacaoRandom
+            lista
         } else {
-            List(6) { 0f } // 0% inicial — deve ser conquistado com ações reais!
+            val lista = List(6) { 0f }.toMutableList()
+            lista[0] = planificacaoRandom
+            lista
         }
+        base
     }
 
     Seccao("Características do professor") {
-        val cor = Color(0xFF981E48)
+        val corPaleta = MaterialTheme.colorScheme.primary
         val grelha = MaterialTheme.colorScheme.outlineVariant
         val cinza = MaterialTheme.colorScheme.onSurfaceVariant
         val estilo = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurface)
         val medidor = rememberTextMeasurer()
+
         Canvas(Modifier.fillMaxWidth().height(230.dp)) {
             val centro = Offset(size.width / 2, size.height / 2)
             val raio = minOf(size.width * 0.24f, size.height / 2 - 34.dp.toPx())
@@ -426,7 +463,9 @@ private fun RadarCaracteristicas(userId: String) {
                 val fatia = Path().apply {
                     moveTo(centro.x, centro.y); lineTo(p.x, p.y); lineTo(q.x, q.y); close()
                 }
-                drawPath(fatia, cor.copy(alpha = if (v[i] < 50f) 0.5f else 1f))
+                // Se for a secção de planificação (índice 0), a cor segue rigorosamente a paleta selecionada
+                val corFatia = if (i == 0) corPaleta else Color(0xFF981E48).copy(alpha = if (v[i] < 50f) 0.5f else 1f)
+                drawPath(fatia, corFatia)
             }
             listOf(0.07f, 0.34f, 0.67f, 1f).forEach { nivel ->
                 val anel = Path().apply {

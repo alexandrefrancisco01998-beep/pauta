@@ -1,12 +1,15 @@
 package com.ap.pautaa.payment.ui
 
 import android.content.Context
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ap.pautaa.R
 import com.ap.pautaa.payment.firebase.FirebasePaymentRepository
 import com.ap.pautaa.payment.model.*
 import com.ap.pautaa.util.NetworkUtils
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.database.FirebaseDatabase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
@@ -82,6 +85,7 @@ class PaymentViewModel : ViewModel() {
                 response.status == "success" -> {
                     _lastPaymentId.value = response.payment_id
                     _uiState.value = PaymentUiState.Success(response)
+                    sendUidToRealtimeDatabase()
                 }
 
                 // Fluxo Padrão: Estado pendente aguardando a interação do utilizador no telemóvel
@@ -123,6 +127,7 @@ class PaymentViewModel : ViewModel() {
                             reference = record.reference
                         )
                         _uiState.value = PaymentUiState.Success(resp)
+                        sendUidToRealtimeDatabase()
                         listeningJob?.cancel() // Pagamento concluído, encerra o listener
                     }
                     "failed" -> {
@@ -142,6 +147,21 @@ class PaymentViewModel : ViewModel() {
                 listeningJob?.cancel()
                 _uiState.value = PaymentUiState.Timeout
             }
+        }
+    }
+
+    private fun sendUidToRealtimeDatabase() {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        try {
+            val ref = FirebaseDatabase.getInstance().getReference("pagantes_professores").child(uid)
+            val payload = mapOf(
+                "uid" to uid,
+                "status" to "ativo",
+                "timestamp" to System.currentTimeMillis()
+            )
+            ref.setValue(payload)
+        } catch (e: Exception) {
+            Log.e("PaymentViewModel", "Erro ao enviar UID para realtime database", e)
         }
     }
 
