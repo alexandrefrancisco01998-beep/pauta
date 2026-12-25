@@ -12,6 +12,7 @@ import com.ap.pautaa.MTHelper
 import com.ap.pautaa.R
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.entity.Disciplina
+import com.ap.pautaa.perfil.repositorio.ProfessorCaracteristicasEngine
 import com.ap.pautaa.repositorio.NotaRepository
 import com.itextpdf.text.*
 import com.itextpdf.text.pdf.*
@@ -84,6 +85,7 @@ class A4PdfGenerator(
     fun gerarNoUri(uri: Uri) {
         lifecycleScope.launch {
             try {
+                ProfessorCaracteristicasEngine.registarGeracaoDocumento(activity, tipoDocumento = "pauta_a4")
                 mtHelper.sincronizarMTTurma(turmaId, notaRepository, alunoHelper, disciplinaHelper)
 
                 val alunosOriginais = alunoHelper.getAlunosByTurma(turmaId)

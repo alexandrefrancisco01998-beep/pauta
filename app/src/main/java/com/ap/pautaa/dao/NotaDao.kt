@@ -27,6 +27,9 @@ interface NotaDao {
         disciplinaId: Long
     ): List<Nota>
 
+    @Query("SELECT COUNT(*) FROM notas WHERE valor != ''")
+    suspend fun getQuantidadeNotasPreenchidas(): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertNota(nota: Nota): Long
 

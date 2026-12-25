@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -15,13 +16,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
 import com.ap.pautaa.MTHelper
+import com.ap.pautaa.main.navigation.NotasSyncStatus
 import com.ap.pautaa.main.navigation.NotasTopBarActions
 import com.ap.pautaa.repositorio.NotaRepository
+import com.ap.pautaa.worker.NotasSyncWorker
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.Collator
@@ -190,13 +196,48 @@ fun NotasScreen(
         }
     }
 
-    LaunchedEffect(modoRapido, disciplinaNomeState) {
+    var sincronizandoManualmente by remember { mutableStateOf(false) }
+
+    val pendentesCount by appDatabase.notaPendenteDao()
+        .getQuantidadePendentesFlow()
+        .collectAsState(initial = 0)
+
+    val workManager = remember { WorkManager.getInstance(context) }
+    val workInfos by workManager.getWorkInfosForUniqueWorkFlow(NotasSyncWorker.WORK_NAME)
+        .collectAsState(initial = emptyList())
+
+    LaunchedEffect(sincronizandoManualmente) {
+        if (sincronizandoManualmente) {
+            delay(1500L)
+            sincronizandoManualmente = false
+        }
+    }
+
+    val syncStatus = remember(pendentesCount, workInfos, sincronizandoManualmente) {
+        val workInfo = workInfos.firstOrNull()
+        val isRunning = workInfo?.state == WorkInfo.State.RUNNING || sincronizandoManualmente
+        val isFailed = workInfo?.state == WorkInfo.State.FAILED || (workInfo?.runAttemptCount ?: 0) > 0
+
+        when {
+            isRunning -> NotasSyncStatus.SINCRONIZANDO
+            isFailed && pendentesCount > 0 -> NotasSyncStatus.ERRO
+            pendentesCount > 0 -> NotasSyncStatus.PENDENTE
+            else -> NotasSyncStatus.OK
+        }
+    }
+
+    LaunchedEffect(modoRapido, disciplinaNomeState, syncStatus) {
         onTopBarActionsChange(
             NotasTopBarActions(
                 ativo = true,
                 disciplinaNome = disciplinaNomeState,
                 modoRapido = modoRapido,
-                onGuardarNotas = { store.sincronizarPendentes(appScope) },
+                syncStatus = syncStatus,
+                onGuardarNotas = {
+                    sincronizandoManualmente = true
+                    store.sincronizarPendentes(appScope)
+                    NotasSyncWorker.agendar(context)
+                },
                 onToggleModoRapido = { modoRapido = !modoRapido },
                 onExportarPdf = { escolherLocalPdf.launch(exportador.nomeArquivoPdf()) },
                 onExportarWord = { baixarCadernetaRemota("docx") },

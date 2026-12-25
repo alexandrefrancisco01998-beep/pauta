@@ -471,6 +471,14 @@
     <string name="topbar_exportar_word">Exportar Word</string>
     <string name="topbar_exportar_excel">Exportar Excel</string>
     <string name="topbar_sincronizar_notas">Guardar e sincronizar notas</string>
+    <string name="notas_sync_status_ok">Todas as notas enviadas</string>
+    <string name="notas_sync_status_pendente">Notas pendentes de envio</string>
+    <string name="notas_sync_status_erro">Erro ao sincronizar notas</string>
+    <string name="notas_sync_status_sincronizando">A sincronizar notas...</string>
+    <string name="notas_sync_msg_ok">Tudo ok! Todas as notas estão sincronizadas.</string>
+    <string name="notas_sync_msg_pendente">A enviar notas pendentes para o servidor...</string>
+    <string name="notas_sync_msg_erro">Erro de sincronização. A tentar reenviar notas...</string>
+    <string name="notas_sync_msg_sincronizando">Sincronização em curso...</string>
     <string name="topbar_filtro_todos">Todos</string>
     <string name="topbar_filtro_homens">Homens</string>
     <string name="topbar_filtro_mulheres">Mulheres</string>

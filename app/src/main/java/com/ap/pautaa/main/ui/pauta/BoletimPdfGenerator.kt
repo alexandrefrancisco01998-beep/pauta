@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.ap.pautaa.perfil.repositorio.ProfessorCaracteristicasEngine
 import kotlinx.coroutines.CoroutineScope
 import com.itextpdf.text.*
 import com.itextpdf.text.pdf.*
@@ -128,6 +129,7 @@ class BoletimPdfGenerator(
 
         lifecycleScope.launch {
             try {
+                ProfessorCaracteristicasEngine.registarGeracaoDocumento(activity, tipoDocumento = "boletim")
                 mtHelper.sincronizarMTTurma(
                     turmaId, notaRepository, alunoHelper, disciplinaHelper
                 )

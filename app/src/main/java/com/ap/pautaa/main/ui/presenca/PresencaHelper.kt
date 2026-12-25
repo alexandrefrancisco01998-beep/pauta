@@ -4,8 +4,12 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import com.ap.pautaa.perfil.repositorio.ProfessorCaracteristicasEngine
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
-class PresencaHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
+class PresencaHelper(private val context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
 
     companion object {
         private const val DATABASE_NAME = "presencas.db"
@@ -67,6 +71,11 @@ class PresencaHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME
         }
 
         cursor.close()
+        try {
+            CoroutineScope(Dispatchers.IO).launch {
+                ProfessorCaracteristicasEngine.registarChamadaRealizada(context)
+            }
+        } catch (e: Exception) {}
         return resultado
     }
 

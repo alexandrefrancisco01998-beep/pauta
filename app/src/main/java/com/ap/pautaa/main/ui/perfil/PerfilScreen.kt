@@ -607,7 +607,8 @@ private fun ConteudoAulas(onAbrirMapa: (String) -> Unit) {
                             .clip(MaterialTheme.shapes.large)
                             .clickable { onAbrirMapa(id) },
                         shape = MaterialTheme.shapes.large,
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                        border = null
                     ) {
                         Column(modifier = Modifier.padding(14.dp).height(110.dp)) {
                             Surface(
@@ -768,7 +769,8 @@ private fun CardMaterialCompleto(publicacao: Publicacao, onClick: () -> Unit) {
             .clip(MaterialTheme.shapes.large)
             .clickable(onClick = onClick),
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        border = null
     ) {
         Column {
             Box(

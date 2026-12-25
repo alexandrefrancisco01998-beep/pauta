@@ -1,6 +1,16 @@
 package com.ap.pautaa.main.navigation
 
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -12,6 +22,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,8 +33,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Add
-
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.CalendarMonth
@@ -35,13 +46,13 @@ import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -51,9 +62,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -431,12 +446,10 @@ fun AppTopBar(
                         }
                     }
                 } else if (isNotas && notasActions.ativo) {
-                    IconButton(onClick = notasActions.onGuardarNotas) {
-                        Icon(
-                            Icons.Outlined.Sync,
-                            contentDescription = stringResource(R.string.topbar_sincronizar_notas)
-                        )
-                    }
+                    NotasSyncIconButton(
+                        status = notasActions.syncStatus,
+                        onClick = notasActions.onGuardarNotas
+                    )
                     IconButton(onClick = notasActions.onToggleModoRapido) {
                         Icon(
                             Icons.Outlined.Bolt,
@@ -749,6 +762,127 @@ private fun AlunosTituloComContadores(alunosActions: com.ap.pautaa.main.ui.aluno
                     )
                 }
             )
+        }
+    }
+}
+
+@Composable
+private fun NotasSyncIconButton(
+    status: NotasSyncStatus,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+
+    val infiniteTransition = rememberInfiniteTransition(label = "syncRotation")
+    val rotation by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "rotation"
+    )
+
+    var isPressed by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.8f else 1.0f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
+        finishedListener = { isPressed = false },
+        label = "clickScale"
+    )
+
+    val contentDescription = when (status) {
+        NotasSyncStatus.OK -> stringResource(R.string.notas_sync_status_ok)
+        NotasSyncStatus.PENDENTE -> stringResource(R.string.notas_sync_status_pendente)
+        NotasSyncStatus.ERRO -> stringResource(R.string.notas_sync_status_erro)
+        NotasSyncStatus.SINCRONIZANDO -> stringResource(R.string.notas_sync_status_sincronizando)
+    }
+
+    val statusColor = when (status) {
+        NotasSyncStatus.OK -> Color(0xFF4CAF50)
+        NotasSyncStatus.PENDENTE -> Color(0xFFFF9800)
+        NotasSyncStatus.ERRO -> MaterialTheme.colorScheme.error
+        NotasSyncStatus.SINCRONIZANDO -> MaterialTheme.colorScheme.primary
+    }
+
+    val toastMsgOk = stringResource(R.string.notas_sync_msg_ok)
+    val toastMsgPendente = stringResource(R.string.notas_sync_msg_pendente)
+    val toastMsgErro = stringResource(R.string.notas_sync_msg_erro)
+    val toastMsgSincronizando = stringResource(R.string.notas_sync_msg_sincronizando)
+
+    IconButton(
+        onClick = {
+            isPressed = true
+            onClick()
+            val msg = when (status) {
+                NotasSyncStatus.OK -> toastMsgOk
+                NotasSyncStatus.PENDENTE -> toastMsgPendente
+                NotasSyncStatus.ERRO -> toastMsgErro
+                NotasSyncStatus.SINCRONIZANDO -> toastMsgSincronizando
+            }
+            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+        },
+        modifier = modifier.graphicsLayer(scaleX = scale, scaleY = scale)
+    ) {
+        Box(
+            modifier = Modifier.size(28.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Sync,
+                contentDescription = contentDescription,
+                tint = statusColor,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer(
+                        rotationZ = if (status == NotasSyncStatus.SINCRONIZANDO) rotation else 0f
+                    )
+            )
+
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.size(13.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    when (status) {
+                        NotasSyncStatus.OK -> {
+                            Icon(
+                                imageVector = Icons.Filled.Check,
+                                contentDescription = "OK",
+                                tint = Color(0xFF4CAF50),
+                                modifier = Modifier.size(10.dp)
+                            )
+                        }
+                        NotasSyncStatus.PENDENTE -> {
+                            Icon(
+                                imageVector = Icons.Outlined.Schedule,
+                                contentDescription = "Relógio",
+                                tint = Color(0xFFFF9800),
+                                modifier = Modifier.size(10.dp)
+                            )
+                        }
+                        NotasSyncStatus.ERRO -> {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = "Erro",
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(10.dp)
+                            )
+                        }
+                        NotasSyncStatus.SINCRONIZANDO -> {
+                            Icon(
+                                imageVector = Icons.Outlined.Schedule,
+                                contentDescription = "A sincronizar",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(10.dp)
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

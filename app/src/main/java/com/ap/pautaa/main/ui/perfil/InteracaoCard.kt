@@ -12,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Path
@@ -19,7 +20,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import com.ap.pautaa.AppDatabase
+import com.ap.pautaa.perfil.repositorio.ProfessorCaracteristicasEngine
 import com.google.firebase.database.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.math.cos
 import kotlin.math.sin
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -253,11 +258,13 @@ private fun Caixa(texto: String, fundo: Color, cor: Color, modifier: Modifier = 
 
 @Composable
 private fun Seccao(titulo: String, onClick: (() -> Unit)? = null, conteudo: @Composable ColumnScope.() -> Unit) {
-    // Cartão contornado do Material 3 (estilo Google).
-    OutlinedCard(
+    // Cartão sem bordas e com a cor do TopBar (surfaceContainerHigh)
+    Card(
         modifier = Modifier.fillMaxWidth()
             .then(if (onClick != null) Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick) else Modifier),
-        shape = RoundedCornerShape(12.dp)
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        border = null
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(titulo, style = MaterialTheme.typography.titleMedium)
@@ -320,18 +327,32 @@ private val EIXOS = listOf(
     "avaliacoes" to "Avaliações", "gestao" to "Gestão\nda turma"
 )
 
-/** Lê userCaracteristicas/{uid}: seis valores de 0 a 100. */
+/** Lê do Room (cache offline) e Firebase Realtime Database: sem valores falsos (0% por conquista). */
 @Composable
 private fun RadarCaracteristicas(userId: String) {
-    var valores by remember(userId) { mutableStateOf<List<Float>?>(null) }
+    val context = LocalContext.current
+    val db = remember { AppDatabase.getDatabase(context) }
+
+    val caracteristicasLocal by db.professorCaracteristicasDao()
+        .getCaracteristicasFlow(userId)
+        .collectAsState(initial = null)
+
+    var firebaseValores by remember(userId) { mutableStateOf<Map<String, Float>?>(null) }
+
+    LaunchedEffect(userId) {
+        withContext(Dispatchers.IO) {
+            ProfessorCaracteristicasEngine.recalcularEGuardar(context, userId)
+        }
+    }
+
     DisposableEffect(userId) {
         val ref = FirebaseDatabase.getInstance().getReference("userCaracteristicas").child(userId)
         val listener = object : ValueEventListener {
             override fun onDataChange(s: DataSnapshot) {
-                val lidos = EIXOS.mapNotNull { (chave, _) ->
-                    (s.child(chave).value as? Number)?.toFloat()?.coerceIn(0f, 100f)
+                val mapa = EIXOS.associate { (chave, _) ->
+                    chave to ((s.child(chave).value as? Number)?.toFloat()?.coerceIn(0f, 100f) ?: 0f)
                 }
-                valores = lidos.takeIf { it.size == EIXOS.size }
+                firebaseValores = mapa
             }
             override fun onCancelled(error: DatabaseError) {}
         }
@@ -339,13 +360,41 @@ private fun RadarCaracteristicas(userId: String) {
         onDispose { ref.removeEventListener(listener) }
     }
 
-    // TESTE: sem dados reais, inventa valores fixos e diferentes para cada professor.
-    val teste = remember(userId) {
-        val r = kotlin.random.Random(userId.hashCode())
-        EIXOS.map { r.nextInt(40, 96).toFloat() }
+    // Se houver dados em cache/local Room, usa-os. Caso contrário, usa do Firebase. Sem dados = 0%!
+    val v = remember(caracteristicasLocal, firebaseValores) {
+        val loc = caracteristicasLocal
+        if (loc != null) {
+            listOf(loc.planificacao, loc.assiduidade, loc.acompanhamento, loc.prazos, loc.avaliacoes, loc.gestao)
+        } else if (firebaseValores != null) {
+            EIXOS.map { (chave, _) -> firebaseValores?.get(chave) ?: 0f }
+        } else {
+            List(6) { 0f } // 0% inicial — deve ser conquistado com ações reais!
+        }
     }
-    val v = valores ?: teste
+
+    val nivel = caracteristicasLocal?.nivelGamificacao ?: 1
+    val pontos = caracteristicasLocal?.pontosGamificacao ?: 0
+    val docsCount = caracteristicasLocal?.documentosGeradosCount ?: 0
+
     Seccao("Características do professor") {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Nível $nivel  •  $pontos XP",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = "📄 $docsCount docs gerados",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
         // Cada característica é uma fatia do hexágono; o nome fica do lado de fora dela.
         val cor = Color(0xFF981E48)
         val grelha = MaterialTheme.colorScheme.outlineVariant

@@ -400,6 +400,14 @@
     <string name="topbar_exportar_word">Export Word</string>
     <string name="topbar_exportar_excel">Export Excel</string>
     <string name="topbar_sincronizar_notas">Save and sync grades</string>
+    <string name="notas_sync_status_ok">All grades sent</string>
+    <string name="notas_sync_status_pendente">Pending grades to send</string>
+    <string name="notas_sync_status_erro">Error syncing grades</string>
+    <string name="notas_sync_status_sincronizando">Syncing grades...</string>
+    <string name="notas_sync_msg_ok">All synced! All grades have been sent.</string>
+    <string name="notas_sync_msg_pendente">Sending pending grades to server...</string>
+    <string name="notas_sync_msg_erro">Sync error. Retrying grade sync...</string>
+    <string name="notas_sync_msg_sincronizando">Sync in progress...</string>
     <string name="topbar_filtro_todos">All</string>
     <string name="topbar_filtro_homens">Men</string>
     <string name="topbar_filtro_mulheres">Women</string>

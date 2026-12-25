@@ -3,6 +3,7 @@ package com.ap.pautaa.main.ui.notas
 import android.content.Context
 import android.net.Uri
 import com.ap.pautaa.Aluno
+import com.ap.pautaa.perfil.repositorio.ProfessorCaracteristicasEngine
 import com.google.firebase.functions.ktx.functions
 import com.google.firebase.ktx.Firebase
 import com.itextpdf.text.BaseColor
@@ -57,6 +58,7 @@ class CadernetaExporter(
                 escreverTabela(document)
                 document.close()
             }
+            ProfessorCaracteristicasEngine.registarGeracaoDocumento(context, tipoDocumento = "pdf")
         }
     }
 
@@ -158,6 +160,7 @@ class CadernetaExporter(
 
     /** Chama a Cloud Function `gerarCaderneta` e devolve os bytes do ficheiro gerado. */
     suspend fun gerarCadernetaRemota(formato: String): Result<ByteArray> = runCatching {
+        ProfessorCaracteristicasEngine.registarGeracaoDocumento(context, tipoDocumento = formato)
         val payload = alunosList().map { aluno ->
             val notas = notasCache.getAluno(aluno.id)
             hashMapOf(

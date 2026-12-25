@@ -10,6 +10,7 @@ import com.ap.pautaa.DisciplinaHelper
 import com.ap.pautaa.MTData
 import com.ap.pautaa.MTHelper
 import com.ap.pautaa.R
+import com.ap.pautaa.perfil.repositorio.ProfessorCaracteristicasEngine
 import com.ap.pautaa.entity.Disciplina
 import com.ap.pautaa.main.ui.pauta.estilos.Estilo1ClipboardVerde
 import com.ap.pautaa.main.ui.pauta.estilos.Estilo2ClipboardCinza
@@ -124,6 +125,7 @@ class BilhetinhoPdfGenerator(
     fun gerarNoUri(uri: Uri) {
         lifecycleScope.launch {
             try {
+                ProfessorCaracteristicasEngine.registarGeracaoDocumento(activity, tipoDocumento = "bilhetinho")
                 mtHelper.sincronizarMTTurma(turmaId, notaRepository, alunoHelper, disciplinaHelper)
 
                 val alunos = alunoHelper.getAlunosByTurma(turmaId)
