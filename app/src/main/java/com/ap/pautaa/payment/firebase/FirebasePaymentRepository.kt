@@ -12,11 +12,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 
-data class ProAccessStatus(
-    val isPro: Boolean,
-    val expiresAt: String? = null
-)
-
 class FirebasePaymentRepository {
 
     private val db = FirebaseFirestore.getInstance()
@@ -24,8 +19,39 @@ class FirebasePaymentRepository {
     private val paymentsCol get() = db.collection("payments")
 
     // ─────────────────────────────────────────────────────────────────
+    // FIRESTORE — Gravar registo inicial (pending)
+    // ─────────────────────────────────────────────────────────────────
+    suspend fun savePaymentRecord(record: PaymentRecord): String {
+        val doc = if (record.paymentId.isNotBlank()) {
+            paymentsCol.document(record.paymentId)
+        } else {
+            paymentsCol.document()
+        }
+        doc.set(record).await()
+        return doc.id
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    // FIRESTORE — Actualizar status após resposta da API
+    // ─────────────────────────────────────────────────────────────────
+    suspend fun updatePaymentStatus(
+        docId: String,
+        status: String,
+        reference: String = "",
+        transactionId: String = ""
+    ) {
+        val updates = mutableMapOf<String, Any>(
+            "status" to status,
+            "updatedAt" to System.currentTimeMillis()
+        )
+        if (reference.isNotBlank()) updates["reference"] = reference
+        if (transactionId.isNotBlank()) updates["transactionId"] = transactionId
+
+        paymentsCol.document(docId).update(updates).await()
+    }
+
+    // ─────────────────────────────────────────────────────────────────
     // FIRESTORE — Escutar mudanças de estado em tempo real
-    // (Somente leitura no cliente; escrita é feita pelo backend/webhook)
     // ─────────────────────────────────────────────────────────────────
     fun listenPaymentStatus(docId: String): Flow<PaymentRecord?> = callbackFlow {
         var reg: ListenerRegistration? = null
@@ -35,14 +61,7 @@ class FirebasePaymentRepository {
                     close(err)
                     return@addSnapshotListener
                 }
-                val record = if (snap != null && snap.exists()) {
-                    snap.toObject(PaymentRecord::class.java)?.copy(
-                        paymentId = snap.id
-                    )
-                } else {
-                    null
-                }
-                trySend(record)
+                trySend(snap?.toObject(PaymentRecord::class.java))
             }
         awaitClose { reg?.remove() }
     }
@@ -53,7 +72,7 @@ class FirebasePaymentRepository {
     suspend fun processPaymentViaFunction(
         context: Context? = null,
         method: String,         // "mpesa" | "emola"
-        amount: Double,         // Enviado apenas para auditoria; backend define o preço oficial
+        amount: Double,
         phone: String,
         sourceId: String = "",
         customerName: String = "",
@@ -78,8 +97,11 @@ class FirebasePaymentRepository {
                 .call(data)
                 .await()
 
-            @Suppress("UNCHECKED_CAST")
-            val map = result.getData() as? Map<String, Any?> ?: emptyMap()
+            val rawData = result.getData()
+            val map = when (rawData) {
+                is Map<*, *> -> rawData.entries.associate { it.key.toString() to it.value }
+                else -> emptyMap()
+            }
 
             PaymentResponse(
                 success = map["success"] as? Boolean ?: false,
@@ -92,9 +114,8 @@ class FirebasePaymentRepository {
                 error = map["error"] as? String
             )
         } catch (e: Exception) {
-            val erroMsg = context?.getString(R.string.payment_erro_cloud_function, e.message ?: "")
-                ?: (e.message ?: "Erro na Cloud Function")
-            PaymentResponse(success = false, error = erroMsg)
+            val cleanMessage = (e.message ?: "Desconhecido").replace(Regex("%\\d*\\$[dsf]"), "")
+            PaymentResponse(success = false, error = "Erro na Cloud Function: $cleanMessage")
         }
     }
 
@@ -111,8 +132,11 @@ class FirebasePaymentRepository {
                 .call(hashMapOf("payment_id" to paymentId))
                 .await()
 
-            @Suppress("UNCHECKED_CAST")
-            val map = result.getData() as? Map<String, Any?> ?: emptyMap()
+            val rawData = result.getData()
+            val map = when (rawData) {
+                is Map<*, *> -> rawData.entries.associate { it.key.toString() to it.value }
+                else -> emptyMap()
+            }
 
             PaymentResponse(
                 success = map["success"] as? Boolean ?: false,
@@ -123,32 +147,8 @@ class FirebasePaymentRepository {
                 error = map["error"] as? String
             )
         } catch (e: Exception) {
-            val erroMsg = context?.getString(R.string.payment_erro_verificar_estado, e.message ?: "")
-                ?: (e.message ?: "Erro ao verificar estado")
-            PaymentResponse(success = false, error = erroMsg)
-        }
-    }
-
-    // ─────────────────────────────────────────────────────────────────
-    // FIREBASE FUNCTIONS — Verificar acesso PRO no backend
-    // ─────────────────────────────────────────────────────────────────
-    suspend fun verificarAcessoPro(uid: String? = null): ProAccessStatus {
-        return try {
-            val payload = if (uid != null) hashMapOf("uid" to uid) else hashMapOf<String, Any>()
-            val result = functions
-                .getHttpsCallable("verificarAcessoPro")
-                .call(payload)
-                .await()
-
-            @Suppress("UNCHECKED_CAST")
-            val map = result.getData() as? Map<String, Any?> ?: emptyMap()
-
-            ProAccessStatus(
-                isPro = map["isPro"] as? Boolean ?: false,
-                expiresAt = map["expira_em"] as? String
-            )
-        } catch (_: Exception) {
-            ProAccessStatus(isPro = false, expiresAt = null)
+            val cleanMessage = (e.message ?: "Desconhecido").replace(Regex("%\\d*\\$[dsf]"), "")
+            PaymentResponse(success = false, error = "Erro ao verificar estado: $cleanMessage")
         }
     }
 }
