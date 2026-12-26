@@ -12,6 +12,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 
+data class ProAccessStatus(
+    val isPro: Boolean,
+    val expiresAt: String? = null
+)
+
 class FirebasePaymentRepository {
 
     private val db = FirebaseFirestore.getInstance()
@@ -19,40 +24,8 @@ class FirebasePaymentRepository {
     private val paymentsCol get() = db.collection("payments")
 
     // ─────────────────────────────────────────────────────────────────
-    // FIRESTORE — Gravar registo inicial (pending)
-    // ─────────────────────────────────────────────────────────────────
-    suspend fun savePaymentRecord(record: PaymentRecord): String {
-        val doc = if (record.paymentId.isNotBlank()) {
-            paymentsCol.document(record.paymentId)
-        } else {
-            paymentsCol.document()
-        }
-        doc.set(record).await()
-        return doc.id
-    }
-
-    // ─────────────────────────────────────────────────────────────────
-    // FIRESTORE — Actualizar status após resposta da API
-    // ─────────────────────────────────────────────────────────────────
-    suspend fun updatePaymentStatus(
-        docId: String,
-        status: String,
-        reference: String = "",
-        transactionId: String = ""
-    ) {
-        val updates = mutableMapOf<String, Any>(
-            "status" to status,
-            "updatedAt" to System.currentTimeMillis()
-        )
-        if (reference.isNotBlank()) updates["reference"] = reference
-        if (transactionId.isNotBlank()) updates["transactionId"] = transactionId
-
-        paymentsCol.document(docId).update(updates).await()
-    }
-
-    // ─────────────────────────────────────────────────────────────────
     // FIRESTORE — Escutar mudanças de estado em tempo real
-    // (útil para e-Mola async: webhook actualiza Firestore → app reage)
+    // (Somente leitura no cliente; escrita é feita pelo backend/webhook)
     // ─────────────────────────────────────────────────────────────────
     fun listenPaymentStatus(docId: String): Flow<PaymentRecord?> = callbackFlow {
         var reg: ListenerRegistration? = null
@@ -62,39 +35,42 @@ class FirebasePaymentRepository {
                     close(err)
                     return@addSnapshotListener
                 }
-                trySend(snap?.toObject(PaymentRecord::class.java))
+                val record = if (snap != null && snap.exists()) {
+                    snap.toObject(PaymentRecord::class.java)?.copy(
+                        paymentId = snap.id
+                    )
+                } else {
+                    null
+                }
+                trySend(record)
             }
         awaitClose { reg?.remove() }
     }
 
     // ─────────────────────────────────────────────────────────────────
     // FIREBASE FUNCTIONS — Processar pagamento via Cloud Function
-    // (a Function chama a Debito Pay API do lado do servidor,
-    //  guarda em Firestore e devolve o resultado ao app)
     // ─────────────────────────────────────────────────────────────────
     suspend fun processPaymentViaFunction(
         context: Context? = null,
         method: String,         // "mpesa" | "emola"
-        merchantId: String,
-        walletCode: String,
-        amount: Double,
+        amount: Double,         // Enviado apenas para auditoria; backend define o preço oficial
         phone: String,
-        sourceId: String,
+        sourceId: String = "",
         customerName: String = "",
         customerEmail: String = ""
     ): PaymentResponse {
-        val data = hashMapOf(
+        val data = hashMapOf<String, Any>(
             "payment_method" to method,
-            "merchant_id" to merchantId,
-            "wallet_code" to walletCode,
             "amount" to amount,
             "currency" to "MZN",
             "phone" to phone,
             "source" to "app",
-            "source_id" to sourceId,
             "customer_name" to customerName,
             "customer_email" to customerEmail
         )
+        if (sourceId.isNotBlank()) {
+            data["source_id"] = sourceId
+        }
 
         return try {
             val result = functions
@@ -103,12 +79,12 @@ class FirebasePaymentRepository {
                 .await()
 
             @Suppress("UNCHECKED_CAST")
-            val map = result.getData() as? Map<String, Any> ?: emptyMap()
+            val map = result.getData() as? Map<String, Any?> ?: emptyMap()
 
             PaymentResponse(
                 success = map["success"] as? Boolean ?: false,
                 payment_id = map["payment_id"] as? String,
-                payment_method = map["payment_method"] as? String,
+                payment_method = (map["payment_method"] as? String) ?: method,
                 status = map["status"] as? String,
                 transactionId = map["transactionId"] as? String,
                 reference = map["reference"] as? String,
@@ -125,7 +101,10 @@ class FirebasePaymentRepository {
     // ─────────────────────────────────────────────────────────────────
     // FIREBASE FUNCTIONS — Verificar estado via Cloud Function
     // ─────────────────────────────────────────────────────────────────
-    suspend fun checkStatusViaFunction(context: Context? = null, paymentId: String): PaymentResponse {
+    suspend fun checkStatusViaFunction(
+        context: Context? = null,
+        paymentId: String
+    ): PaymentResponse {
         return try {
             val result = functions
                 .getHttpsCallable("checkDebitoPayStatus")
@@ -133,11 +112,11 @@ class FirebasePaymentRepository {
                 .await()
 
             @Suppress("UNCHECKED_CAST")
-            val map = result.getData() as? Map<String, Any> ?: emptyMap()
+            val map = result.getData() as? Map<String, Any?> ?: emptyMap()
 
             PaymentResponse(
                 success = map["success"] as? Boolean ?: false,
-                payment_id = map["payment_id"] as? String,
+                payment_id = (map["payment_id"] as? String) ?: paymentId,
                 status = map["status"] as? String,
                 payment_method = map["payment_method"] as? String,
                 reference = map["reference"] as? String,
@@ -147,6 +126,29 @@ class FirebasePaymentRepository {
             val erroMsg = context?.getString(R.string.payment_erro_verificar_estado, e.message ?: "")
                 ?: (e.message ?: "Erro ao verificar estado")
             PaymentResponse(success = false, error = erroMsg)
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    // FIREBASE FUNCTIONS — Verificar acesso PRO no backend
+    // ─────────────────────────────────────────────────────────────────
+    suspend fun verificarAcessoPro(uid: String? = null): ProAccessStatus {
+        return try {
+            val payload = if (uid != null) hashMapOf("uid" to uid) else hashMapOf<String, Any>()
+            val result = functions
+                .getHttpsCallable("verificarAcessoPro")
+                .call(payload)
+                .await()
+
+            @Suppress("UNCHECKED_CAST")
+            val map = result.getData() as? Map<String, Any?> ?: emptyMap()
+
+            ProAccessStatus(
+                isPro = map["isPro"] as? Boolean ?: false,
+                expiresAt = map["expira_em"] as? String
+            )
+        } catch (_: Exception) {
+            ProAccessStatus(isPro = false, expiresAt = null)
         }
     }
 }

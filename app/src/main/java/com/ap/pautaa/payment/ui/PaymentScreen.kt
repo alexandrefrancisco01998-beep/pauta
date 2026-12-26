@@ -66,10 +66,6 @@ import com.ap.pautaa.payment.model.PaymentUiState
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 
-/* ════════════════════════════════════════════════════════════════════════
- *  PLANOS
- * ════════════════════════════════════════════════════════════════════════ */
-
 data class PlanoSubscricao(
     val id: String,
     val nomeResId: Int,
@@ -80,9 +76,9 @@ data class PlanoSubscricao(
 
 private val PlanosDisponiveis = listOf(
     PlanoSubscricao(
-        id = "Individual",
+        id = "individual",
         nomeResId = R.string.plano_individual_nome,
-        preco = 46.76,
+        preco = 50.0,
         featureResIds = listOf(
             R.string.plano_feature_pdfs_individuais,
             R.string.plano_feature_mapas_trimestrais,
@@ -90,9 +86,9 @@ private val PlanosDisponiveis = listOf(
         )
     ),
     PlanoSubscricao(
-        id = "Super Turma",
+        id = "classe",
         nomeResId = R.string.plano_super_turma_nome,
-        preco = 197.00,
+        preco = 197.0,
         featureResIds = listOf(
             R.string.plano_feature_tudo_individual,
             R.string.plano_feature_salas_colaborativas,
@@ -102,9 +98,9 @@ private val PlanosDisponiveis = listOf(
         badgePadraoResId = R.string.badge_recomendado
     ),
     PlanoSubscricao(
-        id = "Super Escola",
+        id = "escola",
         nomeResId = R.string.plano_super_escola_nome,
-        preco = 546.76,
+        preco = 546.0,
         featureResIds = listOf(
             R.string.plano_feature_tudo_super_turma,
             R.string.plano_feature_professores_ilimitados,
@@ -112,10 +108,6 @@ private val PlanosDisponiveis = listOf(
         )
     )
 )
-
-/* ════════════════════════════════════════════════════════════════════════
- *  ROOT
- * ════════════════════════════════════════════════════════════════════════ */
 
 @Composable
 fun PaymentScreen(onBack: () -> Unit) {
@@ -129,16 +121,13 @@ fun PaymentScreen(onBack: () -> Unit) {
         )
     } else {
         PagamentoScreen(
+            planoId = plano.id,
             planoNome = stringResource(plano.nomeResId),
             planoValor = plano.preco,
             onVoltarPlanos = { planoParaPagarId = null }
         )
     }
 }
-
-/* ════════════════════════════════════════════════════════════════════════
- *  ECRÃ 1 — Lista de planos
- * ════════════════════════════════════════════════════════════════════════ */
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -153,6 +142,7 @@ private fun PlanosScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -174,9 +164,9 @@ private fun PlanosScreen(
                 val isSelecionado = plano.id == selecionado.id
 
                 val badgeResId: Int? = when {
-                    plano.badgePadraoResId != null && selecionado.id == "Super Turma" -> plano.badgePadraoResId
-                    plano.id == "Individual" && selecionado.id == "Individual" -> R.string.badge_economico
-                    plano.id == "Super Escola" && selecionado.id == "Super Escola" -> R.string.badge_colaborativo
+                    plano.badgePadraoResId != null && selecionado.id == "classe" -> plano.badgePadraoResId
+                    plano.id == "individual" && selecionado.id == "individual" -> R.string.badge_economico
+                    plano.id == "escola" && selecionado.id == "escola" -> R.string.badge_colaborativo
                     else -> null
                 }
 
@@ -206,7 +196,6 @@ private fun CartaoPlano(
         MaterialTheme.colorScheme.outlineVariant
     }
     val borderWidth = if (selecionado) 2.dp else 0.5.dp
-
     val nomePlanoString = stringResource(plano.nomeResId)
 
     Card(
@@ -307,13 +296,10 @@ private fun CartaoPlano(
     }
 }
 
-/* ════════════════════════════════════════════════════════════════════════
- *  ECRÃ 2 — Formulário de pagamento
- * ════════════════════════════════════════════════════════════════════════ */
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PagamentoScreen(
+    planoId: String,
     planoNome: String,
     planoValor: Double,
     onVoltarPlanos: () -> Unit,
@@ -329,15 +315,12 @@ private fun PagamentoScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-
     val timeoutStr = stringResource(R.string.payment_timeout_msg)
 
     LaunchedEffect(uiState) {
         when (val state = uiState) {
             is PaymentUiState.Error -> scope.launch { snackbarHostState.showSnackbar(state.message) }
-            is PaymentUiState.Timeout -> scope.launch {
-                snackbarHostState.showSnackbar(timeoutStr)
-            }
+            is PaymentUiState.Timeout -> scope.launch { snackbarHostState.showSnackbar(timeoutStr) }
             else -> Unit
         }
     }
@@ -426,7 +409,10 @@ private fun PagamentoScreen(
                     when (val state = uiState) {
                         is PaymentUiState.Success -> ResultadoPagamento(
                             titulo = stringResource(R.string.payment_sucesso_titulo),
-                            referencia = stringResource(R.string.payment_ref_formato, state.response.reference ?: state.response.transactionId ?: "-"),
+                            referencia = stringResource(
+                                R.string.payment_ref_formato,
+                                state.response.reference ?: state.response.transactionId ?: "-"
+                            ),
                             estado = stringResource(R.string.payment_estado_pago)
                         )
                         is PaymentUiState.Pending -> ResultadoPendente()
@@ -437,7 +423,10 @@ private fun PagamentoScreen(
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (uiState !is PaymentUiState.Success) {
-                            val erroInvalido = stringResource(R.string.payment_erro_numero_invalido, metodoSelecionado.label)
+                            val erroInvalido = stringResource(
+                                R.string.payment_erro_numero_invalido,
+                                metodoSelecionado.label
+                            )
                             Button(
                                 onClick = {
                                     erroTelefone = null
@@ -455,6 +444,7 @@ private fun PagamentoScreen(
                                     } else {
                                         viewModel.processPayment(
                                             context = context,
+                                            planId = planoId,
                                             amount = planoValor,
                                             phone = telefoneLimpo,
                                             customerName = nomeUsuario
@@ -465,11 +455,21 @@ private fun PagamentoScreen(
                                 modifier = Modifier.fillMaxWidth().height(50.dp),
                                 shape = RoundedCornerShape(14.dp)
                             ) {
-                                Text(if (uiState is PaymentUiState.Loading) stringResource(R.string.payment_btn_processando) else stringResource(R.string.payment_btn_pagar))
+                                Text(
+                                    if (uiState is PaymentUiState.Loading) {
+                                        stringResource(R.string.payment_btn_processando)
+                                    } else {
+                                        stringResource(R.string.payment_btn_pagar)
+                                    }
+                                )
                             }
                         }
 
-                        if (uiState is PaymentUiState.Success || uiState is PaymentUiState.Error || uiState is PaymentUiState.Timeout) {
+                        if (
+                            uiState is PaymentUiState.Success ||
+                            uiState is PaymentUiState.Error ||
+                            uiState is PaymentUiState.Timeout
+                        ) {
                             OutlinedButton(
                                 onClick = {
                                     viewModel.resetState()
