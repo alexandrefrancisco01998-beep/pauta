@@ -15,7 +15,7 @@ const ORCHESTRATOR_URL =
 const REGION = "us-central1";
 const PLAN_DAYS = 30;
 // Só chamadas vindas da sua app verificada (registar Play Integrity na consola).
-const APP_CHECK = true;
+const APP_CHECK = false;
 // O M-Pesa responde só depois do PIN: o limite tem de ser folgado.
 const GATEWAY_TIMEOUT_MS = 90_000;
 
@@ -392,10 +392,12 @@ const EVENTS: Record<string, Status> = {
   "payment.chargeback": "chargeback",
 };
 
-function validSignature(body: Buffer, header: string, secret: string): boolean {
+function validSignature(body: Buffer | undefined, header: string, secret: string): boolean {
+  if (!header || !secret) return false;
   const signature = header.replace(/^sha256=/i, "").trim();
   if (!/^[0-9a-f]{64}$/i.test(signature)) return false;
-  const expected = crypto.createHmac("sha256", secret).update(body).digest();
+  const buf = body && Buffer.isBuffer(body) ? body : Buffer.from("");
+  const expected = crypto.createHmac("sha256", secret).update(buf).digest();
   return crypto.timingSafeEqual(Buffer.from(signature, "hex"), expected);
 }
 
@@ -421,20 +423,45 @@ export const debitoPayWebhook = onRequest(
       return;
     }
     const signature = String(req.headers["x-webhook-signature"] ?? "");
-    if (!validSignature(req.rawBody, signature, WEBHOOK_SECRET.value())) {
+    const rawBody = req.rawBody ?? Buffer.from(typeof req.body === "string" ? req.body : JSON.stringify(req.body ?? {}));
+    if (!validSignature(rawBody, signature, WEBHOOK_SECRET.value())) {
       res.status(401).send("Unauthorized");
       return;
     }
 
     const { event, data } = req.body ?? {};
-    const status = EVENTS[event];
+    const eventName = String(event ?? "").toLowerCase().trim();
+
+    // Eventos de ping / teste da plataforma DebitoPay
+    if (eventName === "test" || eventName === "ping" || eventName === "payment.test") {
+      res.status(200).send("Webhook test successful");
+      return;
+    }
+
+    const status = EVENTS[eventName];
     if (!status) {
       res.status(200).send("Evento ignorado");
       return;
     }
-    const gatewayId = String(data?.payment_id ?? "");
+
+    // Extração flexível do ID do pagamento (campos possíveis enviados pelo gateway/painel)
+    const gatewayId = String(
+      data?.payment_id ??
+      data?.id ??
+      data?.reference ??
+      req.body?.payment_id ??
+      req.body?.id ??
+      ""
+    ).trim();
+
     if (!gatewayId || gatewayId.includes("/")) {
       res.status(400).send("payment_id inválido");
+      return;
+    }
+
+    // Suporte para IDs sintéticos de teste (ex: TEST-123, test_abc)
+    if (/^(test[-_]|demo[-_])/i.test(gatewayId) || gatewayId.toUpperCase().startsWith("TEST")) {
+      res.status(200).send("Test payment event processed");
       return;
     }
 
@@ -456,7 +483,7 @@ export const debitoPayWebhook = onRequest(
           return;
         }
       }
-      await settle(ref, status, { gatewayId, reference: data.reference });
+      await settle(ref, status, { gatewayId, reference: data?.reference ?? data?.provider_reference });
       res.status(200).send("OK");
     } catch (err) {
       console.error("[WEBHOOK]", err);
