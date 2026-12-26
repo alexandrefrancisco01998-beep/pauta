@@ -1,210 +1,139 @@
 package com.ap.pautaa.payment.ui
 
+
+
+
+import android.app.Application
 import android.content.Context
-import androidx.lifecycle.ViewModel
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.ap.pautaa.R
-import com.ap.pautaa.payment.firebase.FirebasePaymentRepository
-import com.ap.pautaa.payment.model.PaymentMethod
-import com.ap.pautaa.payment.model.PaymentResponse
-import com.ap.pautaa.payment.model.PaymentUiState
-import com.ap.pautaa.util.NetworkUtils
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.functions.FirebaseFunctions
+import com.google.firebase.functions.FirebaseFunctionsException
+import com.google.firebase.functions.FirebaseFunctionsException.Code
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import java.util.UUID
+import java.util.concurrent.TimeUnit
 
-class PaymentViewModel : ViewModel() {
+enum class PayState { IDLE, SENDING, WAITING, PAID, FAILED, UNKNOWN }
 
-    private val firebaseRepo = FirebasePaymentRepository()
+// Erros que garantem que nada foi cobrado.
+private val REJECTED = setOf(Code.INVALID_ARGUMENT, Code.UNAUTHENTICATED, Code.PERMISSION_DENIED)
+private const val MAX_PENDING_MS = 24 * 60 * 60 * 1000L
 
-    private val _uiState = MutableStateFlow<PaymentUiState>(PaymentUiState.Idle)
-    val uiState: StateFlow<PaymentUiState> = _uiState.asStateFlow()
+class PaymentViewModel(app: Application) : AndroidViewModel(app) {
+    var state by mutableStateOf(PayState.IDLE); private set
+    var message by mutableStateOf(""); private set
 
-    private val _selectedMethod = MutableStateFlow(PaymentMethod.MPESA)
-    val selectedMethod: StateFlow<PaymentMethod> = _selectedMethod.asStateFlow()
+    private var job: Job? = null
+    private val auth = FirebaseAuth.getInstance()
+    private val functions = FirebaseFunctions.getInstance("us-central1")
+    private val prefs = app.getSharedPreferences("pagamento", Context.MODE_PRIVATE)
 
-    private val _lastPaymentId = MutableStateFlow<String?>(null)
-    val lastPaymentId: StateFlow<String?> = _lastPaymentId.asStateFlow()
+    // O pedido pendente sobrevive ao fecho da app (evita pagar duas vezes).
+    private val orderKey get() = "order_${auth.currentUser?.uid}"
+    private val timeKey get() = "time_${auth.currentUser?.uid}"
 
-    private var listeningJob: Job? = null
-    private var pollingJob: Job? = null
-    private var timeoutJob: Job? = null
+    init { checkAgain() }
 
-    fun selectMethod(method: PaymentMethod) {
-        _selectedMethod.value = method
-        _uiState.value = PaymentUiState.Idle
-    }
+    fun pay(planId: String, method: String, phone: String) {
+        if (state == PayState.SENDING || state == PayState.WAITING) return
+        val uid = auth.currentUser?.uid ?: return finish(PayState.FAILED, "Inicie sessão para pagar.")
+        if (prefs.contains(orderKey)) return checkAgain()
 
-    fun processPayment(
-        context: Context,
-        planId: String,
-        amount: Double,
-        phone: String,
-        customerName: String = ""
-    ) {
-        val currentMethod = _selectedMethod.value
+        val orderId = UUID.randomUUID().toString()
+        prefs.edit().putString(orderKey, orderId).putLong(timeKey, System.currentTimeMillis()).apply()
+        state = PayState.SENDING
+        message = "Confirme com o seu PIN no telemóvel."
 
-        if (!NetworkUtils.temInternet(context)) {
-            _uiState.value = PaymentUiState.Error(
-                "Sem conexão à internet. Por favor, ligue os dados móveis ou Wi-Fi para processar o pagamento."
-            )
-            return
-        }
-
-        if (!validatePhone(phone, currentMethod)) {
-            _uiState.value = PaymentUiState.Error(
-                context.getString(R.string.payment_erro_metodo_invalido, currentMethod.label)
-            )
-            return
-        }
-        if (amount < 10) {
-            _uiState.value = PaymentUiState.Error(
-                context.getString(R.string.payment_erro_valor_minimo)
-            )
-            return
-        }
-
-        viewModelScope.launch {
-            _uiState.value = PaymentUiState.Loading
+        job = viewModelScope.launch {
             try {
-                val response = firebaseRepo.processPaymentViaFunction(
-                    context = context,
-                    method = currentMethod.code,
-                    amount = amount,
-                    phone = phone,
-                    sourceId = "APP_${planId}_${System.currentTimeMillis()}",
-                    customerName = customerName
+                val result = call(
+                    "processDebitoPayment",
+                    mapOf("order_id" to orderId, "plan_id" to planId, "payment_method" to method, "phone" to phone)
                 )
-
-                when {
-                    !response.success -> {
-                        _uiState.value = PaymentUiState.Error(
-                            response.error ?: context.getString(R.string.payment_erro_desconhecido)
-                        )
-                    }
-
-                    response.status == "success" -> {
-                        _lastPaymentId.value = response.payment_id
-                        _uiState.value = PaymentUiState.Success(response)
-                    }
-
-                    response.status == "pending" -> {
-                        _lastPaymentId.value = response.payment_id
-                        _uiState.value = PaymentUiState.Pending(response)
-                        response.payment_id?.let { startRealtimeListener(context, it) }
-                    }
-
-                    else -> {
-                        _uiState.value = PaymentUiState.Error(
-                            context.getString(R.string.payment_erro_estado_inesperado, response.status ?: "")
-                        )
-                    }
-                }
+                if (!handle(result)) poll("${uid}_$orderId")
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _uiState.value = PaymentUiState.Error(
-                    e.message ?: context.getString(R.string.payment_erro_desconhecido)
-                )
+                if ((e as? FirebaseFunctionsException)?.code in REJECTED) {
+                    finish(PayState.FAILED, "Pedido recusado: ${e.message}")
+                } else {
+                    poll("${uid}_$orderId") // a ligação caiu: descobrir o resultado
+                }
+            }
+        }
+    }
+
+    fun checkAgain() {
+        val uid = auth.currentUser?.uid ?: return
+        val orderId = prefs.getString(orderKey, null) ?: return
+        job?.cancel()
+        job = viewModelScope.launch { poll("${uid}_$orderId") }
+    }
+
+    private suspend fun poll(paymentId: String) {
+        state = PayState.WAITING
+        message = "A confirmar o pagamento…"
+        var missing = false
+        repeat(24) {
+            delay(5000)
+            try {
+                val result = call("checkDebitoPayStatus", mapOf("payment_id" to paymentId))
+                missing = false
+                if (handle(result)) return
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                missing = (e as? FirebaseFunctionsException)?.code == Code.NOT_FOUND
+            }
+        }
+        when {
+            missing -> finish(PayState.FAILED, "O pedido não chegou ao servidor. Pode tentar de novo.")
+            System.currentTimeMillis() - prefs.getLong(timeKey, 0) > MAX_PENDING_MS ->
+                finish(PayState.FAILED, "Sem confirmação há 24 h. Se o valor foi descontado, contacte o suporte.")
+            else -> {
+                state = PayState.UNKNOWN
+                message = "Ainda sem confirmação. Não pague de novo: verifique o estado."
             }
         }
     }
 
-    private fun startRealtimeListener(context: Context, paymentId: String) {
-        cancelTimers()
-
-        // 1. Escuta em tempo real do Firestore (Snapshot listener)
-        listeningJob = viewModelScope.launch {
-            firebaseRepo.listenPaymentStatus(paymentId)
-                .catch {
-                    if (_uiState.value is PaymentUiState.Pending) {
-                        _uiState.value = PaymentUiState.Error(
-                            context.getString(R.string.payment_erro_desconhecido)
-                        )
-                    }
-                }
-                .collect { record ->
-                    if (record == null) return@collect
-
-                    when (record.status) {
-                        "success" -> {
-                            val resp = PaymentResponse(
-                                success = true,
-                                payment_id = paymentId,
-                                plan_id = record.planId,
-                                status = "success",
-                                reference = record.reference
-                            )
-                            _uiState.value = PaymentUiState.Success(resp)
-                            cancelTimers()
-                        }
-                        "failed", "insufficient_funds", "wrong_pin" -> {
-                            val err = context.getString(R.string.payment_erro_recusado_falhou)
-                            _uiState.value = PaymentUiState.Error(err)
-                            cancelTimers()
-                        }
-                    }
-                }
+    /** Devolve true quando o resultado é final. */
+    private fun handle(result: Map<*, *>): Boolean {
+        when (result["status"]) {
+            "success" -> finish(PayState.PAID, "Pagamento confirmado. Plano activo por 30 dias.")
+            "failed" -> finish(PayState.FAILED, "Pagamento não concluído. Verifique o saldo e tente de novo.")
+            "refunded", "chargeback" -> finish(PayState.FAILED, "Este pagamento foi estornado.")
+            else -> return false
         }
-
-        // 2. Polling ativo a cada 3 segundos para garantir resposta instantânea
-        pollingJob = viewModelScope.launch {
-            while (_uiState.value is PaymentUiState.Pending) {
-                delay(3000L)
-                if (_uiState.value !is PaymentUiState.Pending) break
-                try {
-                    val statusRes = firebaseRepo.checkStatusViaFunction(context, paymentId)
-                    if (statusRes.status == "success" || statusRes.success) {
-                        _uiState.value = PaymentUiState.Success(statusRes)
-                        cancelTimers()
-                        break
-                    } else if (statusRes.status == "failed" || !statusRes.error.isNullOrBlank()) {
-                        _uiState.value = PaymentUiState.Error(statusRes.error ?: context.getString(R.string.payment_erro_recusado_falhou))
-                        cancelTimers()
-                        break
-                    }
-                } catch (e: Exception) {
-                    // Ignora erros temporários de rede no polling
-                }
-            }
-        }
-
-        timeoutJob = viewModelScope.launch {
-            delay(300_000_300L)
-            if (_uiState.value is PaymentUiState.Pending) {
-                cancelTimers()
-                _uiState.value = PaymentUiState.Timeout
-            }
-        }
+        return true
     }
 
-    private fun cancelTimers() {
-        listeningJob?.cancel()
-        listeningJob = null
-        pollingJob?.cancel()
-        pollingJob = null
-        timeoutJob?.cancel()
-        timeoutJob = null
+    private fun finish(s: PayState, m: String) {
+        prefs.edit().remove(orderKey).remove(timeKey).apply()
+        state = s
+        message = m
     }
 
-    fun resetState() {
-        cancelTimers()
-        _lastPaymentId.value = null
-        _uiState.value = PaymentUiState.Idle
-    }
+    private suspend fun call(
+        name: String,
+        data: Map<String, Any>
+    ): Map<*, *> {
+        val result = functions
+            .getHttpsCallable(name)
+            .call(data)
+            .await()
 
-    override fun onCleared() {
-        super.onCleared()
-        cancelTimers()
-    }
-
-    private fun validatePhone(phone: String, method: PaymentMethod): Boolean {
-        val digits = phone.replace(Regex("[+\\s-]"), "")
-        return when (method) {
-            PaymentMethod.MPESA -> digits.matches(Regex("(258)?8[45]\\d{7}"))
-            PaymentMethod.EMOLA -> digits.matches(Regex("(258)?8[67]\\d{7}"))
-        }
-    }
-}
+        return result.getData() as? Map<*, *>
+            ?: throw IllegalStateException(
+                "Resposta inválida da Cloud Function: $name"
+            )
+    }  }

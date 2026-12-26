@@ -1,729 +1,494 @@
-
 import { onCall, onRequest, HttpsError } from "firebase-functions/v2/https";
-import { defineSecret }                  from "firebase-functions/params";
-import { getApps, initializeApp }        from "firebase-admin/app";
-import { getFirestore }                  from "firebase-admin/firestore";
-import { getDatabase }                   from "firebase-admin/database";
-import * as crypto                       from "crypto";
+import { defineSecret } from "firebase-functions/params";
+import { getApps, initializeApp } from "firebase-admin/app";
+import { getFirestore, DocumentReference } from "firebase-admin/firestore";
+import { getDatabase, Reference } from "firebase-admin/database";
+import * as crypto from "crypto";
 
-if (!getApps().length) {
-  initializeApp();
-}
-
+if (!getApps().length) initializeApp();
 const db = getFirestore();
 
-// URL explícito da instância Realtime Database
 const RTDB_URL = "https://mapasepauta-default-rtdb.firebaseio.com";
-
-// Duração do plano em dias
-const PLAN_DURATION_DAYS = 30;
-
-// Endpoint oficial do orquestrador Debito Pay
+// URL base publicado em debito.co.mz/developers/payments-api
 const ORCHESTRATOR_URL =
-  "https://api.debitopay.com/functions/v1/payment-orchestrator";
+  "https://gyqoaningqhurhvdugne.supabase.co/functions/v1/payment-orchestrator";
+const REGION = "us-central1";
+const PLAN_DAYS = 30;
+// Só chamadas vindas da sua app verificada (registar Play Integrity na consola).
+const APP_CHECK = true;
+// O M-Pesa responde só depois do PIN: o limite tem de ser folgado.
+const GATEWAY_TIMEOUT_MS = 90_000;
 
-// Segredos geridos no Secret Manager (nunca hardcoded no código)
-const DEBITO_PAY_API_KEY        = defineSecret("DEBITO_PAY_API_KEY");
-const DEBITO_PAY_WEBHOOK_SECRET = defineSecret("DEBITO_PAY_WEBHOOK_SECRET");
+const API_KEY = defineSecret("DEBITO_PAY_API_KEY");
+const WEBHOOK_SECRET = defineSecret("DEBITO_PAY_WEBHOOK_SECRET");
 
-// ── Tipos e Interfaces ────────────────────────────────────────────
-type PaymentMethod = "mpesa" | "emola";
-type ActivationSource = "webhook" | "check-status";
-type ActivationStatus = "none" | "pending" | "completed" | "failed";
-type PlanKey = "individual" | "classe" | "escola";
+// ── Configuração ──────────────────────────────────────────────────
+const PLANS = {
+  individual: { id: "individual", label: "Individual", price: 50 },
+  classe: { id: "classe", label: "Classe", price: 197 },
+  escola: { id: "escola", label: "Escola", price: 546 },
+} as const;
+type Plan = (typeof PLANS)[keyof typeof PLANS];
 
-interface PlanConfig {
-  id: PlanKey;
-  label: string;
-  priceMzn: number;
-}
-
-const PLANS: Record<PlanKey, PlanConfig> = {
-  individual: { id: "individual", label: "Individual", priceMzn: 50 },
-  classe:     { id: "classe",     label: "Classe",     priceMzn: 197 },
-  escola:     { id: "escola",     label: "Escola",     priceMzn: 546 },
+const PLAN_ALIASES: Record<string, Plan> = {
+  individual: PLANS.individual,
+  classe: PLANS.classe,
+  turma: PLANS.classe,
+  super_turma: PLANS.classe,
+  "super turma": PLANS.classe,
+  escola: PLANS.escola,
+  super_escola: PLANS.escola,
+  "super escola": PLANS.escola,
 };
 
-function resolvePlan(rawPlanId?: string): PlanConfig {
-  const normalized = (rawPlanId ?? "individual").trim().toLowerCase();
-  if (normalized === "individual") return PLANS.individual;
-  if (normalized === "classe" || normalized === "turma" || normalized === "super_turma" || normalized === "super turma") {
-    return PLANS.classe;
-  }
-  if (normalized === "escola" || normalized === "super_escola" || normalized === "super escola") {
-    return PLANS.escola;
-  }
-  return PLANS.individual;
+const MERCHANT_ID = "4370cf3d-6405-48d4-9c04-c50375f3bf71";
+const WALLETS = {
+  mpesa: { walletCode: "29053", phone: /^8[45]\d{7}$/ },
+  emola: { walletCode: "42038", phone: /^8[67]\d{7}$/ },
+} as const;
+type Method = keyof typeof WALLETS;
+
+type Status = "pending" | "success" | "failed" | "refunded" | "chargeback";
+
+interface Payment {
+  uid: string;
+  planId: string;
+  method: Method;
+  amount: number;
+  currency: "MZN";
+  phone: string;
+  status: Status;
+  gatewayId?: string;
+  reference?: string;
+  createdAt: number;
+  updatedAt: number;
+  proActivatedAt?: number;
 }
 
-interface WalletConfig {
-  merchantId: string;
-  walletCode: string;
-}
-
-interface ProcessRequest {
-  payment_method: PaymentMethod;
-  plan_id?:       string;
-  amount?:        number; // Ignorado para cobrança final; mantido só para auditoria
-  currency?:      string;
-  phone:          string;
-  source_id?:     string;
-  customer_name?:  string;
-  customer_email?: string;
-}
-
-interface DebitoPayResponse {
-  success?:               boolean;
-  payment_id?:            string;
-  payment_method?:        string;
-  status?:                string;
-  transactionId?:         string;
-  reference?:             string;
+interface GatewayResponse {
+  success?: boolean;
+  payment_id?: string;
+  status?: string;
+  transactionId?: string;
+  reference?: string;
   awaiting_confirmation?: boolean;
-  error?:                 string;
-  payment?: {
-    status?:             string;
-    provider_reference?: string;
-  };
+  error?: string;
+  payment?: { status?: string; provider_reference?: string; amount?: number; currency?: string };
 }
 
-interface PaymentRecord {
-  paymentId:             string;
-  planId:                PlanKey;
-  planLabel:             string;
-  method:                PaymentMethod;
-  walletCode:            string;
-  amount:                number;
-  requestedAmount?:      number;
-  currency:              string;
-  phone:                 string;
-  status:                string;
-  reference:             string;
-  success:               boolean;
-  createdAt:             number;
-  updatedAt:             number;
-  webhookAt?:            number;
-  uid:                   string | null;
-  proActivationStatus?:  ActivationStatus;
-  proActivatedAt?:       number | null;
-  proPaymentId?:         string | null;
-  proActivationError?:   string | null;
-  lastEvent?:            string;
-}
+// ── Gateway ───────────────────────────────────────────────────────
+class GatewayRejected extends Error {}
 
-type WebhookEvent =
-  | "payment.completed"
-  | "payment.failed"
-  | "payment.refunded"
-  | "payment.chargeback";
-
-interface WebhookPayload {
-  event: WebhookEvent;
-  data: {
-    payment_id: string;
-    reference?: string;
-  };
-}
-
-const STATUS_MAP: Record<WebhookEvent, string> = {
-  "payment.completed":  "success",
-  "payment.failed":     "failed",
-  "payment.refunded":   "refunded",
-  "payment.chargeback": "chargeback",
-};
-
-// Identificadores não-secretos das carteiras
-const WALLETS: Record<PaymentMethod, WalletConfig> = {
-  mpesa: {
-    merchantId: "4370cf3d-6405-48d4-9c04-c50375f3bf71",
-    walletCode: "29053",
-  },
-  emola: {
-    merchantId: "4370cf3d-6405-48d4-9c04-c50375f3bf71",
-    walletCode: "42038",
-  },
-};
-
-// ── Helpers de Segurança e Rede ───────────────────────────────────
-function isValidHmacSha256(
-  rawBody: Buffer | undefined,
-  headerVal: string,
-  secret: string
-): boolean {
-  if (!rawBody || !headerVal || !secret) return false;
-  const sigHex = headerVal.replace(/^sha256=/i, "").trim();
-  if (!/^[0-9a-f]{64}$/i.test(sigHex)) return false;
-
-  const expectedHex = crypto
-    .createHmac("sha256", secret)
-    .update(rawBody)
-    .digest("hex");
-
-  const sigBuf = Buffer.from(sigHex, "hex");
-  const expBuf = Buffer.from(expectedHex, "hex");
-  if (sigBuf.length !== expBuf.length) return false;
-
-  return crypto.timingSafeEqual(sigBuf, expBuf);
-}
-
-async function fetchOrchestrator(
-  apiKey: string,
-  payload: Record<string, unknown>
-): Promise<DebitoPayResponse> {
+async function callGateway(
+  body: Record<string, unknown>,
+  { idempotencyKey, timeoutMs = GATEWAY_TIMEOUT_MS }: { idempotencyKey?: string; timeoutMs?: number } = {}
+): Promise<GatewayResponse> {
   const res = await fetch(ORCHESTRATOR_URL, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type":  "application/json",
-      Accept:        "application/json",
+      Authorization: `Bearer ${API_KEY.value()}`,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      ...(idempotencyKey ? { "X-Idempotency-Key": idempotencyKey } : {}),
     },
-    body:   JSON.stringify(payload),
-    signal: AbortSignal.timeout(15000),
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 
   if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`HTTP ${res.status}: ${text.slice(0, 200)}`);
+    const detail = `HTTP ${res.status}: ${(await res.text().catch(() => "")).slice(0, 200)}`;
+    // Só estes códigos garantem que nada foi cobrado.
+    if ([400, 401, 403, 404, 422, 429].includes(res.status)) throw new GatewayRejected(detail);
+    throw new Error(detail);
   }
-
-  return (await res.json()) as DebitoPayResponse;
+  return (await res.json()) as GatewayResponse;
 }
 
-// ── Gravação Estável no Realtime DB (Plano PRO + Log Pós-Sucesso) ─
-async function ativarProfessorPro(
-  uid: string,
-  paymentId: string,
-  meta: {
-    source: ActivationSource;
-    reference?: string;
-    planId: PlanKey;
-    planLabel: string;
+/** Converte o estado do gateway. `success: true` sozinho NÃO significa pago. */
+function toStatus(raw: string | undefined): Status {
+  switch ((raw ?? "").toLowerCase()) {
+    case "success":
+    case "completed":
+    case "paid":
+      return "success";
+    case "failed":
+    case "cancelled":
+    case "rejected":
+    case "expired":
+      return "failed";
+    case "refunded":
+      return "refunded";
+    case "chargeback":
+      return "chargeback";
+    default:
+      return "pending";
   }
-): Promise<string> {
-  const rtdb = getDatabase();
-  const ref = rtdb.refFromURL(`${RTDB_URL}/pagantes_professores/${uid}`);
+}
 
-  const agora = new Date();
+// ── Subscrição PRO (RTDB) ─────────────────────────────────────────
+const rtdbRef = (path: string): Reference => getDatabase().refFromURL(`${RTDB_URL}/${path}`);
 
-  const txResult = await ref.transaction((current) => {
-    const atual = (current ?? {}) as {
-      pro?: boolean;
-      expira_em?: string;
-      payment_id?: string;
-    };
+function addDays(date: Date, days: number): Date {
+  const d = new Date(date);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d;
+}
 
-    let baseDate = agora;
-    if (atual.expira_em) {
-      const parsed = new Date(atual.expira_em);
-      if (!Number.isNaN(parsed.getTime()) && parsed > agora) {
-        baseDate = parsed;
-      }
-    }
+/** Fonte de verdade (só o servidor lê/escreve). O RTDB é uma cópia para a app. */
+interface Subscription {
+  expiraEm: string;
+  paymentId: string;
+  planId: string;
+  applied: Record<string, "aplicado" | "estornado">;
+  updatedAt: string;
+}
 
-    const expiraEm = new Date(baseDate.getTime());
-    expiraEm.setUTCDate(expiraEm.getUTCDate() + PLAN_DURATION_DAYS);
-
+/** Envia para pagantes_professores/{uid} exactamente: expira_em, payment_id, pro, updatedAt. */
+async function publishPro(ref: Reference, sub: Subscription): Promise<void> {
+  await ref.transaction((current) => {
+    if (current?.updatedAt > sub.updatedAt) return current; // nunca recuar
     return {
-      pro:        true,
-      plano_id:   meta.planId,
-      plano_nome: meta.planLabel,
-      expira_em:  expiraEm.toISOString(),
-      payment_id: paymentId,
-      updatedAt:  agora.toISOString(),
+      expira_em: sub.expiraEm,
+      payment_id: sub.paymentId,
+      pro: Date.parse(sub.expiraEm) > Date.now(),
+      updatedAt: sub.updatedAt,
     };
   });
-
-  const committedVal = txResult.snapshot?.val() as { expira_em?: string } | null;
-  const expiraFinalIso = committedVal?.expira_em ?? agora.toISOString();
-
-  const registroSucesso = {
-    uid,
-    plano_id:   meta.planId,
-    plano_nome: meta.planLabel,
-    payment_id: paymentId,
-    source:     meta.source,
-    reference:  meta.reference ?? null,
-    expira_em:  expiraFinalIso,
-    ativado_em: agora.toISOString(),
-  };
-
-  await Promise.all([
-    rtdb.refFromURL(`${RTDB_URL}/uid_sucesso_pro/${uid}`).set(registroSucesso),
-    rtdb.refFromURL(`${RTDB_URL}/historico_ativacoes/${paymentId}`).set(registroSucesso),
-  ]);
-
-  console.log(
-    `[RTDB SUCCESS] Plano ${meta.planLabel} ativado: uid=${uid} (payment=${paymentId})`
-  );
-  return expiraFinalIso;
 }
 
-// ── Ativação Idempotente em 2 Fases (Firestore <-> RTDB) ──────────
-async function marcarSucessoEAtivarPro(
-  paymentId: string,
-  options: {
-    reference?: string;
-    eventName: string;
-    source: ActivationSource;
-  }
-): Promise<{ uid: string | null; activated: boolean; expiraEm?: string }> {
-  const paymentRef = db.collection("payments").doc(paymentId);
-  const now = Date.now();
+// ── Máquina de estados (única via de actualização) ────────────────
+function canChange(from: Status, to: Status): boolean {
+  if (from === to || from === "refunded" || from === "chargeback") return false;
+  if (from === "success") return to === "refunded" || to === "chargeback";
+  return true; // pending e failed podem evoluir (confirmação tardia)
+}
 
-  const txResult = await db.runTransaction(async (tx) => {
-    const snap = await tx.get(paymentRef);
-    if (!snap.exists) {
-      return {
-        found: false,
-        uid: null,
-        shouldActivate: false,
-        reference: options.reference,
-        planId: "individual" as PlanKey,
-        planLabel: "Individual",
+async function settle(
+  ref: DocumentReference,
+  incoming: Status,
+  extra: { gatewayId?: string; reference?: string } = {}
+): Promise<{ status: Status; uid: string; expiraEm: string | null }> {
+  const { uid } = (await ref.get()).data() as Payment;
+  const proRef = rtdbRef(`pagantes_professores/${uid}`);
+  const node = (await proRef.get()).val(); // respeita activações manuais
+  const subRef = db.collection("subscriptions").doc(uid);
+
+  // Uma só transacção: estado do pagamento + dias da subscrição.
+  const { status, sub } = await db.runTransaction(async (tx) => {
+    const payment = (await tx.get(ref)).data() as Payment;
+    const sub = (await tx.get(subRef)).data() as Subscription | undefined;
+    const status = canChange(payment.status, incoming) ? incoming : payment.status;
+    const now = new Date();
+
+    const patch: Partial<Payment> = { status, updatedAt: now.getTime() };
+    if (extra.gatewayId) patch.gatewayId = extra.gatewayId;
+    if (extra.reference) patch.reference = extra.reference;
+
+    const state = sub?.applied[ref.id];
+    const legacy = !state && (payment.proActivatedAt !== undefined || node?.payment_id === ref.id);
+    const expires = Math.max(Date.parse(node?.expira_em) || 0, Date.parse(sub?.expiraEm ?? "") || 0);
+    let next: Subscription | undefined;
+
+    if (status === "success" && !state && !legacy) {
+      const base = new Date(Math.max(expires, now.getTime()));
+      next = {
+        expiraEm: addDays(base, PLAN_DAYS).toISOString(),
+        paymentId: ref.id,
+        planId: payment.planId,
+        applied: { ...sub?.applied, [ref.id]: "aplicado" },
+        updatedAt: now.toISOString(),
+      };
+      patch.proActivatedAt = now.getTime();
+    } else if ((status === "refunded" || status === "chargeback") && state !== "estornado") {
+      const wasApplied = state === "aplicado" || legacy;
+      const end = wasApplied && expires ? addDays(new Date(expires), -PLAN_DAYS).getTime() : expires;
+      next = {
+        expiraEm: end ? new Date(end).toISOString() : "",
+        paymentId: sub?.paymentId ?? node?.payment_id ?? ref.id,
+        planId: sub?.planId ?? payment.planId,
+        applied: { ...sub?.applied, [ref.id]: "estornado" },
+        updatedAt: now.toISOString(),
       };
     }
 
-    const data = snap.data() as PaymentRecord;
-    const plan = resolvePlan(data.planId);
-    const isCompleted = data.proActivationStatus === "completed" || Boolean(data.proActivatedAt);
-    const shouldActivate = Boolean(data.uid) && !isCompleted;
-
-    const resolvedRef =
-      options.reference && options.reference.trim().length > 0
-        ? options.reference.trim()
-        : data.reference;
-
-    const updatePayload: Record<string, unknown> = {
-      status:    "success",
-      success:   true,
-      updatedAt: now,
-      lastEvent: options.eventName,
-    };
-
-    if (resolvedRef) {
-      updatePayload.reference = resolvedRef;
-    }
-
-    if (options.source === "webhook") {
-      updatePayload.webhookAt = now;
-    }
-
-    if (shouldActivate) {
-      updatePayload.proActivationStatus = "pending";
-      updatePayload.proPaymentId        = paymentId;
-      updatePayload.proActivationError  = null;
-    }
-
-    tx.update(paymentRef, updatePayload);
-
-    return {
-      found:          true,
-      uid:            data.uid ?? null,
-      shouldActivate,
-      reference:      resolvedRef,
-      planId:         plan.id,
-      planLabel:      plan.label,
-    };
+    tx.update(ref, patch);
+    if (next) tx.set(subRef, next);
+    return { status, sub: next ?? sub };
   });
 
-  if (!txResult.found) {
-    return { uid: null, activated: false };
-  }
+  // Se falhar, o webhook ou o check-status repetem sem duplicar dias.
+  if (sub?.applied[ref.id] && sub.expiraEm) await publishPro(proRef, sub);
 
-  if (txResult.shouldActivate && txResult.uid) {
-    try {
-      const expiraEm = await ativarProfessorPro(txResult.uid, paymentId, {
-        source:    options.source,
-        reference: txResult.reference,
-        planId:    txResult.planId,
-        planLabel: txResult.planLabel,
-      });
-
-      await paymentRef.set(
-        {
-          proActivationStatus: "completed",
-          proActivatedAt:      Date.now(),
-          proActivationError:  null,
-          updatedAt:           Date.now(),
-        },
-        { merge: true }
-      );
-
-      return { uid: txResult.uid, activated: true, expiraEm };
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Erro ao ativar PRO no RTDB";
-      console.error(`[PRO ACTIVATION FAILED] payment=${paymentId} uid=${txResult.uid}`, err);
-
-      await paymentRef.set(
-        {
-          proActivationStatus: "failed",
-          proActivationError:  msg.slice(0, 500),
-          updatedAt:           Date.now(),
-        },
-        { merge: true }
-      );
-
-      throw err;
-    }
-  }
-
-  return { uid: txResult.uid, activated: false };
+  return { status, uid, expiraEm: status === "success" ? sub?.expiraEm ?? null : null };
 }
 
-async function revogarProPorEstorno(
-  uid: string,
-  paymentId: string,
-  event: WebhookEvent
-): Promise<void> {
-  const rtdb = getDatabase();
-  const ref = rtdb.refFromURL(`${RTDB_URL}/pagantes_professores/${uid}`);
-
-  await ref.transaction((current) => {
-    if (!current) return current;
-    if (current.payment_id && current.payment_id !== paymentId) {
-      return current;
-    }
-    return {
-      ...current,
-      pro:            false,
-      revoked_reason: event,
-      revoked_at:     new Date().toISOString(),
-    };
-  });
+// ── 1. Iniciar pagamento ──────────────────────────────────────────
+interface ProcessRequest {
+  payment_method: Method;
+  plan_id: string;
+  phone: string;
+  /** ID gerado pela app para cada tentativa de compra (evita cobrança dupla). */
+  order_id: string;
 }
 
-// ─────────────────────────────────────────────────────────────────
-// 1. processDebitoPayment
-// ─────────────────────────────────────────────────────────────────
 export const processDebitoPayment = onCall<ProcessRequest>(
-  {
-    region:          "us-central1",
-    enforceAppCheck: false,
-    secrets:         [DEBITO_PAY_API_KEY],
-  },
+  { region: REGION, enforceAppCheck: APP_CHECK, secrets: [API_KEY], timeoutSeconds: 120 },
   async (request) => {
-    const authUid = request.auth?.uid;
-    if (!authUid) {
-      throw new HttpsError("unauthenticated", "Autenticação obrigatória.");
+    const uid = request.auth?.uid;
+    if (!uid) throw new HttpsError("unauthenticated", "Autenticação obrigatória.");
+
+    const { payment_method: method, plan_id, phone, order_id } = request.data ?? {};
+    const wallet = WALLETS[method];
+    const plan = PLAN_ALIASES[String(plan_id ?? "").trim().toLowerCase()];
+    const msisdn = String(phone ?? "").replace(/\D/g, "").replace(/^258/, "");
+
+    if (!wallet) throw new HttpsError("invalid-argument", "Método de pagamento inválido.");
+    if (!plan) throw new HttpsError("invalid-argument", "Plano inválido.");
+    if (!wallet.phone.test(msisdn)) {
+      throw new HttpsError("invalid-argument", "Número inválido para este método.");
+    }
+    if (!/^[A-Za-z0-9-]{8,64}$/.test(String(order_id ?? ""))) {
+      throw new HttpsError("invalid-argument", "order_id inválido.");
     }
 
-    const {
-      payment_method,
-      plan_id,
-      amount:         requestedAmount,
-      currency       = "MZN",
-      phone,
-      source_id,
-      customer_name  = "",
-      customer_email = "",
-    } = request.data ?? ({} as ProcessRequest);
-
-    if (!payment_method || !phone) {
-      throw new HttpsError("invalid-argument", "Campos obrigatórios inválidos ou em falta.");
-    }
-
-    const wallet = WALLETS[payment_method];
-    if (!wallet) {
-      throw new HttpsError("invalid-argument", `Método inválido: ${payment_method}`);
-    }
-
-    const plan = resolvePlan(plan_id);
-    const authoritativeAmount = plan.priceMzn;
-
-    const apiKey = DEBITO_PAY_API_KEY.value();
-    const resolvedSourceId = source_id ?? `FCN_${plan.id}_${authUid}_${Date.now()}`;
-
-    const body = {
-      action:         "process",
-      payment_method,
-      merchant_id:    wallet.merchantId,
-      wallet_code:    wallet.walletCode,
-      amount:         authoritativeAmount,
-      currency,
-      phone,
-      source:         "app",
-      source_id:      resolvedSourceId,
-      customer_name,
-      customer_email,
-    };
-
-    let apiResponse: DebitoPayResponse;
-    try {
-      apiResponse = await fetchOrchestrator(apiKey, body);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Erro desconhecido";
-      throw new HttpsError("unavailable", `Erro ao contactar Debito Pay: ${msg}`);
-    }
-
-    const docId = apiResponse.payment_id ?? db.collection("payments").doc().id;
+    const ref = db.collection("payments").doc(`${uid}_${order_id}`);
     const now = Date.now();
-
-    const record: PaymentRecord = {
-      paymentId:           docId,
-      planId:              plan.id,
-      planLabel:           plan.label,
-      method:              payment_method,
-      walletCode:          wallet.walletCode,
-      amount:              authoritativeAmount,
-      requestedAmount:     typeof requestedAmount === "number" ? requestedAmount : authoritativeAmount,
-      currency,
-      phone,
-      status:              apiResponse.status    ?? "pending",
-      reference:           apiResponse.reference ?? apiResponse.transactionId ?? "",
-      success:             Boolean(apiResponse.success),
-      createdAt:           now,
-      updatedAt:           now,
-      uid:                 authUid,
-      proActivationStatus: "none",
+    const record: Payment = {
+      uid,
+      planId: plan.id,
+      method,
+      amount: plan.price, // o preço vem sempre do servidor
+      currency: "MZN",
+      phone: msisdn,
+      status: "pending",
+      createdAt: now,
+      updatedAt: now,
     };
 
-    await db.collection("payments").doc(docId).set(record, { merge: true });
+    // Grava ANTES de cobrar. create() falha se o pedido já existir.
+    try {
+      await ref.create(record);
+    } catch (err) {
+      if ((err as { code?: number }).code !== 6) throw err; // 6 = ALREADY_EXISTS
+      const existing = (await ref.get()).data() as Payment;
+      return {
+        success: existing.status !== "failed",
+        payment_id: ref.id,
+        plan_id: existing.planId,
+        status: existing.status,
+        transactionId: null,
+        awaiting_confirmation: existing.status === "pending",
+        error: null,
+      };
+    }
+
+    let api: GatewayResponse;
+    try {
+      api = await callGateway({
+        action: "process",
+        payment_method: method,
+        merchant_id: MERCHANT_ID,
+        wallet_code: wallet.walletCode,
+        amount: plan.price,
+        currency: "MZN",
+        phone: `+258${msisdn}`,
+        source: "gateway",
+        source_id: ref.id,
+        customer_name: request.auth?.token.name ?? "",
+        customer_email: request.auth?.token.email ?? "",
+      }, { idempotencyKey: order_id });
+    } catch (err) {
+      console.error(`[GATEWAY] process payment=${ref.id}`, err);
+      const rejected = err instanceof GatewayRejected;
+      if (rejected) await settle(ref, "failed");
+      // Timeout ou erro 5xx: pode ter havido cobrança, fica pendente.
+      return {
+        success: !rejected,
+        payment_id: ref.id,
+        plan_id: plan.id,
+        status: rejected ? "failed" : "pending",
+        transactionId: null,
+        awaiting_confirmation: !rejected,
+        error: rejected
+          ? "Pagamento recusado pelo operador."
+          : "Sem confirmação. Não pague de novo; verifique o estado.",
+      };
+    }
+
+    let status = toStatus(api.status);
+    if (status === "pending" && api.success === false && !api.awaiting_confirmation) {
+      status = "failed";
+    }
+    // O M-Pesa pode confirmar já nesta resposta: activa de imediato.
+    const result = await settle(ref, status, {
+      gatewayId: api.payment_id,
+      reference: api.reference ?? api.transactionId,
+    });
 
     return {
-      success:               Boolean(apiResponse.success),
-      payment_id:            docId,
-      plan_id:               plan.id,
-      status:                record.status,
-      transactionId:         apiResponse.transactionId         ?? null,
-      awaiting_confirmation: apiResponse.awaiting_confirmation ?? false,
-      error:                 apiResponse.error                 ?? null,
+      success: result.status !== "failed",
+      payment_id: ref.id,
+      plan_id: plan.id,
+      status: result.status,
+      transactionId: api.transactionId ?? null,
+      awaiting_confirmation: result.status === "pending",
+      error: api.error ?? null,
     };
   }
 );
 
-// ─────────────────────────────────────────────────────────────────
-// 2. checkDebitoPayStatus (Rede de Segurança Ativa)
-// ─────────────────────────────────────────────────────────────────
+// ── 2. Consultar estado (reconciliação) ───────────────────────────
 export const checkDebitoPayStatus = onCall<{ payment_id: string }>(
-  {
-    region:          "us-central1",
-    enforceAppCheck: false,
-    secrets:         [DEBITO_PAY_API_KEY],
-  },
+  { region: REGION, enforceAppCheck: APP_CHECK, secrets: [API_KEY] },
   async (request) => {
-    const authUid = request.auth?.uid;
-    if (!authUid) {
-      throw new HttpsError("unauthenticated", "Autenticação obrigatória.");
-    }
+    const uid = request.auth?.uid;
+    if (!uid) throw new HttpsError("unauthenticated", "Autenticação obrigatória.");
 
-    const { payment_id } = request.data ?? ({} as { payment_id: string });
-    if (!payment_id) {
+    const paymentId = String(request.data?.payment_id ?? "");
+    if (!paymentId || paymentId.includes("/")) {
       throw new HttpsError("invalid-argument", "payment_id é obrigatório.");
     }
 
-    const paymentRef = db.collection("payments").doc(payment_id);
-    const snap = await paymentRef.get();
-    if (!snap.exists) {
-      throw new HttpsError("not-found", "Pagamento não encontrado.");
-    }
+    const ref = db.collection("payments").doc(paymentId);
+    const record = (await ref.get()).data() as Payment | undefined;
+    if (!record) throw new HttpsError("not-found", "Pagamento não encontrado.");
+    if (record.uid !== uid) throw new HttpsError("permission-denied", "Sem permissão.");
 
-    const record = snap.data() as PaymentRecord;
-    if (record.uid && record.uid !== authUid) {
-      throw new HttpsError("permission-denied", "Sem permissão para consultar este pagamento.");
-    }
+    let status = record.status;
+    let reference = record.reference;
 
-    const wallet = WALLETS[record.method];
-    if (!wallet) {
-      throw new HttpsError("failed-precondition", "Carteira inválida no registo.");
-    }
+    // Registos antigos usam o próprio ID do documento como ID do gateway.
+    const gatewayId = record.gatewayId ?? (paymentId.startsWith(`${uid}_`) ? null : paymentId);
 
-    const apiKey = DEBITO_PAY_API_KEY.value();
-
-    let apiResponse: DebitoPayResponse;
-    try {
-      apiResponse = await fetchOrchestrator(apiKey, {
-        action:     "check-status",
-        payment_id,
-      });
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Erro de comunicação com o gateway";
-      throw new HttpsError("unavailable", msg);
-    }
-
-    const newStatus = apiResponse.payment?.status ?? apiResponse.status ?? record.status;
-    const providerRef = apiResponse.payment?.provider_reference ?? apiResponse.reference;
-
-    if (newStatus === "success") {
-      console.log(`[PULL TRIGGER] Confirmando PRO via checkStatus para payment=${payment_id}`);
-      const res = await marcarSucessoEAtivarPro(payment_id, {
-        reference: providerRef,
-        eventName: "check-status.success",
-        source:    "check-status",
-      });
-
-      return {
-        success:   true,
-        payment_id,
-        status:    "success",
-        activated: res.activated,
-        uid:       res.uid,
-        expira_em: res.expiraEm ?? null,
-      };
-    }
-
-    if (record.status !== "success") {
-      const updateData: Record<string, unknown> = {
-        status:    newStatus,
-        updatedAt: Date.now(),
-      };
-      if (providerRef) {
-        updateData.reference = providerRef;
+    if (status === "pending" && gatewayId) {
+      try {
+        const api = await callGateway({ action: "check-status", payment_id: gatewayId });
+        status = toStatus(api.payment?.status ?? api.status);
+        if (status === "success" && !sameCharge(record, api.payment)) status = "pending";
+        reference = api.payment?.provider_reference ?? api.reference ?? reference;
+      } catch (err) {
+        console.error(`[GATEWAY] check-status payment=${paymentId}`, err);
+        throw new HttpsError("unavailable", "Não foi possível consultar o pagamento.");
       }
-      await paymentRef.update(updateData);
     }
 
+    const result = await settle(ref, status, { reference });
     return {
-      success:   Boolean(apiResponse.success),
-      payment_id,
-      status:    record.status === "success" ? "success" : newStatus,
-      activated: false,
-      uid:       record.uid,
-      expira_em: null,
+      success: result.status === "success",
+      payment_id: paymentId,
+      status: result.status,
+      activated: result.status === "success",
+      uid,
+      expira_em: result.expiraEm,
     };
   }
 );
 
-// ─────────────────────────────────────────────────────────────────
-// 3. debitoPayWebhook (Notificação Assíncrona via Gateway)
-// ─────────────────────────────────────────────────────────────────
+// ── 3. Webhook ────────────────────────────────────────────────────
+const EVENTS: Record<string, Status> = {
+  "payment.completed": "success",
+  "payment.failed": "failed",
+  "payment.refunded": "refunded",
+  "payment.chargeback": "chargeback",
+};
+
+function validSignature(body: Buffer, header: string, secret: string): boolean {
+  const signature = header.replace(/^sha256=/i, "").trim();
+  if (!/^[0-9a-f]{64}$/i.test(signature)) return false;
+  const expected = crypto.createHmac("sha256", secret).update(body).digest();
+  return crypto.timingSafeEqual(Buffer.from(signature, "hex"), expected);
+}
+
+/** Recusa confirmações com valor ou moeda diferentes do pedido. */
+function sameCharge(payment: Payment, data?: { amount?: number; currency?: string }): boolean {
+  if (data?.amount !== undefined && Number(data.amount) !== payment.amount) return false;
+  return !data?.currency || data.currency === payment.currency;
+}
+
+async function findPayment(gatewayId: string): Promise<DocumentReference | null> {
+  const payments = db.collection("payments");
+  const match = await payments.where("gatewayId", "==", gatewayId).limit(1).get();
+  if (!match.empty) return match.docs[0].ref;
+  const legacy = await payments.doc(gatewayId).get();
+  return legacy.exists ? legacy.ref : null;
+}
+
 export const debitoPayWebhook = onRequest(
-  {
-    region:  "us-central1",
-    secrets: [DEBITO_PAY_WEBHOOK_SECRET],
-  },
+  { region: REGION, secrets: [WEBHOOK_SECRET, API_KEY] },
   async (req, res): Promise<void> => {
     if (req.method !== "POST") {
       res.status(405).send("Method Not Allowed");
       return;
     }
-
-    const secret = DEBITO_PAY_WEBHOOK_SECRET.value();
-    const signatureHeader = String(req.headers["x-webhook-signature"] ?? "");
-
-    if (!isValidHmacSha256(req.rawBody, signatureHeader, secret)) {
-      console.warn("Assinatura do Webhook inválida.");
+    const signature = String(req.headers["x-webhook-signature"] ?? "");
+    if (!validSignature(req.rawBody, signature, WEBHOOK_SECRET.value())) {
       res.status(401).send("Unauthorized");
       return;
     }
 
-    const payload = req.body as WebhookPayload | undefined;
-    const event = payload?.event;
-    const paymentId = payload?.data?.payment_id;
-
-    if (!paymentId) {
-      res.status(400).send("payment_id em falta");
+    const { event, data } = req.body ?? {};
+    const status = EVENTS[event];
+    if (!status) {
+      res.status(200).send("Evento ignorado");
       return;
     }
-
-    const newStatus = event ? STATUS_MAP[event] : undefined;
-    if (!newStatus) {
-      res.status(200).send("Evento ignorado");
+    const gatewayId = String(data?.payment_id ?? "");
+    if (!gatewayId || gatewayId.includes("/")) {
+      res.status(400).send("payment_id inválido");
       return;
     }
 
     try {
-      if (event === "payment.completed") {
-        console.log(`[PUSH TRIGGER] Ativando PRO via Webhook para payment=${paymentId}`);
-        await marcarSucessoEAtivarPro(paymentId, {
-          reference: payload?.data?.reference,
-          eventName: event,
-          source:    "webhook",
-        });
-      } else {
-        const paymentRef = db.collection("payments").doc(paymentId);
-        const snap = await paymentRef.get();
-        const existing = snap.exists ? (snap.data() as PaymentRecord) : null;
-
-        if (event === "payment.failed" && existing?.status === "success") {
-          console.warn(`[WEBHOOK IGNORED] payment.failed fora de ordem para payment=${paymentId}`);
-          res.status(200).send("Ignored out-of-order failure");
+      const ref = await findPayment(gatewayId);
+      if (!ref) {
+        // Não responder 200: o evento não pode ser dado como tratado.
+        console.warn(`[WEBHOOK] pagamento desconhecido: ${gatewayId}`);
+        res.status(404).send("Pagamento desconhecido");
+        return;
+      }
+      if (status === "success") {
+        // Dupla verificação: assinatura válida E confirmação directa no gateway.
+        const payment = (await ref.get()).data() as Payment;
+        const api = await callGateway({ action: "check-status", payment_id: gatewayId }, { timeoutMs: 4000 });
+        if (toStatus(api.payment?.status) !== "success" || !sameCharge(payment, api.payment)) {
+          console.warn(`[WEBHOOK] confirmação não verificada: ${gatewayId}`);
+          res.status(503).send("Não verificado");
           return;
         }
-
-        const updateData: Record<string, unknown> = {
-          status:    newStatus,
-          success:   false,
-          updatedAt: Date.now(),
-          webhookAt: Date.now(),
-          lastEvent: event,
-        };
-        if (payload?.data?.reference) {
-          updateData.reference = payload.data.reference;
-        }
-        await paymentRef.set(updateData, { merge: true });
-
-        if (
-          (event === "payment.refunded" || event === "payment.chargeback") &&
-          existing?.uid
-        ) {
-          await revogarProPorEstorno(existing.uid, paymentId, event);
-        }
       }
+      await settle(ref, status, { gatewayId, reference: data.reference });
+      res.status(200).send("OK");
     } catch (err) {
-      console.error("[WEBHOOK ERROR]", err);
-      res.status(500).send("Erro interno ao processar webhook");
-      return;
+      console.error("[WEBHOOK]", err);
+      res.status(500).send("Erro interno");
     }
-
-    res.status(200).send("OK");
   }
 );
 
-// ─────────────────────────────────────────────────────────────────
-// 4. verificarAcessoPro (A Blindagem Contra Fraudes)
-// ─────────────────────────────────────────────────────────────────
-export const verificarAcessoPro = onCall<{ uid?: string }>(
-  { region: "us-central1", enforceAppCheck: false },
+// ── 4. Verificar acesso PRO ───────────────────────────────────────
+export const verificarAcessoPro = onCall(
+  { region: REGION, enforceAppCheck: APP_CHECK },
   async (request) => {
-    const authUid = request.auth?.uid;
-    if (!authUid) {
-      throw new HttpsError("unauthenticated", "Autenticação obrigatória.");
+    const uid = request.auth?.uid;
+    if (!uid) throw new HttpsError("unauthenticated", "Autenticação obrigatória.");
+
+    const ref = rtdbRef(`pagantes_professores/${uid}`);
+    let node = (await ref.get()).val();
+    const active = Date.parse(node?.expira_em) > Date.now();
+    if (node?.pro === true && !active) {
+      const tx = await ref.transaction((current) =>
+        current && !(Date.parse(current.expira_em) > Date.now())
+          ? { ...current, pro: false, updatedAt: new Date().toISOString() }
+          : current
+      );
+      node = tx.snapshot.val();
     }
 
-    const targetUid = request.data?.uid ?? authUid;
-    if (targetUid !== authUid) {
-      throw new HttpsError("permission-denied", "Só pode verificar o seu próprio estado PRO.");
-    }
-
-    const rtdb = getDatabase();
-    const ref = rtdb.refFromURL(`${RTDB_URL}/pagantes_professores/${authUid}`);
-    const snapshot = await ref.get();
-
-    if (!snapshot.exists()) {
-      return { isPro: false, plano_id: null, expira_em: null };
-    }
-
-    const pro = snapshot.child("pro").val() === true;
-    const planoId = snapshot.child("plano_id").val() as string | null;
-    const expiraEmStr = snapshot.child("expira_em").val() as string | null;
-
-    if (!pro || !expiraEmStr) {
-      return { isPro: false, plano_id: planoId, expira_em: null };
-    }
-
-    const agora = new Date();
-    const expiraEm = new Date(expiraEmStr);
-    if (Number.isNaN(expiraEm.getTime())) {
-      return { isPro: false, plano_id: planoId, expira_em: null };
-    }
-
-    if (expiraEm <= agora) {
-      console.log(`[BACKEND AUTO-BLOCK] Plano expirado para uid=${authUid}.`);
-      await ref.transaction((current) => {
-        if (!current) return current;
-        const expAtual = new Date(String(current.expira_em ?? ""));
-        if (!Number.isNaN(expAtual.getTime()) && expAtual <= new Date()) {
-          return {
-            ...current,
-            pro:       false,
-            updatedAt: new Date().toISOString(),
-          };
-        }
-        return current;
-      });
-      return { isPro: false, plano_id: planoId, expira_em: expiraEm.toISOString() };
-    }
-
-    return { isPro: true, plano_id: planoId, expira_em: expiraEm.toISOString() };
+    const sub = (await db.collection("subscriptions").doc(uid).get()).data() as Subscription | undefined;
+    return {
+      isPro: node?.pro === true && Date.parse(node.expira_em) > Date.now(),
+      plano_id: sub?.planId ?? null,
+      expira_em: (node?.expira_em as string | undefined) ?? null,
+    };
   }
 );
