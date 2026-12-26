@@ -72,7 +72,6 @@ class PaymentViewModel : ViewModel() {
             val response = firebaseRepo.processPaymentViaFunction(
                 context = context,
                 method = currentMethod.code,
-                planId = planId,
                 amount = amount,
                 phone = phone,
                 sourceId = "APP_${planId}_${System.currentTimeMillis()}",
