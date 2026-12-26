@@ -669,9 +669,7 @@ fun App(
                                 )
                             }
 
-                            composable<Payment> {
-                                com.ap.pautaa.payment.ui.PaymentScreen(onBack = { navController.popBackStack() })
-                            }
+
 
                             composable<Notificacoes> {
                                 NotificacoesScreen(
