@@ -10,6 +10,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -54,7 +56,10 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun PaymentScreen(vm: PaymentViewModel = viewModel()) {
+fun PaymentScreen(
+    onBack: (() -> Unit)? = null,
+    vm: PaymentViewModel = viewModel()
+) {
     var planId by rememberSaveable { mutableStateOf("turma") }
     var metodoId by rememberSaveable { mutableStateOf("mpesa") }
     var phone by rememberSaveable { mutableStateOf("") }
@@ -68,7 +73,14 @@ fun PaymentScreen(vm: PaymentViewModel = viewModel()) {
             Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Torne-se Super Professor", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (onBack != null) {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                    }
+                }
+                Text("Torne-se Super Professor", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            }
             plans.forEach { p ->
                 val on = p.id == planId
                 OutlinedCard(
