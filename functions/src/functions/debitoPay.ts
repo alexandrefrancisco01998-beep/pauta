@@ -18,9 +18,9 @@ const RTDB_URL = "https://mapasepauta-default-rtdb.firebaseio.com";
 // Duração do plano em dias
 const PLAN_DURATION_DAYS = 30;
 
-// Endpoint do orquestrador Debito Pay
+// Endpoint oficial do orquestrador Debito Pay
 const ORCHESTRATOR_URL =
-  "https://gyqoaningqhurhvdugne.supabase.co/functions/v1/payment-orchestrator";
+  "https://api.debitopay.com/functions/v1/payment-orchestrator";
 
 // Segredos geridos no Secret Manager (nunca hardcoded no código)
 const DEBITO_PAY_API_KEY        = defineSecret("DEBITO_PAY_API_KEY");
