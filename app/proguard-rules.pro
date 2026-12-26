@@ -24,6 +24,9 @@
 -keep class com.ap.pautaa.escola.escola.Escola { *; }
 -keep class com.ap.pautaa.sala.Sala { *; }
 -keep class com.ap.pautaa.escola.ProfessorStory { *; }
+-keep class com.ap.pautaa.payment.** { *; }
+-keep class com.ap.pautaa.entity.** { *; }
+-keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod
 -keep class com.itextpdf.** { *; }
 -dontwarn com.itextpdf.**
 
