@@ -7,6 +7,9 @@ import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
 import com.ap.pautaa.R
 import com.ap.pautaa.entity.Turma
+import com.ap.pautaa.pro.ProStatusChecker
+import com.ap.pautaa.pro.Feature
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -56,6 +59,13 @@ class TurmaRepository(context: Context) {
     ): Turma {
         return withContext(Dispatchers.IO) {
             try {
+                val count = turmaDao.getTurmaCount()
+                val user = FirebaseAuth.getInstance().currentUser
+                val hasPaidPlan = user != null && ProStatusChecker.hasAccess(user.uid, Feature.PDFS_TURMAS)
+                if (count >= 1 && !hasPaidPlan) {
+                    throw IllegalStateException("O plano Grátis permite apenas 1 turma. Faça upgrade para criar mais turmas.")
+                }
+
                 if (nome.isBlank()) {
                     throw IllegalArgumentException(appContext.getString(R.string.erro_nome_turma_vazio))
                 }

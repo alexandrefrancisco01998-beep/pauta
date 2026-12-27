@@ -1,6 +1,7 @@
 package com.ap.pautaa.payment.ui
 
 import android.os.Bundle
+import com.ap.pautaa.R
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextDecoration
@@ -8,7 +9,6 @@ import java.util.Locale
 import kotlin.math.floor
 import android.app.Activity
 import androidx.compose.ui.res.stringResource
-import com.ap.pautaa.R
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -418,7 +418,7 @@ private fun FolhaAssinatura(
     }
 }
 
-/* ══════════ FORMAS DE PAGAMENTOO ══════════ */
+/* ══════════ FORMAS DE PAGAMENTO ══════════ */
 
 @Composable
 private fun FormasDePagamento(
@@ -595,6 +595,8 @@ private fun ResultadoPendente() {
                 modifier = Modifier.size(28.dp)
             )
             Spacer(Modifier.width(12.dp))
+
+
             Text(
                 text = stringResource(R.string.payment_pendente_msg),
                 style = MaterialTheme.typography.bodyMedium

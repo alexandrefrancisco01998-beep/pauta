@@ -143,7 +143,7 @@ interface Subscription {
   updatedAt: string;
 }
 
-/** Envia para pagantes_professores/{uid} exactamente: expira_em, payment_id, pro, updatedAt. */
+/** Envia para pagantes_professores/{uid} exactamente: expira_em, payment_id, pro, plano_id, updatedAt. */
 async function publishPro(ref: Reference, sub: Subscription): Promise<void> {
   await ref.transaction((current) => {
     if (current?.updatedAt > sub.updatedAt) return current; // nunca recuar
@@ -151,6 +151,7 @@ async function publishPro(ref: Reference, sub: Subscription): Promise<void> {
       expira_em: sub.expiraEm,
       payment_id: sub.paymentId,
       pro: Date.parse(sub.expiraEm) > Date.now(),
+      plano_id: sub.planId,
       updatedAt: sub.updatedAt,
     };
   });

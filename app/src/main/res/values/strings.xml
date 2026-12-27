@@ -1486,4 +1486,30 @@
     <string name="btn_mover_cima">Mover para cima</string>
     <string name="btn_mover_baixo">Mover para baixo</string>
 
+    <!-- Payment Screen UI Extended Multi-language -->
+    <string name="payment_desconto_titulo">Fique com 9% de desconto</string>
+    <string name="payment_btn_aceitar_desconto">Aceitar desconto</string>
+    <string name="payment_sair_sem_desconto">Sair sem desconto</string>
+    <string name="payment_perdas_titulo">O que vai perder</string>
+    <string name="payment_perdas_msg">Sem o plano %1$s, fica sem:</string>
+    <string name="payment_ficar_assinar">Ficar e assinar</string>
+    <string name="payment_sair_mesmo_assim">Sair mesmo assim</string>
+    <string name="payment_tag_economico">Económico</string>
+    <string name="payment_tag_recomendado">Recomendado</string>
+    <string name="payment_tag_colaborativo">Colaborativo</string>
+    <string name="payment_partir_hoje">A partir de hoje</string>
+    <string name="payment_adicionar_numero">Adicionar número de pagamento</string>
+    <string name="payment_btn_assinar">Assinar</string>
+    <string name="payment_estado_veja_telemovel">Veja o seu telemóvel</string>
+    <string name="payment_estado_a_confirmar">A confirmar</string>
+    <string name="payment_estado_confirmado">Pagamento confirmado</string>
+    <string name="payment_estado_falhou">Não foi possível concluir</string>
+    <string name="payment_estado_por_confirmar">Ainda por confirmar</string>
+    <string name="payment_btn_voltar_pagamento">Voltar ao pagamento</string>
+    <string name="payment_formas_pagamento">Formas de pagamento</string>
+    <string name="payment_adicionar_conta_msg">Adicione uma forma de pagamento à sua conta Pautaa</string>
+    <string name="payment_adicionar_outro_numero">Adicionar outro número de pagamento</string>
+    <string name="payment_novo_numero">Novo número</string>
+    <string name="payment_guardar">Guardar</string>
+
 </resources>

@@ -1433,4 +1433,30 @@
     <string name="btn_mover_cima">Déplacer vers le haut</string>
     <string name="btn_mover_baixo">Déplacer vers le bas</string>
 
+    <!-- Payment Screen UI Extended Multi-language -->
+    <string name="payment_desconto_titulo">Profitez de 9% de réduction</string>
+    <string name="payment_btn_aceitar_desconto">Accepter la réduction</string>
+    <string name="payment_sair_sem_desconto">Quitter sans réduction</string>
+    <string name="payment_perdas_titulo">Ce que vous allez manquer</string>
+    <string name="payment_perdas_msg">Sans le plan %1$s, vous perdez :</string>
+    <string name="payment_ficar_assinar">Rester et s\'abonner</string>
+    <string name="payment_sair_mesmo_assim">Quitter quand même</string>
+    <string name="payment_tag_economico">Économique</string>
+    <string name="payment_tag_recomendado">Recommandé</string>
+    <string name="payment_tag_colaborativo">Collaboratif</string>
+    <string name="payment_partir_hoje">À partir d\'aujourd\'hui</string>
+    <string name="payment_adicionar_numero">Ajouter un numéro de paiement</string>
+    <string name="payment_btn_assinar">S\'abonner</string>
+    <string name="payment_estado_veja_telemovel">Consultez votre téléphone</string>
+    <string name="payment_estado_a_confirmar">En cours de confirmation</string>
+    <string name="payment_estado_confirmado">Paiement confirmé</string>
+    <string name="payment_estado_falhou">Impossible de terminer</string>
+    <string name="payment_estado_por_confirmar">En attente de confirmation</string>
+    <string name="payment_btn_voltar_pagamento">Retour au paiement</string>
+    <string name="payment_formas_pagamento">Modes de paiement</string>
+    <string name="payment_adicionar_conta_msg">Ajoutez un mode de paiement à votre compte Pautaa</string>
+    <string name="payment_adicionar_outro_numero">Ajouter un autre numéro de paiement</string>
+    <string name="payment_novo_numero">Nouveau numéro</string>
+    <string name="payment_guardar">Enregistrer</string>
+
 </resources>

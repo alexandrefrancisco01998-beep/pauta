@@ -1439,4 +1439,30 @@
     <string name="btn_mover_cima">Move up</string>
     <string name="btn_mover_baixo">Move down</string>
 
+    <!-- Payment Screen UI Extended Multi-language -->
+    <string name="payment_desconto_titulo">Get 9% off</string>
+    <string name="payment_btn_aceitar_desconto">Accept discount</string>
+    <string name="payment_sair_sem_desconto">Exit without discount</string>
+    <string name="payment_perdas_titulo">What you will miss</string>
+    <string name="payment_perdas_msg">Without the %1$s plan, you lose:</string>
+    <string name="payment_ficar_assinar">Stay and subscribe</string>
+    <string name="payment_sair_mesmo_assim">Exit anyway</string>
+    <string name="payment_tag_economico">Economical</string>
+    <string name="payment_tag_recomendado">Recommended</string>
+    <string name="payment_tag_colaborativo">Collaborative</string>
+    <string name="payment_partir_hoje">Starting today</string>
+    <string name="payment_adicionar_numero">Add payment number</string>
+    <string name="payment_btn_assinar">Subscribe</string>
+    <string name="payment_estado_veja_telemovel">Check your phone</string>
+    <string name="payment_estado_a_confirmar">Confirming</string>
+    <string name="payment_estado_confirmado">Payment confirmed</string>
+    <string name="payment_estado_falhou">Could not complete</string>
+    <string name="payment_estado_por_confirmar">Pending confirmation</string>
+    <string name="payment_btn_voltar_pagamento">Back to payment</string>
+    <string name="payment_formas_pagamento">Payment methods</string>
+    <string name="payment_adicionar_conta_msg">Add a payment method to your Pautaa account</string>
+    <string name="payment_adicionar_outro_numero">Add another payment number</string>
+    <string name="payment_novo_numero">New number</string>
+    <string name="payment_guardar">Save</string>
+
 </resources>
