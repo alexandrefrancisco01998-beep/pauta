@@ -84,7 +84,14 @@ fun PerfilPainel(
         )
     }
 
-    val cardContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+    // Cores com variedade e personalidade própria integradas à paleta e cor corrente do perfil
+    val cardColorAvaliacao = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+    val cardColorFormacao = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
+    val cardColorCertificados = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f)
+    val cardColorCategoria = MaterialTheme.colorScheme.surfaceContainerHigh
+    val cardColorExperiencia = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+    val cardColorZip = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
+
     val cardPrimaryTextColor = MaterialTheme.colorScheme.primary
     val cardSecondaryTextColor = MaterialTheme.colorScheme.onSurfaceVariant
     val cardOnSurfaceColor = MaterialTheme.colorScheme.onSurface
@@ -112,7 +119,7 @@ fun PerfilPainel(
             val falta = campos.filterNot { it.second }.map { it.first }
             if (falta.isNotEmpty()) {
                 val feito = (campos.size - falta.size).toFloat() / campos.size
-                Seccao("Perfil ${(feito * 100).toInt()}% completo", containerColor = cardContainerColor) {
+                Seccao("Perfil ${(feito * 100).toInt()}% completo", containerColor = cardColorAvaliacao) {
                     LinearProgressIndicator(progress = { feito }, modifier = Modifier.fillMaxWidth())
                     Text("Falta: ${falta.joinToString()}.", style = MaterialTheme.typography.bodySmall)
                 }
@@ -122,7 +129,7 @@ fun PerfilPainel(
         // 1. Características do Professor (Radar com Planificação randómica 1-75% e cor da paleta)
         RadarCaracteristicas(userId)
 
-        // 2. Avaliação de Desempenho (Card com cor atual do perfil + gráfico de até 4 anos + scroll horizontal)
+        // 2. Avaliação de Desempenho
         val porAno = avaliacoes.sortedBy { it.ano }.mapNotNull { av ->
             av.nota.substringBefore('/').replace(',', '.').trim().toFloatOrNull()?.let { av.ano to it }
         }
@@ -132,13 +139,13 @@ fun PerfilPainel(
             ultima.contains('/') || ultima.toFloatOrNull() == null -> ": $ultima"
             else -> ": $ultima/20"
         }
-        Seccao(tituloAvaliacao, onClick = abrir(CardInteracao.ULTIMA_AVALIACAO), containerColor = cardContainerColor) {
+        Seccao(tituloAvaliacao, onClick = abrir(CardInteracao.ULTIMA_AVALIACAO), containerColor = cardColorAvaliacao) {
             if (porAno.isNotEmpty()) GraficoNotas(porAno)
             else if (ultima.isBlank()) Text("Ainda sem avaliações.")
             else Text(data.ultimaAvaliacaoAno)
         }
 
-        // 3. Formação (Card de formação posicionado DEPOIS de avaliação)
+        // 3. Formação
         run {
             val formacao = rememberFormacao(userId)
             val abrirFormacao: (() -> Unit)? = if (especialidade.isBlank()) abrir(CardInteracao.ESPECIALIDADE) else ({
@@ -152,7 +159,7 @@ fun PerfilPainel(
                     "Formação realizada em $especialidade."
                 )
             })
-            Seccao(strFormacao, abrirFormacao, containerColor = cardContainerColor) {
+            Seccao(strFormacao, abrirFormacao, containerColor = cardColorFormacao) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Imagem("🎓")
                     Text(especialidade.ifBlank { if (isDono) "Toque para definir" else "Ainda sem dados." })
@@ -162,7 +169,7 @@ fun PerfilPainel(
 
         // 4. Certificados
         run {
-            Seccao("$strCertificados: ${certificados.size}", abrir(CardInteracao.CERTIFICADOS), containerColor = cardContainerColor) {
+            Seccao("$strCertificados: ${certificados.size}", abrir(CardInteracao.CERTIFICADOS), containerColor = cardColorCertificados) {
                 if (certificados.isEmpty()) Text(if (isDono) "Toque para adicionar" else "Ainda sem dados.")
                 certificados.forEachIndexed { i, c ->
                     if (i > 0) HorizontalDivider()
@@ -185,7 +192,7 @@ fun PerfilPainel(
             }
         }
 
-        // 5. Categoria profissional (Card com cor atual do perfil)
+        // 5. Categoria profissional
         run {
             val abrirCategoria: (() -> Unit)? = if (escaloes.isEmpty()) abrir(CardInteracao.ESCALAO) else ({
                 val e = escaloes.first()
@@ -195,7 +202,7 @@ fun PerfilPainel(
                     "Categoria profissional ${e.categoria}, registada em ${e.data}."
                 )
             })
-            Seccao(strCategoriaProfissional, onClick = abrirCategoria, containerColor = cardContainerColor) {
+            Seccao(strCategoriaProfissional, onClick = abrirCategoria, containerColor = cardColorCategoria) {
                 if (escaloes.isEmpty()) {
                     Text(if (isDono) "Toque para registar" else "Ainda sem dados.")
                 } else {
@@ -214,7 +221,7 @@ fun PerfilPainel(
             }
         }
 
-        // 6. Experiência profissional / Anos de serviço (Card com cor atual do perfil)
+        // 6. Experiência profissional / Anos de serviço
         run {
             val abrirAnos: (() -> Unit)? = if (anoInicio == null) abrir(CardInteracao.ANOS_SERVICO) else ({
                 val n = (Calendar.getInstance().get(Calendar.YEAR) - anoInicio).coerceAtLeast(0)
@@ -223,7 +230,7 @@ fun PerfilPainel(
                     emptyList(), "O professor tem $n anos de serviço na carreira docente, desde $anoInicio."
                 )
             })
-            Seccao(strExperienciaProfissional, onClick = abrirAnos, containerColor = cardContainerColor) {
+            Seccao(strExperienciaProfissional, onClick = abrirAnos, containerColor = cardColorExperiencia) {
                 if (anoInicio == null) {
                     Text(if (isDono) "Toque para definir" else "Ainda sem dados.")
                 } else {
@@ -244,7 +251,7 @@ fun PerfilPainel(
         }
 
         // 7. Minha ZIP
-        Seccao(if (isDono) strMinhaZip else "ZIP", abrir(CardInteracao.ZIP), containerColor = cardContainerColor) {
+        Seccao(if (isDono) strMinhaZip else "ZIP", abrir(CardInteracao.ZIP), containerColor = cardColorZip) {
             if (data.nomeZip.isBlank()) Text("Ainda sem ZIP.")
             else ArvoreZip(data.nomeZip, data.nomeEscola)
         }
