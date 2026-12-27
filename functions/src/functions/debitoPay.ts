@@ -24,7 +24,7 @@ const WEBHOOK_SECRET = defineSecret("DEBITO_PAY_WEBHOOK_SECRET");
 
 // ── Configuração ──────────────────────────────────────────────────
 const PLANS = {
-  individual: { id: "individual", label: "Individual", price: 50 },
+  individual: { id: "individual", label: "Individual", price: 5},
   classe: { id: "classe", label: "Classe", price: 197 },
   escola: { id: "escola", label: "Escola", price: 546 },
 } as const;
@@ -492,7 +492,37 @@ export const debitoPayWebhook = onRequest(
   }
 );
 
-// ── 4. Verificar acesso PRO ───────────────────────────────────────
+// ── 4. Verificação e Hierarquia de Planos ───────────────────────────
+const PLAN_LEVELS: Record<string, number> = {
+  gratis: 0,
+  individual: 1,
+  turma: 2,
+  super_turma: 2,
+  classe: 2,
+  escola: 3,
+  super_escola: 3,
+};
+
+export async function getUserPlanLevel(uid: string): Promise<number> {
+  if (!uid) return 0;
+  const ref = rtdbRef(`pagantes_professores/${uid}`);
+  const node = (await ref.get()).val();
+  const active = node?.pro === true && Date.parse(node?.expira_em) > Date.now();
+  if (!active) return 0;
+
+  const sub = (await db.collection("subscriptions").doc(uid).get()).data() as Subscription | undefined;
+  const planId = sub?.planId ?? node?.plano_id ?? "individual";
+  return PLAN_LEVELS[planId.toLowerCase()] ?? 1;
+}
+
+export async function assertUserPlan(uid: string, requiredPlan: "individual" | "turma" | "escola"): Promise<void> {
+  const userLevel = await getUserPlanLevel(uid);
+  const requiredLevel = PLAN_LEVELS[requiredPlan] ?? 1;
+  if (userLevel < requiredLevel) {
+    throw new HttpsError("permission-denied", `Este plano (${requiredPlan}) requer uma subscrição superior ativa.`);
+  }
+}
+
 export const verificarAcessoPro = onCall(
   { region: REGION, enforceAppCheck: APP_CHECK },
   async (request) => {

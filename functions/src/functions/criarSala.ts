@@ -2,6 +2,7 @@ import { onCall, CallableRequest, HttpsError } from "firebase-functions/v2/https
 import { db } from "../shared/admin";
 import { exigirAuth } from "../shared/helpers";
 import { FieldValue } from "firebase-admin/firestore";
+import { getUserPlanLevel } from "./debitoPay";
 
 const CODIGO_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -46,6 +47,12 @@ export const criarSala = onCall(async (request: CallableRequest) => {
   if (!classe?.trim()) throw new HttpsError("invalid-argument", "Classe é obrigatória.");
 
   const uid = request.auth!.uid;
+
+  // Validação de plano: Requer Super Turma (nível >= 2)
+  const planLevel = await getUserPlanLevel(uid);
+  if (planLevel < 2) {
+    throw new HttpsError("permission-denied", "A criação de salas colaborativas requer o plano Super Turma ou superior.");
+  }
 
   // Busca dados do utilizador
   const userDoc = await db.collection("users").doc(uid).get();

@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.ap.pautaa.pro.ProStatusChecker
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
@@ -43,7 +44,7 @@ class PaymentViewModel(app: Application) : AndroidViewModel(app) {
 
     init { checkAgain() }
 
-    fun pay(planId: String, method: String, phone: String) {
+    fun pay(planId: String, method: String, phone: String, offer: Boolean = false) {
         if (state == PayState.SENDING || state == PayState.WAITING) return
         val uid = auth.currentUser?.uid ?: return finish(PayState.FAILED, "Inicie sessão para pagar.")
         if (prefs.contains(orderKey)) return checkAgain()
@@ -57,7 +58,7 @@ class PaymentViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val result = call(
                     "processDebitoPayment",
-                    mapOf("order_id" to orderId, "plan_id" to planId, "payment_method" to method, "phone" to phone)
+                    mapOf("order_id" to orderId, "plan_id" to planId, "payment_method" to method, "phone" to phone, "offer" to offer)
                 )
                 if (!handle(result)) poll("${uid}_$orderId")
             } catch (e: CancellationException) {
@@ -121,6 +122,13 @@ class PaymentViewModel(app: Application) : AndroidViewModel(app) {
         prefs.edit().remove(orderKey).remove(timeKey).apply()
         state = s
         message = m
+        if (s == PayState.PAID) {
+            val uid = auth.currentUser?.uid
+            if (uid != null) {
+                ProStatusChecker.invalidateCache(uid)
+                ProStatusChecker.init(getApplication())
+            }
+        }
     }
 
     private suspend fun call(

@@ -10,6 +10,7 @@ import android.util.Base64
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ap.pautaa.R
+import com.ap.pautaa.pro.Feature
 import com.ap.pautaa.pro.ProStatusChecker
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.functions.FirebaseFunctionsException
@@ -213,7 +214,8 @@ class ImportarFotoViewModel : ViewModel() {
         }
 
         ProStatusChecker.isPro(user.uid) { isPro ->
-            if (isPro) {
+            val hasAccess = ProStatusChecker.hasAccess(user.uid, Feature.IMPORTACAO_FOTO_IA)
+            if (isPro && hasAccess) {
                 onImportar(selecionados)
             } else {
                 _uiState.update { it.copy(mostrarDialogoPro = true) }

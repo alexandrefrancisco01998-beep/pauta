@@ -2,6 +2,7 @@ import { onCall, CallableRequest, HttpsError } from "firebase-functions/v2/https
 import { db, FieldValue } from "../shared/admin";
 import { exigirAuth } from "../shared/helpers";
 import * as admin from "firebase-admin";
+import { getUserPlanLevel } from "./debitoPay";
 
 export const adicionarProfessor = onCall(async (request: CallableRequest) => {
     exigirAuth(request.auth);
@@ -28,6 +29,12 @@ export const adicionarProfessor = onCall(async (request: CallableRequest) => {
     const escolaData = escolaDoc.data()!;
 
     const callerId = request.auth!.uid;
+
+    // Validação de plano: Requer Super Escola (nível >= 3)
+    const planLevel = await getUserPlanLevel(callerId);
+    if (planLevel < 3) {
+        throw new HttpsError("permission-denied", "A gestão e adição de professores na escola requer o plano Super Escola.");
+    }
     const isPedagogico =
         escolaData.pedagogicoId === callerId ||
         (escolaData.pedagogicosIds as string[] ?? []).includes(callerId);

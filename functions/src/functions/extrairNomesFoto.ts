@@ -7,6 +7,7 @@ import {
 import { defineSecret } from "firebase-functions/params";
 
 import { exigirAuth } from "../shared/helpers";
+import { getUserPlanLevel } from "./debitoPay";
 
 /**
  * ============================================================
@@ -190,6 +191,15 @@ export const extrairNomesFoto = onCall(
      */
 
     exigirAuth(request.auth);
+
+    const uid = request.auth!.uid;
+    const planLevel = await getUserPlanLevel(uid);
+    if (planLevel < 1) {
+      throw new HttpsError(
+        "permission-denied",
+        "A importação de alunos por foto (IA) requer pelo menos o plano Individual."
+      );
+    }
 
     /**
      * --------------------------------------------------------

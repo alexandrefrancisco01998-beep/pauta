@@ -3,6 +3,7 @@ import * as crypto from "crypto";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { admin } from "../../shared/admin";
 import { getDatabase } from "firebase-admin/database";
+import { getUserPlanLevel } from "../debitoPay";
 
 const CHARS  = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const REGION = "us-central1";
@@ -141,6 +142,15 @@ export const criarBackupTurma = onCall(
       throw new HttpsError(
         "unauthenticated",
         "É necessário estar autenticado para fazer backup."
+      );
+    }
+
+    const uid = request.auth.uid;
+    const planLevel = await getUserPlanLevel(uid);
+    if (planLevel < 1) {
+      throw new HttpsError(
+        "permission-denied",
+        "O backup na nuvem requer pelo menos o plano Individual."
       );
     }
 

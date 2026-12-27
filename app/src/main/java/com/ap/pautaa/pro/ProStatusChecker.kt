@@ -18,8 +18,10 @@ object ProStatusChecker {
     private const val PREFS_NAME = "pro_status_cache_prefs"
     private val functions = FirebaseFunctions.getInstance("us-central1")
     private val proUids = ConcurrentHashMap<String, Boolean>()
+    private val planUids = ConcurrentHashMap<String, String>()
     private val memoryCache = ConcurrentHashMap<String, Pair<Boolean, Long>>()
     private const val CACHE_DURATION = 15 * 60 * 1000L // 15 minutos
+    private const val MAX_OFFLINE_TTL = 24 * 60 * 60 * 1000L // 24 horas de TTL estrito offline
 
     var isLoaded = false
         private set
@@ -28,7 +30,7 @@ object ProStatusChecker {
     private var listenedUid: String? = null
 
     /**
-     * Inicializa a escuta para o utilizador atual logado com suporte a cache offline (SharedPreferences).
+     * Inicializa a escuta para o utilizador atual logado com suporte a cache offline e TTL estrito.
      */
     fun init(context: Context? = null) {
         val currentUid = FirebaseAuth.getInstance().currentUser?.uid
@@ -37,7 +39,6 @@ object ProStatusChecker {
             return
         }
 
-        // Tentar carregar do cache local imediatamente (para permitir uso offline)
         context?.let { ctx ->
             carregarCacheLocal(ctx, currentUid)
         }
@@ -52,17 +53,22 @@ object ProStatusChecker {
             override fun onDataChange(snapshot: DataSnapshot) {
                 val isPro = snapshot.child("pro").getValue(Boolean::class.java) == true
                 val expiraEm = snapshot.child("expira_em").getValue(String::class.java)
+                val planId = snapshot.child("plano_id").getValue(String::class.java)
+                    ?: snapshot.child("planId").getValue(String::class.java)
+                    ?: "gratis"
                 val valido = isPro && isValid(expiraEm)
 
                 if (valido) {
                     proUids[currentUid] = true
+                    planUids[currentUid] = planId
                 } else {
                     proUids.remove(currentUid)
+                    planUids.remove(currentUid)
                 }
                 memoryCache[currentUid] = Pair(valido, System.currentTimeMillis())
 
                 context?.let { ctx ->
-                    salvarCacheLocal(ctx, currentUid, valido, expiraEm)
+                    salvarCacheLocal(ctx, currentUid, valido, expiraEm, planId)
                 }
                 isLoaded = true
             }
@@ -74,12 +80,14 @@ object ProStatusChecker {
         ref.addValueEventListener(currentUserListener!!)
     }
 
-    private fun salvarCacheLocal(context: Context, uid: String, isPro: Boolean, expiraEm: String?) {
+    private fun salvarCacheLocal(context: Context, uid: String, isPro: Boolean, expiraEm: String?, planId: String) {
         try {
             context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .edit()
                 .putBoolean("pro_$uid", isPro)
                 .putString("expira_$uid", expiraEm)
+                .putString("plan_$uid", planId)
+                .putLong("cache_time_$uid", System.currentTimeMillis())
                 .apply()
         } catch (_: Exception) {}
     }
@@ -87,20 +95,27 @@ object ProStatusChecker {
     private fun carregarCacheLocal(context: Context, uid: String) {
         try {
             val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val cacheTime = prefs.getLong("cache_time_$uid", 0L)
+            // Validação estrita de TTL offline: se passou de 24h sem internet, perde acesso pago (perda de dados na nuvem / expiração)
+            if (System.currentTimeMillis() - cacheTime > MAX_OFFLINE_TTL) {
+                proUids.remove(uid)
+                planUids.remove(uid)
+                return
+            }
+
             val isPro = prefs.getBoolean("pro_$uid", false)
             val expiraEm = prefs.getString("expira_$uid", null)
+            val planId = prefs.getString("plan_$uid", "gratis") ?: "gratis"
             val valido = isPro && isValid(expiraEm)
 
             if (valido) {
                 proUids[uid] = true
+                planUids[uid] = planId
                 memoryCache[uid] = Pair(true, System.currentTimeMillis())
             }
         } catch (_: Exception) {}
     }
 
-    /**
-     * Verifica de forma síncrona no cache rápido se o utilizador é Pro.
-     */
     fun isPro(uid: String): Boolean {
         if (uid.isBlank()) return false
         val cached = memoryCache[uid]
@@ -110,9 +125,16 @@ object ProStatusChecker {
         return proUids[uid] == true
     }
 
-    /**
-     * Verifica de forma assíncrona o estado Pro de um utilizador específico (com cache em memória e local).
-     */
+    fun getCurrentPlan(uid: String): String {
+        if (uid.isBlank()) return "gratis"
+        return planUids[uid] ?: if (isPro(uid)) "individual" else "gratis"
+    }
+
+    fun hasAccess(uid: String, feature: Feature): Boolean {
+        val planId = getCurrentPlan(uid)
+        return SubscriptionPolicyEngine.hasAccess(planId, feature)
+    }
+
     fun isPro(uid: String, context: Context? = null, callback: (Boolean) -> Unit) {
         if (uid.isBlank()) {
             callback(false)
@@ -139,22 +161,29 @@ object ProStatusChecker {
             .addOnSuccessListener { snapshot ->
                 val isPro = snapshot.child("pro").getValue(Boolean::class.java) == true
                 val expiraEm = snapshot.child("expira_em").getValue(String::class.java)
+                val planId = snapshot.child("plano_id").getValue(String::class.java)
+                    ?: snapshot.child("planId").getValue(String::class.java)
+                    ?: "gratis"
                 val valido = isPro && isValid(expiraEm)
                 memoryCache[uid] = Pair(valido, System.currentTimeMillis())
-                if (valido) proUids[uid] = true else proUids.remove(uid)
+                if (valido) {
+                    proUids[uid] = true
+                    planUids[uid] = planId
+                } else {
+                    proUids.remove(uid)
+                    planUids.remove(uid)
+                }
 
                 context?.let { ctx ->
-                    salvarCacheLocal(ctx, uid, valido, expiraEm)
+                    salvarCacheLocal(ctx, uid, valido, expiraEm, planId)
                 }
                 callback(valido)
             }
             .addOnFailureListener {
-                // Tenta fallback via Cloud Function ou se falhar (sem internet), usa cache local prévio
                 checkViaCloudFunction(uid, context, callback)
             }
     }
 
-    // Sobrecarga sem context para manter compatibilidade
     fun isPro(uid: String, callback: (Boolean) -> Unit) {
         isPro(uid, null, callback)
     }
@@ -165,12 +194,18 @@ object ProStatusChecker {
             .addOnSuccessListener { result ->
                 val response = result.getData() as? Map<*, *>
                 val isPro = response?.get("isPro") as? Boolean ?: false
+                val planId = response?.get("plano_id") as? String ?: "gratis"
                 memoryCache[uid] = Pair(isPro, System.currentTimeMillis())
-                if (isPro) proUids[uid] = true else proUids.remove(uid)
+                if (isPro) {
+                    proUids[uid] = true
+                    planUids[uid] = planId
+                } else {
+                    proUids.remove(uid)
+                    planUids.remove(uid)
+                }
                 callback(isPro)
             }
             .addOnFailureListener {
-                // Se falhar a verificação remota (ex: sem internet), devolve o valor em cache local se existir
                 val localPro = proUids[uid] == true
                 callback(localPro)
             }
@@ -193,11 +228,13 @@ object ProStatusChecker {
 
     fun invalidateCache(uid: String) {
         proUids.remove(uid)
+        planUids.remove(uid)
         memoryCache.remove(uid)
     }
 
     fun clearCache() {
         proUids.clear()
+        planUids.clear()
         memoryCache.clear()
     }
 

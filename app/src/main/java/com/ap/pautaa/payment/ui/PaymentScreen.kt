@@ -1,6 +1,30 @@
 package com.ap.pautaa.payment.ui
 
 import android.os.Bundle
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextDecoration
+import java.util.Locale
+import kotlin.math.floor
+import android.app.Activity
+import android.content.Context
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.*
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -18,26 +42,33 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ap.pautaa.pro.ProStatusChecker
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
+import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.delay
 
-private val Amarelo = Color(0xFFFFC107)
 private val Tinta = Color(0xFF1C1B17)
+private val AzulPlano = Color(0xFF1857AD)
+private val Roxo = Color(0xFF9C27B0)
+private val Cinzento = Color(0xFF666666)
+private val Fundo = Color(0xFFF3F3F3)
+private val Borda = Color(0xFFC6C6C6)
 private val Cores = lightColorScheme(
-    primary = Amarelo, onPrimary = Tinta, primaryContainer = Color(0xFFFFECB3), onPrimaryContainer = Tinta,
-    secondaryContainer = Color(0xFFFFECB3), onSecondaryContainer = Tinta,
-    background = Color.White, surface = Color.White, surfaceVariant = Color(0xFFF5F5F2), onSurface = Tinta
+    primary = AzulPlano, onPrimary = Color.White,
+    background = Color.White, surface = Color.White, onSurface = Tinta
 )
 
-private data class Plan(val id: String, val name: String, val price: Int, val perks: String)
+private data class Plan(val id: String, val name: String, val price: Double, val perks: List<String>)
 private val plans = listOf(
-    Plan("individual", "Individual", 50, "PDFs de turmas, mapas trimestrais, backup na nuvem"),
-    Plan("turma", "Super Turma", 197, "Até 5 professores, salas colaborativas ilimitadas"),
-    Plan("escola", "Super Escola", 546, "Professores ilimitados, painel da escola")
+    Plan("individual", "Individual", 46.76, listOf("PDFs individuais", "Mapas trimestrais", "Backup na nuvem")),
+    Plan("turma", "Super Turma", 197.00, listOf("Tudo do Individual", "Salas colaborativas", "Até 5 professores", "Economize 40%")),
+    Plan("escola", "Super Escola", 546.76, listOf("Tudo da Super Turma", "Professores ilimitados", "Painel de administração"))
 )
 private data class Metodo(val id: String, val name: String, val regex: Regex, val hint: String)
 private val metodos = listOf(
@@ -51,78 +82,521 @@ class MainActivity : ComponentActivity() {
         FirebaseAppCheck.getInstance()
             .installAppCheckProviderFactory(PlayIntegrityAppCheckProviderFactory.getInstance())
         enableEdgeToEdge()
-        setContent { MaterialTheme(colorScheme = Cores) { PaymentScreen() } }
+        setContent { PaymentScreen() }
     }
 }
+
+/* Só mude para true DEPOIS de a Cloud Function aplicar o desconto. */
+private const val DESCONTO_NO_SERVIDOR = false
+
+private val Texto = Color(0xFF202124)
+private val TextoSuave = Color(0xFF5F6368)
+private val Azul = Color(0xFF0B57D0)
+private val Linha = Color(0xFFC4C7C5)
+
+private fun metodoDe(numero: String) = metodos.firstOrNull { it.regex.matches(numero) }
+private fun formatar(n: String) = "+258 ${n.take(2)} ${n.drop(2).take(3)} ${n.drop(5)}"
+private fun Plan.preco(oferta: Boolean) = if (oferta) floor(price * 91) / 100 else price
+private fun mt(valor: Double) = String.format(Locale.US, "%.2f MT", valor)
+
+private enum class Ecra { PLANOS, NUMEROS, OFERTA, PERDAS }
 
 @Composable
 fun PaymentScreen(
     onBack: (() -> Unit)? = null,
     vm: PaymentViewModel = viewModel()
 ) {
+    MaterialTheme(colorScheme = Cores) { Conteudo(onBack, vm) }
+}
+
+@Composable
+private fun Conteudo(onBack: (() -> Unit)?, vm: PaymentViewModel) {
+    val context = LocalContext.current
+    LaunchedEffect(vm.state) {
+        if (vm.state == PayState.PAID) {
+            val uid = FirebaseAuth.getInstance().currentUser?.uid
+            if (uid != null) {
+                ProStatusChecker.invalidateCache(uid)
+                ProStatusChecker.init(context)
+            }
+            delay(1500)
+            onBack?.invoke()
+        }
+    }
+    val sair: () -> Unit = onBack ?: { (context as? Activity)?.finish() }
+
+    val utilizador = FirebaseAuth.getInstance().currentUser
+    val uid = utilizador?.uid
+    val prefs = remember { context.getSharedPreferences("numeros_pagamento", Context.MODE_PRIVATE) }
+    var numeros by remember(uid) {
+        mutableStateOf(prefs.getString("lista_$uid", "").orEmpty().split(",").filter { it.isNotEmpty() })
+    }
+    var numero by remember(uid) { mutableStateOf(prefs.getString("atual_$uid", "").orEmpty()) }
+
+    var ecra by rememberSaveable { mutableStateOf(Ecra.PLANOS) }
+    var folha by rememberSaveable { mutableStateOf(false) }
+    var oferta by rememberSaveable { mutableStateOf(false) }
     var planId by rememberSaveable { mutableStateOf("turma") }
-    var metodoId by rememberSaveable { mutableStateOf("mpesa") }
-    var phone by rememberSaveable { mutableStateOf("") }
     val plan = plans.first { it.id == planId }
-    val metodo = metodos.first { it.id == metodoId }
+
     val busy = vm.state == PayState.SENDING || vm.state == PayState.WAITING
-    val locked = busy || vm.state == PayState.UNKNOWN
+    val pendente = busy || vm.state == PayState.UNKNOWN
+
+    // Um pagamento pendente volta a aparecer sozinho.
+    LaunchedEffect(busy) { if (busy) folha = true }
+
+    fun escolher(n: String) {
+        numeros = (numeros + n).distinct()
+        numero = n
+        prefs.edit()
+            .putString("lista_$uid", numeros.joinToString(","))
+            .putString("atual_$uid", n)
+            .apply()
+        ecra = Ecra.PLANOS
+    }
+
+    fun tentarSair() {
+        when {
+            pendente || vm.state == PayState.PAID -> sair()
+            DESCONTO_NO_SERVIDOR && !oferta -> ecra = Ecra.OFERTA
+            else -> ecra = Ecra.PERDAS
+        }
+    }
+
+    BackHandler { if (ecra == Ecra.PLANOS) tentarSair() else ecra = Ecra.PLANOS }
+
+    if (ecra == Ecra.NUMEROS) {
+        FormasDePagamento(
+            email = utilizador?.email.orEmpty(),
+            numeros = numeros,
+            atual = numero,
+            onEscolher = ::escolher,
+            onVoltar = { ecra = Ecra.PLANOS }
+        )
+        return
+    }
 
     Surface(Modifier.fillMaxSize()) {
         Column(
-            Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            Modifier.safeDrawingPadding().verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (onBack != null) {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+            if (ecra != Ecra.PLANOS) {
+                IconButton(onClick = { ecra = Ecra.PLANOS }) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                }
+            }
+            when (ecra) {
+                Ecra.PLANOS -> {
+                    Column {
+                        Text("Assinatura", fontSize = 24.sp, fontWeight = FontWeight.Medium, color = Tinta)
+                        Text("Compare os planos", fontSize = 11.sp, letterSpacing = 1.sp, color = Cinzento)
+                    }
+                    plans.forEach { p ->
+                        CartaoPlano(
+                            plan = p,
+                            selecionado = p.id == planId,
+                            oferta = oferta,
+                            onSelecionar = { if (!pendente) planId = p.id },
+                            // Com um pagamento pendente, abre esse sem trocar de plano.
+                            onObter = { if (!pendente) planId = p.id; folha = true }
+                        )
                     }
                 }
-                Text("Torne-se Super Professor", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            }
-            plans.forEach { p ->
-                val on = p.id == planId
-                OutlinedCard(
-                    modifier = Modifier.fillMaxWidth().selectable(on, enabled = !locked) { planId = p.id },
-                    border = BorderStroke(if (on) 2.dp else 1.dp, if (on) Amarelo else Color(0xFFDDDDD5)),
-                    colors = CardDefaults.outlinedCardColors(containerColor = if (on) Color(0xFFFFF8E1) else Color.White)
-                ) {
-                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(p.name, fontWeight = FontWeight.Bold)
-                            Text(p.perks, style = MaterialTheme.typography.bodySmall)
+                Ecra.OFERTA -> {
+                    Titulo("Fique com 9% de desconto")
+                    Text("${plan.name}: ${mt(plan.preco(true))} em vez de ${mt(plan.price)}.")
+                    BotaoPrincipal("Aceitar desconto") { oferta = true; ecra = Ecra.PLANOS; folha = true }
+                    TextButton(onClick = { ecra = Ecra.PERDAS }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Sair sem desconto", color = Tinta)
+                    }
+                }
+                Ecra.PERDAS -> {
+                    Titulo("O que vai perder")
+                    Text("Sem o plano ${plan.name}, fica sem:")
+                    plan.perks.filterNot { it.startsWith("Economize") }.forEach {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Icon(Icons.Default.Close, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                            Text(it)
                         }
-                        Spacer(Modifier.width(12.dp))
-                        Text("${p.price} MT/mês", fontWeight = FontWeight.Bold)
+                    }
+                    BotaoPrincipal("Ficar e assinar") { ecra = Ecra.PLANOS; folha = true }
+                    TextButton(onClick = sair, modifier = Modifier.fillMaxWidth()) {
+                        Text("Sair mesmo assim", color = Tinta)
+                    }
+                }
+                Ecra.NUMEROS -> Unit
+            }
+        }
+    }
+
+    if (folha && ecra == Ecra.PLANOS) {
+        FolhaAssinatura(
+            plan = plan,
+            valor = plan.preco(oferta),
+            numero = numero,
+            vm = vm,
+            onMudarNumero = { ecra = Ecra.NUMEROS },
+            onPagar = { metodo -> vm.pay(planId, metodo, numero, oferta) },
+            onFechar = { folha = false }
+        )
+    }
+}
+
+@Composable
+private fun CartaoPlano(
+    plan: Plan,
+    selecionado: Boolean,
+    oferta: Boolean,
+    onSelecionar: () -> Unit,
+    onObter: () -> Unit
+) {
+    val forma = RoundedCornerShape(16.dp)
+    Column(
+        Modifier.fillMaxWidth()
+            .clip(forma)
+            .background(Fundo)
+            .border(if (selecionado) 2.dp else 1.dp, if (selecionado) AzulPlano else Borda, forma)
+            .clickable(onClick = onSelecionar)
+    ) {
+        if (selecionado) {
+            val (faixa, cor) = when (plan.id) {
+                "individual" -> "Económico" to Color(0xFF1565C0)
+                "turma" -> "Recomendado" to Roxo
+                else -> "Colaborativo" to Color(0xFF2E7D32)
+            }
+            Text(
+                faixa,
+                Modifier.fillMaxWidth().background(cor).padding(horizontal = 16.dp, vertical = 7.dp),
+                color = Color.White, fontSize = 11.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Medium
+            )
+        }
+        Column(Modifier.padding(16.dp)) {
+            Text(plan.name, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Tinta)
+            Spacer(Modifier.height(4.dp))
+            if (oferta) {
+                Text(mt(plan.price), fontSize = 12.sp, color = Cinzento, textDecoration = TextDecoration.LineThrough)
+            }
+            Text(mt(plan.preco(oferta)), fontSize = 14.sp, color = AzulPlano)
+            plan.perks.forEach {
+                Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.CheckCircle, null, Modifier.size(13.dp), tint = AzulPlano)
+                    Spacer(Modifier.width(4.dp))
+                    Text(it, fontSize = 13.sp, color = Cinzento)
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            val rotulo = "OBTER ${plan.name.uppercase()}"
+            val botao = RoundedCornerShape(10.dp)
+            if (selecionado) {
+                Button(onObter, Modifier.fillMaxWidth().height(40.dp), shape = botao) {
+                    Text(rotulo, fontWeight = FontWeight.Bold)
+                }
+            } else {
+                OutlinedButton(
+                    onObter, Modifier.fillMaxWidth().height(40.dp),
+                    shape = botao, border = BorderStroke(1.dp, Borda)
+                ) {
+                    Text(rotulo, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Titulo(texto: String) {
+    Text(texto, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
+}
+
+@Composable
+private fun BotaoPrincipal(texto: String, onClick: () -> Unit) {
+    Button(onClick, Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(18.dp)) {
+        Text(texto, fontWeight = FontWeight.Bold)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FolhaAssinatura(
+    plan: Plan,
+    valor: Double,
+    numero: String,
+    vm: PaymentViewModel,
+    onMudarNumero: () -> Unit,
+    onPagar: (String) -> Unit,
+    onFechar: () -> Unit
+) {
+    val metodo = metodoDe(numero)
+    var verFormulario by remember { mutableStateOf(false) }
+    val haptico = LocalHapticFeedback.current
+    LaunchedEffect(vm.state) {
+        verFormulario = false
+        if (vm.state == PayState.PAID || vm.state == PayState.FAILED) {
+            haptico.performHapticFeedback(HapticFeedbackType.LongPress)
+        }
+    }
+
+    ModalBottomSheet(onDismissRequest = onFechar, containerColor = Color.White, contentColor = Texto) {
+        AnimatedContent(
+            targetState = if (verFormulario) PayState.IDLE else vm.state,
+            label = "estado"
+        ) { estado ->
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp).padding(bottom = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                if (estado == PayState.IDLE) {
+                    Text("Pautaa", Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    HorizontalDivider(color = Linha)
+                    Text(plan.name, Modifier.fillMaxWidth(), style = MaterialTheme.typography.headlineSmall)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("A partir de hoje")
+                        Text("${mt(valor)}/mês", fontWeight = FontWeight.Bold)
+                    }
+                    HorizontalDivider(color = Linha)
+                    Row(
+                        Modifier.fillMaxWidth().clickable(onClick = onMudarNumero).padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        if (metodo != null) Logo(metodo)
+                        Text(
+                            if (metodo == null) "Adicionar número de pagamento" else "${metodo.name} • ${formatar(numero)}",
+                            Modifier.weight(1f)
+                        )
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Mudar número")
+                    }
+                    HorizontalDivider(color = Linha)
+                    Button(
+                        onClick = {
+                            verFormulario = false
+                            if (metodo == null) onMudarNumero() else onPagar(metodo.id)
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = Azul, contentColor = Color.White),
+                        modifier = Modifier.fillMaxWidth().height(52.dp)
+                    ) { Text("Assinar") }
+                } else {
+                    val (cor, titulo) = when (estado) {
+                        PayState.SENDING -> Azul to "Veja o seu telemóvel"
+                        PayState.WAITING -> Azul to "A confirmar"
+                        PayState.PAID -> Color(0xFF2E7D32) to "Pagamento confirmado"
+                        PayState.FAILED -> Color(0xFFC62828) to "Não foi possível concluir"
+                        else -> Color(0xFFE65100) to "Ainda por confirmar"
+                    }
+                    val icone = when (estado) {
+                        PayState.SENDING -> Icons.Default.Phone
+                        PayState.WAITING -> Icons.Default.Refresh
+                        PayState.PAID -> Icons.Default.Check
+                        PayState.FAILED -> Icons.Default.Close
+                        else -> Icons.Default.Warning
+                    }
+                    val escala = remember { Animatable(0.4f) }
+                    LaunchedEffect(Unit) { escala.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy)) }
+                    Box(
+                        Modifier.size(80.dp)
+                            .graphicsLayer { scaleX = escala.value; scaleY = escala.value }
+                            .background(cor, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) { Icon(icone, null, Modifier.size(40.dp), tint = Color.White) }
+                    Text(titulo, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(vm.message, textAlign = TextAlign.Center, color = TextoSuave)
+                    when (estado) {
+                        PayState.SENDING, PayState.WAITING -> LinearProgressIndicator(Modifier.fillMaxWidth(), color = Azul)
+                        PayState.FAILED -> BotaoPrincipal("Voltar ao pagamento") { verFormulario = true }
+                        PayState.UNKNOWN -> BotaoPrincipal("Verificar estado") { vm.checkAgain() }
+                        else -> Text("${plan.name} • ${mt(valor)}", fontWeight = FontWeight.Bold)
                     }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                metodos.forEach {
-                    FilterChip(selected = it.id == metodoId, onClick = { metodoId = it.id }, enabled = !locked, label = { Text(it.name) })
+        }
+    }
+}
+
+/* ══════════ FORMAS DE PAGAMENTO ══════════ */
+
+@Composable
+private fun FormasDePagamento(
+    email: String,
+    numeros: List<String>,
+    atual: String,
+    onEscolher: (String) -> Unit,
+    onVoltar: () -> Unit
+) {
+    var aAdicionar by rememberSaveable { mutableStateOf(false) }
+    var novo by rememberSaveable { mutableStateOf("") }
+
+    Column(
+        Modifier.fillMaxSize()
+            .background(Color.White)
+            .safeDrawingPadding()
+            .verticalScroll(rememberScrollState())
+    ) {
+        Row(Modifier.padding(start = 8.dp, end = 16.dp, top = 24.dp, bottom = 20.dp)) {
+            IconButton(onClick = onVoltar) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = Texto)
+            }
+            Column(Modifier.padding(start = 8.dp, top = 8.dp)) {
+                Text("Formas de pagamento", color = Texto, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                Text(email, color = Texto, fontSize = 15.sp)
+            }
+        }
+
+        numeros.forEach { n ->
+            val metodo = metodoDe(n) ?: return@forEach
+            Row(
+                Modifier.fillMaxWidth()
+                    .height(72.dp)
+                    .clickable { onEscolher(n) }
+                    .padding(horizontal = 24.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Logo(metodo)
+                Spacer(Modifier.width(16.dp))
+                Text("${metodo.name} • ${formatar(n)}", Modifier.weight(1f), color = Texto, fontSize = 16.sp)
+                if (n == atual) {
+                    Box(Modifier.size(22.dp).background(Azul, CircleShape), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.Check, "Selecionado", Modifier.size(16.dp), tint = Color.White)
+                    }
                 }
             }
-            OutlinedTextField(
-                value = phone,
-                onValueChange = { phone = it.filter(Char::isDigit).take(9) },
-                label = { Text("Número ${metodo.name}") },
-                prefix = { Text("+258 ") },
-                supportingText = { Text("9 dígitos, começa por ${metodo.hint}") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                singleLine = true, enabled = !locked, modifier = Modifier.fillMaxWidth()
+        }
+
+        Spacer(Modifier.height(4.dp))
+        HorizontalDivider(color = Linha)
+        Text(
+            "Adicione uma forma de pagamento à sua conta Pautaa",
+            Modifier.padding(horizontal = 24.dp, vertical = 24.dp),
+            color = TextoSuave,
+            fontSize = 14.sp
+        )
+        Row(
+            Modifier.fillMaxWidth()
+                .clickable { novo = ""; aAdicionar = true }
+                .padding(horizontal = 24.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.width(32.dp).height(24.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(14.dp).height(22.dp).border(2.dp, TextoSuave, RoundedCornerShape(3.dp)))
+                Icon(
+                    Icons.Default.Add, null,
+                    Modifier.align(Alignment.CenterEnd).size(16.dp).background(Color.White),
+                    tint = TextoSuave
+                )
+            }
+            Spacer(Modifier.width(16.dp))
+            Text("Adicionar outro número de pagamento", color = Texto, fontSize = 16.sp)
+        }
+    }
+
+    if (aAdicionar) {
+        AlertDialog(
+            onDismissRequest = { aAdicionar = false },
+            title = { Text("Novo número") },
+            text = {
+                OutlinedTextField(
+                    value = novo,
+                    onValueChange = {
+                        var d = it.filter(Char::isDigit)
+                        if (d.length > 9) d = d.removePrefix("258")
+                        novo = d.take(9)
+                    },
+                    prefix = { Text("+258 ") },
+                    supportingText = { Text(metodoDe(novo)?.name ?: "84, 85, 86 ou 87") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { aAdicionar = false; onEscolher(novo) },
+                    enabled = metodoDe(novo) != null
+                ) { Text("Guardar") }
+            },
+            dismissButton = { TextButton(onClick = { aAdicionar = false }) { Text("Cancelar") } }
+        )
+    }
+}
+
+@Composable
+private fun Logo(metodo: Metodo) {
+    val mpesa = metodo.id == "mpesa"
+    Box(
+        Modifier.width(32.dp).height(20.dp)
+            .background(if (mpesa) Color(0xFFE60000) else Color.White, RoundedCornerShape(2.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            if (mpesa) "m-pesa" else "e-Mola",
+            color = if (mpesa) Color.White else Color(0xFF3A9D23),
+            fontSize = 8.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
+
+@Composable
+private fun ResultadoPagamento(
+    titulo: String,
+    referencia: String,
+    estado: String
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer
+        ),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Default.CheckCircle,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.size(32.dp)
             )
-            if (vm.message.isNotEmpty()) {
-                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                Text(vm.message, color = if (vm.state == PayState.FAILED) MaterialTheme.colorScheme.error else Tinta)
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(titulo, fontWeight = FontWeight.Bold)
+                Text(referencia, style = MaterialTheme.typography.bodySmall)
+                Text(estado, style = MaterialTheme.typography.bodySmall)
             }
-            Button(
-                onClick = { if (vm.state == PayState.UNKNOWN) vm.checkAgain() else vm.pay(planId, metodoId, phone) },
-                enabled = vm.state == PayState.UNKNOWN || (!busy && metodo.regex.matches(phone)),
-                modifier = Modifier.fillMaxWidth().height(52.dp)
-            ) {
-                Text(if (vm.state == PayState.UNKNOWN) "Verificar estado" else "Pagar ${plan.price} MT", fontWeight = FontWeight.Bold)
-            }
+        }
+    }
+}
+
+@Composable
+private fun ResultadoPendente() {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer
+        ),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Default.HourglassTop,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.tertiary,
+                modifier = Modifier.size(28.dp)
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                stringResource(R.string.payment_pendente_msg),
+                style = MaterialTheme.typography.bodyMedium
+            )
         }
     }
 }
