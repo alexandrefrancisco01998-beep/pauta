@@ -3,6 +3,7 @@ package com.ap.pautaa.main.ui.perfil
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -84,8 +85,8 @@ fun PerfilPainel(
         )
     }
 
-    // Cor única para todos os cartões do perfil, baseada na cor corrente do perfil (nunca diversificar)
-    val cardContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+    // Mesma cor e estilo dos cartões de turmas (surfaceContainerHigh)
+    val cardContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
 
     val cardPrimaryTextColor = MaterialTheme.colorScheme.primary
     val cardSecondaryTextColor = MaterialTheme.colorScheme.onSurfaceVariant
@@ -311,16 +312,17 @@ private fun Seccao(
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     conteudo: @Composable ColumnScope.() -> Unit
 ) {
+    val forma = RoundedCornerShape(16.dp)
     Card(
         modifier = Modifier.fillMaxWidth()
-            .then(if (onClick != null) Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick) else Modifier),
-        shape = RoundedCornerShape(12.dp),
+            .then(if (onClick != null) Modifier.clip(forma).clickable(onClick = onClick) else Modifier),
+        shape = forma,
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        border = null
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            HorizontalDivider()
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             conteudo()
         }
     }

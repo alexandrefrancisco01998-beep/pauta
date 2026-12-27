@@ -3,6 +3,7 @@ import * as admin from 'firebase-admin';
 import { createHash } from 'node:crypto';
 import { getDatabase } from 'firebase-admin/database';
 import { enviarNotificacaoParaVarios } from '../notificacoes/enviarPush';
+import { getUserPlanLevel } from '../debitoPay';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -111,6 +112,17 @@ export const lancarNotasIndividuais = functions.https.onCall(
     }
 
     const userId = context.auth.uid;
+
+    const planLevel = await getUserPlanLevel(userId);
+    if (planLevel < 1) {
+      functions.logger.warn('Tentativa de lançar notas sem plano ativo', { userId });
+      return {
+        success: false,
+        totalProcessado: 0,
+        tempoReal: false
+      };
+    }
+
     const data = request.data as LancarNotasRequest;
 
     const {

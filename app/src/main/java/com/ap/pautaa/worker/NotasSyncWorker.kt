@@ -8,6 +8,8 @@ import com.ap.pautaa.AppDatabase
 import com.ap.pautaa.main.backup.BackupTurmaEnviador
 import com.ap.pautaa.main.ui.notas.NotaPendente
 import com.ap.pautaa.main.ui.notas.NotasSyncRemoto
+import com.ap.pautaa.pro.ProStatusChecker
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
@@ -18,6 +20,14 @@ class NotasSyncWorker(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        val currentUser = FirebaseAuth.getInstance().currentUser
+        if (currentUser == null || !ProStatusChecker.isPro(currentUser.uid)) {
+            Log.d(TAG, "Usuário sem plano PRO ativo — cancelando envio de notas para a nuvem.")
+            val db = AppDatabase.getDatabase(applicationContext)
+            db.notaPendenteDao().deleteByIds(db.notaPendenteDao().getTodasPendentes().map { it.id })
+            return@withContext Result.success()
+        }
+
         val db = AppDatabase.getDatabase(applicationContext)
         val pendentesDao = db.notaPendenteDao()
         val pendentes = pendentesDao.getTodasPendentes()

@@ -8,7 +8,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import com.ap.pautaa.entity.NotaPendenteEntity
+import com.ap.pautaa.pro.ProStatusChecker
 import com.ap.pautaa.util.NotaValidator
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -177,6 +179,11 @@ class NotasStoreOnline(
     }
 
     fun sincronizarPendentes(externalScope: CoroutineScope = scope) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+        if (!ProStatusChecker.isPro(uid)) {
+            Log.d("NotasStoreOnline", "Usuário sem plano ativo - cancelando envio de notas ao sair.")
+            return
+        }
         queueWriter.sincronizarQuandoPronto(externalScope)
     }
 }

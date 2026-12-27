@@ -7,6 +7,7 @@ import androidx.work.WorkerParameters
 import com.ap.pautaa.AlunoHelper
 import com.ap.pautaa.AppDatabase
 import com.ap.pautaa.main.backup.BackupTurmaEnviador
+import com.ap.pautaa.pro.ProStatusChecker
 import com.google.firebase.auth.FirebaseAuth
 
 class BackupWorker(
@@ -22,9 +23,9 @@ class BackupWorker(
         Log.d(TAG, "BACKUP AUTOMÁTICO INICIADO")
 
         val currentUser = FirebaseAuth.getInstance().currentUser
-        if (currentUser == null) {
-            Log.w(TAG, "Usuário não autenticado — backup cancelado")
-            return Result.failure()
+        if (currentUser == null || !ProStatusChecker.isPro(currentUser.uid)) {
+            Log.w(TAG, "Usuário sem plano PRO ativo — backup cancelado")
+            return Result.success()
         }
 
         return try {
