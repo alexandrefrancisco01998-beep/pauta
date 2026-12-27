@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import com.ap.pautaa.main.ui.perfil.CoresTemaPerfil
 
 // ─────────────────────────────────────────────────────────
 //  SHAPE SCALE — os 5 tokens oficiais do Material Design 3
@@ -381,9 +382,8 @@ fun AppTheme(
         else -> lightScheme
     }
 
-    if (accentColor != null) {
-        colorScheme = aplicarCorDeTema(colorScheme, accentColor, darkTheme)
-    }
+    val corEfetiva = accentColor ?: CoresTemaPerfil[1]
+    colorScheme = aplicarCorDeTema(colorScheme, corEfetiva, darkTheme)
 
     // Controle dinâmico das barras do sistema
     val view = LocalView.current

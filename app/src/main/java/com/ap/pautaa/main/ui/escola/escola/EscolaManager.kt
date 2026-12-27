@@ -3,6 +3,9 @@ package com.ap.pautaa.escola.escola
 import android.content.Context
 import com.ap.pautaa.R
 import com.ap.pautaa.escola.ProfessorStory
+import com.ap.pautaa.pro.Feature
+import com.ap.pautaa.pro.ProStatusChecker
+import com.ap.pautaa.pro.SubscriptionPolicyEngine
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.tasks.await
@@ -13,6 +16,11 @@ class EscolaManager(private val context: Context) {
     private val auth = FirebaseAuth.getInstance()
 
     suspend fun criarEscola(escola: Escola): Result<String> {
+        val currentUid = auth.currentUser?.uid.orEmpty()
+        val planId = ProStatusChecker.getCurrentPlan(currentUid)
+        if (!SubscriptionPolicyEngine.hasAccess(planId, Feature.PAINEL_ESCOLA)) {
+            return Result.failure(IllegalStateException("Apenas utilizadores com o plano Super Escola podem criar uma escola."))
+        }
         return try {
             val resultado = functions
                 .getHttpsCallable("criarEscola")

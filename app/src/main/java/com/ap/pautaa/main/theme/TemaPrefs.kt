@@ -18,8 +18,8 @@ private const val CHAVE_COR_TEMA = "cor_tema_argb"
 
 object TemaPrefs {
 
-    /** Cor padrão inicial do app — azul #4497F7. */
-    val corInicial = Color(0xFF4497F7)
+    /** Cor padrão inicial do app — Cor 2 (#8F4A50). */
+    val corInicial = Color(0xFF8F4A50)
 
     fun ler(context: Context, corPadrao: Color = corInicial): Color {
         val prefs = context.getSharedPreferences(PREFS_NOME, Context.MODE_PRIVATE)

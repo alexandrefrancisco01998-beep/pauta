@@ -1,6 +1,9 @@
 package com.ap.pautaa.escola
 
 import android.content.Context
+import com.ap.pautaa.pro.Feature
+import com.ap.pautaa.pro.ProStatusChecker
+import com.ap.pautaa.pro.SubscriptionPolicyEngine
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -144,6 +147,19 @@ fun EscolaScreen(
         }
     }
 
+    val tentarCriarEscola: () -> Unit = {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+        val planId = ProStatusChecker.getCurrentPlan(uid)
+        val temSuperEscola = SubscriptionPolicyEngine.hasAccess(planId, Feature.PAINEL_ESCOLA)
+        if (temSuperEscola) {
+            mostrarSheetCriarEscola = true
+        } else {
+            scope.launch {
+                snackbarHostState.showSnackbar("Apenas utilizadores com o plano Super Escola podem criar uma escola.")
+            }
+        }
+    }
+
     LaunchedEffect(
         state.carregandoEscola, state.temEscola, state.escolaAtual?.nome,
         state.isPedagogico, mostrarIconesTopBar, mostrarStories
@@ -157,7 +173,7 @@ fun EscolaScreen(
                 mostrarIcones = mostrarIconesTopBar,
                 mostrarStories = mostrarStories,
                 onAdicionar = {
-                    if (state.escolaAtual == null) mostrarSheetCriarEscola = true
+                    if (state.escolaAtual == null) tentarCriarEscola()
                     else mostrarDialogAdicionarProfessor = true
                 },
                 onAbrirProfessores = { mostrarSheetProfessores = true },
@@ -190,7 +206,7 @@ fun EscolaScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         when {
             state.carregandoEscola -> EscolaSkeleton()
-            !state.temEscola -> SemEscolaContent(onCriarEscola = { mostrarSheetCriarEscola = true })
+            !state.temEscola -> SemEscolaContent(onCriarEscola = tentarCriarEscola)
             else -> EscolaConteudo(
                 state = state,
                 gridState = gridState,
@@ -894,6 +910,11 @@ private suspend fun criarEscolaRemota(
     val auth = FirebaseAuth.getInstance()
     val currentUser = auth.currentUser
         ?: return Result.failure(IllegalStateException(msgUsuarioNaoAutenticado))
+
+    val planId = ProStatusChecker.getCurrentPlan(currentUser.uid)
+    if (!SubscriptionPolicyEngine.hasAccess(planId, Feature.PAINEL_ESCOLA)) {
+        return Result.failure(IllegalStateException("Apenas utilizadores com o plano Super Escola podem criar uma escola."))
+    }
 
     val escolaManager = EscolaManager(context)
     val novaEscola = Escola(

@@ -92,6 +92,7 @@ import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import com.ap.pautaa.R
+import com.ap.pautaa.main.ui.perfil.CoresTemaPerfil
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
@@ -113,7 +114,7 @@ fun AppTopBar(
     perfilNome: String = "",
     perfilFotoUrl: String = "",
     perfilRolado: Boolean = false,
-    perfilCorTema: androidx.compose.ui.graphics.Color = com.ap.pautaa.main.ui.perfil.CoresTemaPerfil.first(),
+    perfilCorTema: Color = CoresTemaPerfil[1],
     onPerfilCorTemaChange: (androidx.compose.ui.graphics.Color) -> Unit = {},
     onAbrirConfiguracoes: () -> Unit = {},
     onAbrirNotificacoes: () -> Unit = {},

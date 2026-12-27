@@ -105,6 +105,7 @@ import com.ap.pautaa.main.ui.notas.NotasScreen
 import com.ap.pautaa.main.ui.notificacoes.NotificacoesScreen
 import com.ap.pautaa.main.ui.onboarding.OnboardingScreen
 import com.ap.pautaa.main.ui.pauta.PautaScreen
+import com.ap.pautaa.main.ui.perfil.CoresTemaPerfil
 import com.ap.pautaa.main.ui.perfil.LoginScreen
 import com.ap.pautaa.main.ui.perfil.PerfilScreen
 import com.ap.pautaa.main.ui.presenca.PresencaScreen
@@ -177,7 +178,7 @@ fun App(
         mutableStateOf(
             TemaPrefs.ler(
                 context,
-                com.ap.pautaa.main.ui.perfil.CoresTemaPerfil.first()
+                CoresTemaPerfil[1]
             )
         )
     }
