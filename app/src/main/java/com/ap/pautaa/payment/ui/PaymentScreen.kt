@@ -129,7 +129,7 @@ private const val DESCONTO_NO_SERVIDOR = false
 
 private fun metodoDe(numero: String) = metodos.firstOrNull { it.regex.matches(numero) }
 private fun formatar(n: String) = "+258 ${n.take(2)} ${n.drop(2).take(3)} ${n.drop(5)}"
-private fun Plan.preco(oferta: Boolean) = if (oferta) floor(price * 91) / 100 else price
+private fun Plan.preco(descontoPct: Int): Double = if (descontoPct > 0) floor(price * (100 - descontoPct)) / 100.0 else price
 private fun mt(valor: Double) = String.format(Locale.US, "%.2f MT", valor)
 
 private enum class Ecra { PLANOS, NUMEROS, OFERTA }
@@ -195,6 +195,7 @@ private fun Conteudo(onBack: (() -> Unit)?, vm: PaymentViewModel) {
     var ecra by rememberSaveable { mutableStateOf(Ecra.PLANOS) }
     var folha by rememberSaveable { mutableStateOf(false) }
     var mostrarSheetPerdas by rememberSaveable { mutableStateOf(false) }
+    var descontoPct by rememberSaveable { mutableIntStateOf(0) }
     var oferta by rememberSaveable { mutableStateOf(false) }
     var planId by rememberSaveable { mutableStateOf("turma") }
     val plan = plans.first { it.id == planId }
@@ -227,7 +228,6 @@ private fun Conteudo(onBack: (() -> Unit)?, vm: PaymentViewModel) {
     fun tentarSair() {
         when {
             pendente || vm.state == PayState.PAID -> sair()
-            DESCONTO_NO_SERVIDOR && !oferta -> ecra = Ecra.OFERTA
             else -> mostrarSheetPerdas = true
         }
     }
@@ -249,74 +249,51 @@ private fun Conteudo(onBack: (() -> Unit)?, vm: PaymentViewModel) {
         Column(
             Modifier
                 .fillMaxSize()
-                .safeDrawingPadding()
+                .statusBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 8.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            if (ecra != Ecra.PLANOS) {
-                IconButton(onClick = { ecra = Ecra.PLANOS }) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = ::tentarSair) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = stringResource(R.string.acao_voltar)
                     )
                 }
+                Spacer(Modifier.width(8.dp))
+                Column {
+                    Text(
+                        stringResource(R.string.payment_titulo_assinatura),
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        stringResource(R.string.payment_subtitulo_compare),
+                        fontSize = 11.sp,
+                        letterSpacing = 1.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
 
-            when (ecra) {
-                Ecra.PLANOS -> {
-                    Column {
-                        Text(
-                            stringResource(R.string.payment_titulo_assinatura),
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            stringResource(R.string.payment_subtitulo_compare),
-                            fontSize = 11.sp,
-                            letterSpacing = 1.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    plans.forEach { p ->
-                        CartaoPlano(
-                            plan = p,
-                            selecionado = p.id == planId,
-                            oferta = oferta,
-                            onSelecionar = {
-                                if (!pendente) planId = p.id
-                            },
-                            onObter = {
-                                if (!pendente) planId = p.id
-                                folha = true
-                            }
-                        )
-                    }
-                }
-
-                Ecra.OFERTA -> {
-                    Titulo(stringResource(R.string.payment_desconto_titulo))
-
-                    Text(
-                        "${plan.localizedName()}: ${mt(plan.preco(true))} em vez de ${mt(plan.price)}."
-                    )
-
-                    BotaoPrincipal(stringResource(R.string.payment_btn_aceitar_desconto)) {
-                        oferta = true
-                        ecra = Ecra.PLANOS
+            plans.forEach { p ->
+                CartaoPlano(
+                    plan = p,
+                    selecionado = p.id == planId,
+                    descontoPct = if (p.id == planId) descontoPct else 0,
+                    onSelecionar = {
+                        if (!pendente) planId = p.id
+                    },
+                    onObter = {
+                        if (!pendente) planId = p.id
                         folha = true
                     }
-
-                    TextButton(
-                        onClick = { mostrarSheetPerdas = true },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(stringResource(R.string.payment_sair_sem_desconto), color = MaterialTheme.colorScheme.onSurface)
-                    }
-                }
-
-                Ecra.NUMEROS -> Unit
+                )
             }
         }
     }
@@ -324,11 +301,11 @@ private fun Conteudo(onBack: (() -> Unit)?, vm: PaymentViewModel) {
     if (folha && ecra == Ecra.PLANOS) {
         FolhaAssinatura(
             plan = plan,
-            valor = plan.preco(oferta),
+            valor = plan.preco(descontoPct),
             numero = numero,
             vm = vm,
             onMudarNumero = { ecra = Ecra.NUMEROS },
-            onPagar = { metodo -> vm.pay(planId, metodo, numero, oferta) },
+            onPagar = { metodo -> vm.pay(planId, metodo, numero, descontoPct > 0) },
             onFechar = { folha = false }
         )
     }
@@ -336,7 +313,13 @@ private fun Conteudo(onBack: (() -> Unit)?, vm: PaymentViewModel) {
     if (mostrarSheetPerdas) {
         FolhaBeneficiosSaida(
             plan = plan,
-            onFicar = {
+            onAceitarDesconto = { pct ->
+                descontoPct = pct
+                oferta = true
+                mostrarSheetPerdas = false
+                folha = true
+            },
+            onFicarSemDesconto = {
                 mostrarSheetPerdas = false
                 folha = true
             },
@@ -353,10 +336,16 @@ private fun Conteudo(onBack: (() -> Unit)?, vm: PaymentViewModel) {
 @Composable
 private fun FolhaBeneficiosSaida(
     plan: Plan,
-    onFicar: () -> Unit,
+    onAceitarDesconto: (Int) -> Unit,
+    onFicarSemDesconto: () -> Unit,
     onSairMesmoAssim: () -> Unit,
     onFechar: () -> Unit
 ) {
+    val ehElegivelDesconto = plan.id == "turma" || plan.id == "escola"
+    val descontoRandom = remember(plan.id) {
+        if (ehElegivelDesconto) listOf(3, 4, 5, 8).random() else 0
+    }
+
     ModalBottomSheet(
         onDismissRequest = onFechar,
         containerColor = MaterialTheme.colorScheme.surface,
@@ -370,11 +359,49 @@ private fun FolhaBeneficiosSaida(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
-                stringResource(R.string.payment_perdas_titulo),
+                if (descontoRandom > 0) "Desconto Exclusivo!" else stringResource(R.string.payment_perdas_titulo),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
+
+            if (descontoRandom > 0) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+                ) {
+                    Column(
+                        Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            "Aproveite $descontoRandom% de desconto especial no ${plan.localizedName()}!",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                mt(plan.price),
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textDecoration = TextDecoration.LineThrough
+                            )
+                            Text(
+                                mt(plan.preco(descontoRandom)),
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
+            }
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -410,8 +437,22 @@ private fun FolhaBeneficiosSaida(
                 }
             }
 
-            BotaoPrincipal(stringResource(R.string.payment_ficar_assinar)) {
-                onFicar()
+            if (descontoRandom > 0) {
+                Button(
+                    onClick = { onAceitarDesconto(descontoRandom) },
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Text("Aceitar $descontoRandom% de desconto", fontWeight = FontWeight.Bold)
+                }
+            } else {
+                Button(
+                    onClick = onFicarSemDesconto,
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Text(stringResource(R.string.payment_ficar_assinar), fontWeight = FontWeight.Bold)
+                }
             }
 
             TextButton(
@@ -428,7 +469,7 @@ private fun FolhaBeneficiosSaida(
 private fun CartaoPlano(
     plan: Plan,
     selecionado: Boolean,
-    oferta: Boolean,
+    descontoPct: Int,
     onSelecionar: () -> Unit,
     onObter: () -> Unit
 ) {
@@ -459,10 +500,10 @@ private fun CartaoPlano(
         Column(Modifier.padding(16.dp)) {
             Text(plan.localizedName(), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(4.dp))
-            if (oferta) {
+            if (descontoPct > 0) {
                 Text(mt(plan.price), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textDecoration = TextDecoration.LineThrough)
             }
-            Text(mt(plan.preco(oferta)), fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
+            Text(mt(plan.preco(descontoPct)), fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
             plan.localizedPerks().forEach { perk ->
                 Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.CheckCircle, null, Modifier.size(13.dp), tint = MaterialTheme.colorScheme.primary)
