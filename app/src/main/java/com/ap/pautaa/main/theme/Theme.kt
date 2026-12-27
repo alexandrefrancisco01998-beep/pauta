@@ -318,37 +318,35 @@ private fun gerarCorTerciaria(accent: Color, darkTheme: Boolean): Color {
  * tertiary (com os respetivos containers) a partir da cor de destaque do perfil,
  * garantindo que nenhum papel de cor sobrescreve o outro.
  */
+/**
+ * Aplica a regra das 3 cores (60-30-10):
+ * - 60% Fundo Neutro (Background limpo)
+ * - 30% Superfície / Container Neutro (Cards, Sheets e TopBar com neutro suave)
+ * - 10% Cor Principal (Primary/Accent selecionada para ações, botões e destaques)
+ */
 private fun aplicarCorDeTema(base: ColorScheme, accentColor: Color, darkTheme: Boolean): ColorScheme {
+    // 1. Cor Principal de Destaque (10% - Ações, botões, ícones ativos)
     val onPrimary = corDeConteudoSobre(accentColor)
-    val primaryCont = if (darkTheme) misturar(accentColor, Color.Black, 0.55f) else misturar(accentColor, Color.White, 0.78f)
-    val onPrimaryCont = if (darkTheme) misturar(accentColor, Color.White, 0.85f) else misturar(accentColor, Color.Black, 0.45f)
+    val primaryCont = if (darkTheme) misturar(accentColor, Color.Black, 0.65f) else misturar(accentColor, Color.White, 0.85f)
+    val onPrimaryCont = if (darkTheme) misturar(accentColor, Color.White, 0.90f) else misturar(accentColor, Color.Black, 0.60f)
 
-    val secondaryColor = gerarCorSecundaria(accentColor, darkTheme)
+    val secondaryColor = if (darkTheme) misturar(accentColor, Color.White, 0.25f) else misturar(accentColor, Color.Black, 0.20f)
     val onSecondary = corDeConteudoSobre(secondaryColor)
-    val secondaryCont = if (darkTheme) misturar(secondaryColor, Color.Black, 0.55f) else misturar(secondaryColor, Color.White, 0.78f)
-    val onSecondaryCont = if (darkTheme) misturar(secondaryColor, Color.White, 0.85f) else misturar(secondaryColor, Color.Black, 0.45f)
 
-    val tertiaryColor = gerarCorTerciaria(accentColor, darkTheme)
-    val onTertiary = corDeConteudoSobre(tertiaryColor)
-    val tertiaryCont = if (darkTheme) misturar(tertiaryColor, Color.Black, 0.55f) else misturar(tertiaryColor, Color.White, 0.78f)
-    val onTertiaryCont = if (darkTheme) misturar(tertiaryColor, Color.White, 0.85f) else misturar(tertiaryColor, Color.Black, 0.45f)
+    // 2. Fundo Neutro Dominante (60% - Limpo e sem tintura)
+    val bg = if (darkTheme) Color(0xFF121314) else Color(0xFFF8F9FA)
+    val onBg = if (darkTheme) Color(0xFFE6E2E3) else Color(0xFF1A1B1C)
 
-    val inverso = if (darkTheme) misturar(accentColor, Color.Black, 0.25f) else misturar(accentColor, Color.White, 0.25f)
+    // 3. Superfície / Containers Neutros (30% - Cards, TopBar, BottomSheets, Dividers)
+    val surf = if (darkTheme) Color(0xFF1A1B1D) else Color(0xFFFFFFFF)
+    val surfLowest = if (darkTheme) Color(0xFF0E0F10) else Color(0xFFFFFFFF)
+    val surfLow = if (darkTheme) Color(0xFF1E1F21) else Color(0xFFF4F5F7)
+    val surfMed = if (darkTheme) Color(0xFF222426) else Color(0xFFEEF0F2)
+    val surfHigh = if (darkTheme) Color(0xFF282A2D) else Color(0xFFE9ECEF)
+    val surfHighest = if (darkTheme) Color(0xFF2E3135) else Color(0xFFE2E6EA)
 
-    // Neutros limpos para evitar a herança do tom avermelhado em qual que cor selecionada
-    val neutralBaseBg = if (darkTheme) Color(0xFF141213) else Color(0xFFFAF8F9)
-    val neutralBaseSurface = if (darkTheme) Color(0xFF1C1A1B) else Color(0xFFFFFFFF)
-
-    fun tingir(corBase: Color, fator: Float): Color =
-        if (darkTheme) misturar(corBase, accentColor, fator * 0.5f) else misturar(corBase, accentColor, fator)
-
-    val bg = tingir(neutralBaseBg, 0.04f)
-    val surf = tingir(neutralBaseSurface, 0.04f)
-    val surfLowest = if (darkTheme) Color(0xFF0F0D0E) else Color.White
-    val surfLow = tingir(neutralBaseSurface, 0.05f)
-    val surfMed = tingir(neutralBaseSurface, 0.07f)
-    val surfHigh = tingir(neutralBaseSurface, 0.10f)
-    val surfHighest = tingir(neutralBaseSurface, 0.13f)
+    val outline = if (darkTheme) Color(0xFF44474E) else Color(0xFFC4C6D0)
+    val outlineVar = if (darkTheme) Color(0xFF333539) else Color(0xFFDEE2E6)
 
     return base.copy(
         primary = accentColor,
@@ -357,20 +355,21 @@ private fun aplicarCorDeTema(base: ColorScheme, accentColor: Color, darkTheme: B
         onPrimaryContainer = onPrimaryCont,
         secondary = secondaryColor,
         onSecondary = onSecondary,
-        secondaryContainer = secondaryCont,
-        onSecondaryContainer = onSecondaryCont,
-        tertiary = tertiaryColor,
-        onTertiary = onTertiary,
-        tertiaryContainer = tertiaryCont,
-        onTertiaryContainer = onTertiaryCont,
-        inversePrimary = inverso,
+        tertiary = secondaryColor,
+        onTertiary = onSecondary,
         background = bg,
+        onBackground = onBg,
         surface = surf,
+        onSurface = onBg,
+        surfaceVariant = surfHigh,
+        onSurfaceVariant = if (darkTheme) Color(0xFFC4C6CF) else Color(0xFF5F6368),
         surfaceContainerLowest = surfLowest,
         surfaceContainerLow = surfLow,
         surfaceContainer = surfMed,
         surfaceContainerHigh = surfHigh,
-        surfaceContainerHighest = surfHighest
+        surfaceContainerHighest = surfHighest,
+        outline = outline,
+        outlineVariant = outlineVar
     )
 }
 
