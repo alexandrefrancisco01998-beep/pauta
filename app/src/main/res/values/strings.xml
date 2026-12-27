@@ -1512,4 +1512,29 @@
     <string name="payment_novo_numero">Novo número</string>
     <string name="payment_guardar">Guardar</string>
 
+    <!-- Plan Perks Localized -->
+    <string name="plan_individual_nome">Individual</string>
+    <string name="plan_turma_nome">Super Turma</string>
+    <string name="plan_escola_nome">Super Escola</string>
+    <string name="plan_perk_pdf_individuais">PDFs individuais</string>
+    <string name="plan_perk_mapas_trimestrais">Mapas trimestrais</string>
+    <string name="plan_perk_backup_nuvem">Backup na nuvem</string>
+    <string name="plan_perk_tudo_individual">Tudo do Individual</string>
+    <string name="plan_perk_salas_colaborativas">Salas colaborativas</string>
+    <string name="plan_perk_ate_5_professores">Até 5 professores</string>
+    <string name="plan_perk_economize_40">Economize 40%</string>
+    <string name="plan_perk_tudo_super_turma">Tudo da Super Turma</string>
+    <string name="plan_perk_professores_ilimitados">Professores ilimitados</string>
+    <string name="plan_perk_painel_administracao">Painel de administração</string>
+
+    <!-- Profile Extra Strings -->
+    <string name="perfil_instituicao_formacao">Instituição de formação</string>
+    <string name="perfil_ano_conclusao">Ano de conclusão</string>
+    <string name="perfil_especialidade">Especialidade</string>
+    <string name="perfil_sem_dados">Ainda sem dados.</string>
+    <string name="perfil_detalhes_titulo">Detalhes</string>
+    <string name="perfil_instituicao_nao_definida">Instituição de formação não definida</string>
+    <string name="acao_partilhar">Partilhar</string>
+    <string name="acao_voltar">Voltar</string>
+
 </resources>

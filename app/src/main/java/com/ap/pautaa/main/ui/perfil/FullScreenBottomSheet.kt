@@ -160,8 +160,7 @@ fun FullScreenBottomSheet(
             footer?.let {
                 Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 16.dp),
+                        .fillMaxWidth() ,
                     content = it
                 )
             }

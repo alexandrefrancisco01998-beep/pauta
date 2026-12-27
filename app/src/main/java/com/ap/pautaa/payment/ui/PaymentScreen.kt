@@ -67,11 +67,46 @@ private val Cores = lightColorScheme(
     background = Color.White, surface = Color.White, onSurface = Tinta
 )
 
-private data class Plan(val id: String, val name: String, val price: Double, val perks: List<String>)
+private data class Plan(val id: String, val nameResId: Int, val price: Double, val perkResIds: List<Int>)
+
+@Composable
+private fun Plan.localizedName(): String = stringResource(nameResId)
+
+@Composable
+private fun Plan.localizedPerks(): List<String> = perkResIds.map { stringResource(it) }
+
 private val plans = listOf(
-    Plan("individual", "Individual", 46.76, listOf("PDFs individuais", "Mapas trimestrais", "Backup na nuvem")),
-    Plan("turma", "Super Turma", 197.00, listOf("Tudo do Individual", "Salas colaborativas", "Até 5 professores", "Economize 40%")),
-    Plan("escola", "Super Escola", 546.76, listOf("Tudo da Super Turma", "Professores ilimitados", "Painel de administração"))
+    Plan(
+        id = "individual",
+        nameResId = R.string.plan_individual_nome,
+        price = 46.76,
+        perkResIds = listOf(
+            R.string.plan_perk_pdf_individuais,
+            R.string.plan_perk_mapas_trimestrais,
+            R.string.plan_perk_backup_nuvem
+        )
+    ),
+    Plan(
+        id = "turma",
+        nameResId = R.string.plan_turma_nome,
+        price = 197.00,
+        perkResIds = listOf(
+            R.string.plan_perk_tudo_individual,
+            R.string.plan_perk_salas_colaborativas,
+            R.string.plan_perk_ate_5_professores,
+            R.string.plan_perk_economize_40
+        )
+    ),
+    Plan(
+        id = "escola",
+        nameResId = R.string.plan_escola_nome,
+        price = 546.76,
+        perkResIds = listOf(
+            R.string.plan_perk_tudo_super_turma,
+            R.string.plan_perk_professores_ilimitados,
+            R.string.plan_perk_painel_administracao
+        )
+    )
 )
 private data class Metodo(val id: String, val name: String, val regex: Regex, val hint: String)
 private val metodos = listOf(
@@ -92,17 +127,12 @@ class MainActivity : ComponentActivity() {
 /* Só mude para true DEPOIS de a Cloud Function aplicar o desconto. */
 private const val DESCONTO_NO_SERVIDOR = false
 
-private val Texto = Color(0xFF202124)
-private val TextoSuave = Color(0xFF5F6368)
-private val Azul = Color(0xFF0B57D0)
-private val Linha = Color(0xFFC4C7C5)
-
 private fun metodoDe(numero: String) = metodos.firstOrNull { it.regex.matches(numero) }
 private fun formatar(n: String) = "+258 ${n.take(2)} ${n.drop(2).take(3)} ${n.drop(5)}"
 private fun Plan.preco(oferta: Boolean) = if (oferta) floor(price * 91) / 100 else price
 private fun mt(valor: Double) = String.format(Locale.US, "%.2f MT", valor)
 
-private enum class Ecra { PLANOS, NUMEROS, OFERTA, PERDAS }
+private enum class Ecra { PLANOS, NUMEROS, OFERTA }
 
 @Composable
 fun PaymentScreen(
@@ -164,6 +194,7 @@ private fun Conteudo(onBack: (() -> Unit)?, vm: PaymentViewModel) {
 
     var ecra by rememberSaveable { mutableStateOf(Ecra.PLANOS) }
     var folha by rememberSaveable { mutableStateOf(false) }
+    var mostrarSheetPerdas by rememberSaveable { mutableStateOf(false) }
     var oferta by rememberSaveable { mutableStateOf(false) }
     var planId by rememberSaveable { mutableStateOf("turma") }
     val plan = plans.first { it.id == planId }
@@ -197,7 +228,7 @@ private fun Conteudo(onBack: (() -> Unit)?, vm: PaymentViewModel) {
         when {
             pendente || vm.state == PayState.PAID -> sair()
             DESCONTO_NO_SERVIDOR && !oferta -> ecra = Ecra.OFERTA
-            else -> ecra = Ecra.PERDAS
+            else -> mostrarSheetPerdas = true
         }
     }
 
@@ -226,7 +257,7 @@ private fun Conteudo(onBack: (() -> Unit)?, vm: PaymentViewModel) {
                 IconButton(onClick = { ecra = Ecra.PLANOS }) {
                     Icon(
                         Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Voltar"
+                        contentDescription = stringResource(R.string.acao_voltar)
                     )
                 }
             }
@@ -238,13 +269,13 @@ private fun Conteudo(onBack: (() -> Unit)?, vm: PaymentViewModel) {
                             stringResource(R.string.payment_titulo_assinatura),
                             fontSize = 24.sp,
                             fontWeight = FontWeight.Medium,
-                            color = Tinta
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             stringResource(R.string.payment_subtitulo_compare),
                             fontSize = 11.sp,
                             letterSpacing = 1.sp,
-                            color = Cinzento
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
@@ -268,7 +299,7 @@ private fun Conteudo(onBack: (() -> Unit)?, vm: PaymentViewModel) {
                     Titulo(stringResource(R.string.payment_desconto_titulo))
 
                     Text(
-                        "${plan.name}: ${mt(plan.preco(true))} em vez de ${mt(plan.price)}."
+                        "${plan.localizedName()}: ${mt(plan.preco(true))} em vez de ${mt(plan.price)}."
                     )
 
                     BotaoPrincipal(stringResource(R.string.payment_btn_aceitar_desconto)) {
@@ -278,62 +309,10 @@ private fun Conteudo(onBack: (() -> Unit)?, vm: PaymentViewModel) {
                     }
 
                     TextButton(
-                        onClick = { ecra = Ecra.PERDAS },
+                        onClick = { mostrarSheetPerdas = true },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(stringResource(R.string.payment_sair_sem_desconto), color = Tinta)
-                    }
-                }
-
-                Ecra.PERDAS -> {
-                    Titulo(stringResource(R.string.payment_perdas_titulo))
-
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = Fundo),
-                        border = BorderStroke(1.dp, Borda)
-                    ) {
-                        Column(
-                            Modifier.padding(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Text(
-                                stringResource(R.string.payment_perdas_msg, plan.name),
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Tinta
-                            )
-                            HorizontalDivider(color = Linha)
-                            plan.perks.forEach { perk ->
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Outlined.CheckCircle,
-                                        contentDescription = null,
-                                        tint = AzulPlano,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Text(perk, fontSize = 14.sp, color = Texto)
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer(Modifier.height(8.dp))
-
-                    BotaoPrincipal(stringResource(R.string.payment_ficar_assinar)) {
-                        ecra = Ecra.PLANOS
-                        folha = true
-                    }
-
-                    TextButton(
-                        onClick = sair,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(stringResource(R.string.payment_sair_mesmo_assim), color = Tinta)
+                        Text(stringResource(R.string.payment_sair_sem_desconto), color = MaterialTheme.colorScheme.onSurface)
                     }
                 }
 
@@ -352,6 +331,96 @@ private fun Conteudo(onBack: (() -> Unit)?, vm: PaymentViewModel) {
             onPagar = { metodo -> vm.pay(planId, metodo, numero, oferta) },
             onFechar = { folha = false }
         )
+    }
+
+    if (mostrarSheetPerdas) {
+        FolhaBeneficiosSaida(
+            plan = plan,
+            onFicar = {
+                mostrarSheetPerdas = false
+                folha = true
+            },
+            onSairMesmoAssim = {
+                mostrarSheetPerdas = false
+                sair()
+            },
+            onFechar = { mostrarSheetPerdas = false }
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FolhaBeneficiosSaida(
+    plan: Plan,
+    onFicar: () -> Unit,
+    onSairMesmoAssim: () -> Unit,
+    onFechar: () -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onFechar,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(
+                stringResource(R.string.payment_perdas_titulo),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(
+                    Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.payment_perdas_msg, plan.localizedName()),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    plan.localizedPerks().forEach { perk ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                Icons.Outlined.CheckCircle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(perk, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+                }
+            }
+
+            BotaoPrincipal(stringResource(R.string.payment_ficar_assinar)) {
+                onFicar()
+            }
+
+            TextButton(
+                onClick = onSairMesmoAssim,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(stringResource(R.string.payment_sair_mesmo_assim), color = MaterialTheme.colorScheme.onSurface)
+            }
+        }
     }
 }
 
@@ -388,21 +457,21 @@ private fun CartaoPlano(
             )
         }
         Column(Modifier.padding(16.dp)) {
-            Text(plan.name, fontSize = 16.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
+            Text(plan.localizedName(), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(4.dp))
             if (oferta) {
                 Text(mt(plan.price), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textDecoration = TextDecoration.LineThrough)
             }
             Text(mt(plan.preco(oferta)), fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
-            plan.perks.forEach {
+            plan.localizedPerks().forEach { perk ->
                 Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.CheckCircle, null, Modifier.size(13.dp), tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(4.dp))
-                    Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(perk, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Spacer(Modifier.height(16.dp))
-            val rotulo = stringResource(R.string.payment_btn_obter, plan.name.uppercase())
+            val rotulo = stringResource(R.string.payment_btn_obter, plan.localizedName().uppercase())
             val botao = RoundedCornerShape(10.dp)
             if (selecionado) {
                 Button(onObter, Modifier.fillMaxWidth().height(40.dp), shape = botao) {
@@ -453,7 +522,11 @@ private fun FolhaAssinatura(
         }
     }
 
-    ModalBottomSheet(onDismissRequest = onFechar, containerColor = Color.White, contentColor = Texto) {
+    ModalBottomSheet(
+        onDismissRequest = onFechar,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface
+    ) {
         AnimatedContent(
             targetState = if (verFormulario) PayState.IDLE else vm.state,
             label = "estado"
@@ -466,13 +539,13 @@ private fun FolhaAssinatura(
             ) {
                 if (estado == PayState.IDLE) {
                     Text("Pautaa", Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    HorizontalDivider(color = Linha)
-                    Text(plan.name, Modifier.fillMaxWidth(), style = MaterialTheme.typography.headlineSmall)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Text(plan.localizedName(), Modifier.fillMaxWidth(), style = MaterialTheme.typography.headlineSmall)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(stringResource(R.string.payment_partir_hoje))
                         Text("${mt(valor)}/mês", fontWeight = FontWeight.Bold)
                     }
-                    HorizontalDivider(color = Linha)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Row(
                         Modifier.fillMaxWidth().clickable(onClick = onMudarNumero).padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -526,7 +599,7 @@ private fun FolhaAssinatura(
                         PayState.SENDING, PayState.WAITING -> LinearProgressIndicator(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary)
                         PayState.FAILED -> BotaoPrincipal(stringResource(R.string.payment_btn_voltar_pagamento)) { verFormulario = true }
                         PayState.UNKNOWN -> BotaoPrincipal(stringResource(R.string.payment_btn_nova_tentativa)) { vm.checkAgain() }
-                        else -> Text("${plan.name} • ${mt(valor)}", fontWeight = FontWeight.Bold)
+                        else -> Text("${plan.localizedName()} • ${mt(valor)}", fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -555,11 +628,11 @@ private fun FormasDePagamento(
     ) {
         Row(Modifier.padding(start = 8.dp, end = 16.dp, top = 24.dp, bottom = 20.dp)) {
             IconButton(onClick = onVoltar) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = Texto)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = MaterialTheme.colorScheme.onSurface)
             }
             Column(Modifier.padding(start = 8.dp, top = 8.dp)) {
-                Text(stringResource(R.string.payment_formas_pagamento), color = Texto, fontSize = 20.sp, fontWeight = FontWeight.Medium)
-                Text(email, color = Texto, fontSize = 15.sp)
+                Text(stringResource(R.string.payment_formas_pagamento), color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                Text(email, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp)
             }
         }
 
@@ -602,11 +675,11 @@ private fun FormasDePagamento(
                 Icon(
                     Icons.Default.Add, null,
                     Modifier.align(Alignment.CenterEnd).size(16.dp).background(Color.White),
-                    tint = TextoSuave
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Spacer(Modifier.width(16.dp))
-            Text(stringResource(R.string.payment_adicionar_outro_numero), color = Texto, fontSize = 16.sp)
+            Text(stringResource(R.string.payment_adicionar_outro_numero), color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp)
         }
     }
 

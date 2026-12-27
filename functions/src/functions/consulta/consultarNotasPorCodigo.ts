@@ -34,7 +34,6 @@ export const consultarNotasPorCodigo = onCall(
     enforceAppCheck: false,
   },
   async (request): Promise<ConsultaResponse> => {
-
     if (!request.auth) {
       throw new HttpsError(
         "unauthenticated",
@@ -77,67 +76,62 @@ export const consultarNotasPorCodigo = onCall(
     const professorUid      = (backupCodigoSnap.data()?.userId as string) ?? null;
 
     const disciplinasSnap = await backupCodigoRef.collection("disciplinas").get();
+    if (disciplinasSnap.empty) {
+      throw new HttpsError("not-found", "As notas desta turma não estão disponíveis no momento.");
+    }
+
     const disciplinasComNotas: DisciplinaComNotasResponse[] = [];
     const alunoRefsParaVincular: FirebaseFirestore.DocumentReference[] = [];
 
-    if (!disciplinasSnap.empty) {
-      const formatado = `${codigoLimpo.slice(0, 4)}-${codigoLimpo.slice(4)}`;
-      const encontrados = await Promise.all(
-        disciplinasSnap.docs.map(async (discDoc) => {
-          const alunos = discDoc.ref.collection("alunos");
-          const direto = await alunos
-            .where("codigoUnicoAluno", "in", [codigoLimpo, formatado])
-            .limit(1)
-            .get();
-          const alunoDoc = !direto.empty
-            ? direto.docs[0]
-            : (await alunos.get()).docs.find(
-                (doc) => normalizarCodigo((doc.data().codigoUnicoAluno as string) ?? "") === codigoLimpo
-              );
-          return { discDoc, alunoDoc };
-        })
-      );
+    for (const discDoc of disciplinasSnap.docs) {
+      const discData       = discDoc.data();
+      const nomeDisciplina = (discData.nome as string) ?? "";
+      const codigoDisc     = (discData.codigoUnico as string) ?? discDoc.id;
 
-      for (const { discDoc, alunoDoc } of encontrados) {
-        const discData       = discDoc.data();
-        const nomeDisciplina = (discData.nome as string) ?? "";
-        const codigoDisc     = (discData.codigoUnico as string) ?? discDoc.id;
+      const alunosSnap = await discDoc.ref.collection("alunos").get();
+      const alunoDoc   = alunosSnap.docs.find((doc) => {
+        const codigoSalvo = (doc.data().codigoUnicoAluno as string) ?? "";
+        return normalizarCodigo(codigoSalvo) === codigoLimpo;
+      });
 
-        if (!alunoDoc) continue;
+      if (!alunoDoc) continue;
 
-        alunoRefsParaVincular.push(alunoDoc.ref);
+      alunoRefsParaVincular.push(alunoDoc.ref);
 
-        if (professorUid) {
-          const alunoRefPrivado = db
-            .collection("backups").doc(professorUid)
-            .collection("turmas").doc(codigoTurmaLimpo)
-            .collection("disciplinas").doc(normalizarCodigo(codigoDisc))
-            .collection("alunos").doc(codigoLimpo);
-          alunoRefsParaVincular.push(alunoRefPrivado);
-        }
-
-        const alunoData = alunoDoc.data();
-        const notasRaw  = (alunoData.notas as Record<string, unknown>) ?? {};
-        const notas: Record<string, string> = {};
-
-        for (const [campo, valor] of Object.entries(notasRaw)) {
-          if (valor !== null && valor !== undefined && String(valor).length > 0) {
-            const campoChave = campo.startsWith("campo_") ? campo : `campo_${campo}`;
-            notas[campoChave] = String(valor);
-          }
-        }
-
-        disciplinasComNotas.push({
-          disciplinaId: disciplinasComNotas.length,
-          codigoUnicoDisciplina: normalizarCodigo(codigoDisc),
-          nomeDisciplina,
-          professor: (discData.professorNome as string) ?? "Não informado",
-          notas,
-        });
+      if (professorUid) {
+        const alunoRefPrivado = db
+          .collection("backups").doc(professorUid)
+          .collection("turmas").doc(codigoTurmaLimpo)
+          .collection("disciplinas").doc(normalizarCodigo(codigoDisc))
+          .collection("alunos").doc(codigoLimpo);
+        alunoRefsParaVincular.push(alunoRefPrivado);
       }
+
+      const alunoData = alunoDoc.data();
+      const notasRaw  = (alunoData.notas as Record<string, unknown>) ?? {};
+      const notas: Record<string, string> = {};
+
+      for (const [campo, valor] of Object.entries(notasRaw)) {
+        if (valor !== null && valor !== undefined && String(valor).length > 0) {
+          const campoChave = campo.startsWith("campo_") ? campo : `campo_${campo}`;
+          notas[campoChave] = String(valor);
+        }
+      }
+
+      disciplinasComNotas.push({
+        disciplinaId: disciplinasComNotas.length,
+        codigoUnicoDisciplina: normalizarCodigo(codigoDisc),
+        nomeDisciplina,
+        professor: (discData.professorNome as string) ?? "Não informado",
+        notas,
+      });
     }
 
-    // Salva ou atualiza o vínculo permanente do encarregado SEMPRE
+    if (disciplinasComNotas.length === 0) {
+      throw new HttpsError("not-found", "Este aluno não foi encontrado nas disciplinas da turma.");
+    }
+
+    // Salva ou atualiza o vínculo permanente do encarregado
     let primeiraVinculacao = false;
     try {
       const vinculoRef = db
@@ -174,12 +168,28 @@ export const consultarNotasPorCodigo = onCall(
         );
       }
 
+      if (primeiraVinculacao) {
+        const notifRef = db.collection("notificacoesAluno").doc();
+        batch.set(notifRef, {
+          uid,
+          codigoAluno: codigoLimpo,
+          codigoTurma: codigoTurmaLimpo,
+          turmaNome,
+          disciplina: disciplinasComNotas.length > 0 ? "Boletim de Notas" : "Vínculo de Aluno",
+          professorNome: "Sistema Pauta",
+          tipo: "NOTA_LANCADA",
+          valorNota: "",
+          lida: false,
+          timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      }
+
       await batch.commit();
     } catch (err) {
       logger.error("Falha ao salvar vínculo (não bloqueante)", { uid, codigoLimpo, err });
     }
 
-    // Notifica apenas o professor de que um novo encarregado se vinculou pela primeira vez
+    // Notifica o professor apenas na primeira vinculação deste encarregado
     if (professorUid && primeiraVinculacao) {
       await enviarNotificacaoParaUsuario(
         professorUid,

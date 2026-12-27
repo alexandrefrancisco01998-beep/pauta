@@ -335,8 +335,20 @@ private fun aplicarCorDeTema(base: ColorScheme, accentColor: Color, darkTheme: B
 
     val inverso = if (darkTheme) misturar(accentColor, Color.Black, 0.25f) else misturar(accentColor, Color.White, 0.25f)
 
-    fun tingir(cor: Color, fator: Float): Color =
-        if (darkTheme) misturar(cor, accentColor, fator * 0.6f) else misturar(cor, accentColor, fator)
+    // Neutros limpos para evitar a herança do tom avermelhado em qual que cor selecionada
+    val neutralBaseBg = if (darkTheme) Color(0xFF141213) else Color(0xFFFAF8F9)
+    val neutralBaseSurface = if (darkTheme) Color(0xFF1C1A1B) else Color(0xFFFFFFFF)
+
+    fun tingir(corBase: Color, fator: Float): Color =
+        if (darkTheme) misturar(corBase, accentColor, fator * 0.5f) else misturar(corBase, accentColor, fator)
+
+    val bg = tingir(neutralBaseBg, 0.04f)
+    val surf = tingir(neutralBaseSurface, 0.04f)
+    val surfLowest = if (darkTheme) Color(0xFF0F0D0E) else Color.White
+    val surfLow = tingir(neutralBaseSurface, 0.05f)
+    val surfMed = tingir(neutralBaseSurface, 0.07f)
+    val surfHigh = tingir(neutralBaseSurface, 0.10f)
+    val surfHighest = tingir(neutralBaseSurface, 0.13f)
 
     return base.copy(
         primary = accentColor,
@@ -352,13 +364,13 @@ private fun aplicarCorDeTema(base: ColorScheme, accentColor: Color, darkTheme: B
         tertiaryContainer = tertiaryCont,
         onTertiaryContainer = onTertiaryCont,
         inversePrimary = inverso,
-        background = tingir(base.background, 0.035f),
-        surface = tingir(base.surface, 0.035f),
-        surfaceContainerLowest = tingir(base.surfaceContainerLowest, 0.03f),
-        surfaceContainerLow = tingir(base.surfaceContainerLow, 0.05f),
-        surfaceContainer = tingir(base.surfaceContainer, 0.06f),
-        surfaceContainerHigh = tingir(base.surfaceContainerHigh, 0.07f),
-        surfaceContainerHighest = tingir(base.surfaceContainerHighest, 0.09f)
+        background = bg,
+        surface = surf,
+        surfaceContainerLowest = surfLowest,
+        surfaceContainerLow = surfLow,
+        surfaceContainer = surfMed,
+        surfaceContainerHigh = surfHigh,
+        surfaceContainerHighest = surfHighest
     )
 }
 

@@ -53,9 +53,10 @@ object ProStatusChecker {
             override fun onDataChange(snapshot: DataSnapshot) {
                 val isPro = snapshot.child("pro").getValue(Boolean::class.java) == true
                 val expiraEm = snapshot.child("expira_em").getValue(String::class.java)
-                val planId = snapshot.child("plano_id").getValue(String::class.java)
+                val rawPlanId = snapshot.child("plano_id").getValue(String::class.java)
                     ?: snapshot.child("planId").getValue(String::class.java)
                     ?: "gratis"
+                val planId = UserPlan.fromId(rawPlanId).id
                 val valido = isPro && isValid(expiraEm)
 
                 if (valido) {
@@ -82,11 +83,12 @@ object ProStatusChecker {
 
     private fun salvarCacheLocal(context: Context, uid: String, isPro: Boolean, expiraEm: String?, planId: String) {
         try {
+            val normalizedPlan = UserPlan.fromId(planId).id
             context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .edit()
                 .putBoolean("pro_$uid", isPro)
                 .putString("expira_$uid", expiraEm)
-                .putString("plan_$uid", planId)
+                .putString("plan_$uid", normalizedPlan)
                 .putLong("cache_time_$uid", System.currentTimeMillis())
                 .apply()
         } catch (_: Exception) {}
@@ -96,7 +98,7 @@ object ProStatusChecker {
         try {
             val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val cacheTime = prefs.getLong("cache_time_$uid", 0L)
-            // Validação estrita de TTL offline: se passou de 24h sem internet, perde acesso pago (perda de dados na nuvem / expiração)
+            // Validação estrita de TTL offline: se passou de 24h sem internet, perde acesso pago
             if (System.currentTimeMillis() - cacheTime > MAX_OFFLINE_TTL) {
                 proUids.remove(uid)
                 planUids.remove(uid)
@@ -105,7 +107,8 @@ object ProStatusChecker {
 
             val isPro = prefs.getBoolean("pro_$uid", false)
             val expiraEm = prefs.getString("expira_$uid", null)
-            val planId = prefs.getString("plan_$uid", "gratis") ?: "gratis"
+            val rawPlan = prefs.getString("plan_$uid", "gratis") ?: "gratis"
+            val planId = UserPlan.fromId(rawPlan).id
             val valido = isPro && isValid(expiraEm)
 
             if (valido) {
@@ -127,7 +130,12 @@ object ProStatusChecker {
 
     fun getCurrentPlan(uid: String): String {
         if (uid.isBlank()) return "gratis"
-        return planUids[uid] ?: if (isPro(uid)) "individual" else "gratis"
+        val inMem = planUids[uid]
+        if (!inMem.isNullOrBlank()) {
+            return UserPlan.fromId(inMem).id
+        }
+        // Se ainda não está no mapa em memória mas é PRO, tenta recuperar do plano guardado no cache
+        return if (isPro(uid)) "individual" else "gratis"
     }
 
     fun hasAccess(uid: String, feature: Feature): Boolean {
@@ -161,9 +169,10 @@ object ProStatusChecker {
             .addOnSuccessListener { snapshot ->
                 val isPro = snapshot.child("pro").getValue(Boolean::class.java) == true
                 val expiraEm = snapshot.child("expira_em").getValue(String::class.java)
-                val planId = snapshot.child("plano_id").getValue(String::class.java)
+                val rawPlanId = snapshot.child("plano_id").getValue(String::class.java)
                     ?: snapshot.child("planId").getValue(String::class.java)
                     ?: "gratis"
+                val planId = UserPlan.fromId(rawPlanId).id
                 val valido = isPro && isValid(expiraEm)
                 memoryCache[uid] = Pair(valido, System.currentTimeMillis())
                 if (valido) {
@@ -194,7 +203,8 @@ object ProStatusChecker {
             .addOnSuccessListener { result ->
                 val response = result.getData() as? Map<*, *>
                 val isPro = response?.get("isPro") as? Boolean ?: false
-                val planId = response?.get("plano_id") as? String ?: "gratis"
+                val rawPlan = response?.get("plano_id") as? String ?: "gratis"
+                val planId = UserPlan.fromId(rawPlan).id
                 memoryCache[uid] = Pair(isPro, System.currentTimeMillis())
                 if (isPro) {
                     proUids[uid] = true

@@ -35,7 +35,7 @@ fun EspecialidadeBottomSheet(
     var erro by remember { mutableStateOf<String?>(null) }
 
     FormBottomSheet(
-        titulo = "Formação",
+        titulo = stringResource(R.string.perfil_card_especialidade),
         onDismiss = onDismiss,
         onSalvar = if (ehDono) {
             {
@@ -60,11 +60,11 @@ fun EspecialidadeBottomSheet(
         erro = erro
     ) {
         if (ehDono) {
-            Campo(instituicao, "Instituição de formação") { instituicao = it }
-            Campo(ano, "Ano de conclusão", numero = true) { ano = it.filter(Char::isDigit).take(4) }
-            Campo(nivel, "Nível de formação") { nivel = it }
-            Campo(area, "Especialidade") { area = it }
-        } else Text(especialidadeAtual.ifBlank { "Ainda sem dados." })
+            Campo(instituicao, stringResource(R.string.perfil_instituicao_formacao)) { instituicao = it }
+            Campo(ano, stringResource(R.string.perfil_ano_conclusao), numero = true) { ano = it.filter(Char::isDigit).take(4) }
+            Campo(nivel, stringResource(R.string.perfil_card_categoria)) { nivel = it }
+            Campo(area, stringResource(R.string.perfil_especialidade)) { area = it }
+        } else Text(especialidadeAtual.ifBlank { stringResource(R.string.perfil_sem_dados) })
     }
 }
 

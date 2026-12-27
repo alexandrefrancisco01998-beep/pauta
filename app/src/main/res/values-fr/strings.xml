@@ -1459,4 +1459,29 @@
     <string name="payment_novo_numero">Nouveau numéro</string>
     <string name="payment_guardar">Enregistrer</string>
 
+    <!-- Plan Perks Localized -->
+    <string name="plan_individual_nome">Individuel</string>
+    <string name="plan_turma_nome">Super Classe</string>
+    <string name="plan_escola_nome">Super École</string>
+    <string name="plan_perk_pdf_individuais">PDFs individuels</string>
+    <string name="plan_perk_mapas_trimestrais">Bilans trimestriels</string>
+    <string name="plan_perk_backup_nuvem">Sauvegarde cloud</string>
+    <string name="plan_perk_tudo_individual">Tout de l\'Individuel</string>
+    <string name="plan_perk_salas_colaborativas">Salles de collaboration</string>
+    <string name="plan_perk_ate_5_professores">Jusqu\'à 5 enseignants</string>
+    <string name="plan_perk_economize_40">Économisez 40%</string>
+    <string name="plan_perk_tudo_super_turma">Tout de Super Classe</string>
+    <string name="plan_perk_professores_ilimitados">Enseignants illimités</string>
+    <string name="plan_perk_painel_administracao">Panneau d\'administration</string>
+
+    <!-- Profile Extra Strings -->
+    <string name="perfil_instituicao_formacao">Établissement de formation</string>
+    <string name="perfil_ano_conclusao">Année d\'obtention</string>
+    <string name="perfil_especialidade">Spécialité</string>
+    <string name="perfil_sem_dados">Aucune donnée pour le moment.</string>
+    <string name="perfil_detalhes_titulo">Détails</string>
+    <string name="perfil_instituicao_nao_definida">Établissement non défini</string>
+    <string name="acao_partilhar">Partager</string>
+    <string name="acao_voltar">Retour</string>
+
 </resources>

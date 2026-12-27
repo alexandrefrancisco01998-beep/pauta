@@ -53,7 +53,9 @@ import com.ap.pautaa.dao.TurmaViewModel
 import com.ap.pautaa.entity.Turma as TurmaEntity
 import com.ap.pautaa.main.backup.BackupTurmaHost
 import com.ap.pautaa.main.backup.BackupTurmaViewModel
+import com.ap.pautaa.pro.Feature
 import com.ap.pautaa.pro.ProStatusChecker
+import com.ap.pautaa.pro.SubscriptionPolicyEngine
 import com.ap.pautaa.sala.Sala
 import com.ap.pautaa.util.NetworkUtils
 import com.google.firebase.auth.FirebaseAuth
@@ -148,18 +150,26 @@ fun HomeScreen(
     var dialogo by remember { mutableStateOf<DialogoHome>(DialogoHome.Nenhum) }
     var speedDialExpandido by remember { mutableStateOf(false) }
     var isPro by remember { mutableStateOf(false) }
+    var temPlanoTurmaOuEscola by remember { mutableStateOf(false) }
     var mostrarDialogoPro by remember { mutableStateOf(false) }
 
-    // Verifica o estado Pro sempre que o ecrã volta ao primeiro plano, para o
-    // speed dial refletir uma assinatura recém-adquirida sem precisar reabrir a Home.
+    // Verifica o estado Pro sempre que o ecrã volta ao primeiro plano
     val lifecycleOwnerPro = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwnerPro) {
         fun atualizarIsPro() {
             val user = FirebaseAuth.getInstance().currentUser
             if (user == null) {
                 isPro = false
+                temPlanoTurmaOuEscola = false
             } else {
-                ProStatusChecker.isPro(user.uid) { pro -> isPro = pro }
+                ProStatusChecker.isPro(user.uid) { pro ->
+                    isPro = pro
+                    val planId = ProStatusChecker.getCurrentPlan(user.uid)
+                    temPlanoTurmaOuEscola = pro && (
+                        SubscriptionPolicyEngine.hasAccess(planId, Feature.SALAS_COLABORATIVAS_ILIMITADAS) ||
+                        SubscriptionPolicyEngine.hasAccess(planId, Feature.PAINEL_ESCOLA)
+                    )
+                }
             }
         }
         atualizarIsPro()
@@ -268,6 +278,9 @@ fun HomeScreen(
             }
         }
 
+        val totalTurmasLocais = turmaUiState.turmas.size
+        val podeCriarLocalmente = isPro || totalTurmasLocais < 1
+
         if (!semConteudo) {
             if (speedDialExpandido) {
                 Box(
@@ -284,7 +297,8 @@ fun HomeScreen(
             HomeSpeedDial(
                 expandido = speedDialExpandido,
                 onExpandidoChange = { speedDialExpandido = it },
-                isPro = isPro,
+                isPro = temPlanoTurmaOuEscola,
+                podeCriarLocalmente = podeCriarLocalmente,
                 onEntrarNaTurma = {
                     speedDialExpandido = false
                     dialogo = DialogoHome.EntrarSalaOnline
@@ -295,7 +309,11 @@ fun HomeScreen(
                 },
                 onCriarLocalmente = {
                     speedDialExpandido = false
-                    dialogo = DialogoHome.CriarTurmaLocal
+                    if (podeCriarLocalmente) {
+                        dialogo = DialogoHome.CriarTurmaLocal
+                    } else {
+                        mostrarDialogoPro = true
+                    }
                 },
                 onOpcaoBloqueadaClick = {
                     speedDialExpandido = false

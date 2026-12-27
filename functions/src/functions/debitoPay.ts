@@ -543,9 +543,11 @@ export const verificarAcessoPro = onCall(
     }
 
     const sub = (await db.collection("subscriptions").doc(uid).get()).data() as Subscription | undefined;
+    const isPro = node?.pro === true && Date.parse(node.expira_em) > Date.now();
+    const rawPlan = node?.plano_id ?? node?.planId ?? sub?.planId ?? (isPro ? "individual" : "gratis");
     return {
-      isPro: node?.pro === true && Date.parse(node.expira_em) > Date.now(),
-      plano_id: sub?.planId ?? null,
+      isPro,
+      plano_id: rawPlan,
       expira_em: (node?.expira_em as string | undefined) ?? null,
     };
   }

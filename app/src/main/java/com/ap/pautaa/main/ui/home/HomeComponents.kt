@@ -324,6 +324,7 @@ fun HomeSpeedDial(
     expandido: Boolean,
     onExpandidoChange: (Boolean) -> Unit,
     isPro: Boolean,
+    podeCriarLocalmente: Boolean = true,
     onEntrarNaTurma: () -> Unit,
     onCriarNaEscola: () -> Unit,
     onCriarLocalmente: () -> Unit,
@@ -336,7 +337,7 @@ fun HomeSpeedDial(
 
     val opcoes = remember(
         onEntrarNaTurma, onCriarNaEscola, onCriarLocalmente, onOpcaoBloqueadaClick,
-        lblEntrarTurma, lblCriarEscola, lblCriarLocal, isPro
+        lblEntrarTurma, lblCriarEscola, lblCriarLocal, isPro, podeCriarLocalmente
     ) {
         listOf(
             SpeedDialOpcao(
@@ -351,12 +352,11 @@ fun HomeSpeedDial(
                 bloqueada = !isPro,
                 onClick = if (isPro) onCriarNaEscola else onOpcaoBloqueadaClick
             ),
-            // Criar localmente é sempre grátis — nunca fica trancado.
             SpeedDialOpcao(
                 label = lblCriarLocal,
                 icon = Icons.Outlined.Smartphone,
-                bloqueada = false,
-                onClick = onCriarLocalmente
+                bloqueada = !podeCriarLocalmente,
+                onClick = if (podeCriarLocalmente) onCriarLocalmente else onOpcaoBloqueadaClick
             )
         )
     }

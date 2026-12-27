@@ -10,8 +10,8 @@ enum class UserPlan(val level: Int, val id: String) {
         fun fromId(id: String?): UserPlan {
             return when (id?.lowercase()?.trim()) {
                 "individual" -> INDIVIDUAL
-                "turma", "super_turma", "classe" -> SUPER_TURMA
-                "escola", "super_escola" -> SUPER_ESCOLA
+                "turma", "super_turma", "super turma", "classe" -> SUPER_TURMA
+                "escola", "super_escola", "super escola" -> SUPER_ESCOLA
                 else -> GRATIS
             }
         }

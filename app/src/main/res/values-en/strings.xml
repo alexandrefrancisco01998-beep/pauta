@@ -1465,4 +1465,29 @@
     <string name="payment_novo_numero">New number</string>
     <string name="payment_guardar">Save</string>
 
+    <!-- Plan Perks Localized -->
+    <string name="plan_individual_nome">Individual</string>
+    <string name="plan_turma_nome">Super Class</string>
+    <string name="plan_escola_nome">Super School</string>
+    <string name="plan_perk_pdf_individuais">Individual PDFs</string>
+    <string name="plan_perk_mapas_trimestrais">Quarterly reports</string>
+    <string name="plan_perk_backup_nuvem">Cloud backup</string>
+    <string name="plan_perk_tudo_individual">All in Individual</string>
+    <string name="plan_perk_salas_colaborativas">Collaborative rooms</string>
+    <string name="plan_perk_ate_5_professores">Up to 5 teachers</string>
+    <string name="plan_perk_economize_40">Save 40%</string>
+    <string name="plan_perk_tudo_super_turma">All in Super Class</string>
+    <string name="plan_perk_professores_ilimitados">Unlimited teachers</string>
+    <string name="plan_perk_painel_administracao">Admin panel</string>
+
+    <!-- Profile Extra Strings -->
+    <string name="perfil_instituicao_formacao">Training institution</string>
+    <string name="perfil_ano_conclusao">Graduation year</string>
+    <string name="perfil_especialidade">Specialty</string>
+    <string name="perfil_sem_dados">No data yet.</string>
+    <string name="perfil_detalhes_titulo">Details</string>
+    <string name="perfil_instituicao_nao_definida">Training institution not set</string>
+    <string name="acao_partilhar">Share</string>
+    <string name="acao_voltar">Back</string>
+
 </resources>

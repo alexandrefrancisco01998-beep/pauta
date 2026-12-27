@@ -14,10 +14,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.ap.pautaa.R
 import androidx.compose.ui.window.DialogProperties
 
 data class Detalhe(
@@ -56,9 +58,9 @@ fun DetalheTela(d: Detalhe, onFechar: () -> Unit, onEditar: (() -> Unit)?) {
                 TopAppBar(
                     title = { Text(d.tela) },
                     navigationIcon = {
-                        IconButton(onClick = onFechar) { Icon(Icons.Default.ArrowBack, "Voltar") }
+                        IconButton(onClick = onFechar) { Icon(Icons.Default.ArrowBack, stringResource(R.string.acao_voltar)) }
                     },
-                    actions = { if (onEditar != null) TextButton(onClick = onEditar) { Text("Editar") } }
+                    actions = { if (onEditar != null) TextButton(onClick = onEditar) { Text(stringResource(R.string.acao_editar)) } }
                 )
             }
         ) { margens ->
@@ -82,18 +84,18 @@ fun DetalheTela(d: Detalhe, onFechar: () -> Unit, onEditar: (() -> Unit)?) {
                     }
                 }
                 Bloco {
-                    Text("Detalhes", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.perfil_detalhes_titulo), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     HorizontalDivider()
                     Text(d.sobre)
                 }
-                Button(onClick = onFechar, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Voltar") }
+                Button(onClick = onFechar, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text(stringResource(R.string.acao_voltar)) }
                 if (d.partilhar) OutlinedButton(
                     onClick = {
                         val envio = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, d.sobre)
                         context.startActivity(Intent.createChooser(envio, "Partilhar"))
                     },
                     modifier = Modifier.fillMaxWidth().height(52.dp)
-                ) { Text("Partilhar") }
+                ) { Text(stringResource(R.string.acao_partilhar)) }
             }
         }
     }
