@@ -305,7 +305,7 @@ private fun Conteudo(onBack: (() -> Unit)?, vm: PaymentViewModel) {
             numero = numero,
             vm = vm,
             onMudarNumero = { ecra = Ecra.NUMEROS },
-            onPagar = { metodo -> vm.pay(planId, metodo, numero, descontoPct > 0) },
+            onPagar = { metodo -> vm.pay(planId, metodo, numero, descontoPct) },
             onFechar = { folha = false }
         )
     }

@@ -44,7 +44,7 @@ class PaymentViewModel(app: Application) : AndroidViewModel(app) {
 
     init { checkAgain() }
 
-    fun pay(planId: String, method: String, phone: String, offer: Boolean = false) {
+    fun pay(planId: String, method: String, phone: String, discountPct: Int = 0) {
         if (state == PayState.SENDING || state == PayState.WAITING) return
         val uid = auth.currentUser?.uid ?: return finish(PayState.FAILED, "Inicie sessão para pagar.")
         if (prefs.contains(orderKey)) return checkAgain()
@@ -58,7 +58,14 @@ class PaymentViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val result = call(
                     "processDebitoPayment",
-                    mapOf("order_id" to orderId, "plan_id" to planId, "payment_method" to method, "phone" to phone, "offer" to offer)
+                    mapOf(
+                        "order_id" to orderId,
+                        "plan_id" to planId,
+                        "payment_method" to method,
+                        "phone" to phone,
+                        "offer" to (discountPct > 0),
+                        "discount_pct" to discountPct
+                    )
                 )
                 if (!handle(result)) poll("${uid}_$orderId")
             } catch (e: CancellationException) {

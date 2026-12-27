@@ -230,6 +230,8 @@ interface ProcessRequest {
   phone: string;
   /** ID gerado pela app para cada tentativa de compra (evita cobrança dupla). */
   order_id: string;
+  offer?: boolean;
+  discount_pct?: number;
 }
 
 export const processDebitoPayment = onCall<ProcessRequest>(
@@ -238,7 +240,7 @@ export const processDebitoPayment = onCall<ProcessRequest>(
     const uid = request.auth?.uid;
     if (!uid) throw new HttpsError("unauthenticated", "Autenticação obrigatória.");
 
-    const { payment_method: method, plan_id, phone, order_id } = request.data ?? {};
+    const { payment_method: method, plan_id, phone, order_id, offer, discount_pct } = request.data ?? {};
     const wallet = WALLETS[method];
     const plan = PLAN_ALIASES[String(plan_id ?? "").trim().toLowerCase()];
     const msisdn = String(phone ?? "").replace(/\D/g, "").replace(/^258/, "");
@@ -252,13 +254,19 @@ export const processDebitoPayment = onCall<ProcessRequest>(
       throw new HttpsError("invalid-argument", "order_id inválido.");
     }
 
+    let finalPrice = plan.price;
+    const pct = typeof discount_pct === "number" && discount_pct > 0 ? discount_pct : (offer ? 9 : 0);
+    if (pct > 0 && (plan.id === "classe" || plan.id === "escola")) {
+      finalPrice = Math.floor(plan.price * (100 - pct)) / 100;
+    }
+
     const ref = db.collection("payments").doc(`${uid}_${order_id}`);
     const now = Date.now();
     const record: Payment = {
       uid,
       planId: plan.id,
       method,
-      amount: plan.price, // o preço vem sempre do servidor
+      amount: finalPrice,
       currency: "MZN",
       phone: msisdn,
       status: "pending",

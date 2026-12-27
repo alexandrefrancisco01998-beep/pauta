@@ -319,58 +319,151 @@ private fun gerarCorTerciaria(accent: Color, darkTheme: Boolean): Color {
  * garantindo que nenhum papel de cor sobrescreve o outro.
  */
 /**
- * Aplica a regra das 3 cores (60-30-10):
- * - 60% Fundo Neutro (Background limpo)
- * - 30% Superfície / Container Neutro (Cards, Sheets e TopBar com neutro suave)
- * - 10% Cor Principal (Primary/Accent selecionada para ações, botões e destaques)
+ * Organização Harmônica da Regra de 3 Cores (60-30-10):
+ *
+ * 1. 60% - Fundo Neutro Base (background): Canvas amplo, limpo e descansado.
+ * 2. 30% - Estrutura Neutra Secundária (surface, surfaceContainer, outline):
+ *    Cartões, barras, divisórias e bottom sheets com hierarquia de elevação clara.
+ * 3. 10% - Destaque de Ação Primário (primary, primaryContainer):
+ *    Cor selecionada no Perfil aplicada estrategicamente em botões, ícones ativos,
+ *    seleções e indicadores de progresso.
  */
 private fun aplicarCorDeTema(base: ColorScheme, accentColor: Color, darkTheme: Boolean): ColorScheme {
-    // 1. Cor Principal de Destaque (10% - Ações, botões, ícones ativos)
-    val onPrimary = corDeConteudoSobre(accentColor)
-    val primaryCont = if (darkTheme) misturar(accentColor, Color.Black, 0.65f) else misturar(accentColor, Color.White, 0.85f)
-    val onPrimaryCont = if (darkTheme) misturar(accentColor, Color.White, 0.90f) else misturar(accentColor, Color.Black, 0.60f)
+    val rgb = accentColor.toArgb() and 0xFFFFFF
+    val ehCor2 = rgb == 0x8F4A50
 
-    val secondaryColor = if (darkTheme) misturar(accentColor, Color.White, 0.25f) else misturar(accentColor, Color.Black, 0.20f)
-    val onSecondary = corDeConteudoSobre(secondaryColor)
+    if (ehCor2) {
+        if (darkTheme) {
+            val bg = Color(0xFF1C1011)
+            val cards = Color(0xFF291C1D)
+            val topBarGroup = Color(0xFF241819)
+            val borders = Color(0xFF38383A)
+            val tabsSwitch = Color(0xFF4497F7)
 
-    // 2. Fundo Neutro Dominante (60% - Limpo e sem tintura)
-    val bg = if (darkTheme) Color(0xFF121314) else Color(0xFFF8F9FA)
-    val onBg = if (darkTheme) Color(0xFFE6E2E3) else Color(0xFF1A1B1C)
+            return base.copy(
+                primary = accentColor,
+                onPrimary = Color.White,
+                primaryContainer = Color(0xFF3D2325),
+                onPrimaryContainer = Color(0xFFFFDADA),
+                secondary = tabsSwitch,
+                onSecondary = Color.White,
+                tertiary = tabsSwitch,
+                onTertiary = Color.White,
+                background = bg,
+                onBackground = Color(0xFFF0DEDE),
+                surface = bg,
+                onSurface = Color(0xFFF0DEDE),
+                surfaceVariant = topBarGroup,
+                onSurfaceVariant = Color(0xFFD7C1C2),
+                surfaceContainerLowest = Color(0xFF140C0C),
+                surfaceContainerLow = cards,
+                surfaceContainer = cards,
+                surfaceContainerHigh = cards,
+                surfaceContainerHighest = topBarGroup,
+                outline = borders,
+                outlineVariant = borders
+            )
+        } else {
+            val bg = Color(0xFFFFF8F7)
+            val cards = Color(0xFFFFE9E9)
+            val topBarGroup = Color(0xFFFAE3E4)
+            val borders = Color(0xFFC7C7C7)
+            val tabsSwitch = Color(0xFF4497F7)
 
-    // 3. Superfície / Containers Neutros (30% - Cards, TopBar, BottomSheets, Dividers)
-    val surf = if (darkTheme) Color(0xFF1A1B1D) else Color(0xFFFFFFFF)
-    val surfLowest = if (darkTheme) Color(0xFF0E0F10) else Color(0xFFFFFFFF)
-    val surfLow = if (darkTheme) Color(0xFF1E1F21) else Color(0xFFF4F5F7)
-    val surfMed = if (darkTheme) Color(0xFF222426) else Color(0xFFEEF0F2)
-    val surfHigh = if (darkTheme) Color(0xFF282A2D) else Color(0xFFE9ECEF)
-    val surfHighest = if (darkTheme) Color(0xFF2E3135) else Color(0xFFE2E6EA)
+            return base.copy(
+                primary = accentColor,
+                onPrimary = Color.White,
+                primaryContainer = Color(0xFFFFDADA),
+                onPrimaryContainer = Color(0xFF723338),
+                secondary = tabsSwitch,
+                onSecondary = Color.White,
+                tertiary = tabsSwitch,
+                onTertiary = Color.White,
+                background = bg,
+                onBackground = Color(0xFF22191A),
+                surface = bg,
+                onSurface = Color(0xFF22191A),
+                surfaceVariant = topBarGroup,
+                onSurfaceVariant = Color(0xFF524343),
+                surfaceContainerLowest = Color(0xFFFFFFFF),
+                surfaceContainerLow = cards,
+                surfaceContainer = cards,
+                surfaceContainerHigh = cards,
+                surfaceContainerHighest = topBarGroup,
+                outline = borders,
+                outlineVariant = borders
+            )
+        }
+    }
 
-    val outline = if (darkTheme) Color(0xFF44474E) else Color(0xFFC4C6D0)
-    val outlineVar = if (darkTheme) Color(0xFF333539) else Color(0xFFDEE2E6)
+    // Paleta Geral (Cores 1, 3, 4, 5, 6, etc.)
+    if (darkTheme) {
+        val bg = Color(0xFF1C1C1E)
+        val cards = Color(0xFF111111)
+        val borders = Color(0xFF38383A)
+        val tabsSwitch = Color(0xFF4497F7)
+        val buttonsYellow = Color(0xFFFDE047)
 
-    return base.copy(
-        primary = accentColor,
-        onPrimary = onPrimary,
-        primaryContainer = primaryCont,
-        onPrimaryContainer = onPrimaryCont,
-        secondary = secondaryColor,
-        onSecondary = onSecondary,
-        tertiary = secondaryColor,
-        onTertiary = onSecondary,
-        background = bg,
-        onBackground = onBg,
-        surface = surf,
-        onSurface = onBg,
-        surfaceVariant = surfHigh,
-        onSurfaceVariant = if (darkTheme) Color(0xFFC4C6CF) else Color(0xFF5F6368),
-        surfaceContainerLowest = surfLowest,
-        surfaceContainerLow = surfLow,
-        surfaceContainer = surfMed,
-        surfaceContainerHigh = surfHigh,
-        surfaceContainerHighest = surfHighest,
-        outline = outline,
-        outlineVariant = outlineVar
-    )
+        val primaryCont = misturar(accentColor, Color.Black, 0.60f)
+        val onPrimaryCont = misturar(accentColor, Color.White, 0.90f)
+
+        return base.copy(
+            primary = accentColor,
+            onPrimary = corDeConteudoSobre(accentColor),
+            primaryContainer = primaryCont,
+            onPrimaryContainer = onPrimaryCont,
+            secondary = tabsSwitch,
+            onSecondary = Color.White,
+            tertiary = buttonsYellow,
+            onTertiary = Color.Black,
+            background = bg,
+            onBackground = Color(0xFFE6E6E8),
+            surface = bg,
+            onSurface = Color(0xFFE6E6E8),
+            surfaceVariant = cards,
+            onSurfaceVariant = Color(0xFFA1A1AA),
+            surfaceContainerLowest = Color(0xFF0A0A0B),
+            surfaceContainerLow = cards,
+            surfaceContainer = cards,
+            surfaceContainerHigh = cards,
+            surfaceContainerHighest = cards,
+            outline = borders,
+            outlineVariant = borders
+        )
+    } else {
+        val bg = Color(0xFFF3F4F6)
+        val cards = Color(0xFFFFFFFF)
+        val borders = Color(0xFFC7C7C7)
+        val tabsSwitch = Color(0xFF4497F7)
+        val buttonsYellow = Color(0xFFFDE047)
+
+        val primaryCont = misturar(accentColor, Color.White, 0.85f)
+        val onPrimaryCont = misturar(accentColor, Color.Black, 0.70f)
+
+        return base.copy(
+            primary = accentColor,
+            onPrimary = corDeConteudoSobre(accentColor),
+            primaryContainer = primaryCont,
+            onPrimaryContainer = onPrimaryCont,
+            secondary = tabsSwitch,
+            onSecondary = Color.White,
+            tertiary = buttonsYellow,
+            onTertiary = Color.Black,
+            background = bg,
+            onBackground = Color(0xFF18181B),
+            surface = cards,
+            onSurface = Color(0xFF18181B),
+            surfaceVariant = bg,
+            onSurfaceVariant = Color(0xFF52525B),
+            surfaceContainerLowest = Color(0xFFFFFFFF),
+            surfaceContainerLow = cards,
+            surfaceContainer = cards,
+            surfaceContainerHigh = cards,
+            surfaceContainerHighest = cards,
+            outline = borders,
+            outlineVariant = borders
+        )
+    }
 }
 
 @Composable
