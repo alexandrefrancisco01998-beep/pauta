@@ -418,7 +418,7 @@ private fun FolhaAssinatura(
     }
 }
 
-/* ══════════ FORMAS DE PAGAMENTO ══════════ */
+/* ══════════ FORMAS DE PAGAMENTOO ══════════ */
 
 @Composable
 private fun FormasDePagamento(
