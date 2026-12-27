@@ -4,7 +4,7 @@ import { exigirAuth } from "../shared/helpers";
 import { EscolaData } from "../shared/types";
 import { assertUserPlan } from "./debitoPay";
 
-export const criarEscola = onCall(async (request: CallableRequest) => {
+export const criarEscola = onCall({ memory: "256MiB" }, async (request: CallableRequest) => {
   exigirAuth(request.auth);
   const uid = request.auth!.uid;
 

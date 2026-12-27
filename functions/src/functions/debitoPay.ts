@@ -233,7 +233,7 @@ interface ProcessRequest {
 }
 
 export const processDebitoPayment = onCall<ProcessRequest>(
-  { region: REGION, enforceAppCheck: APP_CHECK, secrets: [API_KEY], timeoutSeconds: 120 },
+  { region: REGION, enforceAppCheck: APP_CHECK, secrets: [API_KEY], timeoutSeconds: 120, memory: "256MiB" },
   async (request) => {
     const uid = request.auth?.uid;
     if (!uid) throw new HttpsError("unauthenticated", "Autenticação obrigatória.");
@@ -340,7 +340,7 @@ export const processDebitoPayment = onCall<ProcessRequest>(
 
 // ── 2. Consultar estado (reconciliação) ───────────────────────────
 export const checkDebitoPayStatus = onCall<{ payment_id: string }>(
-  { region: REGION, enforceAppCheck: APP_CHECK, secrets: [API_KEY] },
+  { region: REGION, enforceAppCheck: APP_CHECK, secrets: [API_KEY], memory: "256MiB" },
   async (request) => {
     const uid = request.auth?.uid;
     if (!uid) throw new HttpsError("unauthenticated", "Autenticação obrigatória.");
@@ -525,7 +525,7 @@ export async function assertUserPlan(uid: string, requiredPlan: "individual" | "
 }
 
 export const verificarAcessoPro = onCall(
-  { region: REGION, enforceAppCheck: APP_CHECK },
+  { region: REGION, enforceAppCheck: APP_CHECK, memory: "256MiB" },
   async (request) => {
     const uid = request.auth?.uid;
     if (!uid) throw new HttpsError("unauthenticated", "Autenticação obrigatória.");
