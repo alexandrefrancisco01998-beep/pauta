@@ -25,6 +25,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.stringResource
+import com.ap.pautaa.R
 import com.ap.pautaa.AppDatabase
 import com.ap.pautaa.perfil.repositorio.ProfessorCaracteristicasEngine
 import com.google.firebase.database.*
@@ -38,8 +40,6 @@ import com.ap.pautaa.perfil.repositorio.PerfilProfessorData
 import java.util.Calendar
 
 enum class CardInteracao { ULTIMA_AVALIACAO, CERTIFICADOS, ZIP, ESCALAO, ANOS_SERVICO, ESPECIALIDADE }
-
-private val SoftPinkCardColor = Color(0xFFFCE4EC)
 
 /** Painel do perfil com dados reais. Tudo é público. Margens laterais reduzidas. */
 @Composable
@@ -84,6 +84,18 @@ fun PerfilPainel(
         )
     }
 
+    val cardContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+    val cardPrimaryTextColor = MaterialTheme.colorScheme.primary
+    val cardSecondaryTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val cardOnSurfaceColor = MaterialTheme.colorScheme.onSurface
+
+    val strAvaliacaoDesempenho = stringResource(R.string.perfil_card_ultima_avaliacao)
+    val strFormacao = stringResource(R.string.perfil_card_especialidade)
+    val strCertificados = stringResource(R.string.perfil_card_certificados)
+    val strCategoriaProfissional = stringResource(R.string.perfil_card_categoria)
+    val strExperienciaProfissional = stringResource(R.string.perfil_card_anos_servico)
+    val strMinhaZip = stringResource(R.string.perfil_card_minha_zip)
+
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -100,7 +112,7 @@ fun PerfilPainel(
             val falta = campos.filterNot { it.second }.map { it.first }
             if (falta.isNotEmpty()) {
                 val feito = (campos.size - falta.size).toFloat() / campos.size
-                Seccao("Perfil ${(feito * 100).toInt()}% completo") {
+                Seccao("Perfil ${(feito * 100).toInt()}% completo", containerColor = cardContainerColor) {
                     LinearProgressIndicator(progress = { feito }, modifier = Modifier.fillMaxWidth())
                     Text("Falta: ${falta.joinToString()}.", style = MaterialTheme.typography.bodySmall)
                 }
@@ -110,17 +122,17 @@ fun PerfilPainel(
         // 1. Características do Professor (Radar com Planificação randómica 1-75% e cor da paleta)
         RadarCaracteristicas(userId)
 
-        // 2. Avaliação de Desempenho (Card com cor inicial Rosa Suave + gráfico de até 4 anos + scroll horizontal)
+        // 2. Avaliação de Desempenho (Card com cor atual do perfil + gráfico de até 4 anos + scroll horizontal)
         val porAno = avaliacoes.sortedBy { it.ano }.mapNotNull { av ->
             av.nota.substringBefore('/').replace(',', '.').trim().toFloatOrNull()?.let { av.ano to it }
         }
         val ultima = data.ultimaAvaliacaoNota
-        val tituloAvaliacao = "Avaliação de desempenho" + when {
+        val tituloAvaliacao = strAvaliacaoDesempenho + when {
             ultima.isBlank() -> ""
             ultima.contains('/') || ultima.toFloatOrNull() == null -> ": $ultima"
             else -> ": $ultima/20"
         }
-        Seccao(tituloAvaliacao, onClick = abrir(CardInteracao.ULTIMA_AVALIACAO), containerColor = SoftPinkCardColor) {
+        Seccao(tituloAvaliacao, onClick = abrir(CardInteracao.ULTIMA_AVALIACAO), containerColor = cardContainerColor) {
             if (porAno.isNotEmpty()) GraficoNotas(porAno)
             else if (ultima.isBlank()) Text("Ainda sem avaliações.")
             else Text(data.ultimaAvaliacaoAno)
@@ -131,7 +143,7 @@ fun PerfilPainel(
             val formacao = rememberFormacao(userId)
             val abrirFormacao: (() -> Unit)? = if (especialidade.isBlank()) abrir(CardInteracao.ESPECIALIDADE) else ({
                 detalhe = CardInteracao.ESPECIALIDADE to Detalhe(
-                    "Formação", "🎓", especialidade, "Instituição de formação",
+                    strFormacao, "🎓", especialidade, "Instituição de formação",
                     listOf(
                         "Ano de conclusão" to formacao?.ano.orEmpty(),
                         "Nível de formação" to formacao?.nivel.orEmpty(),
@@ -140,7 +152,7 @@ fun PerfilPainel(
                     "Formação realizada em $especialidade."
                 )
             })
-            Seccao("Formação", abrirFormacao) {
+            Seccao(strFormacao, abrirFormacao, containerColor = cardContainerColor) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Imagem("🎓")
                     Text(especialidade.ifBlank { if (isDono) "Toque para definir" else "Ainda sem dados." })
@@ -150,7 +162,7 @@ fun PerfilPainel(
 
         // 4. Certificados
         run {
-            Seccao("Certificados: ${certificados.size}", abrir(CardInteracao.CERTIFICADOS)) {
+            Seccao("$strCertificados: ${certificados.size}", abrir(CardInteracao.CERTIFICADOS), containerColor = cardContainerColor) {
                 if (certificados.isEmpty()) Text(if (isDono) "Toque para adicionar" else "Ainda sem dados.")
                 certificados.forEachIndexed { i, c ->
                     if (i > 0) HorizontalDivider()
@@ -173,7 +185,7 @@ fun PerfilPainel(
             }
         }
 
-        // 5. Categoria profissional (Card com cor inicial Rosa Suave)
+        // 5. Categoria profissional (Card com cor atual do perfil)
         run {
             val abrirCategoria: (() -> Unit)? = if (escaloes.isEmpty()) abrir(CardInteracao.ESCALAO) else ({
                 val e = escaloes.first()
@@ -183,7 +195,7 @@ fun PerfilPainel(
                     "Categoria profissional ${e.categoria}, registada em ${e.data}."
                 )
             })
-            Seccao("Categoria profissional", onClick = abrirCategoria, containerColor = SoftPinkCardColor) {
+            Seccao(strCategoriaProfissional, onClick = abrirCategoria, containerColor = cardContainerColor) {
                 if (escaloes.isEmpty()) {
                     Text(if (isDono) "Toque para registar" else "Ainda sem dados.")
                 } else {
@@ -191,27 +203,27 @@ fun PerfilPainel(
                         text = escalao,
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF880E4F)
+                        color = cardPrimaryTextColor
                     )
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = Color(0xFFD81B60).copy(alpha = 0.3f))
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = cardPrimaryTextColor.copy(alpha = 0.3f))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Desde", style = MaterialTheme.typography.bodyMedium, color = Color(0xFF6D4C41))
-                        Text(escaloes.firstOrNull()?.data?.takeLast(4) ?: "2021", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = Color(0xFF4E342E))
+                        Text("Desde", style = MaterialTheme.typography.bodyMedium, color = cardSecondaryTextColor)
+                        Text(escaloes.firstOrNull()?.data?.takeLast(4) ?: "2021", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = cardOnSurfaceColor)
                     }
                 }
             }
         }
 
-        // 6. Experiência profissional / Anos de serviço (Card com cor inicial Rosa Suave)
+        // 6. Experiência profissional / Anos de serviço (Card com cor atual do perfil)
         run {
             val abrirAnos: (() -> Unit)? = if (anoInicio == null) abrir(CardInteracao.ANOS_SERVICO) else ({
                 val n = (Calendar.getInstance().get(Calendar.YEAR) - anoInicio).coerceAtLeast(0)
                 detalhe = CardInteracao.ANOS_SERVICO to Detalhe(
-                    "Experiência profissional", "📅", "$n anos", "Desde $anoInicio",
+                    strExperienciaProfissional, "📅", "$n anos", "Desde $anoInicio",
                     emptyList(), "O professor tem $n anos de serviço na carreira docente, desde $anoInicio."
                 )
             })
-            Seccao("Experiência profissional", onClick = abrirAnos, containerColor = SoftPinkCardColor) {
+            Seccao(strExperienciaProfissional, onClick = abrirAnos, containerColor = cardContainerColor) {
                 if (anoInicio == null) {
                     Text(if (isDono) "Toque para definir" else "Ainda sem dados.")
                 } else {
@@ -220,19 +232,19 @@ fun PerfilPainel(
                         text = "$anos anos",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFF880E4F)
+                        color = cardPrimaryTextColor
                     )
                     Text(
                         text = "Em serviço desde $anoInicio",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF6D4C41)
+                        color = cardSecondaryTextColor
                     )
                 }
             }
         }
 
         // 7. Minha ZIP
-        Seccao(if (isDono) "Minha ZIP" else "ZIP", abrir(CardInteracao.ZIP)) {
+        Seccao(if (isDono) strMinhaZip else "ZIP", abrir(CardInteracao.ZIP), containerColor = cardContainerColor) {
             if (data.nomeZip.isBlank()) Text("Ainda sem ZIP.")
             else ArvoreZip(data.nomeZip, data.nomeEscola)
         }
@@ -441,7 +453,7 @@ private fun RadarCaracteristicas(userId: String) {
         base
     }
 
-    Seccao("Características do professor") {
+    Seccao("Características do professor", containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)) {
         val corPaleta = MaterialTheme.colorScheme.primary
         val grelha = MaterialTheme.colorScheme.outlineVariant
         val cinza = MaterialTheme.colorScheme.onSurfaceVariant

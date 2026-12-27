@@ -378,7 +378,7 @@
     <string name="payment_sucesso_titulo">Pagamento confirmado!</string>
     <string name="payment_ref_formato">Ref: %1$s</string>
     <string name="payment_estado_pago">Estado: Pago</string>
-    <string name="payment_pendente_msg">Confirma o pagamento no teu telemóvel para continuar.</string>
+    <string name="payment_pendente_msg">O seu pagamento está pendente. Aguarde enquanto confirmamos a transacção.</string>
     <string name="payment_btn_pagar">Pagar</string>
     <string name="payment_btn_processando">A processar…</string>
     <string name="payment_btn_nova_tentativa">Nova tentativa</string>

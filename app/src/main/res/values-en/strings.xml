@@ -308,7 +308,7 @@
     <string name="payment_sucesso_titulo">Payment confirmed!</string>
     <string name="payment_ref_formato">Ref: %1$s</string>
     <string name="payment_estado_pago">Status: Paid</string>
-    <string name="payment_pendente_msg">Confirm the payment on your phone to continue.</string>
+    <string name="payment_pendente_msg">Your payment is pending. Please wait while we confirm the transaction.</string>
     <string name="payment_btn_pagar">Pay</string>
     <string name="payment_btn_processando">Processing…</string>
     <string name="payment_btn_nova_tentativa">Try again</string>

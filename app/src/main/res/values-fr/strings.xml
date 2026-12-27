@@ -393,7 +393,7 @@
     <string name="payment_sucesso_titulo">Paiement confirmé !</string>
     <string name="payment_ref_formato">Réf : %1$s</string>
     <string name="payment_estado_pago">Statut : Payé</string>
-    <string name="payment_pendente_msg">Confirmez le paiement sur votre téléphone pour continuer.</string>
+    <string name="payment_pendente_msg">Votre paiement est en attente. Veuillez patienter pendant que nous confirmons la transaction.</string>
     <string name="payment_btn_pagar">Payer</string>
     <string name="payment_btn_processando">Traitement en cours…</string>
     <string name="payment_btn_nova_tentativa">Nouvelle tentative</string>
