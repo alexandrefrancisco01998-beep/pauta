@@ -1,26 +1,21 @@
 package com.ap.pautaa.main.ui.perfil
 
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AttachFile
-import androidx.compose.material.icons.filled.School
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ap.pautaa.R
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
-import com.google.firebase.storage.FirebaseStorage
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -51,7 +46,52 @@ fun NovoCertificadoBottomSheet(
         salvando = salvando,
         erro = erro
     ) {
-        Campo(curso, stringResource(R.string.campo_curso)) { curso = it }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                LogoUniversidadeImage(nomeOuCurso = curso, tamanho = 44.dp)
+                Box(modifier = Modifier.weight(1f)) {
+                    Campo(curso, stringResource(R.string.campo_curso)) { curso = it }
+                }
+            }
+
+            val sugestoes = remember(curso) {
+                if (curso.isBlank()) emptyList()
+                else UniversidadeLogoManager.TODAS_UNIVERSIDADES.filter { univ ->
+                    univ.nome.contains(curso, ignoreCase = true) || univ.id.contains(curso, ignoreCase = true)
+                }.take(4)
+            }
+
+            if (sugestoes.isNotEmpty() && !sugestoes.any { it.nome.equals(curso, ignoreCase = true) }) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column(modifier = Modifier.padding(6.dp)) {
+                        sugestoes.forEach { item ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { curso = item.nome }
+                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                LogoUniversidadeImage(nomeOuCurso = item.nome, tamanho = 32.dp)
+                                Text(item.nome, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         Campo(nota, stringResource(R.string.campo_nota), numero = true) { nota = it }
         Campo(ano, stringResource(R.string.campo_ano), numero = true) { ano = it.take(4) }
     }

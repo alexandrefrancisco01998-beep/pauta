@@ -184,7 +184,7 @@ fun PerfilPainel(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Imagem("📜")
+                        LogoUniversidadeImage(c.curso, tamanho = 38.dp)
                         Text(c.curso, Modifier.weight(1f))
                         Text("${c.ano}  ›", fontWeight = FontWeight.Bold)
                     }

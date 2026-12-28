@@ -117,11 +117,9 @@ private fun CertificadoItemRow(
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = Icons.Default.School,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(24.dp)
+        LogoUniversidadeImage(
+            nomeOuCurso = certificado.curso,
+            tamanho = 38.dp
         )
         Column(
             modifier = Modifier
