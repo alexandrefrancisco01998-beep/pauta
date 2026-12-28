@@ -248,6 +248,21 @@
     <string name="especialidade">Spécialité</string>
     <string name="bio_sobre_mim">Bio / À propos de moi</string>
 
+    <!-- Radar et Cartes de Profil -->
+    <string name="perfil_radar_titulo">Caractéristiques de l\'enseignant</string>
+    <string name="perfil_eixo_planificacao">Planification</string>
+    <string name="perfil_eixo_assiduidade">Assiduité</string>
+    <string name="perfil_eixo_acompanhamento">Suivi des\nélèves</string>
+    <string name="perfil_eixo_prazos">Respect des\ndélais</string>
+    <string name="perfil_eixo_avaliacoes">Évaluations</string>
+    <string name="perfil_eixo_gestao">Gestion de\nclasse</string>
+
+    <string name="perfil_sem_avaliacoes">Pas encore d\'évaluations.</string>
+    <string name="perfil_toque_definir">Appuyez pour définir</string>
+    <string name="perfil_toque_adicionar">Appuyez pour ajouter</string>
+    <string name="perfil_toque_registar">Appuyez pour enregistrer</string>
+    <string name="perfil_sem_zip">Pas encore de ZIP.</string>
+
     <!-- Écran : École et travail -->
     <string name="provincia">Province</string>
     <string name="distrito">District</string>

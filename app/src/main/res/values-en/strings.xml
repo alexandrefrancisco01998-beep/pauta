@@ -248,6 +248,21 @@
 
     <!-- In-App Update Banner -->
     <string name="update_snackbar_texto">Update ready. Restart to apply.</string>
+
+    <!-- Radar and Profile Cards -->
+    <string name="perfil_radar_titulo">Teacher characteristics</string>
+    <string name="perfil_eixo_planificacao">Planning</string>
+    <string name="perfil_eixo_assiduidade">Attendance</string>
+    <string name="perfil_eixo_acompanhamento">Student\nmonitoring</string>
+    <string name="perfil_eixo_prazos">Meeting\ndeadlines</string>
+    <string name="perfil_eixo_avaliacoes">Assessments</string>
+    <string name="perfil_eixo_gestao">Class\nmanagement</string>
+
+    <string name="perfil_sem_avaliacoes">No evaluations yet.</string>
+    <string name="perfil_toque_definir">Tap to set</string>
+    <string name="perfil_toque_adicionar">Tap to add</string>
+    <string name="perfil_toque_registar">Tap to register</string>
+    <string name="perfil_sem_zip">No ZIP yet.</string>
     <string name="update_snackbar_btn_reiniciar">Restart</string>
 
     <!-- Notification Channels (MyApp) -->

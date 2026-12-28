@@ -137,7 +137,7 @@ fun PerfilPainel(
         }
         Seccao(tituloAvaliacao, onClick = abrir(CardInteracao.ULTIMA_AVALIACAO), containerColor = cardContainerColor) {
             if (porAno.isNotEmpty()) GraficoNotas(porAno)
-            else if (ultima.isBlank()) Text("Ainda sem avaliações.")
+            else if (ultima.isBlank()) Text(stringResource(R.string.perfil_sem_avaliacoes))
             else Text(data.ultimaAvaliacaoAno)
         }
 
@@ -158,7 +158,7 @@ fun PerfilPainel(
             Seccao(strFormacao, abrirFormacao, containerColor = cardContainerColor) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Imagem("🎓")
-                    Text(especialidade.ifBlank { if (isDono) "Toque para definir" else "Ainda sem dados." })
+                    Text(especialidade.ifBlank { if (isDono) stringResource(R.string.perfil_toque_definir) else stringResource(R.string.perfil_sem_dados) })
                 }
             }
         }
@@ -166,7 +166,7 @@ fun PerfilPainel(
         // 4. Certificados
         run {
             Seccao("$strCertificados: ${certificados.size}", abrir(CardInteracao.CERTIFICADOS), containerColor = cardContainerColor) {
-                if (certificados.isEmpty()) Text(if (isDono) "Toque para adicionar" else "Ainda sem dados.")
+                if (certificados.isEmpty()) Text(if (isDono) stringResource(R.string.perfil_toque_adicionar) else stringResource(R.string.perfil_sem_dados))
                 certificados.forEachIndexed { i, c ->
                     if (i > 0) HorizontalDivider()
                     Row(
@@ -200,7 +200,7 @@ fun PerfilPainel(
             })
             Seccao(strCategoriaProfissional, onClick = abrirCategoria, containerColor = cardContainerColor) {
                 if (escaloes.isEmpty()) {
-                    Text(if (isDono) "Toque para registar" else "Ainda sem dados.")
+                    Text(if (isDono) stringResource(R.string.perfil_toque_registar) else stringResource(R.string.perfil_sem_dados))
                 } else {
                     Text(
                         text = escalao,
@@ -228,7 +228,7 @@ fun PerfilPainel(
             })
             Seccao(strExperienciaProfissional, onClick = abrirAnos, containerColor = cardContainerColor) {
                 if (anoInicio == null) {
-                    Text(if (isDono) "Toque para definir" else "Ainda sem dados.")
+                    Text(if (isDono) stringResource(R.string.perfil_toque_definir) else stringResource(R.string.perfil_sem_dados))
                 } else {
                     val anos = (Calendar.getInstance().get(Calendar.YEAR) - anoInicio).coerceAtLeast(0)
                     Text(
@@ -248,7 +248,7 @@ fun PerfilPainel(
 
         // 7. Minha ZIP
         Seccao(if (isDono) strMinhaZip else "ZIP", abrir(CardInteracao.ZIP), containerColor = cardContainerColor) {
-            if (data.nomeZip.isBlank()) Text("Ainda sem ZIP.")
+            if (data.nomeZip.isBlank()) Text(stringResource(R.string.perfil_sem_zip))
             else ArvoreZip(data.nomeZip, data.nomeEscola)
         }
     }
@@ -397,10 +397,14 @@ private fun GraficoNotas(notas: List<Pair<String, Float>>) {
     }
 }
 
-private val EIXOS = listOf(
-    "planificacao" to "Planificação", "assiduidade" to "Assiduidade",
-    "acompanhamento" to "Acompanhamento\ndos alunos", "prazos" to "Cumprimento\nde prazos",
-    "avaliacoes" to "Avaliações", "gestao" to "Gestão\nda turma"
+@Composable
+private fun obterEixosRadar(): List<Pair<String, String>> = listOf(
+    "planificacao" to stringResource(R.string.perfil_eixo_planificacao),
+    "assiduidade" to stringResource(R.string.perfil_eixo_assiduidade),
+    "acompanhamento" to stringResource(R.string.perfil_eixo_acompanhamento),
+    "prazos" to stringResource(R.string.perfil_eixo_prazos),
+    "avaliacoes" to stringResource(R.string.perfil_eixo_avaliacoes),
+    "gestao" to stringResource(R.string.perfil_eixo_gestao)
 )
 
 /** Radar com Planificação randómica (1-75%) e cor seguindo a paleta selecionada. */
@@ -408,6 +412,7 @@ private val EIXOS = listOf(
 private fun RadarCaracteristicas(userId: String) {
     val context = LocalContext.current
     val db = remember { AppDatabase.getDatabase(context) }
+    val eixos = obterEixosRadar()
 
     val caracteristicasLocal by db.professorCaracteristicasDao()
         .getCaracteristicasFlow(userId)
@@ -425,7 +430,7 @@ private fun RadarCaracteristicas(userId: String) {
         val ref = FirebaseDatabase.getInstance().getReference("userCaracteristicas").child(userId)
         val listener = object : ValueEventListener {
             override fun onDataChange(s: DataSnapshot) {
-                val mapa = EIXOS.associate { (chave, _) ->
+                val mapa = eixos.associate { (chave, _) ->
                     chave to ((s.child(chave).value as? Number)?.toFloat()?.coerceIn(0f, 100f) ?: 0f)
                 }
                 firebaseValores = mapa
@@ -446,7 +451,7 @@ private fun RadarCaracteristicas(userId: String) {
         val base = if (loc != null) {
             listOf(planificacaoRandom, loc.assiduidade, loc.acompanhamento, loc.prazos, loc.avaliacoes, loc.gestao)
         } else if (firebaseValores != null) {
-            val lista = EIXOS.map { (chave, _) -> firebaseValores?.get(chave) ?: 0f }.toMutableList()
+            val lista = eixos.map { (chave, _) -> firebaseValores?.get(chave) ?: 0f }.toMutableList()
             lista[0] = planificacaoRandom
             lista
         } else {
@@ -457,8 +462,9 @@ private fun RadarCaracteristicas(userId: String) {
         base
     }
 
-    Seccao("Características do professor", containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)) {
+    Seccao(stringResource(R.string.perfil_radar_titulo), containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
         val corPaleta = MaterialTheme.colorScheme.primary
+        val corSecundaria = MaterialTheme.colorScheme.secondary
         val grelha = MaterialTheme.colorScheme.outlineVariant
         val cinza = MaterialTheme.colorScheme.onSurfaceVariant
         val estilo = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurface)
@@ -472,15 +478,14 @@ private fun RadarCaracteristicas(userId: String) {
                 val a = Math.toRadians(i * 60.0 - 90.0)
                 return centro + Offset(cos(a).toFloat() * r, sin(a).toFloat() * r)
             }
-            EIXOS.indices.forEach { i ->
+            eixos.indices.forEach { i ->
                 val r = raio * v[i] / 100f
                 val p = vertice(i, r)
                 val q = vertice(i + 1, r)
                 val fatia = Path().apply {
                     moveTo(centro.x, centro.y); lineTo(p.x, p.y); lineTo(q.x, q.y); close()
                 }
-                // Se for a secção de planificação (índice 0), a cor segue rigorosamente a paleta selecionada
-                val corFatia = if (i == 0) corPaleta else Color(0xFF981E48).copy(alpha = if (v[i] < 50f) 0.5f else 1f)
+                val corFatia = if (i == 0) corPaleta else corSecundaria.copy(alpha = if (v[i] < 50f) 0.35f else 0.70f)
                 drawPath(fatia, corFatia)
             }
             listOf(0.07f, 0.34f, 0.67f, 1f).forEach { nivel ->
@@ -494,7 +499,7 @@ private fun RadarCaracteristicas(userId: String) {
                 drawPath(anel, grelha, style = Stroke(1.dp.toPx(), pathEffect = cantos))
             }
             repeat(6) { drawLine(grelha, centro, vertice(it, raio), 1.dp.toPx()) }
-            EIXOS.forEachIndexed { i, (_, nome) ->
+            eixos.forEachIndexed { i, (_, nome) ->
                 val direita = i < 3
                 val meio = i == 1 || i == 4
                 val texto = medidor.measure(

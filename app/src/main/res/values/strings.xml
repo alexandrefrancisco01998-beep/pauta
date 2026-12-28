@@ -1537,4 +1537,19 @@
     <string name="acao_partilhar">Partilhar</string>
     <string name="acao_voltar">Voltar</string>
 
+    <!-- Radar e Cartões de Perfil -->
+    <string name="perfil_radar_titulo">Características do professor</string>
+    <string name="perfil_eixo_planificacao">Planificação</string>
+    <string name="perfil_eixo_assiduidade">Assiduidade</string>
+    <string name="perfil_eixo_acompanhamento">Acompanhamento\ndos alunos</string>
+    <string name="perfil_eixo_prazos">Cumprimento\nde prazos</string>
+    <string name="perfil_eixo_avaliacoes">Avaliações</string>
+    <string name="perfil_eixo_gestao">Gestão\nda turma</string>
+
+    <string name="perfil_sem_avaliacoes">Ainda sem avaliações.</string>
+    <string name="perfil_toque_definir">Toque para definir</string>
+    <string name="perfil_toque_adicionar">Toque para adicionar</string>
+    <string name="perfil_toque_registar">Toque para registar</string>
+    <string name="perfil_sem_zip">Ainda sem ZIP.</string>
+
 </resources>
