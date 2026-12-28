@@ -350,32 +350,19 @@ private fun PerfilCabecalho(
                         )
                     }
                 }
-                // Escola do Professor (ex: "Escola Primária de Ramique" ou "EPC de Ramique")
+                // Escola do Professor (Apenas a Escola, abreviada)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val nomeEscola = uiState.escola.ifBlank { "Escola Primária de Ramique" }
-                    LogoInstituicaoImage(nomeEscola, tamanho = 20.dp)
+                    val escolaOriginal = uiState.escola.ifBlank { "Escola Primária de Ramique" }
+                    val escolaAbreviada = abreviarNomeEscola(escolaOriginal)
+                    LogoInstituicaoImage(escolaOriginal, tamanho = 20.dp)
                     Text(
-                        text = nomeEscola,
+                        text = escolaAbreviada,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                }
-
-                // Formação / Universidade do Professor
-                if (uiState.especialidade.isNotBlank() && uiState.especialidade != stringResource(R.string.perfil_especialidade_nao_definida)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        LogoUniversidadeImage(uiState.especialidade, tamanho = 18.dp)
-                        Text(
-                            text = uiState.especialidade,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
                 }
             }
         }
@@ -1151,4 +1138,23 @@ private fun formatarTempoAtras(context: android.content.Context, timestamp: Long
         minutos > 0 -> context.getString(R.string.tempo_min_atras, minutos)
         else -> context.getString(R.string.tempo_agora)
     }
+}
+
+fun abreviarNomeEscola(nomeEscola: String): String {
+    if (nomeEscola.isBlank()) return "EPC de Ramique"
+    var res = nomeEscola.trim()
+        .replace("Escola Primária Completa", "EPC")
+        .replace("Escola Primária do 1º e 2º Grau", "EPC")
+        .replace("Escola Primária do 1 e 2 Grau", "EPC")
+        .replace("Escola Primária", "EP")
+        .replace("Escola Secundária Geral", "ESG")
+        .replace("Escola Secundária", "ES")
+        .replace("Instituto Politécnico", "IP")
+    if (res.length > 28) {
+        val partes = res.split(" ")
+        if (partes.size > 3) {
+            res = "${partes.first()} ${partes.subList(1, partes.size - 1).joinToString(" ") { if (it.length > 3) "${it.first()}." else it }} ${partes.last()}"
+        }
+    }
+    return res
 }

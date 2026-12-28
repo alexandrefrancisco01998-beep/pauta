@@ -228,8 +228,8 @@ interface ProcessRequest {
   payment_method: Method;
   plan_id: string;
   phone: string;
-  /** ID gerado pela app para cada tentativa de compra (evita cobrança dupla). */
   order_id: string;
+  user_name?: string;
   offer?: boolean;
   discount_pct?: number;
 }
@@ -240,7 +240,7 @@ export const processDebitoPayment = onCall<ProcessRequest>(
     const uid = request.auth?.uid;
     if (!uid) throw new HttpsError("unauthenticated", "Autenticação obrigatória.");
 
-    const { payment_method: method, plan_id, phone, order_id, offer, discount_pct } = request.data ?? {};
+    const { payment_method: method, plan_id, phone, order_id, user_name, offer, discount_pct } = request.data ?? {};
     const wallet = WALLETS[method];
     const plan = PLAN_ALIASES[String(plan_id ?? "").trim().toLowerCase()];
     const msisdn = String(phone ?? "").replace(/\D/g, "").replace(/^258/, "");
@@ -262,8 +262,9 @@ export const processDebitoPayment = onCall<ProcessRequest>(
 
     const ref = db.collection("payments").doc(`${uid}_${order_id}`);
     const now = Date.now();
-    const record: Payment = {
+    const record: Payment & { userName?: string } = {
       uid,
+      userName: user_name || "Professor",
       planId: plan.id,
       method,
       amount: finalPrice,

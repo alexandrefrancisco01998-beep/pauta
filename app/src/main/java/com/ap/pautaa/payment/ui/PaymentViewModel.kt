@@ -46,13 +46,16 @@ class PaymentViewModel(app: Application) : AndroidViewModel(app) {
 
     fun pay(planId: String, method: String, phone: String, discountPct: Int = 0) {
         if (state == PayState.SENDING || state == PayState.WAITING) return
-        val uid = auth.currentUser?.uid ?: return finish(PayState.FAILED, "Inicie sessão para pagar.")
+        val user = auth.currentUser ?: return finish(PayState.FAILED, "Inicie sessão para pagar.")
+        val uid = user.uid
         if (prefs.contains(orderKey)) return checkAgain()
 
         val orderId = UUID.randomUUID().toString()
         prefs.edit().putString(orderKey, orderId).putLong(timeKey, System.currentTimeMillis()).apply()
         state = PayState.SENDING
         message = "Confirme com o seu PIN no telemóvel."
+
+        val userName = user.displayName.orEmpty().ifBlank { "Professor" }
 
         job = viewModelScope.launch {
             try {
@@ -63,6 +66,7 @@ class PaymentViewModel(app: Application) : AndroidViewModel(app) {
                         "plan_id" to planId,
                         "payment_method" to method,
                         "phone" to phone,
+                        "user_name" to userName,
                         "offer" to (discountPct > 0),
                         "discount_pct" to discountPct
                     )

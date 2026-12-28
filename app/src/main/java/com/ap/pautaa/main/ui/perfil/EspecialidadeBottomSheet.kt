@@ -40,7 +40,7 @@ fun EspecialidadeBottomSheet(
     var erro by remember { mutableStateOf<String?>(null) }
 
     FormBottomSheet(
-        titulo = stringResource(R.string.perfil_card_especialidade),
+        titulo = "Formação",
         onDismiss = onDismiss,
         onSalvar = if (ehDono) {
             {
@@ -114,8 +114,21 @@ fun EspecialidadeBottomSheet(
             }
 
             Campo(ano, stringResource(R.string.perfil_ano_conclusao), numero = true) { ano = it.filter(Char::isDigit).take(4) }
-            Campo(nivel, stringResource(R.string.perfil_card_categoria)) { nivel = it }
-            Campo(area, stringResource(R.string.perfil_especialidade)) { area = it }
+
+            val opcoesFormacao = listOf("10+1", "12+3", "12+1", "10+3", "Licenciatura")
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Formação (ex: 10+1)", style = MaterialTheme.typography.labelMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    opcoesFormacao.forEach { opt ->
+                        FilterChip(
+                            selected = area == opt,
+                            onClick = { area = opt },
+                            label = { Text(opt, fontWeight = FontWeight.Bold) }
+                        )
+                    }
+                }
+                Campo(area, "Formação (ex: 10+1)") { area = it }
+            }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 LogoInstituicaoImage(instituicaoNome = especialidadeAtual, tamanho = 44.dp)

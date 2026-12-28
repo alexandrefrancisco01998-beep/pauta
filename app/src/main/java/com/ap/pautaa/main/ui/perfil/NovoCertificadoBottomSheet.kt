@@ -12,11 +12,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ap.pautaa.R
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
-import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -25,6 +23,7 @@ fun NovoCertificadoBottomSheet(
     onDismiss: () -> Unit,
     onSalvo: () -> Unit
 ) {
+    var instituicao by remember { mutableStateOf("") }
     var curso by remember { mutableStateOf("") }
     var nota by remember { mutableStateOf("") }
     var ano by remember { mutableStateOf("") }
@@ -37,35 +36,36 @@ fun NovoCertificadoBottomSheet(
         onSalvar = {
             salvando = true
             salvarCertificado(
-                userId = userId, curso = curso, nota = nota, ano = ano,
+                userId = userId, curso = curso, instituicao = instituicao, nota = nota, ano = ano,
                 onSucesso = { salvando = false; onSalvo() },
                 onErro = { msg -> salvando = false; erro = msg }
             )
         },
-        podeSalvar = nota.isNotBlank() && ano.length == 4 && curso.isNotBlank(),
+        podeSalvar = instituicao.isNotBlank() && curso.isNotBlank() && nota.isNotBlank() && ano.length == 4,
         salvando = salvando,
         erro = erro
     ) {
+        // 1. Universidade ou Instituto (com logótipo e sugestões)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                LogoUniversidadeImage(nomeOuCurso = curso, tamanho = 44.dp)
+                LogoUniversidadeImage(nomeOuCurso = instituicao, tamanho = 44.dp)
                 Box(modifier = Modifier.weight(1f)) {
-                    Campo(curso, stringResource(R.string.campo_curso)) { curso = it }
+                    Campo(instituicao, "Universidade ou Instituto") { instituicao = it }
                 }
             }
 
-            val sugestoes = remember(curso) {
-                if (curso.isBlank()) emptyList()
+            val sugestoes = remember(instituicao) {
+                if (instituicao.isBlank()) emptyList()
                 else UniversidadeLogoManager.TODAS_UNIVERSIDADES.filter { univ ->
-                    univ.nome.contains(curso, ignoreCase = true) || univ.id.contains(curso, ignoreCase = true)
+                    univ.nome.contains(instituicao, ignoreCase = true) || univ.id.contains(instituicao, ignoreCase = true)
                 }.take(4)
             }
 
-            if (sugestoes.isNotEmpty() && !sugestoes.any { it.nome.equals(curso, ignoreCase = true) }) {
+            if (sugestoes.isNotEmpty() && !sugestoes.any { it.nome.equals(instituicao, ignoreCase = true) }) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
@@ -78,7 +78,7 @@ fun NovoCertificadoBottomSheet(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(8.dp))
-                                    .clickable { curso = item.nome }
+                                    .clickable { instituicao = item.nome }
                                     .padding(horizontal = 10.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -92,7 +92,13 @@ fun NovoCertificadoBottomSheet(
             }
         }
 
+        // 2. Curso
+        Campo(curso, stringResource(R.string.campo_curso)) { curso = it }
+
+        // 3. Nota
         Campo(nota, stringResource(R.string.campo_nota), numero = true) { nota = it }
+
+        // 4. Ano
         Campo(ano, stringResource(R.string.campo_ano), numero = true) { ano = it.take(4) }
     }
 }
@@ -100,6 +106,7 @@ fun NovoCertificadoBottomSheet(
 private fun salvarCertificado(
     userId: String,
     curso: String,
+    instituicao: String,
     nota: String,
     ano: String,
     onSucesso: () -> Unit,
@@ -114,9 +121,10 @@ private fun salvarCertificado(
     val ref = FirebaseDatabase.getInstance()
         .getReference("userCertificados").child(currentUserId).push()
     val dados = mapOf(
-        "curso" to curso,
-        "nota" to nota,
-        "ano" to ano,
+        "curso" to curso.trim(),
+        "instituicao" to instituicao.trim(),
+        "nota" to nota.trim(),
+        "ano" to ano.trim(),
         "privado" to false,
         "timestamp" to System.currentTimeMillis()
     )

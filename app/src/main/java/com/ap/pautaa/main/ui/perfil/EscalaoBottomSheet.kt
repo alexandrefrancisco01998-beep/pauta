@@ -109,6 +109,7 @@ fun EscalaoBottomSheet(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RegistarMudancaEscalaoSheet(
     userId: String,
@@ -116,10 +117,12 @@ private fun RegistarMudancaEscalaoSheet(
     onSalvo: () -> Unit
 ) {
     val viewModel: PerfilInteracaoViewModel = viewModel()
-    var categoria by remember { mutableStateOf("") }
+    var categoria by remember { mutableStateOf("DN4") }
     var data by remember { mutableStateOf("") }
     var observacao by remember { mutableStateOf("") }
     var salvando by remember { mutableStateOf(false) }
+
+    val opcoesCategoria = listOf("DN4", "DN3", "DN2", "DN1")
 
     val executarSalvar = {
         if (categoria.isNotBlank() && data.isNotBlank()) {
@@ -140,7 +143,19 @@ private fun RegistarMudancaEscalaoSheet(
         podeSalvar = categoria.isNotBlank() && data.isNotBlank(),
         salvando = salvando
     ) {
-        Campo(categoria, stringResource(R.string.campo_nova_categoria)) { categoria = it }
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Categoria Profissional (Docente)", style = MaterialTheme.typography.labelMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                opcoesCategoria.forEach { item ->
+                    FilterChip(
+                        selected = categoria == item,
+                        onClick = { categoria = item },
+                        label = { Text(item, fontWeight = FontWeight.Bold) }
+                    )
+                }
+            }
+            Campo(categoria, stringResource(R.string.campo_nova_categoria)) { categoria = it }
+        }
         Campo(data, stringResource(R.string.campo_data_exemplo)) { data = it }
         Campo(observacao, stringResource(R.string.campo_observacao_opcional)) { observacao = it }
     }

@@ -250,37 +250,10 @@ private fun Conteudo(onBack: (() -> Unit)?, vm: PaymentViewModel) {
             Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 8.dp)
+                .padding(horizontal = 20.dp, vertical = 12.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = ::tentarSair) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.acao_voltar)
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-                Column {
-                    Text(
-                        stringResource(R.string.payment_titulo_assinatura),
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        stringResource(R.string.payment_subtitulo_compare),
-                        fontSize = 11.sp,
-                        letterSpacing = 1.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
             plans.forEach { p ->
                 CartaoPlano(
                     plan = p,
@@ -494,20 +467,26 @@ private fun CartaoPlano(
             Text(
                 faixa,
                 Modifier.fillMaxWidth().background(cor).padding(horizontal = 16.dp, vertical = 7.dp),
-                color = MaterialTheme.colorScheme.onPrimary, fontSize = 11.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Medium
+                color = MaterialTheme.colorScheme.onPrimary, fontSize = 11.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Bold
             )
         }
         Column(Modifier.padding(16.dp)) {
-            Text(plan.localizedName(), fontSize = 16.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                plan.localizedName(),
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
             Spacer(Modifier.height(4.dp))
             if (descontoPct > 0) {
                 Text(mt(plan.price), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textDecoration = TextDecoration.LineThrough)
             }
-            Text(mt(plan.preco(descontoPct)), fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
+            Text(mt(plan.preco(descontoPct)), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.height(8.dp))
             plan.localizedPerks().forEach { perk ->
                 Row(Modifier.padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.CheckCircle, null, Modifier.size(13.dp), tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.width(4.dp))
+                    Icon(Icons.Outlined.CheckCircle, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(6.dp))
                     Text(perk, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -515,12 +494,12 @@ private fun CartaoPlano(
             val rotulo = stringResource(R.string.payment_btn_obter, plan.localizedName().uppercase())
             val botao = RoundedCornerShape(10.dp)
             if (selecionado) {
-                Button(onObter, Modifier.fillMaxWidth().height(40.dp), shape = botao) {
+                Button(onObter, Modifier.fillMaxWidth().height(42.dp), shape = botao) {
                     Text(rotulo, fontWeight = FontWeight.Bold)
                 }
             } else {
                 OutlinedButton(
-                    onObter, Modifier.fillMaxWidth().height(40.dp),
+                    onObter, Modifier.fillMaxWidth().height(42.dp),
                     shape = botao, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Text(rotulo, fontWeight = FontWeight.Bold)
@@ -579,9 +558,8 @@ private fun FolhaAssinatura(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 if (estado == PayState.IDLE) {
-                    Text("Pautaa", Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("Plano: ${plan.localizedName()}", Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Text(plan.localizedName(), Modifier.fillMaxWidth(), style = MaterialTheme.typography.headlineSmall)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(stringResource(R.string.payment_partir_hoje))
                         Text("${mt(valor)}/mês", fontWeight = FontWeight.Bold)
@@ -672,8 +650,7 @@ private fun FormasDePagamento(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = MaterialTheme.colorScheme.onSurface)
             }
             Column(Modifier.padding(start = 8.dp, top = 8.dp)) {
-                Text(stringResource(R.string.payment_formas_pagamento), color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp, fontWeight = FontWeight.Medium)
-                Text(email, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 15.sp)
+                Text(stringResource(R.string.payment_formas_pagamento), color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             }
         }
 
@@ -705,22 +682,42 @@ private fun FormasDePagamento(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 14.sp
         )
-        Row(
-            Modifier.fillMaxWidth()
-                .clickable { novo = ""; aAdicionar = true }
-                .padding(horizontal = 24.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .clickable { novo = ""; aAdicionar = true },
+            shape = RoundedCornerShape(14.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
         ) {
-            Box(Modifier.width(32.dp).height(24.dp), contentAlignment = Alignment.Center) {
-                Box(Modifier.width(14.dp).height(22.dp).border(2.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(3.dp)))
-                Icon(
-                    Icons.Default.Add, null,
-                    Modifier.align(Alignment.CenterEnd).size(16.dp).background(Color.White),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+                Text(
+                    stringResource(R.string.payment_adicionar_outro_numero),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
                 )
             }
-            Spacer(Modifier.width(16.dp))
-            Text(stringResource(R.string.payment_adicionar_outro_numero), color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp)
         }
     }
 
