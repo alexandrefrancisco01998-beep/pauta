@@ -47,6 +47,7 @@ data class PerfilUiState(
     val donoDoPerfil: Boolean = true,
     val userId: String? = null,
     val nome: String = "",
+    val escola: String = "",
     val especialidade: String = "",
     val sobre: String = "",
     val fotoUrl: String = "",
@@ -166,6 +167,7 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
                 if (document.exists()) {
                     val context = getApplication<Application>()
                     val nome = document.getString("name") ?: context.getString(R.string.usuario_padrao)
+                    val escola = document.getString("school") ?: document.getString("escola") ?: document.getString("nomeEscola") ?: ""
                     val especialidade = document.getString("specialty") ?: context.getString(R.string.perfil_especialidade_nao_definida)
                     val fotoUrl = document.getString("photoUrl") ?: ""
                     val sobre = document.getString("about") ?: context.getString(R.string.perfil_sem_informacao)
@@ -174,6 +176,7 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
                         it.copy(
                             carregando = false,
                             nome = nome,
+                            escola = escola,
                             especialidade = especialidade,
                             fotoUrl = fotoUrl,
                             sobre = sobre

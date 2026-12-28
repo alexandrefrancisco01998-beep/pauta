@@ -11,7 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -76,8 +76,22 @@ fun DetalheTela(d: Detalhe, onFechar: () -> Unit, onEditar: (() -> Unit)?) {
             ) {
                 Bloco {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Imagem(d.imagem, 88)
-                        Column {
+                        val univMatch = remember(d.titulo, d.subtitulo) {
+                            UniversidadeLogoManager.encontrarUniversidade(d.titulo) ?: UniversidadeLogoManager.encontrarUniversidade(d.subtitulo)
+                        }
+                        val ifpMatch = remember(d.titulo, d.subtitulo) {
+                            InstituicaoLogoManager.encontrarInstituicao(d.titulo) ?: InstituicaoLogoManager.encontrarInstituicao(d.subtitulo)
+                        }
+
+                        if (univMatch?.temLogo == true) {
+                            LogoUniversidadeImage(univMatch.nome, tamanho = 72.dp)
+                        } else if (ifpMatch?.temLogo == true) {
+                            LogoInstituicaoImage(ifpMatch.nome, tamanho = 72.dp)
+                        } else {
+                            Imagem(d.imagem, 72)
+                        }
+
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(d.titulo, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                             Text(d.subtitulo, style = MaterialTheme.typography.bodyMedium)
                         }

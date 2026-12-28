@@ -22,4 +22,5 @@ export { consultarNotasPorCodigo } from "./functions/consulta/consultarNotasPorC
 export { listarFilhosVinculados, removerVinculoFilho } from "./functions/consulta/vinculosFilhos";
 export { enviarNotificacaoParaUsuario, enviarNotificacaoParaVarios } from "./functions/notificacoes/enviarPush";
 export { registrarFcmToken } from "./functions/notificacoes/registrarFcmToken";
+export { notificarInatividade1Dia } from "./functions/notificacoes/notificarInatividade1Dia";
 export { extrairNomesFoto } from "./functions/extrairNomesFoto";

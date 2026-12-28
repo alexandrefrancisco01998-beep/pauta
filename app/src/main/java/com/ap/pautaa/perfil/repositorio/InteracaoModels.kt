@@ -17,12 +17,13 @@ data class ArquivoAvaliacao(
 data class Certificado(
     val id: String = "",
     val curso: String = "",
+    val instituicao: String = "",
     val nota: String = "",
     val ano: String = "",
     val documentUrl: String = "",
     val documentName: String = "",
     val timestamp: Long = 0L,
-    val privado: Boolean
+    val privado: Boolean = false
 )
 
 data class ZipRegisto(

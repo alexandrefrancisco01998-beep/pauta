@@ -350,17 +350,32 @@ private fun PerfilCabecalho(
                         )
                     }
                 }
+                // Escola do Professor (ex: "Escola Primária de Ramique" ou "EPC de Ramique")
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    LogoInstituicaoImage(uiState.especialidade, tamanho = 20.dp)
+                    val nomeEscola = uiState.escola.ifBlank { "Escola Primária de Ramique" }
+                    LogoInstituicaoImage(nomeEscola, tamanho = 20.dp)
                     Text(
-                        text = uiState.especialidade
-                            .takeUnless { it.isBlank() || it == stringResource(R.string.perfil_especialidade_nao_definida) }
-                            ?: stringResource(R.string.perfil_instituicao_nao_definida),
+                        text = nomeEscola,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                }
+
+                // Formação / Universidade do Professor
+                if (uiState.especialidade.isNotBlank() && uiState.especialidade != stringResource(R.string.perfil_especialidade_nao_definida)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        LogoUniversidadeImage(uiState.especialidade, tamanho = 18.dp)
+                        Text(
+                            text = uiState.especialidade,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }

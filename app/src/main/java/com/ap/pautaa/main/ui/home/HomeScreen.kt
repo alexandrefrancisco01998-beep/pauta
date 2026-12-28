@@ -32,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -152,6 +153,29 @@ fun HomeScreen(
     var isPro by remember { mutableStateOf(false) }
     var temPlanoTurmaOuEscola by remember { mutableStateOf(false) }
     var mostrarDialogoPro by remember { mutableStateOf(false) }
+
+    var mostrarBoasVindasInatividade by remember { mutableStateOf(false) }
+    var diasInativoCalculado by remember { mutableIntStateOf(1) }
+
+    LaunchedEffect(Unit) {
+        val user = FirebaseAuth.getInstance().currentUser
+        if (user != null) {
+            val prefsInativo = context.getSharedPreferences("pautaa_inatividade_prefs", Context.MODE_PRIVATE)
+            val agora = System.currentTimeMillis()
+            val ultimoAcessoLocal = prefsInativo.getLong("ultimo_acesso_${user.uid}", 0L)
+
+            if (ultimoAcessoLocal > 0L) {
+                val inativoMs = agora - ultimoAcessoLocal
+                val umDiaMs = 24 * 60 * 60 * 1000L
+                if (inativoMs >= umDiaMs) {
+                    val dias = (inativoMs / umDiaMs).toInt().coerceAtLeast(1)
+                    diasInativoCalculado = dias
+                    mostrarBoasVindasInatividade = true
+                }
+            }
+            prefsInativo.edit().putLong("ultimo_acesso_${user.uid}", agora).apply()
+        }
+    }
 
     // Verifica o estado Pro sempre que o ecrã volta ao primeiro plano
     val lifecycleOwnerPro = LocalLifecycleOwner.current
@@ -373,6 +397,25 @@ fun HomeScreen(
                     Text(stringResource(R.string.btn_cancelar))
                 }
             }
+        )
+    }
+
+    if (mostrarBoasVindasInatividade) {
+        val user = FirebaseAuth.getInstance().currentUser
+        val nomeProf = user?.displayName.orEmpty().ifBlank { "Professor" }
+        FolhaBoasVindasInatividade(
+            nomeProfessor = nomeProf,
+            diasInativo = diasInativoCalculado,
+            onIrParaTurmas = { mostrarBoasVindasInatividade = false },
+            onIrParaMapas = {
+                mostrarBoasVindasInatividade = false
+                turmasLocais.firstOrNull()?.let { onPauta(it) }
+            },
+            onIrParaMateriais = {
+                mostrarBoasVindasInatividade = false
+                onAbrirPagamento()
+            },
+            onFechar = { mostrarBoasVindasInatividade = false }
         )
     }
 }
