@@ -325,17 +325,29 @@ fun DialogoGerirOnline(
         text = {
             if (carregando) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
                     Spacer(modifier = Modifier.width(12.dp))
-                    Text(stringResource(R.string.publicar_turma_online))
+                    Text("A publicar turma online...")
                 }
             } else {
                 Text(stringResource(R.string.confirma_publicar_turma))
             }
         },
         confirmButton = {
-            Button(enabled = !carregando, onClick = onPublicar, shape = RoundedCornerShape(8.dp)) {
-                Text(stringResource(R.string.publicar))
+            Button(
+                enabled = !carregando,
+                onClick = onPublicar,
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                if (carregando) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                } else {
+                    Text(stringResource(R.string.publicar))
+                }
             }
         },
         dismissButton = {

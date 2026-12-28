@@ -356,6 +356,7 @@ fun HomeScreen(
         salasViewModel = salasViewModel,
         infoSala = infoSala,
         operacaoEmProgresso = operacaoEmProgresso,
+        onAbrirPagamento = onAbrirPagamento,
         context = context
     )
 
@@ -429,6 +430,7 @@ private fun HomeDialogsHost(
     salasViewModel: SalasOnlineViewModel,
     infoSala: Sala?,
     operacaoEmProgresso: Boolean,
+    onAbrirPagamento: () -> Unit,
     context: Context
 ) {
     fun fechar() = onDialogoChange(DialogoHome.Nenhum)
@@ -510,23 +512,47 @@ private fun HomeDialogsHost(
             onDismiss = ::fechar
         )
 
-        is DialogoHome.GerirOnlineTurma -> DialogoGerirOnline(
-            carregando = operacaoEmProgresso,
-            onPublicar = {
-                turmaViewModel.publicarOnline(
-                    turma = d.turma,
-                    onSucesso = { codigoSala ->
+        is DialogoHome.GerirOnlineTurma -> {
+            var publicando by remember { mutableStateOf(false) }
+            DialogoGerirOnline(
+                carregando = publicando || operacaoEmProgresso,
+                onPublicar = {
+                    val uid = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+                    if (uid.isBlank()) {
                         fechar()
-                        Toast.makeText(context, String.format(msgTurmaPublicada, codigoSala), Toast.LENGTH_LONG).show()
-                    },
-                    onErro = { mensagem ->
-                        fechar()
-                        Toast.makeText(context, mensagem, Toast.LENGTH_LONG).show()
+                        onAbrirPagamento()
+                        return@DialogoGerirOnline
                     }
-                )
-            },
-            onDismiss = ::fechar
-        )
+                    ProStatusChecker.isPro(uid) { pro ->
+                        val planId = ProStatusChecker.getCurrentPlan(uid)
+                        val temAcessoOnline = pro && SubscriptionPolicyEngine.hasAccess(planId, Feature.SALAS_COLABORATIVAS_ILIMITADAS)
+
+                        if (!temAcessoOnline) {
+                            fechar()
+                            onAbrirPagamento()
+                        } else {
+                            publicando = true
+                            turmaViewModel.publicarOnline(
+                                turma = d.turma,
+                                onSucesso = { codigoSala ->
+                                    publicando = false
+                                    fechar()
+                                    salasViewModel.carregarMinhasSalas()
+                                    turmaViewModel.loadTurmas()
+                                    onDialogoChange(DialogoHome.CodigoAcesso(d.turma.nome, codigoSala))
+                                },
+                                onErro = { mensagem ->
+                                    publicando = false
+                                    fechar()
+                                    Toast.makeText(context, mensagem, Toast.LENGTH_LONG).show()
+                                }
+                            )
+                        }
+                    }
+                },
+                onDismiss = ::fechar
+            )
+        }
 
         is DialogoHome.OpcoesSala -> DialogoOpcoesSala(
             sala = d.sala,
