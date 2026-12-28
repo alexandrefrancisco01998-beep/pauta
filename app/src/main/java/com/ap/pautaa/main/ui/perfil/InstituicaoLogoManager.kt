@@ -31,7 +31,7 @@ data class InstituicaoItem(
 ) {
     val temLogo: Boolean get() = !fileName.isNullOrBlank()
     val storageUrl: String?
-        get() = fileName?.let { "https://firebasestorage.googleapis.com/v0/b/mapasepauta.firebasestorage.app/o/ifp_logos%2F${URLEncoder.encode(it, "UTF-8")}?alt=media" }
+        get() = fileName?.let { "https://firebasestorage.googleapis.com/v0/b/mapasepauta.firebasestorage.app/o/ifp_logos%2F${URLEncoder.encode(it, "UTF-8")}?alt=media&token=public_token_ifp_logos" }
 }
 
 object InstituicaoLogoManager {
