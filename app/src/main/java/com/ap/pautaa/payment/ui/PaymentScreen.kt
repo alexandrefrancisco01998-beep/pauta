@@ -15,7 +15,10 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
@@ -590,29 +593,33 @@ private fun FolhaAssinatura(
                         modifier = Modifier.fillMaxWidth().height(52.dp)
                     ) { Text(stringResource(R.string.payment_btn_assinar)) }
                 } else {
-                    val (cor, titulo) = when (estado) {
-                        PayState.SENDING -> MaterialTheme.colorScheme.primary to stringResource(R.string.payment_estado_veja_telemovel)
-                        PayState.WAITING -> MaterialTheme.colorScheme.primary to stringResource(R.string.payment_estado_a_confirmar)
-                        PayState.PAID -> Color(0xFF2E7D32) to stringResource(R.string.payment_estado_confirmado)
-                        PayState.FAILED -> Color(0xFFC62828) to stringResource(R.string.payment_estado_falhou)
-                        else -> Color(0xFFE65100) to stringResource(R.string.payment_estado_por_confirmar)
+                    val titulo = when (estado) {
+                        PayState.SENDING -> stringResource(R.string.payment_estado_veja_telemovel)
+                        PayState.WAITING -> stringResource(R.string.payment_estado_a_confirmar)
+                        PayState.PAID -> stringResource(R.string.payment_estado_confirmado)
+                        PayState.FAILED -> stringResource(R.string.payment_estado_falhou)
+                        else -> stringResource(R.string.payment_estado_por_confirmar)
                     }
-                    val icone = when (estado) {
-                        PayState.SENDING -> Icons.Default.Phone
-                        PayState.WAITING -> Icons.Default.Refresh
-                        PayState.PAID -> Icons.Default.Check
-                        PayState.FAILED -> Icons.Default.Close
-                        else -> Icons.Default.Warning
+                    val imagemRes = when (estado) {
+                        PayState.SENDING -> R.drawable.pay_state_sending
+                        PayState.WAITING -> R.drawable.pay_state_waiting
+                        PayState.PAID -> R.drawable.pay_state_paid
+                        PayState.FAILED -> R.drawable.pay_state_failed
+                        else -> R.drawable.pay_state_waiting
                     }
                     val escala = remember { Animatable(0.4f) }
                     LaunchedEffect(Unit) { escala.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy)) }
-                    Box(
-                        Modifier.size(80.dp)
+
+                    Image(
+                        painter = painterResource(imagemRes),
+                        contentDescription = titulo,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .size(110.dp)
                             .graphicsLayer { scaleX = escala.value; scaleY = escala.value }
-                            .background(cor, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) { Icon(icone, null, Modifier.size(40.dp), tint = Color.White) }
-                    Text(titulo, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    )
+
+                    Text(titulo, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     Text(vm.message, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     when (estado) {
                         PayState.SENDING, PayState.WAITING -> LinearProgressIndicator(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary)
