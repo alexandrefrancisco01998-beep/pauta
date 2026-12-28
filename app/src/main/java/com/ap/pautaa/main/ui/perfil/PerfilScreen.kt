@@ -350,15 +350,18 @@ private fun PerfilCabecalho(
                         )
                     }
                 }
-                Text(
-                    text = uiState.especialidade
-                        .takeUnless { it.isBlank() || it == stringResource(R.string.perfil_especialidade_nao_definida) }
-                        ?: "Instituição de formação não definida",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    LogoInstituicaoImage(uiState.especialidade, tamanho = 20.dp)
+                    Text(
+                        text = uiState.especialidade
+                            .takeUnless { it.isBlank() || it == stringResource(R.string.perfil_especialidade_nao_definida) }
+                            ?: stringResource(R.string.perfil_instituicao_nao_definida),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
 

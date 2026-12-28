@@ -157,8 +157,12 @@ fun PerfilPainel(
             })
             Seccao(strFormacao, abrirFormacao, containerColor = cardContainerColor) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Imagem("🎓")
-                    Text(especialidade.ifBlank { if (isDono) stringResource(R.string.perfil_toque_definir) else stringResource(R.string.perfil_sem_dados) })
+                    LogoInstituicaoImage(especialidade, tamanho = 44.dp)
+                    Text(
+                        especialidade.ifBlank { if (isDono) stringResource(R.string.perfil_toque_definir) else stringResource(R.string.perfil_sem_dados) },
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }

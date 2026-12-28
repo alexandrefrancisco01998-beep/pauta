@@ -1,11 +1,16 @@
 package com.ap.pautaa.main.ui.perfil
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.runtime.DisposableEffect
 import com.google.firebase.database.ValueEventListener
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.FirebaseDatabase
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -60,11 +65,63 @@ fun EspecialidadeBottomSheet(
         erro = erro
     ) {
         if (ehDono) {
-            Campo(instituicao, stringResource(R.string.perfil_instituicao_formacao)) { instituicao = it }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    LogoInstituicaoImage(instituicaoNome = instituicao, tamanho = 44.dp)
+                    Box(modifier = Modifier.weight(1f)) {
+                        Campo(instituicao, stringResource(R.string.perfil_instituicao_formacao)) { 
+                            instituicao = it
+                        }
+                    }
+                }
+
+                val sugestoes = remember(instituicao) {
+                    if (instituicao.isBlank()) emptyList()
+                    else InstituicaoLogoManager.TODAS_INSTITUICOES.filter { inst ->
+                        inst.nome.contains(instituicao, ignoreCase = true)
+                    }.take(4)
+                }
+
+                if (sugestoes.isNotEmpty() && !sugestoes.any { it.nome.equals(instituicao, ignoreCase = true) }) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Column(modifier = Modifier.padding(6.dp)) {
+                            sugestoes.forEach { item ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable { instituicao = item.nome }
+                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    LogoInstituicaoImage(instituicaoNome = item.nome, tamanho = 32.dp)
+                                    Text(item.nome, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             Campo(ano, stringResource(R.string.perfil_ano_conclusao), numero = true) { ano = it.filter(Char::isDigit).take(4) }
             Campo(nivel, stringResource(R.string.perfil_card_categoria)) { nivel = it }
             Campo(area, stringResource(R.string.perfil_especialidade)) { area = it }
-        } else Text(especialidadeAtual.ifBlank { stringResource(R.string.perfil_sem_dados) })
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                LogoInstituicaoImage(instituicaoNome = especialidadeAtual, tamanho = 44.dp)
+                Text(especialidadeAtual.ifBlank { stringResource(R.string.perfil_sem_dados) }, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
     }
 }
 
