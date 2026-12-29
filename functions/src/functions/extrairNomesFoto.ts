@@ -5,7 +5,6 @@ import {
 } from "firebase-functions/v2/https";
 
 import { defineSecret } from "firebase-functions/params";
-import { db } from "../shared/admin";
 
 import { exigirAuth } from "../shared/helpers";
 import { getUserPlanLevel } from "./debitoPay";
@@ -21,6 +20,8 @@ import { getUserPlanLevel } from "./debitoPay";
  * Elas ficam no Firebase Secret Manager.
  */
 
+const KEY_1 = defineSecret("GEMINI_API_KEY_1");
+const KEY_2 = defineSecret("GEMINI_API_KEY_2");
 const KEY_3 = defineSecret("GEMINI_API_KEY_3");
 const KEY_4 = defineSecret("GEMINI_API_KEY_4");
 const KEY_5 = defineSecret("GEMINI_API_KEY_5");
@@ -29,12 +30,14 @@ const KEY_7 = defineSecret("GEMINI_API_KEY_7");
 const KEY_8 = defineSecret("GEMINI_API_KEY_8");
 
 const GEMINI_KEYS = [
-  { numero: 3, secret: KEY_3 },
-  { numero: 4, secret: KEY_4 },
-  { numero: 5, secret: KEY_5 },
-  { numero: 6, secret: KEY_6 },
-  { numero: 7, secret: KEY_7 },
-  { numero: 8, secret: KEY_8 },
+  KEY_1,
+  KEY_2,
+  KEY_3,
+  KEY_4,
+  KEY_5,
+  KEY_6,
+  KEY_7,
+  KEY_8,
 ];
 
 /**
@@ -46,11 +49,12 @@ const GEMINI_KEYS = [
 const GEMINI_MODEL = "gemini-3-flash-preview";
 
 /**
- * Intervalo mínimo entre requisições da mesma chave.
+ * Tempo durante o qual um projeto que respondeu 429
+ * será temporariamente evitado.
+ *
+ * 60 segundos.
  */
-const INTERVALO_CHAVE_MS = 60_000;
-const COOLDOWN_429_PADRAO_MS = 60_000;
-const ESTADO_CHAVES_DOC = "_controleInterno/geminiExtrairNomesFoto";
+const COOLDOWN_MS = 60_000;
 
 /**
  * Quantas tentativas máximas serão feitas.
@@ -61,77 +65,52 @@ const MAX_TENTATIVAS = GEMINI_KEYS.length;
 
 /**
  * ============================================================
- * AGENDA COMPARTILHADA DAS CHAVES
+ * ESTADO LOCAL DA INSTÂNCIA
  * ============================================================
  *
  * IMPORTANTE:
  *
- * O Firestore coordena todas as instâncias da Cloud Function.
- * Cada transação reserva atomicamente a próxima chave livre e
- * marca o próximo horário em que ela poderá ser usada.
+ * Cloud Functions Gen 2 pode possuir várias instâncias.
+ * Portanto este estado NÃO é global para toda a aplicação.
+ *
+ * Ele serve apenas para melhorar a distribuição dentro
+ * de cada instância.
  */
-type ReservaChave = { keyIndex: number; esperarMs: 0 } | { keyIndex: null; esperarMs: number };
 
-async function reservarProximaChave(): Promise<ReservaChave> {
-  const doc = db.doc(ESTADO_CHAVES_DOC);
+let nextKeyIndex = 0;
 
-  return db.runTransaction(async (tx): Promise<ReservaChave> => {
-    const snapshot = await tx.get(doc);
-    const estado = snapshot.data() ?? {};
-    const agora = Date.now();
-    let escolhida: number | null = null;
-    let menorDisponibilidade = Number.POSITIVE_INFINITY;
+const cooldownUntil: number[] = GEMINI_KEYS.map(() => 0);
 
-    for (let index = 0; index < GEMINI_KEYS.length; index++) {
-      const numero = GEMINI_KEYS[index].numero;
-      const disponivelEm = Number(estado[`key${numero}DisponivelEm`] ?? 0);
+/**
+ * Obtém o próximo projeto de forma round-robin,
+ * ignorando temporariamente projetos em cooldown.
+ */
+function obterProximaChave(): number | null {
+  const agora = Date.now();
 
-      if (disponivelEm <= agora) {
-        escolhida = index;
-        break;
-      }
-      menorDisponibilidade = Math.min(menorDisponibilidade, disponivelEm);
+  for (let offset = 0; offset < GEMINI_KEYS.length; offset++) {
+    const index =
+      (nextKeyIndex + offset) % GEMINI_KEYS.length;
+
+    if (cooldownUntil[index] <= agora) {
+      nextKeyIndex = (index + 1) % GEMINI_KEYS.length;
+      return index;
     }
-
-    if (escolhida === null) {
-      return {
-        keyIndex: null,
-        esperarMs: Math.max(250, menorDisponibilidade - agora),
-      };
-    }
-
-    tx.set(doc, {
-      [`key${GEMINI_KEYS[escolhida].numero}DisponivelEm`]: agora + INTERVALO_CHAVE_MS,
-      atualizadoEm: agora,
-    }, { merge: true });
-
-    return { keyIndex: escolhida, esperarMs: 0 };
-  });
-}
-
-async function adiarChave(index: number, ms: number): Promise<void> {
-  const doc = db.doc(ESTADO_CHAVES_DOC);
-  await db.runTransaction(async (tx) => {
-    const snapshot = await tx.get(doc);
-    const estado = snapshot.data() ?? {};
-    const campo = `key${GEMINI_KEYS[index].numero}DisponivelEm`;
-    const atual = Number(estado[campo] ?? 0);
-    tx.set(doc, {
-      [campo]: Math.max(atual, Date.now() + ms),
-      atualizadoEm: Date.now(),
-    }, { merge: true });
-  });
-}
-
-function retryAfterMs(response: Response): number {
-  const valor = response.headers.get("retry-after");
-  if (valor) {
-    const segundos = Number(valor);
-    if (Number.isFinite(segundos) && segundos > 0) return segundos * 1000;
-    const data = Date.parse(valor);
-    if (Number.isFinite(data)) return Math.max(0, data - Date.now());
   }
-  return COOLDOWN_429_PADRAO_MS;
+
+  return null;
+}
+
+/**
+ * Coloca um projeto em cooldown depois de um 429.
+ */
+function colocarEmCooldown(index: number): void {
+  cooldownUntil[index] = Date.now() + COOLDOWN_MS;
+
+  console.warn(
+    `⏸️ Projeto ${index + 1}/8 entrou em cooldown por ` +
+    `${COOLDOWN_MS / 1000}s.`
+  );
 }
 
 /**
@@ -189,7 +168,7 @@ interface ExtrairNomesFotoResponse {
 
 export const extrairNomesFoto = onCall(
   {
-    secrets: GEMINI_KEYS.map(({ secret }) => secret),
+    secrets: GEMINI_KEYS,
 
     timeoutSeconds: 120,
 
@@ -297,21 +276,30 @@ export const extrairNomesFoto = onCall(
 
     while (tentativas < MAX_TENTATIVAS) {
 
-      let reserva = await reservarProximaChave();
-      while (reserva.keyIndex === null) {
-        console.log(
-          `⏳ Todas as chaves estão no intervalo de uso. ` +
-          `Aguardando ${Math.ceil(reserva.esperarMs / 1000)}s pela próxima.`
-        );
-        await new Promise((resolve) => setTimeout(resolve, reserva.esperarMs));
-        reserva = await reservarProximaChave();
-      }
+      const keyIndex = obterProximaChave();
 
-      const keyIndex = reserva.keyIndex;
+      /**
+       * Todos os projetos estão temporariamente
+       * indisponíveis.
+       *
+       * Nesse caso esperamos um pouco antes de desistir.
+       */
+
+      if (keyIndex === null) {
+        console.warn(
+          "⏳ Todas as chaves estão temporariamente " +
+          "em cooldown."
+        );
+
+        throw new HttpsError(
+          "resource-exhausted",
+          "O serviço de reconhecimento está temporariamente ocupado. Tente novamente em alguns segundos."
+        );
+      }
 
       tentativas++;
 
-      const { numero: numeroChave, secret } = GEMINI_KEYS[keyIndex];
+      const secret = GEMINI_KEYS[keyIndex];
 
       let apiKey: string;
 
@@ -326,7 +314,7 @@ export const extrairNomesFoto = onCall(
       } catch (error) {
 
         console.error(
-          `❌ Erro ao obter GEMINI_API_KEY_${numeroChave}.`
+          `❌ Erro ao obter GEMINI_API_KEY_${keyIndex + 1}.`
         );
 
         continue;
@@ -335,7 +323,7 @@ export const extrairNomesFoto = onCall(
       if (!apiKey) {
 
         console.error(
-          `❌ GEMINI_API_KEY_${numeroChave} está vazia.`
+          `❌ GEMINI_API_KEY_${keyIndex + 1} está vazia.`
         );
 
         continue;
@@ -353,7 +341,7 @@ export const extrairNomesFoto = onCall(
 
       console.log(
         `🤖 Gemini tentativa ${tentativas}/${MAX_TENTATIVAS} ` +
-        `— projeto ${numeroChave}/8`
+        `— projeto ${keyIndex + 1}/8`
       );
 
       /**
@@ -386,7 +374,7 @@ export const extrairNomesFoto = onCall(
          */
 
         console.error(
-          `❌ Falha de rede no projeto ${numeroChave}.`,
+          `❌ Falha de rede no projeto ${keyIndex + 1}.`,
           error
         );
 
@@ -413,7 +401,7 @@ export const extrairNomesFoto = onCall(
 
           console.error(
             `❌ Gemini retornou JSON inválido ` +
-            `no projeto ${numeroChave}.`,
+            `no projeto ${keyIndex + 1}.`,
             error
           );
 
@@ -427,7 +415,7 @@ export const extrairNomesFoto = onCall(
 
           console.error(
             `❌ Gemini retornou resposta vazia ` +
-            `no projeto ${numeroChave}.`
+            `no projeto ${keyIndex + 1}.`
           );
 
           continue;
@@ -435,7 +423,7 @@ export const extrairNomesFoto = onCall(
 
         console.log(
           `✅ Gemini respondeu com sucesso ` +
-          `usando projeto ${numeroChave}/8.`
+          `usando projeto ${keyIndex + 1}/8.`
         );
 
         return {
@@ -461,7 +449,7 @@ export const extrairNomesFoto = onCall(
 
       console.error(
         `❌ Gemini HTTP ${response.status} ` +
-        `— projeto ${numeroChave}/8`,
+        `— projeto ${keyIndex + 1}/8`,
         errorBody.substring(0, 1000)
       );
 
@@ -475,12 +463,11 @@ export const extrairNomesFoto = onCall(
 
         houve429 = true;
 
-        const cooldownMs = retryAfterMs(response);
-        await adiarChave(keyIndex, cooldownMs);
+        colocarEmCooldown(keyIndex);
 
         console.warn(
-          `⚠️ Projeto ${numeroChave}/8 atingiu ` +
-          `limite. Em pausa por ${Math.ceil(cooldownMs / 1000)}s; tentando outro projeto.`
+          `⚠️ Projeto ${keyIndex + 1}/8 atingiu ` +
+          `limite. Tentando outro projeto.`
         );
 
         continue;
@@ -499,7 +486,7 @@ export const extrairNomesFoto = onCall(
 
         console.warn(
           `⚠️ Credencial/permissão inválida no ` +
-          `projeto ${numeroChave}/8.`
+          `projeto ${keyIndex + 1}/8.`
         );
 
         continue;
@@ -520,7 +507,7 @@ export const extrairNomesFoto = onCall(
 
         console.warn(
           `⚠️ Gemini temporariamente indisponível ` +
-          `no projeto ${numeroChave}/8.`
+          `no projeto ${keyIndex + 1}/8.`
         );
 
         continue;
