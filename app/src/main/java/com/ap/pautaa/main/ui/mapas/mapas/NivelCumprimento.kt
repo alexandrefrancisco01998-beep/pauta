@@ -28,10 +28,11 @@ data class ApAd(
  */
 data class LinhaNivelCumprimento(
     val disciplina: String,
-    val porClasse: MutableList<ApAd> = MutableList(6) { ApAd() }
+    val porClasse: MutableList<ApAd> = MutableList(6) { ApAd() },
+    val semClasseIdentificada: ApAd = ApAd()
 ) {
-    fun totalAp(): Int = porClasse.sumOf { it.ap }
-    fun totalAd(): Int = porClasse.sumOf { it.ad }
+    fun totalAp(): Int = porClasse.sumOf { it.ap } + semClasseIdentificada.ap
+    fun totalAd(): Int = porClasse.sumOf { it.ad } + semClasseIdentificada.ad
     fun totalPercentual(): String {
         val ap = totalAp()
         if (ap <= 0) return "0.0"
@@ -148,7 +149,11 @@ class NivelCumprimentoDbHelper(context: Context) :
             val porClasse = MutableList(6) { classeIndex ->
                 salvos[nome to classeIndex] ?: ApAd()
             }
-            LinhaNivelCumprimento(nome, porClasse)
+            LinhaNivelCumprimento(
+                nome,
+                porClasse,
+                semClasseIdentificada = salvos[nome to -1] ?: ApAd()
+            )
         }.toMutableList()
 
         return NivelCumprimento(linhas)

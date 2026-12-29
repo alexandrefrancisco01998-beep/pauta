@@ -11,7 +11,7 @@ import com.ap.pautaa.repositorio.NotaRepository
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.functions.FirebaseFunctionsException
 import com.google.firebase.functions.ktx.functions
-import com.google.firebase.ktx.Firebase
+import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.tasks.await
 
 object BackupTurmaEnviador {
@@ -160,7 +160,7 @@ object BackupTurmaEnviador {
 
             onProgresso?.invoke(context.getString(R.string.backup_enviador_progresso_enviando))
 
-            val resultado = Firebase.functions("us-central1")
+            val resultado = FirebaseFunctions.getInstance("us-central1")
                 .getHttpsCallable("criarBackupTurma")
                 .call(payload)
                 .await()

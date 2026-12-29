@@ -17,7 +17,7 @@ import com.google.firebase.database.DatabaseReference
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.functions.FirebaseFunctionsException
 import com.google.firebase.functions.ktx.functions
-import com.google.firebase.ktx.Firebase
+import com.google.firebase.functions.FirebaseFunctions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,7 +35,7 @@ class RestaurarBackupViewModel(
         private const val TAG = "RestaurarBackupVM"
     }
 
-    private val functions = Firebase.functions("us-central1")
+    private val functions = FirebaseFunctions.getInstance("us-central1")
 
     private val _estado = MutableStateFlow<EstadoRestaurar>(EstadoRestaurar.Ocioso)
     val estado: StateFlow<EstadoRestaurar> = _estado.asStateFlow()

@@ -5,7 +5,7 @@ import android.net.Uri
 import com.ap.pautaa.Aluno
 import com.ap.pautaa.perfil.repositorio.ProfessorCaracteristicasEngine
 import com.google.firebase.functions.ktx.functions
-import com.google.firebase.ktx.Firebase
+import com.google.firebase.functions.FirebaseFunctions
 import com.itextpdf.text.BaseColor
 import com.itextpdf.text.Document
 import com.itextpdf.text.Element
@@ -168,7 +168,7 @@ class CadernetaExporter(
                 "notas" to (0..17).map { notas[it] ?: "" }
             )
         }
-        val result = Firebase.functions.getHttpsCallable("gerarCaderneta")
+        val result = FirebaseFunctions.getInstance().getHttpsCallable("gerarCaderneta")
             .call(
                 hashMapOf(
                     "alunos" to payload,

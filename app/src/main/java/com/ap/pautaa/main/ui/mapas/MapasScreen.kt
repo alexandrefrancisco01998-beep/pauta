@@ -1046,9 +1046,13 @@ fun TabelaNivelCumprimento(
     fun editarCelula(linhaIndex: Int, classeIndex: Int, novoAp: Int? = null, novoAd: Int? = null) {
         val novasLinhas = dados.linhas.map { it.copy(porClasse = it.porClasse.toMutableList()) }.toMutableList()
         val linha = novasLinhas[linhaIndex]
-        val atual = linha.porClasse[classeIndex]
+        val atual = if (classeIndex < 0) linha.semClasseIdentificada else linha.porClasse[classeIndex]
         val novoPar = ApAd(ap = novoAp ?: atual.ap, ad = novoAd ?: atual.ad)
-        linha.porClasse[classeIndex] = novoPar
+        if (classeIndex < 0) {
+            novasLinhas[linhaIndex] = linha.copy(semClasseIdentificada = novoPar)
+        } else {
+            linha.porClasse[classeIndex] = novoPar
+        }
         onCelulaChange(NivelCumprimento(novasLinhas), linha.disciplina, classeIndex, novoPar.ap, novoPar.ad)
     }
 
@@ -1103,8 +1107,8 @@ fun TabelaNivelCumprimento(
                 Column {
                     CelulaGrade("", largura = 3 * LARGURA_SUBCOL_NIVEL, altura = ALTURA_HEADER_GRUPO, negrito = true)
                     Row {
-                        repeat(3) {
-                            CelulaGrade("", largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_HEADER_SUB)
+                        listOf("AP", "AD", "%").forEach { sub ->
+                            CelulaGrade(sub, largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_HEADER_SUB, negrito = true, tamanhoFonte = 10)
                         }
                     }
                 }
@@ -1138,15 +1142,12 @@ fun TabelaNivelCumprimento(
         dados.linhas.forEachIndexed { linhaIndex, linha ->
             Row {
                 CelulaGrade(linha.disciplina, largura = LARGURA_ROTULO_DISCIPLINA, altura = ALTURA_DADOS, negrito = false, tamanhoFonte = 12, maxLinhas = 2)
-                classeEditavelIndex?.let { classeIndex ->
-                    val par = linha.porClasse[classeIndex]
-                    CelulaNumeroEditavel(par.ap, true) { novo -> editarCelula(linhaIndex, classeIndex, novoAp = novo) }
-                    CelulaNumeroEditavel(par.ad, true) { novo -> editarCelula(linhaIndex, classeIndex, novoAd = novo) }
-                    CelulaGrade("${par.percentual()}%", largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, tamanhoFonte = 11, maxLinhas = 1)
-                } ?: repeat(3) {
-                    CelulaGrade("", largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS)
-                }
-                val parTotal = classeEditavelIndex?.let { linha.porClasse[it] }
+                val classeIndex = classeEditavelIndex ?: -1
+                val parVisivel = if (classeIndex < 0) linha.semClasseIdentificada else linha.porClasse[classeIndex]
+                CelulaNumeroEditavel(parVisivel.ap, true) { novo -> editarCelula(linhaIndex, classeIndex, novoAp = novo) }
+                CelulaNumeroEditavel(parVisivel.ad, true) { novo -> editarCelula(linhaIndex, classeIndex, novoAd = novo) }
+                CelulaGrade("${parVisivel.percentual()}%", largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, tamanhoFonte = 11, maxLinhas = 1)
+                val parTotal = parVisivel
                 CelulaGrade(parTotal?.ap?.toString().orEmpty(), largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
                 CelulaGrade(parTotal?.ad?.toString().orEmpty(), largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
                 CelulaGrade(parTotal?.let { "${it.percentual()}%" }.orEmpty(), largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
@@ -1160,16 +1161,30 @@ fun TabelaNivelCumprimento(
                 CelulaGrade(dados.totalColunaAp(classeIndex).toString(), largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, fundo = fundo, tamanhoFonte = 12, maxLinhas = 1)
                 CelulaGrade(dados.totalColunaAd(classeIndex).toString(), largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, fundo = fundo, tamanhoFonte = 12, maxLinhas = 1)
                 CelulaGrade("${dados.totalColunaPercentual(classeIndex)}%", largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, fundo = fundo, tamanhoFonte = 11, maxLinhas = 1)
-            } ?: repeat(3) {
-                CelulaGrade("", largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true)
+            } ?: run {
+                val apSemClasse = dados.linhas.sumOf { it.semClasseIdentificada.ap }
+                val adSemClasse = dados.linhas.sumOf { it.semClasseIdentificada.ad }
+                val percentualSemClasse = if (apSemClasse <= 0) "0.0" else {
+                    val valor = adSemClasse * 100.0 / apSemClasse
+                    if (valor >= 99.95) "100" else String.format("%.1f", valor)
+                }
+                val fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                CelulaGrade(apSemClasse.toString(), largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, fundo = fundo, tamanhoFonte = 12, maxLinhas = 1)
+                CelulaGrade(adSemClasse.toString(), largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, fundo = fundo, tamanhoFonte = 12, maxLinhas = 1)
+                CelulaGrade("${percentualSemClasse}%", largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, fundo = fundo, tamanhoFonte = 11, maxLinhas = 1)
             }
             val fundoGeral = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
             val apGeral = classeEditavelIndex?.let { dados.totalColunaAp(it) }
+                ?: dados.linhas.sumOf { it.semClasseIdentificada.ap }
             val adGeral = classeEditavelIndex?.let { dados.totalColunaAd(it) }
-            val percentualGeral = classeEditavelIndex?.let { dados.totalColunaPercentual(it) }
-            CelulaGrade(apGeral?.toString().orEmpty(), largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, fundo = fundoGeral, tamanhoFonte = 12, maxLinhas = 1)
-            CelulaGrade(adGeral?.toString().orEmpty(), largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, fundo = fundoGeral, tamanhoFonte = 12, maxLinhas = 1)
-            CelulaGrade(percentualGeral?.let { "$it%" }.orEmpty(), largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, fundo = fundoGeral, tamanhoFonte = 11, maxLinhas = 1)
+                ?: dados.linhas.sumOf { it.semClasseIdentificada.ad }
+            val percentualGeral = if (apGeral <= 0) "0.0" else {
+                val valor = adGeral * 100.0 / apGeral
+                if (valor >= 99.95) "100" else String.format("%.1f", valor)
+            }
+            CelulaGrade(apGeral.toString(), largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, fundo = fundoGeral, tamanhoFonte = 12, maxLinhas = 1)
+            CelulaGrade(adGeral.toString(), largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, fundo = fundoGeral, tamanhoFonte = 12, maxLinhas = 1)
+            CelulaGrade("${percentualGeral}%", largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, fundo = fundoGeral, tamanhoFonte = 11, maxLinhas = 1)
         }
 
         Text(

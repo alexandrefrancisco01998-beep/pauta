@@ -75,7 +75,11 @@ object NivelCumprimentoOnlineRepository {
             val porClasse = MutableList(6) { classeIndex ->
                 salvos[nome to classeIndex] ?: ApAd()
             }
-            LinhaNivelCumprimento(nome, porClasse)
+            LinhaNivelCumprimento(
+                nome,
+                porClasse,
+                semClasseIdentificada = salvos[nome to -1] ?: ApAd()
+            )
         }.toMutableList()
 
         return NivelCumprimento(linhas)
