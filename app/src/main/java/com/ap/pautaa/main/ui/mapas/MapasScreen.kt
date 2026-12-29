@@ -1,5 +1,6 @@
 package com.ap.pautaa.main.ui.mapas
 
+import android.content.Context
 import android.net.Uri
 import android.widget.Toast
 
@@ -367,7 +368,8 @@ fun gerarPdf(
                         document.add(this)
                     }
 
-                    val numCols3 = 1 + 7 * 3
+                    val classeIndexDaTurma = extrairClasseDoNomeDaTurma(turmaNome)
+                    val numCols3 = 1 + 2 * 3
                     val tbl3 = PdfPTable(numCols3).apply {
                         widthPercentage = 100f
                         val w = FloatArray(numCols3)
@@ -375,9 +377,9 @@ fun gerarPdf(
                         for (i in 1 until numCols3) w[i] = 4f
                         setWidths(w)
                     }
-                    adicionarCabecalhoNivelCumprimentoPDF(context, tbl3)
-                    nivel.linhas.forEach { linha -> adicionarLinhaNivelCumprimentoPDF(tbl3, linha, false) }
-                    adicionarLinhaTotalNivelCumprimentoPDF(context, tbl3, nivel)
+                    adicionarCabecalhoNivelCumprimentoPDF(context, tbl3, classeIndexDaTurma)
+                    nivel.linhas.forEach { linha -> adicionarLinhaNivelCumprimentoPDF(tbl3, linha, classeIndexDaTurma, false) }
+                    adicionarLinhaTotalNivelCumprimentoPDF(context, tbl3, nivel, classeIndexDaTurma)
                     document.add(tbl3)
 
                     Paragraph(context.getString(R.string.pdf_mapa_legenda_nivel), fSub).apply {
@@ -480,53 +482,64 @@ fun adicionarLinhaResultadoPDF(
     table.addCell(celulaPdf(discs.sumOf { it.posHM }.toString(), f))
 }
 
-fun adicionarCabecalhoNivelCumprimentoPDF(context: android.content.Context, table: PdfPTable) {
+fun adicionarCabecalhoNivelCumprimentoPDF(context: Context, table: PdfPTable, classeIndex: Int?) {
     val fH = Font(Font.FontFamily.HELVETICA, 7f, Font.BOLD, BaseColor.BLACK)
     val fS = Font(Font.FontFamily.HELVETICA, 6f, Font.BOLD, BaseColor.BLACK)
 
-    val nomesClassesTraduzidas = listOf(
-        String.format(context.getString(R.string.mapa_dialog_padrao_classe), 1),
-        String.format(context.getString(R.string.mapa_dialog_padrao_classe), 2),
-        String.format(context.getString(R.string.mapa_dialog_padrao_classe), 3),
-        String.format(context.getString(R.string.mapa_dialog_padrao_classe), 4),
-        String.format(context.getString(R.string.mapa_dialog_padrao_classe), 5),
-        String.format(context.getString(R.string.mapa_dialog_padrao_classe), 6)
-    )
+    val nomeClasse = classeIndex?.let { index ->
+        String.format(context.getString(R.string.mapa_dialog_padrao_classe), index + 1)
+    } ?: ""
 
     table.addCell(celulaPdf(context.getString(R.string.pdf_mapa_col_classes), fH, colspan = 1, rowspan = 2))
-    nomesClassesTraduzidas.forEach { nome -> table.addCell(celulaPdf(nome.uppercase(), fH, colspan = 3)) }
+    table.addCell(celulaPdf(nomeClasse.uppercase(), fH, colspan = 3))
     table.addCell(celulaPdf(context.getString(R.string.pdf_mapa_col_total), fH, colspan = 3))
 
-    repeat(7) {
+    repeat(2) {
         listOf("AP", "AD", "%").forEach { sub -> table.addCell(celulaPdf(sub, fS)) }
     }
 }
 
-fun adicionarLinhaNivelCumprimentoPDF(table: PdfPTable, linha: LinhaNivelCumprimento, bold: Boolean) {
+fun adicionarLinhaNivelCumprimentoPDF(table: PdfPTable, linha: LinhaNivelCumprimento, classeIndex: Int?, bold: Boolean) {
     val estilo = if (bold) Font.BOLD else Font.NORMAL
     val f = Font(Font.FontFamily.HELVETICA, 7f, estilo, BaseColor.BLACK)
     table.addCell(celulaPdf(linha.disciplina, f, alinhamento = Element.ALIGN_LEFT))
-    linha.porClasse.forEach { par ->
-        table.addCell(celulaPdf(par.ap.toString(), f))
-        table.addCell(celulaPdf(par.ad.toString(), f))
-        table.addCell(celulaPdf("${par.percentual()}%", f))
-    }
-    table.addCell(celulaPdf(linha.totalAp().toString(), f))
-    table.addCell(celulaPdf(linha.totalAd().toString(), f))
-    table.addCell(celulaPdf("${linha.totalPercentual()}%", f))
+
+    val ci = classeIndex ?: -1
+    val par = if (ci < 0) linha.semClasseIdentificada else linha.porClasse.getOrElse(ci) { ApAd() }
+
+    table.addCell(celulaPdf(par.ap.toString(), f))
+    table.addCell(celulaPdf(par.ad.toString(), f))
+    table.addCell(celulaPdf("${par.percentual()}%", f))
+
+    table.addCell(celulaPdf(par.ap.toString(), f))
+    table.addCell(celulaPdf(par.ad.toString(), f))
+    table.addCell(celulaPdf("${par.percentual()}%", f))
 }
 
-fun adicionarLinhaTotalNivelCumprimentoPDF(context: android.content.Context, table: PdfPTable, nivel: NivelCumprimento) {
+fun adicionarLinhaTotalNivelCumprimentoPDF(context: Context, table: PdfPTable, nivel: NivelCumprimento, classeIndex: Int?) {
     val f = Font(Font.FontFamily.HELVETICA, 7f, Font.BOLD, BaseColor.BLACK)
     table.addCell(celulaPdf(context.getString(R.string.mapa_totais), f, alinhamento = Element.ALIGN_LEFT))
-    for (classeIndex in 0 until 6) {
-        table.addCell(celulaPdf(nivel.totalColunaAp(classeIndex).toString(), f))
-        table.addCell(celulaPdf(nivel.totalColunaAd(classeIndex).toString(), f))
-        table.addCell(celulaPdf("${nivel.totalColunaPercentual(classeIndex)}%", f))
+
+    val ci = classeIndex ?: -1
+    val apCol = if (ci < 0) nivel.linhas.sumOf { it.semClasseIdentificada.ap } else nivel.totalColunaAp(ci)
+    val adCol = if (ci < 0) nivel.linhas.sumOf { it.semClasseIdentificada.ad } else nivel.totalColunaAd(ci)
+    val percCol = if (ci < 0) {
+        val ap = apCol
+        if (ap <= 0) "0.0" else {
+            val valor = adCol * 100.0 / ap
+            if (valor >= 99.95) "100" else String.format("%.1f", valor)
+        }
+    } else {
+        nivel.totalColunaPercentual(ci)
     }
-    table.addCell(celulaPdf(nivel.totalGeralAp().toString(), f))
-    table.addCell(celulaPdf(nivel.totalGeralAd().toString(), f))
-    table.addCell(celulaPdf("${nivel.totalGeralPercentual()}%", f))
+
+    table.addCell(celulaPdf(apCol.toString(), f))
+    table.addCell(celulaPdf(adCol.toString(), f))
+    table.addCell(celulaPdf("$percCol%", f))
+
+    table.addCell(celulaPdf(apCol.toString(), f))
+    table.addCell(celulaPdf(adCol.toString(), f))
+    table.addCell(celulaPdf("$percCol%", f))
 }
 
 fun celulaPdf(
