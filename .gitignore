@@ -1,27 +1,25 @@
 *.iml
-.gradle
+.gradle/
 /local.properties
-/.idea/caches
-/.idea/libraries
+/.idea/caches/
+/.idea/libraries/
 /.idea/modules.xml
 /.idea/workspace.xml
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
 .DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
-local.properties
-
-# Kotlin
+/build/
+/captures/
+.externalNativeBuild/
+.cxx/
 .kotlin/
 
-# Firebase / API keys
-functions/apikey.txt
-functions/apikay.txt
-functions/apiky.txt
-functions/firebase
-functions/(
-functions/{
-functions/agora
+# Local secrets, credentials and diagnostic output
+functions/gemini-key.txt
+functions/.env*
+functions/*.log
+functions/.secret.local
+*.jks
+*.keystore
+logcat.txt
+hs_err_pid*.log

@@ -15,7 +15,7 @@ const ORCHESTRATOR_URL =
 const REGION = "us-central1";
 const PLAN_DAYS = 30;
 // Só chamadas vindas da sua app verificada (registar Play Integrity na consola).
-const APP_CHECK = false;
+const APP_CHECK = true;
 // O M-Pesa responde só depois do PIN: o limite tem de ser folgado.
 const GATEWAY_TIMEOUT_MS = 90_000;
 
@@ -24,9 +24,9 @@ const WEBHOOK_SECRET = defineSecret("DEBITO_PAY_WEBHOOK_SECRET");
 
 // ── Configuração ──────────────────────────────────────────────────
 const PLANS = {
-  individual: { id: "individual", label: "Individual", price: 5},
-  classe: { id: "classe", label: "Classe", price: 197 },
-  escola: { id: "escola", label: "Escola", price: 546 },
+  individual: { id: "individual", label: "Individual", price: 46.76 },
+  classe: { id: "classe", label: "Classe", price: 197.00 },
+  escola: { id: "escola", label: "Escola", price: 546.76 },
 } as const;
 type Plan = (typeof PLANS)[keyof typeof PLANS];
 
@@ -230,7 +230,6 @@ interface ProcessRequest {
   phone: string;
   order_id: string;
   user_name?: string;
-  offer?: boolean;
   discount_pct?: number;
 }
 
@@ -240,7 +239,7 @@ export const processDebitoPayment = onCall<ProcessRequest>(
     const uid = request.auth?.uid;
     if (!uid) throw new HttpsError("unauthenticated", "Autenticação obrigatória.");
 
-    const { payment_method: method, plan_id, phone, order_id, user_name, offer, discount_pct } = request.data ?? {};
+    const { payment_method: method, plan_id, phone, order_id, user_name, discount_pct } = request.data ?? {};
     const wallet = WALLETS[method];
     const plan = PLAN_ALIASES[String(plan_id ?? "").trim().toLowerCase()];
     const msisdn = String(phone ?? "").replace(/\D/g, "").replace(/^258/, "");
@@ -254,8 +253,12 @@ export const processDebitoPayment = onCall<ProcessRequest>(
       throw new HttpsError("invalid-argument", "order_id inválido.");
     }
 
+    const descontosPermitidos = [3, 4, 5, 8];
+    if (discount_pct !== undefined && discount_pct !== 0 && !descontosPermitidos.includes(discount_pct)) {
+      throw new HttpsError("invalid-argument", "Desconto invÃ¡lido.");
+    }
     let finalPrice = plan.price;
-    const pct = typeof discount_pct === "number" && discount_pct > 0 ? discount_pct : (offer ? 9 : 0);
+    const pct = descontosPermitidos.includes(discount_pct ?? 0) ? discount_pct! : 0;
     if (pct > 0 && (plan.id === "classe" || plan.id === "escola")) {
       finalPrice = Math.floor(plan.price * (100 - pct)) / 100;
     }

@@ -118,7 +118,7 @@ private fun CertificadoItemRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         LogoUniversidadeImage(
-            nomeOuCurso = certificado.curso,
+            nomeOuCurso = certificado.instituicao.ifBlank { certificado.curso },
             tamanho = 38.dp
         )
         Column(
@@ -128,7 +128,7 @@ private fun CertificadoItemRow(
         ) {
             Text(text = certificado.curso, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Text(
-                text = "${stringResource(R.string.campo_nota)}: ${certificado.nota} · ${certificado.ano}",
+                text = certificado.instituicao.ifBlank { certificado.curso },
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

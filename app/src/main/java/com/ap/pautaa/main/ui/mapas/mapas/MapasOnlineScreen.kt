@@ -94,7 +94,11 @@ fun MapasOnlineScreen(
             )
             val nomesDisciplinas = resultado.map { it.nome }
             val nivelCumprimento = NivelCumprimentoOnlineRepository.buscar(
-                firestore, salaId, trimestreAlvo, nomesDisciplinas
+                firestore,
+                salaId,
+                trimestreAlvo,
+                nomesDisciplinas,
+                extrairClasseDoNomeDaTurma(turmaNome)
             )
 
             if (escolaIdAtual.isNotBlank()) {

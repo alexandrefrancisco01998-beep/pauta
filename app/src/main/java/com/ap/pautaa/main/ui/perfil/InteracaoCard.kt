@@ -184,9 +184,15 @@ fun PerfilPainel(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        LogoUniversidadeImage(c.curso, tamanho = 38.dp)
-                        Text(c.curso, Modifier.weight(1f))
-                        Text("${c.ano}  ›", fontWeight = FontWeight.Bold)
+                        LogoUniversidadeImage(c.instituicao.ifBlank { c.curso }, tamanho = 38.dp)
+                        Column(Modifier.weight(1f)) {
+                            Text(c.curso, fontWeight = FontWeight.Medium)
+                            Text(
+                                c.instituicao.ifBlank { c.curso },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }

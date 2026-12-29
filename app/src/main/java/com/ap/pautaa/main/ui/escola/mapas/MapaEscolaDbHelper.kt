@@ -310,8 +310,8 @@ class MapaEscolaDbHelper(context: Context) :
                 val ad = cursor.getInt(idxAd)
 
                 val (_, discMap) = porSala.getOrPut(salaId) { turmaNome to LinkedHashMap() }
-                val porClasse = discMap.getOrPut(disciplina) { MutableList(6) { ApAd() } }
-                if (classeIndex in 0..5) porClasse[classeIndex] = ApAd(ap, ad)
+                val porClasse = discMap.getOrPut(disciplina) { MutableList(12) { ApAd() } }
+                if (classeIndex in 0..11) porClasse[classeIndex] = ApAd(ap, ad)
             }
         }
         return porSala.map { (salaId, par) ->

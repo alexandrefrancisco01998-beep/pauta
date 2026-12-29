@@ -6,8 +6,8 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 /**
- * Um par Aulas Planificadas / Aulas Dadas para uma disciplina, numa das 6 classes
- * (índice 0 = 1ª Classe ... índice 5 = 6ª Classe). Digitado manualmente pelo professor —
+ * Um par Aulas Planificadas / Aulas Dadas para uma disciplina, numa das 12 classes
+ * (índice 0 = 1ª Classe ... índice 11 = 12ª Classe). Digitado manualmente pelo professor —
  * não é calculado a partir de nenhum outro dado do app.
  */
 data class ApAd(
@@ -24,11 +24,11 @@ data class ApAd(
 
 /**
  * Uma linha da tabela "Nível de Cumprimento de programas de Ensino": uma disciplina,
- * com um ApAd para cada uma das 6 classes.
+ * com um ApAd para cada uma das 12 classes.
  */
 data class LinhaNivelCumprimento(
     val disciplina: String,
-    val porClasse: MutableList<ApAd> = MutableList(6) { ApAd() }
+    val porClasse: MutableList<ApAd> = MutableList(12) { ApAd() }
 ) {
     fun totalAp(): Int = porClasse.sumOf { it.ap }
     fun totalAd(): Int = porClasse.sumOf { it.ad }
@@ -123,7 +123,12 @@ class NivelCumprimentoDbHelper(context: Context) :
      * das linhas — assim, se uma disciplina for adicionada/removida na turma, a tabela
      * acompanha, preservando os valores já digitados para as que continuam.
      */
-    fun buscar(turmaId: Long, trimestre: Int, nomesDisciplinas: List<String>): NivelCumprimento {
+    fun buscar(
+        turmaId: Long,
+        trimestre: Int,
+        nomesDisciplinas: List<String>,
+        classeIndex: Int? = null
+    ): NivelCumprimento {
         val salvos = mutableMapOf<Pair<String, Int>, ApAd>()
 
         readableDatabase.query(
@@ -144,8 +149,17 @@ class NivelCumprimentoDbHelper(context: Context) :
             }
         }
 
-        val linhas = nomesDisciplinas.map { nome ->
-            val porClasse = MutableList(6) { classeIndex ->
+        val nomesComEspacos = nomesDisciplinas.toMutableList()
+        val quantidadeEsperada = classeIndex
+            ?.let { quantidadeDisciplinasPorClasse(it + 1) }
+        if (quantidadeEsperada != null) {
+            while (nomesComEspacos.size < quantidadeEsperada) {
+                nomesComEspacos += "Disciplina ${nomesComEspacos.size + 1}"
+            }
+        }
+
+        val linhas = nomesComEspacos.map { nome ->
+            val porClasse = MutableList(12) { classeIndex ->
                 salvos[nome to classeIndex] ?: ApAd()
             }
             LinhaNivelCumprimento(nome, porClasse)
@@ -176,8 +190,14 @@ class NivelCumprimentoDbHelper(context: Context) :
  */
 object NivelCumprimentoRepository {
 
-    fun buscar(context: Context, turmaId: Long, trimestre: Int, nomesDisciplinas: List<String>): NivelCumprimento =
-        NivelCumprimentoDbHelper.getInstance(context).buscar(turmaId, trimestre, nomesDisciplinas)
+    fun buscar(
+        context: Context,
+        turmaId: Long,
+        trimestre: Int,
+        nomesDisciplinas: List<String>,
+        classeIndex: Int? = null
+    ): NivelCumprimento = NivelCumprimentoDbHelper.getInstance(context)
+        .buscar(turmaId, trimestre, nomesDisciplinas, classeIndex)
 
     /** Salva apenas a célula (disciplina, classe) que mudou — chamada a cada edição de AP/AD. */
     fun salvarCelula(
@@ -195,24 +215,40 @@ object NivelCumprimentoRepository {
 }
 
 /**
- * Extrai o índice da classe (0 = 1ª Classe ... 5 = 6ª Classe) a partir do nome da turma,
+ * Extrai o índice da classe (0 = 1ª Classe ... 11 = 12ª Classe) a partir do nome da turma,
  * já que a entidade Turma não guarda esse campo separadamente.
  *
- * Procura o primeiro dígito de 1 a 6 seguido (com ou sem espaço) de "ª", "a" ou da palavra
+ * Procura o número de 1 a 12 seguido (com ou sem espaço) de "ª", "a" ou da palavra
  * "classe" — cobre nomes como "Turma A - 3ª Classe", "3a Classe", "Classe 3", "3ª".
  * Devolve null se não conseguir detectar, caso em que a UI deixa todas as colunas editáveis
  * em vez de travar a coluna errada.
  */
 fun extrairClasseDoNomeDaTurma(nomeTurma: String): Int? {
-    val regexClasseDepoisDoNumero = Regex("([1-6])\\s*[ªa°]?\\s*[Cc]lasse")
-    val regexClasseAntesDoNumero = Regex("[Cc]lasse\\s*([1-6])\\b")
-    val regexNumeroOrdinalSolto = Regex("\\b([1-6])\\s*[ª°]\\b")
+    val numeroClasse = "(1[0-2]|[1-9])"
+    val regexClasseDepoisDoNumero = Regex("$numeroClasse\\s*[ªa°]?\\s*[Cc]lasse")
+    val regexClasseAntesDoNumero = Regex("[Cc]lasse\\s*$numeroClasse\\b")
+    val regexNumeroOrdinalSolto = Regex("\\b$numeroClasse\\s*[ª°]")
 
     val match = regexClasseDepoisDoNumero.find(nomeTurma)
         ?: regexClasseAntesDoNumero.find(nomeTurma)
         ?: regexNumeroOrdinalSolto.find(nomeTurma)
 
     val numero = match?.groupValues?.get(1)?.toIntOrNull() ?: return null
-    if (numero !in 1..6) return null
+    if (numero !in 1..12) return null
     return numero - 1
 }
+
+fun quantidadeDisciplinasPorClasse(classe: Int): Int? = mapOf(
+    1 to 3,
+    2 to 3,
+    3 to 3,
+    4 to 6,
+    5 to 7,
+    6 to 7,
+    7 to 10,
+    8 to 13,
+    9 to 12,
+    10 to 10,
+    11 to 9,
+    12 to 9
+)[classe]

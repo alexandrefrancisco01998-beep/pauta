@@ -40,7 +40,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -239,11 +238,9 @@ private fun Conteudo(onBack: (() -> Unit)?, vm: PaymentViewModel) {
 
     if (ecra == Ecra.NUMEROS) {
         FormasDePagamento(
-            email = utilizador?.email.orEmpty(),
             numeros = numeros,
             atual = numero,
-            onEscolher = ::escolher,
-            onVoltar = { ecra = Ecra.PLANOS }
+            onEscolher = ::escolher
         )
         return
     }
@@ -637,11 +634,9 @@ private fun FolhaAssinatura(
 
 @Composable
 private fun FormasDePagamento(
-    email: String,
     numeros: List<String>,
     atual: String,
-    onEscolher: (String) -> Unit,
-    onVoltar: () -> Unit
+    onEscolher: (String) -> Unit
 ) {
     var aAdicionar by rememberSaveable { mutableStateOf(false) }
     var novo by rememberSaveable { mutableStateOf("") }
@@ -652,15 +647,6 @@ private fun FormasDePagamento(
             .safeDrawingPadding()
             .verticalScroll(rememberScrollState())
     ) {
-        Row(Modifier.padding(start = 8.dp, end = 16.dp, top = 24.dp, bottom = 20.dp)) {
-            IconButton(onClick = onVoltar) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar", tint = MaterialTheme.colorScheme.onSurface)
-            }
-            Column(Modifier.padding(start = 8.dp, top = 8.dp)) {
-                Text(stringResource(R.string.payment_formas_pagamento), color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-
         numeros.forEach { n ->
             val metodo = metodoDe(n) ?: return@forEach
             Row(

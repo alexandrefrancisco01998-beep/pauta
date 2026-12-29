@@ -67,7 +67,6 @@ class PaymentViewModel(app: Application) : AndroidViewModel(app) {
                         "payment_method" to method,
                         "phone" to phone,
                         "user_name" to userName,
-                        "offer" to (discountPct > 0),
                         "discount_pct" to discountPct
                     )
                 )

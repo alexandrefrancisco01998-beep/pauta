@@ -611,7 +611,7 @@ private fun TabelaResultadoEscola(turmasDisciplinas: List<TurmaDisciplinas>) {
 
 private const val LARGURA_ROTULO_DISCIPLINA_ESCOLA = 110
 private const val LARGURA_SUBCOL_NIVEL_ESCOLA = 40
-private val NOMES_CLASSES_ESCOLA = listOf("1ª Classe", "2ª Classe", "3ª Classe", "4ª Classe", "5ª Classe", "6ª Classe")
+private val NOMES_CLASSES_ESCOLA = (1..12).map { "$itª Classe" }
 
 private fun percStrEscola(n: Int, d: Int): String {
     if (d <= 0) return "0.0"
@@ -638,8 +638,8 @@ private fun TabelaNivelCumprimentoEscola(turmasNivel: List<TurmaNivelCumprimento
     val scrollState = rememberScrollState()
     val alturaTotalHeaderNivel = ALTURA_HEADER_GRUPO_ESCOLA + ALTURA_HEADER_SUB_ESCOLA
 
-    val totalApPorClasse = IntArray(6)
-    val totalAdPorClasse = IntArray(6)
+    val totalApPorClasse = IntArray(12)
+    val totalAdPorClasse = IntArray(12)
     linhasComTurma.forEach { (_, linha) ->
         linha.porClasse.forEachIndexed { i, apAd ->
             totalApPorClasse[i] += apAd.ap
@@ -730,7 +730,7 @@ private fun TabelaNivelCumprimentoEscola(turmasNivel: List<TurmaNivelCumprimento
         Row {
             val fundoTotal = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
             CelulaGradeEscola(stringResource(R.string.total), largura = LARGURA_ROTULO_DISCIPLINA_ESCOLA, altura = ALTURA_DADOS_ESCOLA, negrito = true, fundo = fundoTotal, tamanhoFonte = 12, maxLinhas = 1)
-            for (classeIndex in 0 until 6) {
+            for (classeIndex in 0 until 12) {
                 val ap = totalApPorClasse[classeIndex]
                 val ad = totalAdPorClasse[classeIndex]
                 CelulaGradeEscola(ap.toString(), largura = LARGURA_SUBCOL_NIVEL_ESCOLA, altura = ALTURA_DADOS_ESCOLA, negrito = true, fundo = fundoTotal, tamanhoFonte = 12, maxLinhas = 1)

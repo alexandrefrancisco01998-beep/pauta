@@ -103,6 +103,7 @@ class PerfilInteracaoViewModel : ViewModel() {
                     Certificado(
                         id = c.key ?: "",
                         curso = c.child("curso").getValue(String::class.java) ?: "",
+                        instituicao = c.child("instituicao").getValue(String::class.java) ?: "",
                         nota = c.child("nota").getValue(String::class.java) ?: "",
                         ano = c.child("ano").getValue(String::class.java) ?: "",
                         documentUrl = c.child("documentUrl").getValue(String::class.java) ?: "",

@@ -1141,12 +1141,13 @@ private fun formatarTempoAtras(context: android.content.Context, timestamp: Long
 }
 
 fun abreviarNomeEscola(nomeEscola: String): String {
-    if (nomeEscola.isBlank()) return "EPC de Ramique"
+    if (nomeEscola.isBlank()) return ""
     var res = nomeEscola.trim()
         .replace("Escola Primária Completa", "EPC")
         .replace("Escola Primária do 1º e 2º Grau", "EPC")
         .replace("Escola Primária do 1 e 2 Grau", "EPC")
         .replace("Escola Primária", "EP")
+        .replace("Escola Básica", "EB")
         .replace("Escola Secundária Geral", "ESG")
         .replace("Escola Secundária", "ES")
         .replace("Instituto Politécnico", "IP")

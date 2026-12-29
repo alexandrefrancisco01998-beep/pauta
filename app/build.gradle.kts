@@ -1,5 +1,3 @@
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.jetbrains.kotlin.android)
@@ -28,22 +26,6 @@ android {
         versionName = "7.3.7"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        val localProperties = Properties()
-        val localPropertiesFile = rootProject.file("local.properties")
-        if (localPropertiesFile.exists()) {
-            localProperties.load(localPropertiesFile.inputStream())
-        }
-
-        val geminiKey = project.findProperty("GEMINI_API_KEY") as String? ?: ""
-        buildConfigField("String", "GEMINI_API_KEY", "\"$geminiKey\"")
-
-        val visionKey = localProperties.getProperty("GOOGLE_CLOUD_VISION_API_KEY") ?: ""
-        buildConfigField("String", "GOOGLE_CLOUD_VISION_API_KEY", "\"$visionKey\"")
-
-        buildConfigField("String", "GEMINI_KEY_1", "\"${localProperties.getProperty("GEMINI_KEY_1") ?: ""}\"")
-        buildConfigField("String", "GEMINI_KEY_2", "\"${localProperties.getProperty("GEMINI_KEY_2") ?: ""}\"")
-        buildConfigField("String", "GEMINI_KEY_3", "\"${localProperties.getProperty("GEMINI_KEY_3") ?: ""}\"")
-        buildConfigField("String", "GEMINI_KEY_4", "\"${localProperties.getProperty("GEMINI_KEY_4") ?: ""}\"")
     }
 
     signingConfigs {
