@@ -356,10 +356,6 @@ fun gerarPdf(
                 document.add(tbl2)
 
                 if (nivel != null && nivel.linhas.isNotEmpty()) {
-                    val classeIndexNivel = extrairClasseDoNomeDaTurma(turmaNome)
-                    val linhasNivel = nivel.linhas.take(
-                        classeIndexNivel?.let { quantidadeDisciplinasPorClasse(it + 1) } ?: nivel.linhas.size
-                    )
                     document.add(Paragraph("\n"))
 
                     Paragraph(context.getString(R.string.pdf_mapa_titulo_nivel), fTitulo).apply {
@@ -371,13 +367,17 @@ fun gerarPdf(
                         document.add(this)
                     }
 
-                    val tbl3 = PdfPTable(4).apply {
+                    val numCols3 = 1 + 7 * 3
+                    val tbl3 = PdfPTable(numCols3).apply {
                         widthPercentage = 100f
-                        setWidths(floatArrayOf(8f, 4f, 4f, 4f))
+                        val w = FloatArray(numCols3)
+                        w[0] = 8f
+                        for (i in 1 until numCols3) w[i] = 4f
+                        setWidths(w)
                     }
                     adicionarCabecalhoNivelCumprimentoPDF(context, tbl3)
-                    linhasNivel.forEach { linha -> adicionarLinhaNivelCumprimentoPDF(tbl3, linha, classeIndexNivel, false) }
-                    adicionarLinhaTotalNivelCumprimentoPDF(context, tbl3, linhasNivel, classeIndexNivel)
+                    nivel.linhas.forEach { linha -> adicionarLinhaNivelCumprimentoPDF(tbl3, linha, false) }
+                    adicionarLinhaTotalNivelCumprimentoPDF(context, tbl3, nivel)
                     document.add(tbl3)
 
                     Paragraph(context.getString(R.string.pdf_mapa_legenda_nivel), fSub).apply {
@@ -484,37 +484,49 @@ fun adicionarCabecalhoNivelCumprimentoPDF(context: android.content.Context, tabl
     val fH = Font(Font.FontFamily.HELVETICA, 7f, Font.BOLD, BaseColor.BLACK)
     val fS = Font(Font.FontFamily.HELVETICA, 6f, Font.BOLD, BaseColor.BLACK)
 
-    table.addCell(celulaPdf("Disciplina", fH))
-    listOf("AP", "AD", "%").forEach { sub -> table.addCell(celulaPdf(sub, fS)) }
+    val nomesClassesTraduzidas = listOf(
+        String.format(context.getString(R.string.mapa_dialog_padrao_classe), 1),
+        String.format(context.getString(R.string.mapa_dialog_padrao_classe), 2),
+        String.format(context.getString(R.string.mapa_dialog_padrao_classe), 3),
+        String.format(context.getString(R.string.mapa_dialog_padrao_classe), 4),
+        String.format(context.getString(R.string.mapa_dialog_padrao_classe), 5),
+        String.format(context.getString(R.string.mapa_dialog_padrao_classe), 6)
+    )
+
+    table.addCell(celulaPdf(context.getString(R.string.pdf_mapa_col_classes), fH, colspan = 1, rowspan = 2))
+    nomesClassesTraduzidas.forEach { nome -> table.addCell(celulaPdf(nome.uppercase(), fH, colspan = 3)) }
+    table.addCell(celulaPdf(context.getString(R.string.pdf_mapa_col_total), fH, colspan = 3))
+
+    repeat(7) {
+        listOf("AP", "AD", "%").forEach { sub -> table.addCell(celulaPdf(sub, fS)) }
+    }
 }
 
-fun adicionarLinhaNivelCumprimentoPDF(table: PdfPTable, linha: LinhaNivelCumprimento, classeIndex: Int?, bold: Boolean) {
+fun adicionarLinhaNivelCumprimentoPDF(table: PdfPTable, linha: LinhaNivelCumprimento, bold: Boolean) {
     val estilo = if (bold) Font.BOLD else Font.NORMAL
     val f = Font(Font.FontFamily.HELVETICA, 7f, estilo, BaseColor.BLACK)
-    val par = classeIndex?.let { linha.porClasse.getOrElse(it) { ApAd() } } ?: ApAd()
     table.addCell(celulaPdf(linha.disciplina, f, alinhamento = Element.ALIGN_LEFT))
-    table.addCell(celulaPdf(par.ap.toString(), f))
-    table.addCell(celulaPdf(par.ad.toString(), f))
-    table.addCell(celulaPdf("${par.percentual()}%", f))
+    linha.porClasse.forEach { par ->
+        table.addCell(celulaPdf(par.ap.toString(), f))
+        table.addCell(celulaPdf(par.ad.toString(), f))
+        table.addCell(celulaPdf("${par.percentual()}%", f))
+    }
+    table.addCell(celulaPdf(linha.totalAp().toString(), f))
+    table.addCell(celulaPdf(linha.totalAd().toString(), f))
+    table.addCell(celulaPdf("${linha.totalPercentual()}%", f))
 }
 
-fun adicionarLinhaTotalNivelCumprimentoPDF(
-    context: android.content.Context,
-    table: PdfPTable,
-    linhas: List<LinhaNivelCumprimento>,
-    classeIndex: Int?
-) {
+fun adicionarLinhaTotalNivelCumprimentoPDF(context: android.content.Context, table: PdfPTable, nivel: NivelCumprimento) {
     val f = Font(Font.FontFamily.HELVETICA, 7f, Font.BOLD, BaseColor.BLACK)
     table.addCell(celulaPdf(context.getString(R.string.mapa_totais), f, alinhamento = Element.ALIGN_LEFT))
-    val totalAp = linhas.sumOf { linha -> classeIndex?.let { linha.porClasse.getOrElse(it) { ApAd() }.ap } ?: 0 }
-    val totalAd = linhas.sumOf { linha -> classeIndex?.let { linha.porClasse.getOrElse(it) { ApAd() }.ad } ?: 0 }
-    val percentual = if (totalAp <= 0) "0.0" else {
-        val valor = totalAd * 100.0 / totalAp
-        if (valor >= 99.95) "100" else String.format("%.1f", valor)
+    for (classeIndex in 0 until 6) {
+        table.addCell(celulaPdf(nivel.totalColunaAp(classeIndex).toString(), f))
+        table.addCell(celulaPdf(nivel.totalColunaAd(classeIndex).toString(), f))
+        table.addCell(celulaPdf("${nivel.totalColunaPercentual(classeIndex)}%", f))
     }
-    table.addCell(celulaPdf(totalAp.toString(), f))
-    table.addCell(celulaPdf(totalAd.toString(), f))
-    table.addCell(celulaPdf("$percentual%", f))
+    table.addCell(celulaPdf(nivel.totalGeralAp().toString(), f))
+    table.addCell(celulaPdf(nivel.totalGeralAd().toString(), f))
+    table.addCell(celulaPdf("${nivel.totalGeralPercentual()}%", f))
 }
 
 fun celulaPdf(
@@ -691,7 +703,7 @@ private fun TrimestreConteudo(
         if (nivelCumprimento != null) {
             TabelaNivelCumprimento(
                 dados = nivelCumprimento!!,
-                classeIndexTurma = classeIndexDaTurma,
+                classeEditavelIndex = classeIndexDaTurma,
                 onCelulaChange = onSalvarNivelCumprimento
             )
         }
@@ -1011,18 +1023,10 @@ const val LARGURA_SUBCOL_NIVEL = 40
 @Composable
 fun TabelaNivelCumprimento(
     dados: NivelCumprimento,
-    classeIndexTurma: Int?,
+    classeEditavelIndex: Int?,
     onCelulaChange: OnSalvarCelulaNivel
 ) {
-    val quantidadeDisciplinas = classeIndexTurma
-        ?.let { quantidadeDisciplinasPorClasse(it + 1) }
-    val linhasVisiveis = if (quantidadeDisciplinas != null) {
-        dados.linhas.take(quantidadeDisciplinas)
-    } else {
-        dados.linhas
-    }
-
-    if (linhasVisiveis.isEmpty()) {
+    if (dados.linhas.isEmpty()) {
         Text(
             stringResource(R.string.mapas_sem_disciplinas),
             fontSize = 13.sp,
@@ -1032,10 +1036,19 @@ fun TabelaNivelCumprimento(
         return
     }
 
-    val scrollState = rememberScrollState()
+    val nomesClassesTraduzidas = listOf(
+        stringResource(R.string.mapa_dialog_padrao_classe, 1),
+        stringResource(R.string.mapa_dialog_padrao_classe, 2),
+        stringResource(R.string.mapa_dialog_padrao_classe, 3),
+        stringResource(R.string.mapa_dialog_padrao_classe, 4),
+        stringResource(R.string.mapa_dialog_padrao_classe, 5),
+        stringResource(R.string.mapa_dialog_padrao_classe, 6)
+    )
 
-    fun editarCelula(linhaIndex: Int, novoAp: Int? = null, novoAd: Int? = null) {
-        val classeIndex = classeIndexTurma ?: return
+    val scrollState = rememberScrollState()
+    val alturaTotalHeaderNivel = ALTURA_HEADER_GRUPO + ALTURA_HEADER_SUB
+
+    fun editarCelula(linhaIndex: Int, classeIndex: Int, novoAp: Int? = null, novoAd: Int? = null) {
         val novasLinhas = dados.linhas.map { it.copy(porClasse = it.porClasse.toMutableList()) }.toMutableList()
         val linha = novasLinhas[linhaIndex]
         val atual = linha.porClasse[classeIndex]
@@ -1050,7 +1063,7 @@ fun TabelaNivelCumprimento(
             .horizontalScroll(scrollState)
             .padding(horizontal = 20.dp)
     ) {
-        if (classeIndexTurma == null) {
+        if (classeEditavelIndex == null) {
             Text(
                 stringResource(R.string.mapas_aviso_classe_nao_identificada),
                 fontSize = 11.sp,
@@ -1059,43 +1072,91 @@ fun TabelaNivelCumprimento(
             )
         }
 
-        Row(modifier = Modifier.background(MaterialTheme.colorScheme.background).zIndex(2f)) {
-            CelulaGrade("Disciplina", largura = LARGURA_ROTULO_DISCIPLINA, altura = ALTURA_HEADER_GRUPO + ALTURA_HEADER_SUB, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
-            listOf("AP", "AD", "%").forEach { sub ->
+        Row(
+            modifier = Modifier
+                .background(MaterialTheme.colorScheme.background)
+                .zIndex(2f)
+        ) {
+            CelulaGrade(stringResource(R.string.pdf_mapa_col_classes), largura = LARGURA_ROTULO_DISCIPLINA, altura = alturaTotalHeaderNivel, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
+            nomesClassesTraduzidas.forEach { nomeClasse ->
+                Column {
+                    CelulaGrade(
+                        texto = nomeClasse,
+                        largura = 3 * LARGURA_SUBCOL_NIVEL,
+                        altura = ALTURA_HEADER_GRUPO,
+                        negrito = true,
+                        fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                        tamanhoFonte = 10,
+                        maxLinhas = 1
+                    )
+                    Row {
+                        listOf("AP", "AD", "%").forEach { sub ->
+                            CelulaGrade(
+                                texto = sub,
+                                largura = LARGURA_SUBCOL_NIVEL,
+                                altura = ALTURA_HEADER_SUB,
+                                negrito = true,
+                                fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                                tamanhoFonte = 10,
+                                maxLinhas = 1
+                            )
+                        }
+                    }
+                }
+            }
+            Column {
                 CelulaGrade(
-                    texto = sub,
-                    largura = LARGURA_SUBCOL_NIVEL,
-                    altura = ALTURA_HEADER_GRUPO + ALTURA_HEADER_SUB,
+                    texto = stringResource(R.string.mapa_col_total),
+                    largura = 3 * LARGURA_SUBCOL_NIVEL,
+                    altura = ALTURA_HEADER_GRUPO,
                     negrito = true,
-                    fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                    fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                     tamanhoFonte = 10,
                     maxLinhas = 1
                 )
+                Row {
+                    listOf("AP", "AD", "%").forEach { sub ->
+                        CelulaGrade(
+                            texto = sub,
+                            largura = LARGURA_SUBCOL_NIVEL,
+                            altura = ALTURA_HEADER_SUB,
+                            negrito = true,
+                            fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f),
+                            tamanhoFonte = 10,
+                            maxLinhas = 1
+                        )
+                    }
+                }
             }
         }
 
-        linhasVisiveis.forEachIndexed { linhaIndex, linha ->
-            val par = classeIndexTurma?.let { linha.porClasse.getOrElse(it) { ApAd() } } ?: ApAd()
+        dados.linhas.forEachIndexed { linhaIndex, linha ->
             Row {
                 CelulaGrade(linha.disciplina, largura = LARGURA_ROTULO_DISCIPLINA, altura = ALTURA_DADOS, negrito = false, tamanhoFonte = 12, maxLinhas = 2)
-                CelulaNumeroEditavel(par.ap, classeIndexTurma != null) { novo -> editarCelula(linhaIndex, novoAp = novo) }
-                CelulaNumeroEditavel(par.ad, classeIndexTurma != null) { novo -> editarCelula(linhaIndex, novoAd = novo) }
-                CelulaGrade("${par.percentual()}%", largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, tamanhoFonte = 11, maxLinhas = 1)
+                linha.porClasse.forEachIndexed { classeIndex, par ->
+                    val editavel = classeEditavelIndex == null || classeEditavelIndex == classeIndex
+                    CelulaNumeroEditavel(par.ap, editavel) { novo -> editarCelula(linhaIndex, classeIndex, novoAp = novo) }
+                    CelulaNumeroEditavel(par.ad, editavel) { novo -> editarCelula(linhaIndex, classeIndex, novoAd = novo) }
+                    CelulaGrade("${par.percentual()}%", largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, tamanhoFonte = 11, maxLinhas = 1)
+                }
+                CelulaGrade(linha.totalAp().toString(), largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
+                CelulaGrade(linha.totalAd().toString(), largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 12, maxLinhas = 1)
+                CelulaGrade("${linha.totalPercentual()}%", largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, tamanhoFonte = 11, maxLinhas = 1)
             }
         }
 
         Row {
             CelulaGrade(stringResource(R.string.mapa_totais), largura = LARGURA_ROTULO_DISCIPLINA, altura = ALTURA_DADOS, negrito = true, fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f), tamanhoFonte = 12, maxLinhas = 1)
-            val totalAp = linhasVisiveis.sumOf { linha -> classeIndexTurma?.let { linha.porClasse.getOrElse(it) { ApAd() }.ap } ?: 0 }
-            val totalAd = linhasVisiveis.sumOf { linha -> classeIndexTurma?.let { linha.porClasse.getOrElse(it) { ApAd() }.ad } ?: 0 }
-            val percentual = if (totalAp <= 0) "0.0" else {
-                val valor = totalAd * 100.0 / totalAp
-                if (valor >= 99.95) "100" else String.format("%.1f", valor)
+            for (classeIndex in 0 until 6) {
+                val fundo = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                CelulaGrade(dados.totalColunaAp(classeIndex).toString(), largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, fundo = fundo, tamanhoFonte = 12, maxLinhas = 1)
+                CelulaGrade(dados.totalColunaAd(classeIndex).toString(), largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, fundo = fundo, tamanhoFonte = 12, maxLinhas = 1)
+                CelulaGrade("${dados.totalColunaPercentual(classeIndex)}%", largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, fundo = fundo, tamanhoFonte = 11, maxLinhas = 1)
             }
-            val fundoTotal = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-            CelulaGrade(totalAp.toString(), largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, fundo = fundoTotal, tamanhoFonte = 12, maxLinhas = 1)
-            CelulaGrade(totalAd.toString(), largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, fundo = fundoTotal, tamanhoFonte = 12, maxLinhas = 1)
-            CelulaGrade("$percentual%", largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, fundo = fundoTotal, tamanhoFonte = 11, maxLinhas = 1)
+            val fundoGeral = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+            CelulaGrade(dados.totalGeralAp().toString(), largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, fundo = fundoGeral, tamanhoFonte = 12, maxLinhas = 1)
+            CelulaGrade(dados.totalGeralAd().toString(), largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, fundo = fundoGeral, tamanhoFonte = 12, maxLinhas = 1)
+            CelulaGrade("${dados.totalGeralPercentual()}%", largura = LARGURA_SUBCOL_NIVEL, altura = ALTURA_DADOS, negrito = true, fundo = fundoGeral, tamanhoFonte = 11, maxLinhas = 1)
         }
 
         Text(
