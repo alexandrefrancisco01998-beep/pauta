@@ -12,12 +12,10 @@ import androidx.lifecycle.viewModelScope
 import com.ap.pautaa.R
 import com.ap.pautaa.pro.Feature
 import com.ap.pautaa.pro.ProStatusChecker
-import com.google.firebase.Firebase
-import com.google.firebase.ai.ai
-import com.google.firebase.ai.type.GenerativeBackend
-import com.google.firebase.ai.type.content
-import com.google.firebase.ai.type.generationConfig
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.functions.FirebaseFunctionsException
+import com.google.firebase.functions.ktx.functions
+import com.google.firebase.ktx.Firebase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -116,22 +115,6 @@ class ImportarFotoViewModel : ViewModel() {
         private const val KEY_DATA_ULTIMO = "data_ultimo_uso"
         private const val KEY_USOS_HOJE   = "usos_hoje"
         private const val LIMITE_DIARIO   = 20
-        private val PROMPT_EXTRACAO_NOMES = """
-            Esta imagem contém uma lista de alunos moçambicanos numa tabela manuscrita.
-            Extrai os nomes completos dos alunos e determina o género de cada um.
-
-            Regras de extração:
-            - Não incluas números de ordem, notas nem valores numéricos.
-            - Não incluas cabeçalhos como "Nome", "N°" ou "ACS".
-            - Junta o primeiro nome e o apelido, mesmo que estejam separados por espaço largo.
-
-            Regras de género:
-            - Usa "H" para masculino e "M" para feminino.
-            - Se não tiveres a certeza do género, usa "".
-
-            Responde apenas com JSON válido, sem explicações nem markdown, neste formato:
-            {"nomes":[{"nome":"João Silva","genero":"H"},{"nome":"Fátima Mussa","genero":"M"}]}
-        """.trimIndent()
 
         private fun dataHoje(): String =
             SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
@@ -260,14 +243,7 @@ class ImportarFotoViewModel : ViewModel() {
             val cicloJob = launch { ciclarEstados(context) }
             try {
                 val base64 = uriParaBase64(context, uri)
-                val imageBytes = Base64.decode(base64, Base64.NO_WRAP)
-                val bitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.size)
-                    ?: throw Exception(context.getString(R.string.erro_imagem_processamento))
-                val texto = try {
-                    chamarGeminiPeloApp(bitmap)
-                } finally {
-                    bitmap.recycle()
-                }
+                val texto  = chamarFunctionExtrairNomes(base64)
                 val nomes  = withContext(Dispatchers.Default) { interpretarRespostaGemini(texto) }
 
                 cicloJob.cancel()
@@ -317,23 +293,27 @@ class ImportarFotoViewModel : ViewModel() {
         }
     }
 
-    private suspend fun chamarGeminiPeloApp(bitmap: Bitmap): String {
-        val model = Firebase.ai.generativeModel(
-            modelName = "gemini-2.5-flash",
-                generationConfig = generationConfig {
-                    responseMimeType = "application/json"
-                    maxOutputTokens = 8192
-                    temperature = 0.1f
-                }
-            )
+    private suspend fun chamarFunctionExtrairNomes(base64Image: String): String {
+        try {
+            val resultado = Firebase.functions
+                .getHttpsCallable("extrairNomesFoto")
+                .call(hashMapOf("base64Image" to base64Image))
+                .await()
 
-        val prompt = content {
-            image(bitmap)
-            text(PROMPT_EXTRACAO_NOMES)
+            @Suppress("UNCHECKED_CAST")
+            val dados = resultado.getData() as? Map<String, Any>
+                ?: throw Exception("Resposta vazia")
+
+            return dados["texto"] as? String
+                ?: throw Exception("Resposta vazia")
+        } catch (e: FirebaseFunctionsException) {
+            throw when (e.code) {
+                FirebaseFunctionsException.Code.UNAVAILABLE -> Exception("503")
+                FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED -> Exception("429")
+                FirebaseFunctionsException.Code.UNAUTHENTICATED -> Exception("401")
+                else -> Exception(e.message ?: "Erro na função")
+            }
         }
-
-        return model.generateContent(prompt).text
-            ?: throw Exception("Resposta vazia do Gemini")
     }
 
     private fun interpretarRespostaGemini(textoResposta: String): List<NomeDetectado> {
