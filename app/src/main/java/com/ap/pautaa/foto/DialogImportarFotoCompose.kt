@@ -13,9 +13,8 @@ import com.ap.pautaa.R
 import com.ap.pautaa.pro.Feature
 import com.ap.pautaa.pro.ProStatusChecker
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.functions.FirebaseFunctionsException
-import com.google.firebase.functions.ktx.functions
-import com.google.firebase.ktx.Firebase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -279,7 +278,7 @@ class ImportarFotoViewModel : ViewModel() {
 
     private suspend fun chamarFunctionExtrairNomes(base64Image: String): String {
         try {
-            val resultado = Firebase.functions
+            val resultado = FirebaseFunctions.getInstance()
                 .getHttpsCallable("extrairNomesFoto")
                 .call(hashMapOf("base64Image" to base64Image))
                 .await()
