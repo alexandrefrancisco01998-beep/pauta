@@ -12,16 +12,28 @@ import { getUserPlanLevel } from "./debitoPay";
 
 const KEY_1 = defineSecret("GEMINI_API_KEY_1");
 const KEY_2 = defineSecret("GEMINI_API_KEY_2");
+const KEY_3 = defineSecret("GEMINI_API_KEY_3");
+const KEY_4 = defineSecret("GEMINI_API_KEY_4");
+const KEY_5 = defineSecret("GEMINI_API_KEY_5");
+const KEY_6 = defineSecret("GEMINI_API_KEY_6");
+const KEY_7 = defineSecret("GEMINI_API_KEY_7");
+const KEY_8 = defineSecret("GEMINI_API_KEY_8");
 
 const GEMINI_KEYS = [
   KEY_1,
   KEY_2,
+  KEY_3,
+  KEY_4,
+  KEY_5,
+  KEY_6,
+  KEY_7,
+  KEY_8,
 ];
 
-const GEMINI_MODEL = "gemini-2.5-flash";
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
 const COOLDOWN_MS = 60_000;
 const REQUEST_TIMEOUT_MS = 45_000;
-const MAX_FALLBACK_KEYS = Math.min(3, GEMINI_KEYS.length);
+const MAX_FALLBACK_KEYS = GEMINI_KEYS.length;
 const MAX_BASE64_CHARS = 6_000_000;
 
 const cooldownUntil: number[] = GEMINI_KEYS.map(() => 0);
@@ -79,7 +91,7 @@ Regras de género:
 - Usa "H" para masculino e "M" para feminino
 - Considera nomes moçambicanos comuns como Custódio, Cremildo, Salomão (H)
   e Deolinda, Florência, Inocência (M)
-- Se não tiveres a certeza do género, usa ""
+- Se não tiveres a certeza do género, usa "N"
 `.trim();
 
 const RESPONSE_SCHEMA = {
@@ -91,7 +103,7 @@ const RESPONSE_SCHEMA = {
         type: "OBJECT",
         properties: {
           nome: { type: "STRING" },
-          genero: { type: "STRING", enum: ["H", "M", ""] },
+          genero: { type: "STRING", enum: ["H", "M", "N"] },
         },
         required: ["nome", "genero"],
       },
@@ -232,6 +244,7 @@ export const extrairNomesFoto = onCall(
     const requestBody = {
       contents: [
         {
+          role: "user",
           parts: [
             { text: PROMPT },
             {
@@ -244,10 +257,10 @@ export const extrairNomesFoto = onCall(
         },
       ],
       generationConfig: {
-        temperature: 0.1,
         maxOutputTokens: 8192,
         response_mime_type: "application/json",
         response_schema: RESPONSE_SCHEMA,
+        thinkingConfig: { thinkingLevel: "minimal" },
       },
     };
 
