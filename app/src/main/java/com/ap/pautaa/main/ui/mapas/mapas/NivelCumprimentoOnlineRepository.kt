@@ -48,8 +48,7 @@ object NivelCumprimentoOnlineRepository {
         firestore: FirebaseFirestore,
         salaId: String,
         trimestre: Int,
-        nomesDisciplinas: List<String>,
-        classeIndex: Int? = null
+        nomesDisciplinas: List<String>
     ): NivelCumprimento {
         val salvos = mutableMapOf<Pair<String, Int>, ApAd>()
 
@@ -72,16 +71,7 @@ object NivelCumprimentoOnlineRepository {
             Log.e(TAG, "Erro ao buscar nível de cumprimento (sala=$salaId, trimestre=$trimestre): ${e.message}")
         }
 
-        val nomesComEspacos = nomesDisciplinas.toMutableList()
-        val quantidadeEsperada = classeIndex
-            ?.let { quantidadeDisciplinasPorClasse(it + 1) }
-        if (quantidadeEsperada != null) {
-            while (nomesComEspacos.size < quantidadeEsperada) {
-                nomesComEspacos += "Disciplina ${nomesComEspacos.size + 1}"
-            }
-        }
-
-        val linhas = nomesComEspacos.map { nome ->
+        val linhas = nomesDisciplinas.map { nome ->
             val porClasse = MutableList(12) { indiceClasse ->
                 salvos[nome to indiceClasse] ?: ApAd()
             }

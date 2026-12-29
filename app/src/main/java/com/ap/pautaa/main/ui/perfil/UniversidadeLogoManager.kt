@@ -74,6 +74,11 @@ object UniversidadeLogoManager {
         }
     }
 
+    fun nomeAbreviado(nomeOuQuery: String): String {
+        val item = encontrarUniversidade(nomeOuQuery) ?: return nomeOuQuery.trim()
+        return item.nome.substringBefore(" - ").trim().ifBlank { item.id.uppercase() }
+    }
+
     private fun normalizarTexto(texto: String): String {
         return texto.lowercase()
             .replace("universidade ", "").replace("instituto ", "").replace("superior ", "")

@@ -128,7 +128,9 @@ private fun CertificadoItemRow(
         ) {
             Text(text = certificado.curso, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Text(
-                text = certificado.instituicao.ifBlank { certificado.curso },
+                text = UniversidadeLogoManager.nomeAbreviado(
+                    certificado.instituicao.ifBlank { certificado.curso }
+                ),
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

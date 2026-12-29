@@ -97,8 +97,7 @@ fun MapasOnlineScreen(
                 firestore,
                 salaId,
                 trimestreAlvo,
-                nomesDisciplinas,
-                extrairClasseDoNomeDaTurma(turmaNome)
+                nomesDisciplinas
             )
 
             if (escolaIdAtual.isNotBlank()) {

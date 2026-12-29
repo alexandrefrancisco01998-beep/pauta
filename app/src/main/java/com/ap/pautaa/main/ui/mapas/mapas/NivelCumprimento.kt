@@ -126,8 +126,7 @@ class NivelCumprimentoDbHelper(context: Context) :
     fun buscar(
         turmaId: Long,
         trimestre: Int,
-        nomesDisciplinas: List<String>,
-        classeIndex: Int? = null
+        nomesDisciplinas: List<String>
     ): NivelCumprimento {
         val salvos = mutableMapOf<Pair<String, Int>, ApAd>()
 
@@ -149,16 +148,7 @@ class NivelCumprimentoDbHelper(context: Context) :
             }
         }
 
-        val nomesComEspacos = nomesDisciplinas.toMutableList()
-        val quantidadeEsperada = classeIndex
-            ?.let { quantidadeDisciplinasPorClasse(it + 1) }
-        if (quantidadeEsperada != null) {
-            while (nomesComEspacos.size < quantidadeEsperada) {
-                nomesComEspacos += "Disciplina ${nomesComEspacos.size + 1}"
-            }
-        }
-
-        val linhas = nomesComEspacos.map { nome ->
+        val linhas = nomesDisciplinas.map { nome ->
             val porClasse = MutableList(12) { classeIndex ->
                 salvos[nome to classeIndex] ?: ApAd()
             }
@@ -194,10 +184,9 @@ object NivelCumprimentoRepository {
         context: Context,
         turmaId: Long,
         trimestre: Int,
-        nomesDisciplinas: List<String>,
-        classeIndex: Int? = null
+        nomesDisciplinas: List<String>
     ): NivelCumprimento = NivelCumprimentoDbHelper.getInstance(context)
-        .buscar(turmaId, trimestre, nomesDisciplinas, classeIndex)
+        .buscar(turmaId, trimestre, nomesDisciplinas)
 
     /** Salva apenas a célula (disciplina, classe) que mudou — chamada a cada edição de AP/AD. */
     fun salvarCelula(

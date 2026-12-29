@@ -131,6 +131,7 @@ private const val DESCONTO_NO_SERVIDOR = false
 
 private fun metodoDe(numero: String) = metodos.firstOrNull { it.regex.matches(numero) }
 private fun formatar(n: String) = "+258 ${n.take(2)} ${n.drop(2).take(3)} ${n.drop(5)}"
+private fun formatarNumeroLocal(n: String) = "${n.take(2)} ${n.drop(2).take(3)} ${n.drop(5)}"
 private fun Plan.preco(descontoPct: Int): Double = if (descontoPct > 0) floor(price * (100 - descontoPct)) / 100.0 else price
 private fun mt(valor: Double) = String.format(Locale.US, "%.2f MT", valor)
 
@@ -248,11 +249,8 @@ private fun Conteudo(onBack: (() -> Unit)?, vm: PaymentViewModel) {
     Surface(Modifier.fillMaxSize()) {
         Column(
             Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 12.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+
         ) {
             plans.forEach { p ->
                 CartaoPlano(
@@ -643,25 +641,39 @@ private fun FormasDePagamento(
 
     Column(
         Modifier.fillMaxSize()
-            .background(Color.White)
+            .background(MaterialTheme.colorScheme.background)
             .safeDrawingPadding()
             .verticalScroll(rememberScrollState())
     ) {
         numeros.forEach { n ->
             val metodo = metodoDe(n) ?: return@forEach
-            Row(
-                Modifier.fillMaxWidth()
-                    .height(72.dp)
-                    .clickable { onEscolher(n) }
-                    .padding(horizontal = 24.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 6.dp)
+                    .clickable { onEscolher(n) },
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = if (n == atual) MaterialTheme.colorScheme.primaryContainer
+                    else MaterialTheme.colorScheme.surfaceContainerLow
+                ),
+                border = BorderStroke(
+                    1.dp,
+                    if (n == atual) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.outlineVariant
+                )
             ) {
-                Logo(metodo)
-                Spacer(Modifier.width(16.dp))
-                Text("${metodo.name} • ${formatar(n)}", Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp)
-                if (n == atual) {
-                    Box(Modifier.size(22.dp).background(MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Check, "Selecionado", Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onPrimary)
+                Row(
+                    Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Logo(metodo)
+                    Spacer(Modifier.width(16.dp))
+                    Text(formatarNumeroLocal(n), Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp)
+                    if (n == atual) {
+                        Box(Modifier.size(22.dp).background(MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.Check, "Selecionado", Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onPrimary)
+                        }
                     }
                 }
             }
@@ -675,42 +687,34 @@ private fun FormasDePagamento(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 14.sp
         )
-        Card(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .clickable { novo = ""; aAdicionar = true },
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+                .clickable { novo = ""; aAdicionar = true }
+                .padding(horizontal = 24.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(36.dp)
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.Default.Add,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        Icons.Default.Add,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
-                Text(
-                    stringResource(R.string.payment_adicionar_outro_numero),
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
-                )
             }
+            Text(
+                stringResource(R.string.payment_adicionar_outro_numero),
+                color = MaterialTheme.colorScheme.primary,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 

@@ -108,9 +108,8 @@ fun MapasScreen(
                 turmaIdLong, trimestreAlvo, nomeTurma, alunoHelper, disciplinas, regrasAtuais
             )
             val nomesDisciplinas = disciplinas.map { it.nome }
-            val classeIndex = extrairClasseDoNomeDaTurma(nomeTurma)
             val nivelCumprimento = NivelCumprimentoRepository.buscar(
-                context, turmaIdLong, trimestreAlvo, nomesDisciplinas, classeIndex
+                context, turmaIdLong, trimestreAlvo, nomesDisciplinas
             )
 
             withContext(Dispatchers.Main) {

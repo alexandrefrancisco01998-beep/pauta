@@ -188,7 +188,7 @@ fun PerfilPainel(
                         Column(Modifier.weight(1f)) {
                             Text(c.curso, fontWeight = FontWeight.Medium)
                             Text(
-                                c.instituicao.ifBlank { c.curso },
+                                UniversidadeLogoManager.nomeAbreviado(c.instituicao.ifBlank { c.curso }),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
