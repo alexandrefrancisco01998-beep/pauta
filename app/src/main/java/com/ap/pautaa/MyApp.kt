@@ -8,6 +8,7 @@ import com.ap.pautaa.main.theme.AppSettings
 import com.ap.pautaa.pro.ProStatusChecker
 import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.FirebaseAppCheck
+import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.firestore.FirebaseFirestore
@@ -24,9 +25,12 @@ class MyApp : Application() {
         // ── FIREBASE ──────────────────────────────────────────────────────────
         FirebaseApp.initializeApp(this)
 
-        FirebaseAppCheck.getInstance().installAppCheckProviderFactory(
+        val appCheckProvider = if (BuildConfig.DEBUG) {
+            DebugAppCheckProviderFactory.getInstance()
+        } else {
             PlayIntegrityAppCheckProviderFactory.getInstance()
-        )
+        }
+        FirebaseAppCheck.getInstance().installAppCheckProviderFactory(appCheckProvider)
 
         FirebaseDatabase.getInstance().setPersistenceEnabled(true)
 
