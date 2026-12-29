@@ -3,9 +3,15 @@ package com.ap.pautaa.main.ui.disciplinas.components
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,13 +33,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -44,11 +45,13 @@ fun CardMapasTopo(
     onCriarAgora: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var visivel by rememberSaveable { mutableStateOf(true) }
+    val context = LocalContext.current
+    val estado = CartaoMapasEstado.estado
 
     AnimatedVisibility(
-        visible = visivel,
-        exit = shrinkVertically() + fadeOut()
+        visible = estado == EstadoCartao.ABERTO || estado == EstadoCartao.A_DESCER,
+        enter = expandVertically(tween(500), expandFrom = Alignment.Top) + fadeIn(tween(500)),
+        exit = shrinkVertically(tween(500), shrinkTowards = Alignment.Top) + fadeOut(tween(350))
     ) {
         Card(
             modifier = modifier
@@ -69,7 +72,7 @@ fun CardMapasTopo(
                     horizontalArrangement = Arrangement.End
                 ) {
                     IconButton(
-                        onClick = { visivel = false },
+                        onClick = { CartaoMapasEstado.guardar(context) },
                         modifier = Modifier.size(36.dp)
                     ) {
                         Icon(
@@ -86,21 +89,11 @@ fun CardMapasTopo(
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     modifier = Modifier.padding(end = 12.dp)
                 ) {
-                    Box(
+                    AzulejoMapas(
                         modifier = Modifier
-                            .size(width = 56.dp, height = 61.dp)
-                            .background(Color(0xFF1480D8), RoundedCornerShape(14.dp))
-                            .padding(bottom = 5.dp)
-                            .background(Color(0xFF1CB0F6), RoundedCornerShape(14.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = stringResource(R.string.disciplinas_mapa_trimestral).take(1).uppercase(),
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color.White
-                        )
-                    }
+                            .onGloballyPositioned { CartaoMapasEstado.posCartao = it.positionInWindow() }
+                            .alpha(if (estado == EstadoCartao.ABERTO) 1f else 0f)
+                    )
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(

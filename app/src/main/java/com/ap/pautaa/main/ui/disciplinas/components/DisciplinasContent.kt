@@ -9,6 +9,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.ap.pautaa.R
@@ -30,7 +34,16 @@ fun DisciplinasContent(
     var disciplinaParaEditar by remember { mutableStateOf<DisciplinaModel?>(null) }
     var disciplinaParaApagar by remember { mutableStateOf<DisciplinaModel?>(null) }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    val context = LocalContext.current
+    var posEcra by remember { mutableStateOf(Offset.Zero) }
+    // antes do primeiro desenho, para o cartão não piscar
+    remember { CartaoMapasEstado.carregar(context); true }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .onGloballyPositioned { posEcra = it.positionInWindow() }
+    ) {
         when (uiState) {
             is DisciplinasUiState.Loading -> {
                 CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
@@ -50,33 +63,65 @@ fun DisciplinasContent(
                         modifier = Modifier.align(Alignment.Center)
                     )
                 } else {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 16.dp),
-                        contentPadding = PaddingValues(top = 16.dp, bottom = 96.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        if (onMapas != null) {
-                            item(key = "card_mapas_topo") {
-                                CardMapasTopo(onCriarAgora = onMapas)
+                    if (onMapas != null) {
+                        DisposableEffect(Unit) {
+                            CartaoMapasEstado.disponivel = true
+                            onDispose {
+                                CartaoMapasEstado.terminar()
+                                CartaoMapasEstado.disponivel = false
                             }
                         }
+                    }
+                    Column(modifier = Modifier.fillMaxSize()) {
+                    // Fora da lista: não sai do ecrã ao deslizar, só com o X
+                    if (onMapas != null) {
+                        CardMapasTopo(
+                            onCriarAgora = onMapas,
+                            modifier = Modifier.padding(start = 13.dp, end = 13.dp, top = 16.dp)
+                        )
+                    }
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .padding(horizontal = 13.dp),
+                        contentPadding = PaddingValues(top = 16.dp, bottom = 96.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        // Duas colunas; os dois cartões de cada linha ficam com a mesma altura
                         items(
-                            items = uiState.disciplinas,
-                            key = { it.id }
-                        ) { disciplina ->
-                            DisciplinaCard(
-                                disciplina = disciplina,
-                                onClick = { onAbrirDisciplina(disciplina) },
-                                onEditar = { disciplinaParaEditar = disciplina },
-                                onApagar = { disciplinaParaApagar = disciplina }
-                            )
+                            items = uiState.disciplinas.chunked(2),
+                            key = { linha -> linha.first().id }
+                        ) { linha ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(IntrinsicSize.Max),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                linha.forEach { disciplina ->
+                                    key(disciplina.id) {
+                                        DisciplinaCard(
+                                            disciplina = disciplina,
+                                            onClick = { onAbrirDisciplina(disciplina) },
+                                            onEditar = { disciplinaParaEditar = disciplina },
+                                            onApagar = { disciplinaParaApagar = disciplina },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .fillMaxHeight()
+                                        )
+                                    }
+                                }
+                                if (linha.size == 1) Spacer(modifier = Modifier.weight(1f))
+                            }
                         }
+                    }
                     }
                 }
             }
         }
+
+        VooCartaoMapas(posEcra)
 
         FloatingActionButton(
             onClick = { sheetAberto = true },

@@ -29,6 +29,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -94,64 +104,67 @@ fun IconeDisciplina(inicial: String, modifier: Modifier = Modifier) {
     }
 }
 
+private val CorCartao = Color(0xFF424242)
+private val CorCartaoPremido = Color(0xFF525252)
+
+// Texto sem as folgas do tema, para as medidas baterem com o HTML
+private fun estiloCartao(tamanho: TextUnit, altura: TextUnit, peso: FontWeight) = TextStyle(
+    color = Color.White,
+    fontFamily = FontFamily.Default,
+    fontSize = tamanho,
+    lineHeight = altura,
+    fontWeight = peso,
+    letterSpacing = 0.sp,
+    platformStyle = PlatformTextStyle(includeFontPadding = false),
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+)
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DisciplinaCard(
     disciplina: DisciplinaModel,
     onClick: () -> Unit,
     onEditar: () -> Unit,
-    onApagar: () -> Unit
+    onApagar: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     var menuExpandido by remember { mutableStateOf(false) }
+    val interaccao = remember { MutableInteractionSource() }
+    val premido by interaccao.collectIsPressedAsState()
 
-    Box {
-        Card(
+    Box(modifier = modifier, propagateMinConstraints = true) {
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(90.dp)
+                .heightIn(min = 176.dp)
                 .clip(RoundedCornerShape(16.dp))
+                .background(if (premido) CorCartaoPremido else CorCartao)
                 .combinedClickable(
+                    interactionSource = interaccao,
+                    indication = null,
                     onClick = onClick,
                     onLongClick = { menuExpandido = true }
-                ),
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = 10.dp, start = 10.dp, end = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconeDisciplina(
-                    inicial = disciplina.inicial,
-                    modifier = Modifier.size(width = LarguraIcone, height = AlturaIcone)
                 )
-
-                Spacer(modifier = Modifier.width(16.dp))
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = disciplina.nome,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = disciplina.descricaoFormatada,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
+                .padding(16.dp)
+        ) {
+            Text(
+                text = disciplina.inicial,
+                style = estiloCartao(52.sp, 52.sp, FontWeight.ExtraBold),
+                color = MaterialTheme.colorScheme.background,
+                modifier = Modifier.clearAndSetSemantics { }
+            )
+            Spacer(modifier = Modifier.height(18.dp))
+            Text(
+                text = disciplina.nome,
+                style = estiloCartao(18.sp, 21.sp, FontWeight.Medium)
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = listOf(disciplina.cargaHoraria, disciplina.professor)
+                    .filter { it.isNotBlank() }
+                    .joinToString("\n"),
+                style = estiloCartao(12.sp, 20.4.sp, FontWeight.Normal),
+                modifier = Modifier.padding(top = 18.dp)
+            )
         }
 
         DropdownMenu(

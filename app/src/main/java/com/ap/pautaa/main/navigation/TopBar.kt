@@ -65,6 +65,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import com.ap.pautaa.main.ui.disciplinas.components.AtalhoCartaoMapas
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -569,6 +570,8 @@ fun AppTopBar(
                     IconButton(onClick = mapaManualActions.onCriarMapa) {
                         Icon(Icons.Outlined.Tune, contentDescription = null)
                     }
+                } else if (currentDestination?.hasRoute<Disciplinas>() == true) {
+                    AtalhoCartaoMapas()
                 } else if (isPresenca) {
                     IconButton(onClick = presencaActions.onEscolherDia) {
                         Icon(Icons.Outlined.CalendarMonth, contentDescription = null)
