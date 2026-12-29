@@ -611,7 +611,7 @@ private fun TabelaResultadoEscola(turmasDisciplinas: List<TurmaDisciplinas>) {
 
 private const val LARGURA_ROTULO_DISCIPLINA_ESCOLA = 110
 private const val LARGURA_SUBCOL_NIVEL_ESCOLA = 40
-private val NOMES_CLASSES_ESCOLA = (1..12).map { "$itª Classe" }
+private val NOMES_CLASSES_ESCOLA = (1..12).map { "${it}ª Classe" }
 
 private fun percStrEscola(n: Int, d: Int): String {
     if (d <= 0) return "0.0"
