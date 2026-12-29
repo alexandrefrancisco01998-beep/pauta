@@ -12,11 +12,12 @@ import androidx.lifecycle.viewModelScope
 import com.ap.pautaa.R
 import com.ap.pautaa.pro.Feature
 import com.ap.pautaa.pro.ProStatusChecker
-import com.google.firebase.ai.FirebaseAI
+import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.ktx.Firebase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -317,7 +318,7 @@ class ImportarFotoViewModel : ViewModel() {
     }
 
     private suspend fun chamarGeminiPeloApp(bitmap: Bitmap): String {
-        val model = FirebaseAI.getInstance(GenerativeBackend.googleAI())
+        val model = Firebase.ai(backend = GenerativeBackend.googleAI())
             .generativeModel(
                 modelName = "gemini-3-flash-preview",
                 generationConfig = generationConfig {
