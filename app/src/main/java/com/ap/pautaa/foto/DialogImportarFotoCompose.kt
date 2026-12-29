@@ -290,12 +290,7 @@ class ImportarFotoViewModel : ViewModel() {
             return dados["texto"] as? String
                 ?: throw Exception("Resposta vazia")
         } catch (e: FirebaseFunctionsException) {
-            throw when (e.code) {
-                FirebaseFunctionsException.Code.UNAVAILABLE -> Exception("503")
-                FirebaseFunctionsException.Code.RESOURCE_EXHAUSTED -> Exception("429")
-                FirebaseFunctionsException.Code.UNAUTHENTICATED -> Exception("401")
-                else -> Exception(e.message ?: "Erro na função")
-            }
+            throw Exception(e.details?.toString()?.takeIf { it.isNotBlank() } ?: e.message ?: "Erro na função: ${e.code}")
         }
     }
 
@@ -354,7 +349,7 @@ class ImportarFotoViewModel : ViewModel() {
             msg.contains("Resposta vazia") ->
                 Fase.erroAgente(context)
             else ->
-                Fase.erroAgente(context)
+                msg.ifBlank { Fase.erroAgente(context) }
         }
     }
 
