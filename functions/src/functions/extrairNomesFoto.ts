@@ -12,22 +12,10 @@ import { getUserPlanLevel } from "./debitoPay";
 
 const KEY_1 = defineSecret("GEMINI_API_KEY_1");
 const KEY_2 = defineSecret("GEMINI_API_KEY_2");
-const KEY_3 = defineSecret("GEMINI_API_KEY_3");
-const KEY_4 = defineSecret("GEMINI_API_KEY_4");
-const KEY_5 = defineSecret("GEMINI_API_KEY_5");
-const KEY_6 = defineSecret("GEMINI_API_KEY_6");
-const KEY_7 = defineSecret("GEMINI_API_KEY_7");
-const KEY_8 = defineSecret("GEMINI_API_KEY_8");
 
 const GEMINI_KEYS = [
   KEY_1,
   KEY_2,
-  KEY_3,
-  KEY_4,
-  KEY_5,
-  KEY_6,
-  KEY_7,
-  KEY_8,
 ];
 
 const GEMINI_MODEL = "gemini-2.5-flash";
