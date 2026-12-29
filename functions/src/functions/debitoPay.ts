@@ -15,7 +15,7 @@ const ORCHESTRATOR_URL =
 const REGION = "us-central1";
 const PLAN_DAYS = 30;
 // Só chamadas vindas da sua app verificada (registar Play Integrity na consola).
-const APP_CHECK = true;
+const APP_CHECK = false;
 // O M-Pesa responde só depois do PIN: o limite tem de ser folgado.
 const GATEWAY_TIMEOUT_MS = 90_000;
 
