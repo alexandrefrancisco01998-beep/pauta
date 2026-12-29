@@ -1,3 +1,4 @@
+import { createHash } from "crypto";
 import {
   onCall,
   CallableRequest,
@@ -8,17 +9,6 @@ import { defineSecret } from "firebase-functions/params";
 
 import { exigirAuth } from "../shared/helpers";
 import { getUserPlanLevel } from "./debitoPay";
-
-/**
- * ============================================================
- * GEMINI API KEYS
- * ============================================================
- *
- * Cada chave deve pertencer a um projeto Google Cloud diferente.
- *
- * NÃO coloque as chaves diretamente neste arquivo.
- * Elas ficam no Firebase Secret Manager.
- */
 
 const KEY_1 = defineSecret("GEMINI_API_KEY_1");
 const KEY_2 = defineSecret("GEMINI_API_KEY_2");
@@ -40,60 +30,39 @@ const GEMINI_KEYS = [
   KEY_8,
 ];
 
-/**
- * ============================================================
- * CONFIGURAÇÃO
- * ============================================================
- */
-
-const GEMINI_MODEL = "gemini-3-flash-preview";
-
-/**
- * Tempo durante o qual um projeto que respondeu 429
- * será temporariamente evitado.
- *
- * 60 segundos.
- */
+const GEMINI_MODEL = "gemini-2.5-flash";
 const COOLDOWN_MS = 60_000;
-
-/**
- * Quantas tentativas máximas serão feitas.
- *
- * No máximo uma tentativa por projeto.
- */
-const MAX_TENTATIVAS = GEMINI_KEYS.length;
-
-/**
- * ============================================================
- * ESTADO LOCAL DA INSTÂNCIA
- * ============================================================
- *
- * IMPORTANTE:
- *
- * Cloud Functions Gen 2 pode possuir várias instâncias.
- * Portanto este estado NÃO é global para toda a aplicação.
- *
- * Ele serve apenas para melhorar a distribuição dentro
- * de cada instância.
- */
-
-let nextKeyIndex = 0;
+const REQUEST_TIMEOUT_MS = 45_000;
+const MAX_FALLBACK_KEYS = Math.min(3, GEMINI_KEYS.length);
+const MAX_BASE64_CHARS = 6_000_000;
 
 const cooldownUntil: number[] = GEMINI_KEYS.map(() => 0);
 
-/**
- * Obtém o próximo projeto de forma round-robin,
- * ignorando temporariamente projetos em cooldown.
- */
-function obterProximaChave(): number | null {
+function indiceBasePorUid(uid: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < uid.length; i++) {
+    hash ^= uid.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) % GEMINI_KEYS.length;
+}
+
+function fingerprintChave(apiKey: string): string {
+  return createHash("sha256").update(apiKey).digest("hex").slice(0, 8);
+}
+
+function obterProximaChave(
+  uid: string,
+  tentados: Set<number>
+): number | null {
   const agora = Date.now();
+  const baseIndex = indiceBasePorUid(uid);
 
   for (let offset = 0; offset < GEMINI_KEYS.length; offset++) {
-    const index =
-      (nextKeyIndex + offset) % GEMINI_KEYS.length;
+    const index = (baseIndex + offset) % GEMINI_KEYS.length;
+    if (tentados.has(index)) continue;
 
     if (cooldownUntil[index] <= agora) {
-      nextKeyIndex = (index + 1) % GEMINI_KEYS.length;
       return index;
     }
   }
@@ -101,28 +70,12 @@ function obterProximaChave(): number | null {
   return null;
 }
 
-/**
- * Coloca um projeto em cooldown depois de um 429.
- */
-function colocarEmCooldown(index: number): void {
+function colocarEmCooldown(index: number, fp?: string): void {
   cooldownUntil[index] = Date.now() + COOLDOWN_MS;
-
   console.warn(
-    `⏸️ Projeto ${index + 1}/8 entrou em cooldown por ` +
-    `${COOLDOWN_MS / 1000}s.`
+    `Projeto ${index + 1}/${GEMINI_KEYS.length} (fp=${fp ?? "n/a"}) em cooldown por ${COOLDOWN_MS / 1000}s.`
   );
 }
-
-/**
- * Verifica se o status HTTP é recuperável
- * através de outra chave/projeto.
- */
-
-/**
- * ============================================================
- * PROMPT
- * ============================================================
- */
 
 const PROMPT = `
 Esta imagem contém uma lista de alunos moçambicanos numa tabela manuscrita.
@@ -139,57 +92,122 @@ Regras de género:
 - Considera nomes moçambicanos comuns como Custódio, Cremildo, Salomão (H)
   e Deolinda, Florência, Inocência (M)
 - Se não tiveres a certeza do género, usa ""
-
-Responde APENAS com um JSON válido, sem explicações, sem markdown,
-neste formato exacto:
-
-{"nomes":[{"nome":"João Silva","genero":"H"},{"nome":"Fátima Mussa","genero":"M"}]}
 `.trim();
 
-/**
- * ============================================================
- * TIPOS
- * ============================================================
- */
+const RESPONSE_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    nomes: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          nome: { type: "STRING" },
+          genero: { type: "STRING", enum: ["H", "M", ""] },
+        },
+        required: ["nome", "genero"],
+      },
+    },
+  },
+  required: ["nomes"],
+};
 
 interface ExtrairNomesFotoRequest {
   base64Image: string;
 }
 
-interface ExtrairNomesFotoResponse {
-  texto: string;
+interface AlunoExtraido {
+  nome: string;
+  genero: "H" | "M" | "";
 }
 
-/**
- * ============================================================
- * FUNÇÃO
- * ============================================================
- */
+interface ExtrairNomesFotoResponse {
+  texto: string;
+  nomes: AlunoExtraido[];
+}
+
+function normalizarImagemBase64(raw: string): {
+  mimeType: string;
+  data: string;
+} {
+  const trimmed = raw.trim();
+  const dataUrlMatch =
+    /^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=\s]+)$/i.exec(
+      trimmed
+    );
+
+  if (dataUrlMatch) {
+    const mime =
+      dataUrlMatch[1].toLowerCase() === "image/jpg"
+        ? "image/jpeg"
+        : dataUrlMatch[1].toLowerCase();
+    return {
+      mimeType: mime,
+      data: dataUrlMatch[2].replace(/\s+/g, ""),
+    };
+  }
+
+  return {
+    mimeType: "image/jpeg",
+    data: trimmed.replace(/\s+/g, ""),
+  };
+}
+
+function validarEFormatarJson(rawText: string): AlunoExtraido[] {
+  const parsed = JSON.parse(rawText) as { nomes?: unknown };
+  if (!parsed || !Array.isArray(parsed.nomes)) {
+    throw new Error("Estrutura JSON inesperada: campo 'nomes' ausente.");
+  }
+
+  const resultado: AlunoExtraido[] = [];
+  for (const item of parsed.nomes) {
+    if (!item || typeof item !== "object") continue;
+    const obj = item as Record<string, unknown>;
+    const nome = typeof obj.nome === "string" ? obj.nome.trim() : "";
+    if (!nome) continue;
+
+    const generoRaw = typeof obj.genero === "string" ? obj.genero.trim() : "";
+    const genero: "H" | "M" | "" =
+      generoRaw === "H" || generoRaw === "M" ? generoRaw : "";
+
+    resultado.push({ nome, genero });
+  }
+
+  return resultado;
+}
+
+function isTimeoutOuRede(error: unknown): {
+  isTimeout: boolean;
+  message: string;
+} {
+  const err = error as {
+    name?: string;
+    message?: string;
+    cause?: { code?: string };
+  };
+  const msg =
+    `${err?.name ?? ""} ${err?.message ?? ""} ${err?.cause?.code ?? ""}`.toLowerCase();
+  const isTimeout =
+    err?.name === "TimeoutError" ||
+    err?.name === "AbortError" ||
+    msg.includes("timeout") ||
+    msg.includes("timed out");
+  return {
+    isTimeout,
+    message: err?.message || "Falha de comunicação com o Gemini.",
+  };
+}
 
 export const extrairNomesFoto = onCall(
   {
     secrets: GEMINI_KEYS,
-
     timeoutSeconds: 120,
-
     memory: "512MiB",
-
-    /**
-     * Limita a quantidade de instâncias simultâneas.
-     */
     maxInstances: 20,
   },
-
   async (
     request: CallableRequest<ExtrairNomesFotoRequest>
   ): Promise<ExtrairNomesFotoResponse> => {
-
-    /**
-     * --------------------------------------------------------
-     * AUTENTICAÇÃO
-     * --------------------------------------------------------
-     */
-
     exigirAuth(request.auth);
 
     const uid = request.auth!.uid;
@@ -201,302 +219,191 @@ export const extrairNomesFoto = onCall(
       );
     }
 
-    /**
-     * --------------------------------------------------------
-     * VALIDAR IMAGEM
-     * --------------------------------------------------------
-     */
-
     const base64Image = request.data?.base64Image;
-
-    if (
-      !base64Image ||
-      typeof base64Image !== "string"
-    ) {
+    if (!base64Image || typeof base64Image !== "string") {
       throw new HttpsError(
         "invalid-argument",
-        "Imagem em falta ou inválida."
+        "Imagem em falta ou inválida. Tire nova foto ou escolha da galeria."
       );
     }
 
-    /**
-     * --------------------------------------------------------
-     * CORPO DA REQUISIÇÃO
-     * --------------------------------------------------------
-     */
+    const { mimeType, data: cleanBase64 } = normalizarImagemBase64(base64Image);
+    if (!cleanBase64) {
+      throw new HttpsError(
+        "invalid-argument",
+        "O conteúdo da imagem está vazio após normalização."
+      );
+    }
+    if (cleanBase64.length > MAX_BASE64_CHARS) {
+      throw new HttpsError(
+        "invalid-argument",
+        "Imagem muito grande para envio (limite aproximado de 4,5 MB). Aproxime ou reduza o enquadramento."
+      );
+    }
 
     const requestBody = {
       contents: [
         {
           parts: [
-            {
-              text: PROMPT,
-            },
-
+            { text: PROMPT },
             {
               inline_data: {
-                mime_type: "image/jpeg",
-                data: base64Image,
+                mime_type: mimeType,
+                data: cleanBase64,
               },
             },
           ],
         },
       ],
-
       generationConfig: {
         temperature: 0.1,
-
         maxOutputTokens: 8192,
-
         response_mime_type: "application/json",
+        response_schema: RESPONSE_SCHEMA,
       },
     };
 
-    /**
-     * --------------------------------------------------------
-     * CONTROLE DAS TENTATIVAS
-     * --------------------------------------------------------
-     */
-
+    const baseIndex = indiceBasePorUid(uid);
+    const tentados = new Set<number>();
     let tentativas = 0;
-
-    let ultimoStatus = 500;
-
+    let ultimoStatus: number | null = null;
     let houve429 = false;
+    let houveErroSecret = false;
+    let houveTimeout = false;
+    let houveErroRede = false;
+    let houveRespostaInvalida = false;
+    let houveRespostaVazia = false;
 
-    console.log(
-      "🔎 Iniciando processamento de imagem com Gemini."
-    );
+    const url =
+      `https://generativelanguage.googleapis.com/v1beta/models/` +
+      `${GEMINI_MODEL}:generateContent`;
 
-    /**
-     * --------------------------------------------------------
-     * LOOP DE FALLBACK
-     * --------------------------------------------------------
-     */
-
-    while (tentativas < MAX_TENTATIVAS) {
-
-      const keyIndex = obterProximaChave();
-
-      /**
-       * Todos os projetos estão temporariamente
-       * indisponíveis.
-       *
-       * Nesse caso esperamos um pouco antes de desistir.
-       */
-
+    while (tentativas < MAX_FALLBACK_KEYS) {
+      const keyIndex = obterProximaChave(uid, tentados);
       if (keyIndex === null) {
-        console.warn(
-          "⏳ Todas as chaves estão temporariamente " +
-          "em cooldown."
-        );
-
-        throw new HttpsError(
-          "resource-exhausted",
-          "O serviço de reconhecimento está temporariamente ocupado. Tente novamente em alguns segundos."
-        );
+        if (tentativas === 0) {
+          throw new HttpsError(
+            "resource-exhausted",
+            "Todas as chaves Gemini estão temporariamente em pausa por limite de uso. Aguarde cerca de 1 minuto e tente novamente."
+          );
+        }
+        break;
       }
 
+      tentados.add(keyIndex);
       tentativas++;
 
-      const secret = GEMINI_KEYS[keyIndex];
-
       let apiKey: string;
-
-      /**
-       * ------------------------------------------------------
-       * OBTER SECRET
-       * ------------------------------------------------------
-       */
-
       try {
-        apiKey = secret.value();
+        apiKey = GEMINI_KEYS[keyIndex].value();
       } catch (error) {
-
+        houveErroSecret = true;
         console.error(
-          `❌ Erro ao obter GEMINI_API_KEY_${keyIndex + 1}.`
+          `Erro ao ler GEMINI_API_KEY_${keyIndex + 1} do Secret Manager (uid=${uid}).`,
+          error
         );
-
         continue;
       }
 
       if (!apiKey) {
-
+        houveErroSecret = true;
         console.error(
-          `❌ GEMINI_API_KEY_${keyIndex + 1} está vazia.`
+          `GEMINI_API_KEY_${keyIndex + 1} está vazia (uid=${uid}).`
         );
-
         continue;
       }
 
-      /**
-       * ------------------------------------------------------
-       * URL
-       * ------------------------------------------------------
-       */
-
-      const url =
-        `https://generativelanguage.googleapis.com/v1beta/models/` +
-        `${GEMINI_MODEL}:generateContent?key=${apiKey}`;
-
-      console.log(
-        `🤖 Gemini tentativa ${tentativas}/${MAX_TENTATIVAS} ` +
-        `— projeto ${keyIndex + 1}/8`
-      );
-
-      /**
-       * ------------------------------------------------------
-       * CHAMADA GEMINI
-       * ------------------------------------------------------
-       */
+      const fp = fingerprintChave(apiKey);
+      const isPrimaryKey = keyIndex === baseIndex;
 
       let response: Response;
-
       try {
-
         response = await fetch(url, {
           method: "POST",
-
           headers: {
             "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
           },
-
           body: JSON.stringify(requestBody),
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });
-
       } catch (error) {
-
-        /**
-         * Erro de rede.
-         *
-         * Não colocamos a chave em cooldown porque
-         * o problema pode não ser do projeto.
-         */
-
+        const info = isTimeoutOuRede(error);
+        if (info.isTimeout) {
+          houveTimeout = true;
+        } else {
+          houveErroRede = true;
+        }
         console.error(
-          `❌ Falha de rede no projeto ${keyIndex + 1}.`,
-          error
+          `Falha de rede/timeout no projeto ${keyIndex + 1}/${GEMINI_KEYS.length} (fp=${fp}, primary=${isPrimaryKey}, timeout=${info.isTimeout}).`,
+          info.message
         );
-
         continue;
       }
 
       ultimoStatus = response.status;
 
-      /**
-       * ------------------------------------------------------
-       * SUCESSO
-       * ------------------------------------------------------
-       */
-
       if (response.ok) {
-
         let json: any;
-
         try {
-
           json = await response.json();
-
         } catch (error) {
-
+          houveRespostaInvalida = true;
           console.error(
-            `❌ Gemini retornou JSON inválido ` +
-            `no projeto ${keyIndex + 1}.`,
+            `JSON HTTP inválido no projeto ${keyIndex + 1} (fp=${fp}, primary=${isPrimaryKey}).`,
             error
           );
-
           continue;
         }
 
-        const texto =
+        const texto: string | undefined =
           json?.candidates?.[0]?.content?.parts?.[0]?.text;
 
         if (!texto) {
-
+          houveRespostaVazia = true;
           console.error(
-            `❌ Gemini retornou resposta vazia ` +
-            `no projeto ${keyIndex + 1}.`
+            `Resposta vazia do Gemini no projeto ${keyIndex + 1} (fp=${fp}, primary=${isPrimaryKey}).`
           );
-
           continue;
         }
 
-        console.log(
-          `✅ Gemini respondeu com sucesso ` +
-          `usando projeto ${keyIndex + 1}/8.`
-        );
-
-        return {
-          texto,
-        };
+        try {
+          const nomes = validarEFormatarJson(texto);
+          if (!isPrimaryKey) {
+            console.warn(
+              `Fallback usado: uid=${uid} base=${baseIndex + 1} -> chave=${keyIndex + 1} (fp=${fp}).`
+            );
+          }
+          return {
+            texto: JSON.stringify({ nomes }),
+            nomes,
+          };
+        } catch (error) {
+          houveRespostaInvalida = true;
+          console.error(
+            `Saída JSON inválida do Gemini no projeto ${keyIndex + 1} (fp=${fp}).`,
+            error
+          );
+          continue;
+        }
       }
 
-      /**
-       * ------------------------------------------------------
-       * ERRO
-       * ------------------------------------------------------
-       */
-
-      let errorBody = "";
-
-      try {
-
-        errorBody = await response.text();
-
-      } catch {
-        errorBody = "";
-      }
-
+      const errorBody = await response.text().catch(() => "");
       console.error(
-        `❌ Gemini HTTP ${response.status} ` +
-        `— projeto ${keyIndex + 1}/8`,
-        errorBody.substring(0, 1000)
+        `Gemini HTTP ${response.status} — projeto ${keyIndex + 1}/${GEMINI_KEYS.length} (fp=${fp}, primary=${isPrimaryKey})`,
+        errorBody.substring(0, 500)
       );
 
-      /**
-       * ------------------------------------------------------
-       * RATE LIMIT
-       * ------------------------------------------------------
-       */
-
       if (response.status === 429) {
-
         houve429 = true;
-
-        colocarEmCooldown(keyIndex);
-
-        console.warn(
-          `⚠️ Projeto ${keyIndex + 1}/8 atingiu ` +
-          `limite. Tentando outro projeto.`
-        );
-
+        colocarEmCooldown(keyIndex, fp);
         continue;
       }
 
-      /**
-       * ------------------------------------------------------
-       * AUTORIZAÇÃO
-       * ------------------------------------------------------
-       */
-
-      if (
-        response.status === 401 ||
-        response.status === 403
-      ) {
-
-        console.warn(
-          `⚠️ Credencial/permissão inválida no ` +
-          `projeto ${keyIndex + 1}/8.`
-        );
-
+      if (response.status === 401 || response.status === 403) {
+        colocarEmCooldown(keyIndex, fp);
         continue;
       }
-
-      /**
-       * ------------------------------------------------------
-       * ERROS TEMPORÁRIOS DO GEMINI
-       * ------------------------------------------------------
-       */
 
       if (
         response.status === 500 ||
@@ -504,73 +411,79 @@ export const extrairNomesFoto = onCall(
         response.status === 503 ||
         response.status === 504
       ) {
-
-        console.warn(
-          `⚠️ Gemini temporariamente indisponível ` +
-          `no projeto ${keyIndex + 1}/8.`
-        );
-
         continue;
       }
 
-      /**
-       * ------------------------------------------------------
-       * ERRO DEFINITIVO
-       * ------------------------------------------------------
-       */
-
       throw new HttpsError(
-        "internal",
-        `Gemini HTTP_${response.status}`
+        "failed-precondition",
+        `O Gemini recusou o pedido (HTTP ${response.status}). Verifique o modelo ${GEMINI_MODEL} ou o formato da imagem.`
       );
     }
-
-    /**
-     * --------------------------------------------------------
-     * TODAS AS TENTATIVAS FALHARAM
-     * --------------------------------------------------------
-     */
-
-    console.error(
-      `❌ Todas as ${GEMINI_KEYS.length} chaves Gemini ` +
-      `falharam. Último status: ${ultimoStatus}.`
-    );
-
-    /**
-     * Se tivemos 429, damos uma mensagem específica.
-     */
 
     if (houve429) {
-
       throw new HttpsError(
         "resource-exhausted",
-        "As quotas Gemini estão temporariamente ocupadas. Tente novamente em alguns segundos."
+        "Limite de requisições (HTTP 429) atingido nas chaves Gemini testadas. Aguarde 1 minuto e tente novamente."
       );
     }
 
-    /**
-     * Problemas de credenciais.
-     */
+    if (ultimoStatus === 401) {
+      throw new HttpsError(
+        "unauthenticated",
+        "Chave Gemini não autorizada (HTTP 401). Se acabou de criar uma auth key, aguarde até 1 minuto para ativar."
+      );
+    }
 
-    if (
-      ultimoStatus === 401 ||
-      ultimoStatus === 403
-    ) {
-
+    if (ultimoStatus === 403 || houveErroSecret) {
       throw new HttpsError(
         "permission-denied",
-        "As credenciais Gemini configuradas não estão autorizadas."
+        "Acesso negado na chave ou no Secret Manager (HTTP 403). Confirme se a chave está restrita à Gemini API e não bloqueada."
       );
     }
 
-    /**
-     * Outros erros temporários.
-     */
+    if (
+      ultimoStatus === 500 ||
+      ultimoStatus === 502 ||
+      ultimoStatus === 503 ||
+      ultimoStatus === 504
+    ) {
+      throw new HttpsError(
+        "unavailable",
+        `Servidores do Gemini temporariamente instáveis (HTTP ${ultimoStatus}). Tente novamente em instantes.`
+      );
+    }
+
+    if (houveTimeout) {
+      throw new HttpsError(
+        "deadline-exceeded",
+        "O processamento da foto excedeu o tempo limite (45s). Tente com uma foto mais recortada ou melhor iluminação."
+      );
+    }
+
+    if (houveErroRede) {
+      throw new HttpsError(
+        "unavailable",
+        "Falha de ligação entre o servidor e o Gemini. Tente novamente."
+      );
+    }
+
+    if (houveRespostaVazia) {
+      throw new HttpsError(
+        "data-loss",
+        "O Gemini respondeu sem conteúdo para esta imagem. Fotografe a lista mais de perto e com foco."
+      );
+    }
+
+    if (houveRespostaInvalida) {
+      throw new HttpsError(
+        "internal",
+        "O Gemini devolveu um formato inválido que não pôde ser lido. Tente novamente."
+      );
+    }
 
     throw new HttpsError(
       "unavailable",
-      "O serviço de reconhecimento está temporariamente indisponível. Tente novamente."
+      "Não foi possível concluir a leitura da foto após tentar as chaves disponíveis."
     );
   }
 );
-
