@@ -31,6 +31,7 @@ fun ConfiguracoesScreen(
     onOpenPublicProfile: () -> Unit = {},
     onOpenAcademicInfo: () -> Unit = {},
     onOpenSchoolWork: () -> Unit = {},
+    onOpenService: () -> Unit = {},
     onOpenAccount: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -71,6 +72,11 @@ fun ConfiguracoesScreen(
             title = stringResource(R.string.school_work),
             subtitle = stringResource(R.string.school_work_subtitle),
             onClick = onOpenSchoolWork
+        )
+        MenuItemCard(
+            title = "Serviço",
+            subtitle = "Avaliação, categoria, anos de serviço",
+            onClick = onOpenService
         )
         MenuItemCard(
             title = stringResource(R.string.account),

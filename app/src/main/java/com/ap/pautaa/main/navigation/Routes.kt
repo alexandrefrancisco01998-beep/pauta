@@ -83,6 +83,9 @@ object ConfigDadosPessoais
 object ConfigEscolaTrabalho
 
 @Serializable
+object ConfigServico
+
+@Serializable
 object ConfigConta
 
 @Serializable

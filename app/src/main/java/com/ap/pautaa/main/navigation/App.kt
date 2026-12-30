@@ -89,6 +89,7 @@ import com.ap.pautaa.main.ui.configuracoes.ContaScreen
 import com.ap.pautaa.main.ui.configuracoes.EscolaTrabalhoScreen
 import com.ap.pautaa.main.ui.configuracoes.InformacoesAcademicasScreen
 import com.ap.pautaa.main.ui.configuracoes.PerfilPublicoScreen
+import com.ap.pautaa.main.ui.configuracoes.ServicoScreen
 import com.ap.pautaa.main.ui.configuracoes.carregarPerfilDoFirestore
 import com.ap.pautaa.main.ui.disciplinas.DisciplinasScreen
 import com.ap.pautaa.main.ui.disciplinas.DisciplinasSalaOnlineScreen
@@ -146,6 +147,7 @@ fun App(
             currentDestination?.hasRoute<ConfigInfoContacto>() == true ||
             currentDestination?.hasRoute<ConfigDadosPessoais>() == true ||
             currentDestination?.hasRoute<ConfigEscolaTrabalho>() == true ||
+            currentDestination?.hasRoute<ConfigServico>() == true ||
             currentDestination?.hasRoute<ConfigConta>() == true
     val isTodosProfessores = currentDestination?.hasRoute<TodosProfessores>() == true
     val isAuthFlow = currentDestination?.hasRoute<Welcome>() == true ||
@@ -601,6 +603,7 @@ fun App(
                                     onOpenPublicProfile = { navController.navigate(ConfigPerfilPublico) },
                                     onOpenAcademicInfo = { navController.navigate(ConfigDadosPessoais) },
                                     onOpenSchoolWork = { navController.navigate(ConfigEscolaTrabalho) },
+                                    onOpenService = { navController.navigate(ConfigServico) },
                                     onOpenAccount = { navController.navigate(ConfigConta) }
                                 )
                             }
@@ -618,6 +621,10 @@ fun App(
                                     onBack = { navController.popBackStack() },
                                     onEscolaAlterada = { novoNome -> escolaNome = novoNome }
                                 )
+                            }
+
+                            composable<ConfigServico> {
+                                ServicoScreen(onBack = { navController.popBackStack() })
                             }
 
                             composable<ConfigConta> {
@@ -874,4 +881,4 @@ object PerfilFotoPrefs {
             .putString(CHAVE_URL, url)
             .apply()
     }
-} 
+}

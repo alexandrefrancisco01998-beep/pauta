@@ -28,12 +28,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.EscolaHelper
 import com.ap.pautaa.R
+import com.ap.pautaa.main.ui.perfil.PerfilInteracaoViewModel
+import com.ap.pautaa.perfil.repositorio.ZipRegisto
+import com.google.firebase.auth.FirebaseAuth
 
 /**
  * Ecrã: Escola e Trabalho.
- * Card: Escola e ZIP.
+ * Sincroniza Escola e ZIP com o mesmo fluxo de ZipRegisto usado em MinhaZipBottomSheet.
  */
 @Composable
 fun EscolaTrabalhoScreen(
@@ -42,27 +46,44 @@ fun EscolaTrabalhoScreen(
 ) {
     val context = LocalContext.current
     val escolaHelper = remember { EscolaHelper(context) }
+    val perfilInteracaoViewModel: PerfilInteracaoViewModel = viewModel()
+    val userId = FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+
+    val registosZip by perfilInteracaoViewModel.ziRegistos
+    val registoAtual = registosZip.firstOrNull()
 
     var escola by remember { mutableStateOf(escolaHelper.getNomeEscola() ?: "") }
-    var zip by remember { mutableStateOf(carregarCampoDoCache(context, "zip")) }
-
+    var zip by remember { mutableStateOf("") }
     var salvandoCard by remember { mutableStateOf(false) }
 
     val sucesso = stringResource(R.string.guardado_com_sucesso)
     val usuarioNaoAutenticado = stringResource(R.string.usuario_nao_autenticado)
     val erroAoGuardar = stringResource(R.string.erro_ao_guardar)
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(userId) {
+        if (userId.isNotBlank()) {
+            perfilInteracaoViewModel.carregarZipRegistos(userId)
+        }
         if (escola.isNotBlank()) {
             onEscolaAlterada(escola)
         }
         carregarPerfilDoFirestore { doc ->
             val novaEscola = doc.getString("nomeEscola") ?: escola
-            escola = novaEscola
-            zip = doc.getString("zip") ?: zip
-            escolaHelper.salvarNomeEscola(novaEscola)
             if (novaEscola.isNotBlank()) {
+                escola = novaEscola
+                escolaHelper.salvarNomeEscola(novaEscola)
                 onEscolaAlterada(novaEscola)
+            }
+        }
+    }
+
+    LaunchedEffect(registoAtual) {
+        registoAtual?.let { atual ->
+            if (atual.nomeZip.isNotBlank()) zip = atual.nomeZip
+            if (atual.nomeEscola.isNotBlank()) {
+                escola = atual.nomeEscola
+                escolaHelper.salvarNomeEscola(atual.nomeEscola)
+                onEscolaAlterada(atual.nomeEscola)
             }
         }
     }
@@ -75,7 +96,6 @@ fun EscolaTrabalhoScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Card: Escola e ZIP
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -111,16 +131,41 @@ fun EscolaTrabalhoScreen(
                 } else {
                     TextButton(
                         onClick = {
-                            salvandoCard = true
+                            if (userId.isBlank()) {
+                                Toast.makeText(context, usuarioNaoAutenticado, Toast.LENGTH_SHORT).show()
+                                return@TextButton
+                            }
+
                             val vEscola = escola.trim()
                             val vZip = zip.trim()
+                            salvandoCard = true
                             escolaHelper.salvarNomeEscola(vEscola)
-                            guardarCampoPerfil(context, "nomeEscola", vEscola, usuarioNaoAutenticado, erroAoGuardar) { erro1 ->
-                                guardarCampoPerfil(context, "zip", vZip, usuarioNaoAutenticado, erroAoGuardar) { erro2 ->
-                                    salvandoCard = false
-                                    Toast.makeText(context, erro1 ?: erro2 ?: sucesso, Toast.LENGTH_SHORT).show()
-                                    if (erro1 == null && vEscola.isNotBlank()) {
-                                        onEscolaAlterada(vEscola)
+
+                            val registoAtualizado = ZipRegisto(
+                                id = registoAtual?.id.orEmpty(),
+                                nomeZip = vZip,
+                                nomeEscola = vEscola,
+                                ano = registoAtual?.ano.orEmpty(),
+                                duracao = registoAtual?.duracao.orEmpty(),
+                                privado = registoAtual?.privado ?: false
+                            )
+
+                            // Mantém o espelho de nomeEscola no Firestore para o cabeçalho do perfil,
+                            // enquanto o ZIP segue o mesmo registo usado pelo MinhaZipBottomSheet.
+                            guardarCampoPerfil(context, "nomeEscola", vEscola, usuarioNaoAutenticado, erroAoGuardar) { erroEscola ->
+                                if (registoAtualizado.id.isBlank()) {
+                                    perfilInteracaoViewModel.adicionarZipRegisto(userId, vZip, vEscola, "", "", false) { ok ->
+                                        salvandoCard = false
+                                        val msg = if (ok) sucesso else erroAoGuardar
+                                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                        if (ok && vEscola.isNotBlank()) onEscolaAlterada(vEscola)
+                                    }
+                                } else {
+                                    perfilInteracaoViewModel.editarZipRegisto(userId, registoAtualizado.id, vZip, vEscola, registoAtualizado.ano, registoAtualizado.duracao, registoAtualizado.privado) { ok ->
+                                        salvandoCard = false
+                                        val msg = if (ok) sucesso else erroAoGuardar
+                                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                                        if (ok && vEscola.isNotBlank()) onEscolaAlterada(vEscola)
                                     }
                                 }
                             }

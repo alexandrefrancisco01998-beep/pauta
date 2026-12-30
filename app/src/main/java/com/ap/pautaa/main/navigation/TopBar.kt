@@ -689,6 +689,7 @@ private fun childTitle(destination: NavDestination?): String = when {
     destination?.hasRoute<ConfigPerfilPublico>() == true -> stringResource(R.string.topbar_rota_perfil_publico)
     destination?.hasRoute<ConfigDadosPessoais>() == true -> "Informações Académicas"
     destination?.hasRoute<ConfigEscolaTrabalho>() == true -> stringResource(R.string.topbar_rota_escola_trabalho)
+    destination?.hasRoute<ConfigServico>() == true -> "Serviço"
     destination?.hasRoute<ConfigConta>() == true -> stringResource(R.string.topbar_rota_conta)
     destination?.hasRoute<Notificacoes>() == true -> stringResource(R.string.topbar_rota_notificacoes)
     destination?.hasRoute<PerfilProfessor>() == true -> stringResource(R.string.topbar_perfil)
