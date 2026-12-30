@@ -31,19 +31,48 @@ class PerfilInteracaoViewModel : ViewModel() {
         val ref = FirebaseDatabase.getInstance().getReference("userPerfilData").child(userId)
         val listener = object : ValueEventListener {
             override fun onDataChange(s: DataSnapshot) {
-                perfilData.value = PerfilProfessorData(
-                    ultimaAvaliacaoNota = s.child("ultimaAvaliacaoNota").getValue(String::class.java) ?: "",
-                    ultimaAvaliacaoAno = s.child("ultimaAvaliacaoAno").getValue(String::class.java) ?: "",
-                    totalCertificados = s.child("totalCertificados").getValue(Int::class.java) ?: 0,
-                    nomeZip = s.child("nomeZip").getValue(String::class.java) ?: "",
-                    nomeEscola = s.child("nomeEscola").getValue(String::class.java) ?: "",
-                    escalaoAtual = s.child("escalaoAtual").getValue(String::class.java) ?: "--",
-                    anoInicioServico = s.child("anoInicioServico").getValue(String::class.java) ?: "",
-                    anoInicioServicoPrivado = s.child("anoInicioServicoPrivado").getValue(Boolean::class.java) ?: true,
-                    especialidade = s.child("especialidade").getValue(String::class.java) ?: "",
-                    especialidadePrivada = s.child("especialidadePrivada").getValue(Boolean::class.java) ?: true
-                )
-                carregando.value = false
+                FirebaseFirestore.getInstance().collection("users").document(userId).get()
+                    .addOnSuccessListener { doc ->
+                        val provincia = doc.getString("provincia") ?: ""
+                        val distrito = doc.getString("distrito") ?: ""
+                        val formacaoProf = doc.getString("formacao_professores") ?: ""
+                        val licInst = doc.getString("licenciatura_instituicao") ?: ""
+                        val licCurso = doc.getString("licenciatura_curso") ?: ""
+
+                        perfilData.value = PerfilProfessorData(
+                            ultimaAvaliacaoNota = s.child("ultimaAvaliacaoNota").getValue(String::class.java) ?: "",
+                            ultimaAvaliacaoAno = s.child("ultimaAvaliacaoAno").getValue(String::class.java) ?: "",
+                            totalCertificados = s.child("totalCertificados").getValue(Int::class.java) ?: 0,
+                            nomeZip = s.child("nomeZip").getValue(String::class.java) ?: "",
+                            nomeEscola = s.child("nomeEscola").getValue(String::class.java) ?: "",
+                            escalaoAtual = s.child("escalaoAtual").getValue(String::class.java) ?: "--",
+                            anoInicioServico = s.child("anoInicioServico").getValue(String::class.java) ?: "",
+                            anoInicioServicoPrivado = s.child("anoInicioServicoPrivado").getValue(Boolean::class.java) ?: true,
+                            especialidade = s.child("especialidade").getValue(String::class.java) ?: "",
+                            especialidadePrivada = s.child("especialidadePrivada").getValue(Boolean::class.java) ?: true,
+                            provincia = provincia,
+                            distrito = distrito,
+                            formacaoProfessores = formacaoProf,
+                            licenciaturaInstituicao = licInst,
+                            licenciaturaCurso = licCurso
+                        )
+                        carregando.value = false
+                    }
+                    .addOnFailureListener {
+                        perfilData.value = PerfilProfessorData(
+                            ultimaAvaliacaoNota = s.child("ultimaAvaliacaoNota").getValue(String::class.java) ?: "",
+                            ultimaAvaliacaoAno = s.child("ultimaAvaliacaoAno").getValue(String::class.java) ?: "",
+                            totalCertificados = s.child("totalCertificados").getValue(Int::class.java) ?: 0,
+                            nomeZip = s.child("nomeZip").getValue(String::class.java) ?: "",
+                            nomeEscola = s.child("nomeEscola").getValue(String::class.java) ?: "",
+                            escalaoAtual = s.child("escalaoAtual").getValue(String::class.java) ?: "--",
+                            anoInicioServico = s.child("anoInicioServico").getValue(String::class.java) ?: "",
+                            anoInicioServicoPrivado = s.child("anoInicioServicoPrivado").getValue(Boolean::class.java) ?: true,
+                            especialidade = s.child("especialidade").getValue(String::class.java) ?: "",
+                            especialidadePrivada = s.child("especialidadePrivada").getValue(Boolean::class.java) ?: true
+                        )
+                        carregando.value = false
+                    }
             }
             override fun onCancelled(error: DatabaseError) { carregando.value = false }
         }

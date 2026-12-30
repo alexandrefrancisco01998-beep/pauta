@@ -20,6 +20,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
@@ -28,6 +29,9 @@ enum class PayState { IDLE, SENDING, WAITING, PAID, FAILED, UNKNOWN }
 // Erros que garantem que nada foi cobrado.
 private val REJECTED = setOf(Code.INVALID_ARGUMENT, Code.UNAUTHENTICATED, Code.PERMISSION_DENIED)
 private const val MAX_PENDING_MS = 24 * 60 * 60 * 1000L
+private const val TENTATIVAS = 18 // 18 x 5 s = cerca de 90 s de espera
+private const val ESPERA_MS = TENTATIVAS * 5000L
+private val FALHOU = setOf("failed", "refunded", "chargeback")
 
 class PaymentViewModel(app: Application) : AndroidViewModel(app) {
     var state by mutableStateOf(PayState.IDLE); private set
@@ -38,26 +42,85 @@ class PaymentViewModel(app: Application) : AndroidViewModel(app) {
     private val functions = FirebaseFunctions.getInstance("us-central1")
     private val prefs = app.getSharedPreferences("pagamento", Context.MODE_PRIVATE)
 
-    // O pedido pendente sobrevive ao fecho da app (evita pagar duas vezes).
+    // Os pedidos sem resposta ficam guardados, mas não impedem um novo pagamento.
     private val orderKey get() = "order_${auth.currentUser?.uid}"
     private val timeKey get() = "time_${auth.currentUser?.uid}"
+    private val oldKey get() = "antigos_${auth.currentUser?.uid}" // "orderId|hora"
 
-    init { checkAgain() }
+    init { retomar() }
+
+    /** Ao abrir: só mostra espera se o pedido for recente; os antigos são verificados em silêncio. */
+    private fun retomar() {
+        val uid = auth.currentUser?.uid ?: return
+        val recente = prefs.contains(orderKey) &&
+            System.currentTimeMillis() - prefs.getLong(timeKey, 0) < ESPERA_MS
+        if (recente) {
+            val orderId = prefs.getString(orderKey, null) ?: return
+            job = viewModelScope.launch { poll("${uid}_$orderId") }
+        } else {
+            arquivar()
+            job = viewModelScope.launch { verificarAntigos(uid) }
+        }
+    }
+
+    private fun antigos(): Set<String> = prefs.getStringSet(oldKey, emptySet()).orEmpty()
+
+    /** Passa o pedido actual para a lista de antigos. */
+    private fun arquivar() {
+        val orderId = prefs.getString(orderKey, null) ?: return
+        val entrada = "$orderId|${prefs.getLong(timeKey, 0)}"
+        prefs.edit()
+            .putStringSet(oldKey, antigos() + entrada)
+            .remove(orderKey).remove(timeKey)
+            .apply()
+    }
+
+    /** Devolve true se um pedido antigo afinal foi pago. */
+    private suspend fun verificarAntigos(uid: String): Boolean {
+        for (entrada in antigos()) {
+            val orderId = entrada.substringBefore('|')
+            val hora = entrada.substringAfter('|').toLongOrNull() ?: 0L
+            val status = try {
+                withTimeoutOrNull(8000) {
+                    call("checkDebitoPayStatus", mapOf("payment_id" to "${uid}_$orderId"))["status"]
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            val expirado = System.currentTimeMillis() - hora > MAX_PENDING_MS
+            if (status == "success" || status in FALHOU || expirado) {
+                prefs.edit().putStringSet(oldKey, antigos() - entrada).apply()
+            }
+            if (status == "success") {
+                finish(PayState.PAID, "Pagamento confirmado. Plano activo por 30 dias.")
+                return true
+            }
+        }
+        return false
+    }
 
     fun pay(planId: String, method: String, phone: String, discountPct: Int = 0) {
         if (state == PayState.SENDING || state == PayState.WAITING) return
         val user = auth.currentUser ?: return finish(PayState.FAILED, "Inicie sessão para pagar.")
         val uid = user.uid
-        if (prefs.contains(orderKey)) return checkAgain()
 
-        val orderId = UUID.randomUUID().toString()
-        prefs.edit().putString(orderKey, orderId).putLong(timeKey, System.currentTimeMillis()).apply()
-        state = PayState.SENDING
-        message = "Confirme com o seu PIN no telemóvel."
+        job?.cancel()
+        state = PayState.SENDING // bloqueia toques repetidos
+        message = "A preparar o pagamento…"
 
         val userName = user.displayName.orEmpty().ifBlank { "Professor" }
 
         job = viewModelScope.launch {
+            arquivar()
+            // Antes de cobrar de novo, confirmar que o anterior não foi pago.
+            if (verificarAntigos(uid)) return@launch
+
+            val orderId = UUID.randomUUID().toString()
+            prefs.edit().putString(orderKey, orderId).putLong(timeKey, System.currentTimeMillis()).apply()
+            message = "Confirme com o seu PIN no telemóvel."
+
             try {
                 val result = call(
                     "processDebitoPayment",
@@ -83,18 +146,11 @@ class PaymentViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun checkAgain() {
-        val uid = auth.currentUser?.uid ?: return
-        val orderId = prefs.getString(orderKey, null) ?: return
-        job?.cancel()
-        job = viewModelScope.launch { poll("${uid}_$orderId") }
-    }
-
     private suspend fun poll(paymentId: String) {
         state = PayState.WAITING
         message = "A confirmar o pagamento…"
         var missing = false
-        repeat(24) {
+        repeat(TENTATIVAS) {
             delay(5000)
             try {
                 val result = call("checkDebitoPayStatus", mapOf("payment_id" to paymentId))
@@ -106,14 +162,13 @@ class PaymentViewModel(app: Application) : AndroidViewModel(app) {
                 missing = (e as? FirebaseFunctionsException)?.code == Code.NOT_FOUND
             }
         }
-        when {
-            missing -> finish(PayState.FAILED, "O pedido não chegou ao servidor. Pode tentar de novo.")
-            System.currentTimeMillis() - prefs.getLong(timeKey, 0) > MAX_PENDING_MS ->
-                finish(PayState.FAILED, "Sem confirmação há 24 h. Se o valor foi descontado, contacte o suporte.")
-            else -> {
-                state = PayState.UNKNOWN
-                message = "Ainda sem confirmação. Não pague de novo: verifique o estado."
-            }
+        if (missing) {
+            finish(PayState.FAILED, "O pedido não chegou ao servidor. Pode tentar de novo.")
+        } else {
+            // Sem resposta: guarda o pedido e volta à folha de assinatura.
+            arquivar()
+            state = PayState.IDLE
+            message = ""
         }
     }
 

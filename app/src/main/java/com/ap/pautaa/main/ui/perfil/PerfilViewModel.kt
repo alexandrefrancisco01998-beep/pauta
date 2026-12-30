@@ -14,6 +14,7 @@ import com.google.firebase.database.ValueEventListener
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.ap.pautaa.pro.ProStatusChecker
+import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -47,7 +48,19 @@ data class PerfilUiState(
     val donoDoPerfil: Boolean = true,
     val userId: String? = null,
     val nome: String = "",
+    val email: String = "",
+    val telefone: String = "",
+    val genero: String = "",
+    val aniversario: String = "",
     val escola: String = "",
+    val provincia: String = "",
+    val distrito: String = "",
+    val zip: String = "",
+    val formacaoProfessores: String = "",
+    val licenciaturaInstituicao: String = "",
+    val licenciaturaCurso: String = "",
+    val licenciaturaNota: String = "",
+    val licenciaturaAno: String = "",
     val especialidade: String = "",
     val sobre: String = "",
     val fotoUrl: String = "",
@@ -111,7 +124,11 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
         limparListeners()
     }
 
+    private var firestoreListener: ListenerRegistration? = null
+
     private fun limparListeners() {
+        firestoreListener?.remove()
+        firestoreListener = null
         val uid = observedUserId
         publicacoesListener?.let {
             uid?.let { id -> database.getReference("userPublicacoes").child(id).removeEventListener(it) }
@@ -160,14 +177,27 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
     private fun carregarPerfil(userId: String) {
         _uiState.update { it.copy(carregando = true) }
 
-        firestore.collection("users").document(userId).get()
-            .addOnSuccessListener { document ->
-                if (observedUserId != userId) return@addOnSuccessListener
+        firestoreListener?.remove()
+        firestoreListener = firestore.collection("users").document(userId)
+            .addSnapshotListener { document, e ->
+                if (observedUserId != userId) return@addSnapshotListener
 
-                if (document.exists()) {
+                if (document != null && document.exists()) {
                     val context = getApplication<Application>()
                     val nome = document.getString("name") ?: context.getString(R.string.usuario_padrao)
+                    val email = document.getString("email") ?: ""
+                    val telefone = document.getString("telefone") ?: document.getString("phone") ?: ""
+                    val genero = document.getString("gender") ?: document.getString("genero") ?: ""
+                    val aniversario = document.getString("birthday") ?: document.getString("aniversario") ?: ""
                     val escola = document.getString("school") ?: document.getString("escola") ?: document.getString("nomeEscola") ?: ""
+                    val provincia = document.getString("provincia") ?: document.getString("province") ?: ""
+                    val distrito = document.getString("distrito") ?: document.getString("district") ?: ""
+                    val zip = document.getString("zip") ?: ""
+                    val formacaoProfessores = document.getString("formacao_professores") ?: ""
+                    val licenciaturaInstituicao = document.getString("licenciatura_instituicao") ?: ""
+                    val licenciaturaCurso = document.getString("licenciatura_curso") ?: ""
+                    val licenciaturaNota = document.getString("licenciatura_nota") ?: ""
+                    val licenciaturaAno = document.getString("licenciatura_ano") ?: ""
                     val especialidade = document.getString("specialty") ?: context.getString(R.string.perfil_especialidade_nao_definida)
                     val fotoUrl = document.getString("photoUrl") ?: ""
                     val sobre = document.getString("about") ?: context.getString(R.string.perfil_sem_informacao)
@@ -176,7 +206,19 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
                         it.copy(
                             carregando = false,
                             nome = nome,
+                            email = email,
+                            telefone = telefone,
+                            genero = genero,
+                            aniversario = aniversario,
                             escola = escola,
+                            provincia = provincia,
+                            distrito = distrito,
+                            zip = zip,
+                            formacaoProfessores = formacaoProfessores,
+                            licenciaturaInstituicao = licenciaturaInstituicao,
+                            licenciaturaCurso = licenciaturaCurso,
+                            licenciaturaNota = licenciaturaNota,
+                            licenciaturaAno = licenciaturaAno,
                             especialidade = especialidade,
                             fotoUrl = fotoUrl,
                             sobre = sobre
@@ -189,10 +231,6 @@ class PerfilViewModel(application: Application) : AndroidViewModel(application) 
                 } else {
                     criarPerfilBasicoSeNecessario(userId)
                 }
-            }
-            .addOnFailureListener { e ->
-                if (observedUserId != userId) return@addOnFailureListener
-                _uiState.update { it.copy(carregando = false, mensagem = "Erro: ${e.message}") }
             }
     }
 

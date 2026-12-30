@@ -29,8 +29,7 @@ import com.ap.pautaa.main.theme.AppTheme
 fun ConfiguracoesScreen(
     onBack: () -> Unit = {},
     onOpenPublicProfile: () -> Unit = {},
-    onOpenContactInfo: () -> Unit = {},
-    onOpenPersonalData: () -> Unit = {},
+    onOpenAcademicInfo: () -> Unit = {},
     onOpenSchoolWork: () -> Unit = {},
     onOpenAccount: () -> Unit = {},
 ) {
@@ -64,14 +63,9 @@ fun ConfiguracoesScreen(
             onClick = onOpenPublicProfile
         )
         MenuItemCard(
-            title = stringResource(R.string.contact_information),
-            subtitle = stringResource(R.string.contact_information_subtitle),
-            onClick = onOpenContactInfo
-        )
-        MenuItemCard(
-            title = stringResource(R.string.personal_data),
-            subtitle = stringResource(R.string.personal_data_subtitle),
-            onClick = onOpenPersonalData
+            title = "Informações Académicas",
+            subtitle = "Formação do professor, licenciatura",
+            onClick = onOpenAcademicInfo
         )
         MenuItemCard(
             title = stringResource(R.string.school_work),

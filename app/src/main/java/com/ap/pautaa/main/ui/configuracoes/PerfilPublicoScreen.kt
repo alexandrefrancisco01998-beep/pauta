@@ -13,18 +13,31 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,7 +52,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.ap.pautaa.R
 import com.google.firebase.auth.FirebaseAuth
@@ -64,16 +81,8 @@ private const val QUALITY = 85
 private val httpClient = OkHttpClient()
 
 /**
- * Ecrã: Perfil Público — substitui PerfilPublicoFragment.kt.
- * Ordem: avatar → nome completo → nome de utilizador.
- * Foto: seletor de imagens do sistema (Photo Picker) → compressão →
- * upload Supabase → Firestore. Mesma lógica de compressão/upload do
- * fragment original, sem depender de Fragment.
- *
- * Usa Coil (AsyncImage) para mostrar o avatar — o Picasso do fragment
- * original não tem integração oficial com Compose. Precisa da
- * dependência "io.coil-kt:coil-compose" no módulo, ex.:
- *   implementation("io.coil-kt:coil-compose:2.6.0")
+ * Ecrã: Perfil e Cabeçalho Público.
+ * Avatar (via Supabase), Nome + Género + Aniversário no mesmo card, e Bio editável via ecrã dedicado com TopBar ("Editar bio").
  */
 @Composable
 fun PerfilPublicoScreen(onBack: () -> Unit) {
@@ -81,15 +90,16 @@ fun PerfilPublicoScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
 
     var nomeCompleto by remember { mutableStateOf(carregarCampoDoCache(context, "name")) }
-    var nomeUtilizador by remember { mutableStateOf(carregarCampoDoCache(context, "username")) }
+    var genero by remember { mutableStateOf(carregarCampoDoCache(context, "gender")) }
+    var aniversario by remember { mutableStateOf(carregarCampoDoCache(context, "birthdate")) }
+    var biografia by remember { mutableStateOf(carregarCampoDoCache(context, "about")) }
     var photoUrl by remember { mutableStateOf(carregarCampoDoCache(context, "photoUrl")) }
-    var erroNome by remember { mutableStateOf<String?>(null) }
-    var erroUsername by remember { mutableStateOf<String?>(null) }
-    var salvandoNome by remember { mutableStateOf(false) }
-    var salvandoUsername by remember { mutableStateOf(false) }
-    var enviandoFoto by remember { mutableStateOf(false) }
 
-    val obrigatorio = stringResource(R.string.campo_obrigatorio)
+    var salvandoGeral by remember { mutableStateOf(false) }
+    var salvandoBiografia by remember { mutableStateOf(false) }
+    var enviandoFoto by remember { mutableStateOf(false) }
+    var editandoBio by remember { mutableStateOf(false) }
+
     val sucesso = stringResource(R.string.guardado_com_sucesso)
     val erroAoGuardar = stringResource(R.string.erro_ao_guardar)
     val fotoAtualizada = stringResource(R.string.foto_atualizada)
@@ -99,7 +109,9 @@ fun PerfilPublicoScreen(onBack: () -> Unit) {
     LaunchedEffect(Unit) {
         carregarPerfilDoFirestore { doc ->
             nomeCompleto = doc.getString("name") ?: nomeCompleto
-            nomeUtilizador = doc.getString("username") ?: nomeUtilizador
+            genero = doc.getString("gender") ?: genero
+            aniversario = doc.getString("birthdate") ?: aniversario
+            biografia = doc.getString("about") ?: biografia
             photoUrl = doc.getString("photoUrl") ?: photoUrl
         }
     }
@@ -135,27 +147,100 @@ fun PerfilPublicoScreen(onBack: () -> Unit) {
         }
     }
 
+    if (editandoBio) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                IconButton(onClick = { editandoBio = false }) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
+                }
+                Text("Editar bio", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text("Bio", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+
+                OutlinedTextField(
+                    value = biografia,
+                    onValueChange = { if (it.length <= 101) biografia = it },
+                    modifier = Modifier.fillMaxWidth().height(140.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    placeholder = { Text("Escreva algo sobre si...") }
+                )
+
+                Text(
+                    "Experimente adicionar uma breve bio para contar mais sobre você. Sua bio é pública e limitada a 101 caracteres.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+            ) {
+                Button(
+                    onClick = {
+                        salvandoBiografia = true
+                        guardarCampoPerfil(context, "about", biografia.trim(), usuarioNaoAutenticado, erroAoGuardar) { erro ->
+                            salvandoBiografia = false
+                            editandoBio = false
+                            Toast.makeText(context, erro ?: sucesso, Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    if (salvandoBiografia) {
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
+                    } else {
+                        Text("Salvar", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    }
+                }
+            }
+        }
+        return
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Box(
-            modifier = Modifier.fillMaxWidth().padding(24.dp),
-            contentAlignment = Alignment.Center
+        // 1. Card de Avatar
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(cardShape())
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(96.dp)
+                    .size(64.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                    .clickable(enabled = !enviandoFoto) {
-                        galeriaLauncher.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                        )
-                    },
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 if (photoUrl.isNotEmpty()) {
@@ -170,58 +255,151 @@ fun PerfilPublicoScreen(onBack: () -> Unit) {
                         painter = painterResource(R.drawable.ic_person),
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(48.dp)
+                        modifier = Modifier.size(32.dp)
                     )
                 }
                 if (enviandoFoto) {
-                    CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.dp)
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                }
+            }
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Avatar", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("Personalizar o seu avatar", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+
+            Button(
+                onClick = {
+                    galeriaLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                },
+                enabled = !enviandoFoto
+            ) {
+                Text("Modificar")
+            }
+        }
+
+        // 2. Card com Nome Completo, Género e Aniversário
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(cardShape())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("Informações Pessoais", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+
+            OutlinedTextField(
+                value = nomeCompleto,
+                onValueChange = { nomeCompleto = it },
+                label = { Text(stringResource(R.string.nome_completo)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = genero,
+                onValueChange = { genero = it },
+                label = { Text("Género") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = aniversario,
+                onValueChange = { input ->
+                    val digits = input.filter { it.isDigit() }.take(8)
+                    val out = StringBuilder()
+                    for (i in digits.indices) {
+                        if (i == 2 || i == 4) out.append('/')
+                        out.append(digits[i])
+                    }
+                    aniversario = out.toString()
+                },
+                label = { Text("Aniversário (DD/MM/AAAA)") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (salvandoGeral) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                } else {
+                    TextButton(
+                        onClick = {
+                            salvandoGeral = true
+                            scope.launch {
+                                val uid = FirebaseAuth.getInstance().currentUser?.uid
+                                if (uid != null) {
+                                    FirebaseFirestore.getInstance().collection("users").document(uid)
+                                        .update(
+                                            mapOf(
+                                                "name" to nomeCompleto.trim(),
+                                                "gender" to genero.trim(),
+                                                "birthdate" to aniversario.trim()
+                                            )
+                                        )
+                                        .addOnSuccessListener {
+                                            context.getSharedPreferences("perfil_cache", Context.MODE_PRIVATE).edit().apply {
+                                                putString("name", nomeCompleto.trim())
+                                                putString("gender", genero.trim())
+                                                putString("birthdate", aniversario.trim())
+                                            }.apply()
+                                            salvandoGeral = false
+                                            Toast.makeText(context, sucesso, Toast.LENGTH_SHORT).show()
+                                        }
+                                        .addOnFailureListener {
+                                            salvandoGeral = false
+                                            Toast.makeText(context, erroAoGuardar, Toast.LENGTH_SHORT).show()
+                                        }
+                                } else {
+                                    salvandoGeral = false
+                                }
+                            }
+                        }
+                    ) {
+                        Text(stringResource(R.string.guardar), fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
 
-        EditableFieldCard(
-            label = stringResource(R.string.nome_completo),
-            value = nomeCompleto,
-            onValueChange = { nomeCompleto = it; erroNome = null },
-            isSaving = salvandoNome,
-            errorText = erroNome,
-            onSave = {
-                val v = nomeCompleto.trim()
-                if (v.isEmpty()) {
-                    erroNome = obrigatorio
-                } else {
-                    salvandoNome = true
-                    guardarCampoPerfil(context, "name", v, usuarioNaoAutenticado, erroAoGuardar) { erro ->
-                        salvandoNome = false
-                        Toast.makeText(context, erro ?: sucesso, Toast.LENGTH_SHORT).show()
-                    }
-                }
+        // 3. Card Bio (Clicável para abrir ecrã "Editar bio")
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(cardShape())
+                .clickable { editandoBio = true }
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Bio", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    biografia.ifBlank { "Adicionar biografia..." },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-        )
-
-        EditableFieldCard(
-            label = stringResource(R.string.nome_utilizador),
-            value = nomeUtilizador,
-            onValueChange = { nomeUtilizador = it; erroUsername = null },
-            isSaving = salvandoUsername,
-            errorText = erroUsername,
-            onSave = {
-                val v = nomeUtilizador.trim()
-                if (v.isEmpty()) {
-                    erroUsername = obrigatorio
-                } else {
-                    salvandoUsername = true
-                    guardarCampoPerfil(context, "username", v, usuarioNaoAutenticado, erroAoGuardar) { erro ->
-                        salvandoUsername = false
-                        Toast.makeText(context, erro ?: sucesso, Toast.LENGTH_SHORT).show()
-                    }
-                }
-            }
-        )
+            Icon(
+                imageVector = Icons.Default.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
-// ── Compressão + upload (mesma lógica do fragment original, sem requireContext()) ──
+// ── Compressão + upload Supabase ──
 
 private suspend fun supabaseUpload(context: Context, uri: Uri, uid: String): String = withContext(Dispatchers.IO) {
     val bytes = compressImage(context, uri)

@@ -217,8 +217,9 @@ fun PerfilScreen(
         }
 
         when (cardInteracaoSelecionado) {
-            CardInteracao.ULTIMA_AVALIACAO -> UltimaAvaliacaoBottomSheet(
+            CardInteracao.ESPECIALIDADE -> EspecialidadeBottomSheet(
                 userId = perfilUserId,
+                especialidadeAtual = perfilProfessorData.especialidade,
                 ehDono = uiState.donoDoPerfil,
                 onDismiss = { cardInteracaoSelecionado = null }
             )
@@ -227,36 +228,7 @@ fun PerfilScreen(
                 ehDono = uiState.donoDoPerfil,
                 onDismiss = { cardInteracaoSelecionado = null }
             )
-            CardInteracao.ZIP -> MinhaZipBottomSheet(
-                userId = perfilUserId,
-                ehDono = uiState.donoDoPerfil,
-                onDismiss = { cardInteracaoSelecionado = null }
-            )
-            CardInteracao.ESCALAO -> EscalaoBottomSheet(
-                userId = perfilUserId,
-                escalaoAtual = perfilProfessorData.escalaoAtual,
-                ehDono = uiState.donoDoPerfil,
-                onDismiss = { cardInteracaoSelecionado = null }
-            )
-            CardInteracao.ANOS_SERVICO -> AnosServicoBottomSheet(
-                anosAtuais = perfilProfessorData.anoInicioServico.toIntOrNull() ?: 0,
-                onGuardar = { novosAnos ->
-                    perfilInteracaoViewModel.salvarAnoInicioServico(
-                        userId = perfilUserId,
-                        ano = novosAnos.toString(),
-                        privado = false
-                    ) {}
-                    cardInteracaoSelecionado = null
-                },
-                fechar = { cardInteracaoSelecionado = null }
-            )
-            CardInteracao.ESPECIALIDADE -> EspecialidadeBottomSheet(
-                userId = perfilUserId,
-                especialidadeAtual = perfilProfessorData.especialidade,
-                ehDono = uiState.donoDoPerfil,
-                onDismiss = { cardInteracaoSelecionado = null }
-            )
-            null -> Unit
+            else -> Unit
         }
     }
 }
@@ -1021,7 +993,9 @@ val CoresTemaPerfil = listOf(
     Color(0xFF2E6B4F),
     Color(0xFF2E5A8B),
     Color(0xFFB8860B),
-    Color(0xFF6B2E8B)
+    Color(0xFF6B2E8B),
+    Color(0xFF1CB06F),
+    Color(0xFF1DAA61)
 )
 
 @Composable

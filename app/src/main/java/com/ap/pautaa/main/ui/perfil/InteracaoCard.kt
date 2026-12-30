@@ -94,7 +94,6 @@ fun PerfilPainel(
 
     val strAvaliacaoDesempenho = stringResource(R.string.perfil_card_ultima_avaliacao)
     val strFormacao = stringResource(R.string.perfil_card_especialidade)
-    val strCertificados = stringResource(R.string.perfil_card_certificados)
     val strCategoriaProfissional = stringResource(R.string.perfil_card_categoria)
     val strExperienciaProfissional = stringResource(R.string.perfil_card_anos_servico)
     val strMinhaZip = stringResource(R.string.perfil_card_minha_zip)
@@ -167,9 +166,9 @@ fun PerfilPainel(
             }
         }
 
-        // 4. Certificados
+        // 4. Formações e Licenciaturas
         run {
-            Seccao("$strCertificados: ${certificados.size}", abrir(CardInteracao.CERTIFICADOS), containerColor = cardContainerColor) {
+            Seccao("Formações e Licenciaturas: ${certificados.size}", abrir(CardInteracao.CERTIFICADOS), containerColor = cardContainerColor) {
                 if (certificados.isEmpty()) Text(if (isDono) stringResource(R.string.perfil_toque_adicionar) else stringResource(R.string.perfil_sem_dados))
                 certificados.forEachIndexed { i, c ->
                     if (i > 0) HorizontalDivider()
@@ -257,7 +256,17 @@ fun PerfilPainel(
         }
 
         // 7. Minha ZIP
-        Seccao(if (isDono) strMinhaZip else "ZIP", abrir(CardInteracao.ZIP), containerColor = cardContainerColor) {
+        Seccao(
+            if (isDono) strMinhaZip else "ZIP",
+            onClick = {
+                detalhe = CardInteracao.ZIP to Detalhe(
+                    strMinhaZip, "🏫", data.nomeZip.ifBlank { "Sem ZIP" }, "Zona de Influência Pedagógica",
+                    listOf("Escola" to data.nomeEscola, "ZIP" to data.nomeZip),
+                    "Zona de Influência Pedagógica (ZIP) do professor."
+                )
+            },
+            containerColor = cardContainerColor
+        ) {
             if (data.nomeZip.isBlank()) Text(stringResource(R.string.perfil_sem_zip))
             else ArvoreZip(data.nomeZip, data.nomeEscola)
         }

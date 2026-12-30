@@ -317,7 +317,6 @@ internal fun PassoCriarAluno(
         genero: String,
         idade: Int
     ) -> Unit,
-    onInserirExemplo: () -> Unit,
     onAcaoContinuarChange: (PassoAcaoContinuar) -> Unit
 ) {
     var nome by remember { mutableStateOf("") }
@@ -410,18 +409,6 @@ internal fun PassoCriarAluno(
                 genero = it
             }
         )
-
-        if (nomeTurma.isNotBlank()) {
-            Spacer(Modifier.height(24.dp))
-
-            OutlinedButton(
-                onClick = onInserirExemplo,
-                enabled = !carregando,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Inserir lista de exemplo (${AlunosExemplo.lista.size} alunos)")
-            }
-        }
     }
 }
 

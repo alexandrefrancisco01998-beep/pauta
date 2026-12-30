@@ -22,8 +22,8 @@ android {
         applicationId = "com.ap.pautaa"
         minSdk = 26
         targetSdk = 36
-        versionCode = 70
-        versionName = "7.3.7"
+        versionCode = 71
+        versionName = "7.3.8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
     }

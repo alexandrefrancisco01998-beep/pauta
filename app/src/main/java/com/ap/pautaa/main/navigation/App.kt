@@ -86,9 +86,8 @@ import com.ap.pautaa.main.ui.alunos.AlunosSalaOnlineScreen
 import com.ap.pautaa.main.ui.auth.WelcomeScreen
 import com.ap.pautaa.main.ui.configuracoes.ConfiguracoesScreen
 import com.ap.pautaa.main.ui.configuracoes.ContaScreen
-import com.ap.pautaa.main.ui.configuracoes.DadosPessoaisScreen
 import com.ap.pautaa.main.ui.configuracoes.EscolaTrabalhoScreen
-import com.ap.pautaa.main.ui.configuracoes.InfoContactoScreen
+import com.ap.pautaa.main.ui.configuracoes.InformacoesAcademicasScreen
 import com.ap.pautaa.main.ui.configuracoes.PerfilPublicoScreen
 import com.ap.pautaa.main.ui.configuracoes.carregarPerfilDoFirestore
 import com.ap.pautaa.main.ui.disciplinas.DisciplinasScreen
@@ -600,8 +599,7 @@ fun App(
                                 ConfiguracoesScreen(
                                     onBack = { navController.popBackStack() },
                                     onOpenPublicProfile = { navController.navigate(ConfigPerfilPublico) },
-                                    onOpenContactInfo = { navController.navigate(ConfigInfoContacto) },
-                                    onOpenPersonalData = { navController.navigate(ConfigDadosPessoais) },
+                                    onOpenAcademicInfo = { navController.navigate(ConfigDadosPessoais) },
                                     onOpenSchoolWork = { navController.navigate(ConfigEscolaTrabalho) },
                                     onOpenAccount = { navController.navigate(ConfigConta) }
                                 )
@@ -611,12 +609,8 @@ fun App(
                                 PerfilPublicoScreen(onBack = { navController.popBackStack() })
                             }
 
-                            composable<ConfigInfoContacto> {
-                                InfoContactoScreen(onBack = { navController.popBackStack() })
-                            }
-
                             composable<ConfigDadosPessoais> {
-                                DadosPessoaisScreen(onBack = { navController.popBackStack() })
+                                InformacoesAcademicasScreen(onBack = { navController.popBackStack() })
                             }
 
                             composable<ConfigEscolaTrabalho> {

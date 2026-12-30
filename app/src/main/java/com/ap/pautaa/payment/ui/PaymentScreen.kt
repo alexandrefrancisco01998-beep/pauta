@@ -53,9 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.pro.ProStatusChecker
 import com.google.firebase.appcheck.FirebaseAppCheck
-import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
 import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
-import com.ap.pautaa.BuildConfig
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.database.FirebaseDatabase
 import kotlinx.coroutines.delay
@@ -121,12 +119,8 @@ private val metodos = listOf(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val appCheckProvider = if (BuildConfig.DEBUG) {
-            DebugAppCheckProviderFactory.getInstance()
-        } else {
-            PlayIntegrityAppCheckProviderFactory.getInstance()
-        }
-        FirebaseAppCheck.getInstance().installAppCheckProviderFactory(appCheckProvider)
+        FirebaseAppCheck.getInstance()
+            .installAppCheckProviderFactory(PlayIntegrityAppCheckProviderFactory.getInstance())
         enableEdgeToEdge()
         setContent { PaymentScreen() }
     }
@@ -210,7 +204,7 @@ private fun Conteudo(onBack: (() -> Unit)?, vm: PaymentViewModel) {
     val plan = plans.first { it.id == planId }
 
     val busy = vm.state == PayState.SENDING || vm.state == PayState.WAITING
-    val pendente = busy || vm.state == PayState.UNKNOWN
+    val pendente = busy // sem resposta não bloqueia
 
     // Um pagamento pendente volta a aparecer sozinho.
     LaunchedEffect(busy) { if (busy) folha = true }
@@ -344,7 +338,7 @@ private fun FolhaBeneficiosSaida(
 
             if (descontoRandom > 0) {
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
@@ -381,10 +375,10 @@ private fun FolhaBeneficiosSaida(
             }
 
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline)
             ) {
                 Column(
                     Modifier.padding(18.dp),
@@ -625,7 +619,6 @@ private fun FolhaAssinatura(
                     when (estado) {
                         PayState.SENDING, PayState.WAITING -> LinearProgressIndicator(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary)
                         PayState.FAILED -> BotaoPrincipal(stringResource(R.string.payment_btn_voltar_pagamento)) { verFormulario = true }
-                        PayState.UNKNOWN -> BotaoPrincipal(stringResource(R.string.payment_btn_nova_tentativa)) { vm.checkAgain() }
                         else -> Text("${plan.localizedName()} • ${mt(valor)}", fontWeight = FontWeight.Bold)
                     }
                 }
@@ -656,17 +649,17 @@ private fun FormasDePagamento(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 6.dp)
+                    .padding(horizontal = 20.dp, vertical = 8.dp)
                     .clickable { onEscolher(n) },
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = if (n == atual) MaterialTheme.colorScheme.primaryContainer
-                    else MaterialTheme.colorScheme.surfaceContainerLow
+                    else MaterialTheme.colorScheme.surfaceContainerHigh
                 ),
                 border = BorderStroke(
-                    1.dp,
+                    1.5.dp,
                     if (n == atual) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.outlineVariant
+                    else MaterialTheme.colorScheme.outline
                 )
             ) {
                 Row(
@@ -757,14 +750,19 @@ private fun FormasDePagamento(
 private fun Logo(metodo: Metodo) {
     val mpesa = metodo.id == "mpesa"
     Box(
-        Modifier.width(32.dp).height(20.dp)
-            .background(if (mpesa) Color(0xFFE60000) else Color.White, RoundedCornerShape(2.dp)),
+        Modifier
+            .width(44.dp)
+            .height(24.dp)
+            .background(
+                if (mpesa) Color(0xFFE60000) else Color(0xFFFF5500),
+                RoundedCornerShape(4.dp)
+            ),
         contentAlignment = Alignment.Center
     ) {
         Text(
             if (mpesa) "m-pesa" else "e-Mola",
-            color = if (mpesa) Color.White else Color(0xFF3A9D23),
-            fontSize = 8.sp,
+            color = Color.White,
+            fontSize = 9.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             softWrap = false

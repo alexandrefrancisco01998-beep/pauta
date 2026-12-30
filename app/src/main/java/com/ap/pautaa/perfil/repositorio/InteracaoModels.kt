@@ -64,6 +64,11 @@ data class PerfilProfessorData(
     val escalaoAtual: String = "",
     val anoInicioServico: String = "",
     val especialidade: String = "",
+    val provincia: String = "",
+    val distrito: String = "",
+    val formacaoProfessores: String = "",
+    val licenciaturaInstituicao: String = "",
+    val licenciaturaCurso: String = "",
     val anoInicioServicoPrivado: Boolean = true,
     val especialidadePrivada: Boolean = true
 )

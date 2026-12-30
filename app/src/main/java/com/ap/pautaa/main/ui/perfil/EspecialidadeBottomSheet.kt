@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.R
 
@@ -71,7 +70,7 @@ fun EspecialidadeBottomSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    LogoInstituicaoImage(instituicaoNome = instituicao, tamanho = 44.dp)
+                    LogoUniversidadeImage(nomeOuCurso = instituicao, tamanho = 44.dp)
                     Box(modifier = Modifier.weight(1f)) {
                         Campo(instituicao, stringResource(R.string.perfil_instituicao_formacao)) { 
                             instituicao = it
@@ -81,8 +80,8 @@ fun EspecialidadeBottomSheet(
 
                 val sugestoes = remember(instituicao) {
                     if (instituicao.isBlank()) emptyList()
-                    else InstituicaoLogoManager.TODAS_INSTITUICOES.filter { inst ->
-                        inst.nome.contains(instituicao, ignoreCase = true)
+                    else UniversidadeLogoManager.TODAS_UNIVERSIDADES.filter { univ ->
+                        univ.nome.contains(instituicao, ignoreCase = true) || univ.id.contains(instituicao, ignoreCase = true)
                     }.take(4)
                 }
 
@@ -104,7 +103,7 @@ fun EspecialidadeBottomSheet(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    LogoInstituicaoImage(instituicaoNome = item.nome, tamanho = 32.dp)
+                                    LogoUniversidadeImage(nomeOuCurso = item.nome, tamanho = 32.dp)
                                     Text(item.nome, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                                 }
                             }
@@ -115,7 +114,7 @@ fun EspecialidadeBottomSheet(
 
             Campo(ano, stringResource(R.string.perfil_ano_conclusao), numero = true) { ano = it.filter(Char::isDigit).take(4) }
 
-            val opcoesFormacao = listOf("10+1", "12+3", "12+1", "10+3", "Licenciatura")
+            val opcoesFormacao = listOf("10+1", "12+3", "12+1", "10+3")
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Formação (ex: 10+1)", style = MaterialTheme.typography.labelMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -131,7 +130,7 @@ fun EspecialidadeBottomSheet(
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                LogoInstituicaoImage(instituicaoNome = especialidadeAtual, tamanho = 44.dp)
+                LogoUniversidadeImage(nomeOuCurso = especialidadeAtual, tamanho = 44.dp)
                 Text(especialidadeAtual.ifBlank { stringResource(R.string.perfil_sem_dados) }, style = MaterialTheme.typography.bodyMedium)
             }
         }

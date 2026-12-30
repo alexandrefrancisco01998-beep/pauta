@@ -331,6 +331,128 @@ private fun gerarCorTerciaria(accent: Color, darkTheme: Boolean): Color {
 private fun aplicarCorDeTema(base: ColorScheme, accentColor: Color, darkTheme: Boolean): ColorScheme {
     val rgb = accentColor.toArgb() and 0xFFFFFF
     val ehCor2 = rgb == 0x8F4A50
+    val ehCor7 = rgb == 0x1CB06F
+    val ehCor8 = rgb == 0x1DAA61
+
+    if (ehCor7) {
+        if (darkTheme) {
+            val bg = Color(0xFF131F22)
+            val borders = Color(0xFF37464F)
+            val buttonColor = accentColor
+
+            return base.copy(
+                primary = buttonColor,
+                onPrimary = Color.White,
+                primaryContainer = buttonColor,
+                onPrimaryContainer = Color.White,
+                secondary = buttonColor,
+                onSecondary = Color.White,
+                tertiary = buttonColor,
+                onTertiary = Color.White,
+                background = bg,
+                onBackground = Color(0xFFF0F4F8),
+                surface = bg,
+                onSurface = Color(0xFFF0F4F8),
+                surfaceVariant = bg,
+                onSurfaceVariant = Color(0xFF94A3B8),
+                surfaceContainerLowest = bg,
+                surfaceContainerLow = bg,
+                surfaceContainer = bg,
+                surfaceContainerHigh = bg,
+                surfaceContainerHighest = bg,
+                outline = borders,
+                outlineVariant = borders
+            )
+        } else {
+            val bg = Color(0xFFFFFFFD)
+            val borders = Color(0xFFE5E5E5)
+            val buttonColor = accentColor
+
+            return base.copy(
+                primary = buttonColor,
+                onPrimary = Color.White,
+                primaryContainer = buttonColor,
+                onPrimaryContainer = Color.White,
+                secondary = buttonColor,
+                onSecondary = Color.White,
+                tertiary = buttonColor,
+                onTertiary = Color.White,
+                background = bg,
+                onBackground = Color(0xFF0F172A),
+                surface = bg,
+                onSurface = Color(0xFF0F172A),
+                surfaceVariant = bg,
+                onSurfaceVariant = Color(0xFF475569),
+                surfaceContainerLowest = bg,
+                surfaceContainerLow = bg,
+                surfaceContainer = bg,
+                surfaceContainerHigh = bg,
+                surfaceContainerHighest = bg,
+                outline = borders,
+                outlineVariant = borders
+            )
+        }
+    }
+
+    if (ehCor8) {
+        if (darkTheme) {
+            val bg = Color(0xFF0A1014)
+            val borders = Color(0xFF37464F)
+            val buttonColor = accentColor
+
+            return base.copy(
+                primary = buttonColor,
+                onPrimary = Color.White,
+                primaryContainer = buttonColor,
+                onPrimaryContainer = Color.White,
+                secondary = buttonColor,
+                onSecondary = Color.White,
+                tertiary = buttonColor,
+                onTertiary = Color.White,
+                background = bg,
+                onBackground = Color(0xFFF0F4F8),
+                surface = bg,
+                onSurface = Color(0xFFF0F4F8),
+                surfaceVariant = bg,
+                onSurfaceVariant = Color(0xFF94A3B8),
+                surfaceContainerLowest = bg,
+                surfaceContainerLow = bg,
+                surfaceContainer = bg,
+                surfaceContainerHigh = bg,
+                surfaceContainerHighest = bg,
+                outline = borders,
+                outlineVariant = borders
+            )
+        } else {
+            val bg = Color(0xFFFFFFFF)
+            val borders = Color(0xFFCFD1D3)
+            val buttonColor = accentColor
+
+            return base.copy(
+                primary = buttonColor,
+                onPrimary = Color.White,
+                primaryContainer = buttonColor,
+                onPrimaryContainer = Color.White,
+                secondary = buttonColor,
+                onSecondary = Color.White,
+                tertiary = buttonColor,
+                onTertiary = Color.White,
+                background = bg,
+                onBackground = Color(0xFF0F172A),
+                surface = bg,
+                onSurface = Color(0xFF0F172A),
+                surfaceVariant = bg,
+                onSurfaceVariant = Color(0xFF475569),
+                surfaceContainerLowest = bg,
+                surfaceContainerLow = bg,
+                surfaceContainer = bg,
+                surfaceContainerHigh = bg,
+                surfaceContainerHighest = bg,
+                outline = borders,
+                outlineVariant = borders
+            )
+        }
+    }
 
     if (ehCor2) {
         if (darkTheme) {

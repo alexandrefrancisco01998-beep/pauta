@@ -15,7 +15,7 @@ const ORCHESTRATOR_URL =
 const REGION = "us-central1";
 const PLAN_DAYS = 30;
 // Só chamadas vindas da sua app verificada (registar Play Integrity na consola).
-const APP_CHECK = false;
+const APP_CHECK = true;
 // O M-Pesa responde só depois do PIN: o limite tem de ser folgado.
 const GATEWAY_TIMEOUT_MS = 90_000;
 
@@ -236,7 +236,8 @@ interface ProcessRequest {
 export const processDebitoPayment = onCall<ProcessRequest>(
   { region: REGION, enforceAppCheck: APP_CHECK, secrets: [API_KEY], timeoutSeconds: 120, memory: "256MiB" },
   async (request) => {
-    const uid = request.auth?.uid || (request.data as any)?.uid || "usuario_teste";
+    const uid = request.auth?.uid;
+    if (!uid) throw new HttpsError("unauthenticated", "Autenticação obrigatória.");
 
     const { payment_method: method, plan_id, phone, order_id, user_name, discount_pct } = request.data ?? {};
     const wallet = WALLETS[method];
@@ -301,7 +302,7 @@ export const processDebitoPayment = onCall<ProcessRequest>(
         payment_method: method,
         merchant_id: MERCHANT_ID,
         wallet_code: wallet.walletCode,
-        amount: plan.price,
+        amount: planprice,
         currency: "MZN",
         phone: `+258${msisdn}`,
         source: "gateway",
@@ -353,7 +354,8 @@ export const processDebitoPayment = onCall<ProcessRequest>(
 export const checkDebitoPayStatus = onCall<{ payment_id: string }>(
   { region: REGION, enforceAppCheck: APP_CHECK, secrets: [API_KEY], memory: "256MiB" },
   async (request) => {
-    const uid = request.auth?.uid || (request.data as any)?.uid || "usuario_teste";
+    const uid = request.auth?.uid;
+    if (!uid) throw new HttpsError("unauthenticated", "Autenticação obrigatória.");
 
     const paymentId = String(request.data?.payment_id ?? "");
     if (!paymentId || paymentId.includes("/")) {
