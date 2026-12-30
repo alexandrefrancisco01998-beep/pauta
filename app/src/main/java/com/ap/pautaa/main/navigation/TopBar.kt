@@ -21,12 +21,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -51,9 +54,6 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -65,12 +65,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import com.ap.pautaa.main.ui.disciplinas.components.AtalhoCartaoMapas
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -82,6 +77,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
@@ -89,10 +87,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import com.ap.pautaa.R
+import com.ap.pautaa.main.ui.disciplinas.components.AtalhoCartaoMapas
 import com.ap.pautaa.main.ui.perfil.CoresTemaPerfil
 
 @Composable
@@ -117,6 +117,8 @@ fun AppTopBar(
     perfilRolado: Boolean = false,
     perfilCorTema: Color = CoresTemaPerfil[1],
     onPerfilCorTemaChange: (androidx.compose.ui.graphics.Color) -> Unit = {},
+    perfilPublicoEditandoBio: Boolean = false,
+    onFecharEditarBio: () -> Unit = {},
     onAbrirConfiguracoes: () -> Unit = {},
     onAbrirNotificacoes: () -> Unit = {},
     temNovaNotificacao: Boolean = false,
@@ -147,6 +149,7 @@ fun AppTopBar(
     val mostrarBarraEscola = isEscola && escolaActions.ativo &&
             escolaActions.temEscola && escolaActions.isPedagogico
     val isNotificacoes = currentDestination?.hasRoute<Notificacoes>() == true
+    val isConfigPerfilPublicoEditandoBio = currentDestination?.hasRoute<ConfigPerfilPublico>() == true && perfilPublicoEditandoBio
     val isRoot = isHome ||
             currentDestination?.hasRoute<Escola>() == true ||
             currentDestination?.hasRoute<Mapas>() == true ||
@@ -352,6 +355,13 @@ fun AppTopBar(
                         text = stringResource(R.string.topbar_rota_notificacoes),
                         style = MaterialTheme.typography.titleLarge
                     )
+                } else if (isConfigPerfilPublicoEditandoBio) {
+                    Text(
+                        text = "Editar bio",
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 } else if (isRoot) {
                     Text(
                         text = stringResource(R.string.topbar_escola_generico),
@@ -367,6 +377,10 @@ fun AppTopBar(
             navigationIcon = {
                 if (isPauta && pautaActions.ativo) {
                     IconButton(onClick = pautaActions.onFechar) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                    }
+                } else if (isConfigPerfilPublicoEditandoBio) {
+                    IconButton(onClick = onFecharEditarBio) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
                     }
                 } else if (isAlunos && alunosActions.ativo && alunosActions.mostrarBuscaEPdf && alunosActions.buscaAtiva) {
@@ -441,7 +455,7 @@ fun AppTopBar(
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
                                         .size(8.dp)
-                                        .clip(androidx.compose.foundation.shape.CircleShape)
+                                        .clip(CircleShape)
                                         .background(MaterialTheme.colorScheme.error)
                                 )
                             }
@@ -919,7 +933,7 @@ private fun AlunosSearchField(value: String, onChange: (String) -> Unit, onFecha
             tint = cor.copy(alpha = 0.7f),
             modifier = Modifier.size(20.dp)
         )
-        androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(8.dp))
         BasicTextField(
             value = textFieldValue,
             onValueChange = {
@@ -979,7 +993,7 @@ private fun AlunosHistoricoPesquisas(itens: List<String>, onSelecionar: (String)
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     modifier = Modifier.size(18.dp)
                 )
-                androidx.compose.foundation.layout.Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(12.dp))
                 Text(
                     text = termo,
                     style = MaterialTheme.typography.bodyMedium,

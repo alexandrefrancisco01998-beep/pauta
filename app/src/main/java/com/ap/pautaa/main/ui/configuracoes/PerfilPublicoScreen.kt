@@ -7,6 +7,7 @@ import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,12 +29,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -82,10 +81,14 @@ private val httpClient = OkHttpClient()
 
 /**
  * Ecrã: Perfil e Cabeçalho Público.
- * Avatar (via Supabase), Nome + Género + Aniversário no mesmo card, e Bio editável via ecrã dedicado com TopBar ("Editar bio").
+ * Avatar (via Supabase), Nome + Género + Aniversário no mesmo card, e Bio editável via TopBar ("Editar bio").
  */
 @Composable
-fun PerfilPublicoScreen(onBack: () -> Unit) {
+fun PerfilPublicoScreen(
+    onBack: () -> Unit,
+    editandoBio: Boolean = false,
+    onEditandoBioChange: (Boolean) -> Unit = {}
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -98,7 +101,6 @@ fun PerfilPublicoScreen(onBack: () -> Unit) {
     var salvandoGeral by remember { mutableStateOf(false) }
     var salvandoBiografia by remember { mutableStateOf(false) }
     var enviandoFoto by remember { mutableStateOf(false) }
-    var editandoBio by remember { mutableStateOf(false) }
 
     val sucesso = stringResource(R.string.guardado_com_sucesso)
     val erroAoGuardar = stringResource(R.string.erro_ao_guardar)
@@ -148,24 +150,15 @@ fun PerfilPublicoScreen(onBack: () -> Unit) {
     }
 
     if (editandoBio) {
+        BackHandler(enabled = !salvandoBiografia) {
+            onEditandoBioChange(false)
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                IconButton(onClick = { editandoBio = false }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
-                }
-                Text("Editar bio", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            }
-
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -200,7 +193,7 @@ fun PerfilPublicoScreen(onBack: () -> Unit) {
                         salvandoBiografia = true
                         guardarCampoPerfil(context, "about", biografia.trim(), usuarioNaoAutenticado, erroAoGuardar) { erro ->
                             salvandoBiografia = false
-                            editandoBio = false
+                            onEditandoBioChange(false)
                             Toast.makeText(context, erro ?: sucesso, Toast.LENGTH_SHORT).show()
                         }
                     },
@@ -370,12 +363,12 @@ fun PerfilPublicoScreen(onBack: () -> Unit) {
             }
         }
 
-        // 3. Card Bio (Clicável para abrir ecrã "Editar bio")
+        // 3. Card Bio (Clicável para abrir "Editar bio" na TopBar)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(cardShape())
-                .clickable { editandoBio = true }
+                .clickable { onEditandoBioChange(true) }
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
