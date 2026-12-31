@@ -268,7 +268,7 @@ fun HomeScreen(
                         onBackup = {
                             backupTurmaViewModel.pedirConfirmacao(turma)
                         },
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                     )
                 }
 
@@ -282,7 +282,7 @@ fun HomeScreen(
                         onAlunos = { onAlunosSala(salaRef.salaId) },
                         onMapas = { onMapasSala(salaRef.salaId) },
                         onLongClick = { dialogo = DialogoHome.OpcoesSala(salaRef, souCriador = true) },
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                     )
                 }
 
@@ -296,7 +296,7 @@ fun HomeScreen(
                         onAlunos = { onAlunosSala(salaRef.salaId) },
                         onMapas = { onMapasSala(salaRef.salaId) },
                         onLongClick = { dialogo = DialogoHome.OpcoesSala(salaRef, souCriador = false) },
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                     )
                 }
             }

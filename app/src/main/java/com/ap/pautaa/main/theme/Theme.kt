@@ -331,7 +331,7 @@ private fun gerarCorTerciaria(accent: Color, darkTheme: Boolean): Color {
 private fun aplicarCorDeTema(base: ColorScheme, accentColor: Color, darkTheme: Boolean): ColorScheme {
     val rgb = accentColor.toArgb() and 0xFFFFFF
     val ehCor2 = rgb == 0x8F4A50
-    val ehCor7 = rgb == 0x1CB06F
+    val ehCor7 = rgb == 0x1CB0F6
     val ehCor8 = rgb == 0x1DAA61
 
     if (ehCor7) {

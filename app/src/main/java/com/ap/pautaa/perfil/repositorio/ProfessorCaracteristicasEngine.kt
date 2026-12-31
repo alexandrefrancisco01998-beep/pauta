@@ -54,15 +54,12 @@ object ProfessorCaracteristicasEngine {
             prefs.edit().putLong("last_open_$uid", agora).apply()
 
             val diasInativo = ((agora - ultimoUso) / (1000 * 60 * 60 * 24)).coerceAtLeast(0L)
-            // Redução lenta e gradual por inatividade
-            val fatorDecaimento = if (diasInativo > 3) (1.0 - (diasInativo - 3) * 0.03).coerceIn(0.4, 1.0) else 1.0
-            
-            // Fator de Persistência e Compromisso: exige pelo menos 30 dias de atividade real para atingir 100%
-            val fatorCompromisso = (diasAtivoCount / 30f).coerceIn(0.15f, 1.0f)
+            // Redução lenta e gradual por inatividade prolongada (mais de 5 dias)
+            val fatorDecaimento = if (diasInativo > 5) (1.0 - (diasInativo - 5) * 0.02).coerceIn(0.5, 1.0) else 1.0
 
             val existente = dao.getCaracteristicas(uid) ?: ProfessorCaracteristicasEntity(userId = uid)
 
-            // 1. Gestão de Turmas
+            // 1. Gestão de Turmas (Calculado com base nas turmas e alunos sob responsabilidade)
             val turmas = db.turmaDao().getAllTurmas()
             val totalTurmas = turmas.size
             var totalAlunos = 0
@@ -71,26 +68,26 @@ object ProfessorCaracteristicasEngine {
             }
             val gestaoVal = when {
                 totalTurmas == 0 -> 0f
-                else -> (((totalTurmas * 25f) + (totalAlunos * 2f)).coerceIn(0f, 100f) * fatorDecaimento * fatorCompromisso).toFloat()
+                else -> (((totalTurmas * 25f) + (totalAlunos * 2f)).coerceIn(0f, 100f) * fatorDecaimento).toFloat()
             }
 
-            // 2. Avaliações
+            // 2. Avaliações (Proporção de notas preenchidas vs esperadas)
             val totalNotas = db.notaDao().getQuantidadeNotasPreenchidas()
             val notasEsperadas = (totalAlunos * 18).coerceAtLeast(1)
             val avaliacoesVal = when {
                 totalAlunos == 0 || totalNotas == 0 -> 0f
-                else -> (((totalNotas.toFloat() / notasEsperadas) * 100f).coerceIn(0f, 100f) * fatorDecaimento * fatorCompromisso).toFloat()
+                else -> (((totalNotas.toFloat() / notasEsperadas) * 100f).coerceIn(0f, 100f) * fatorDecaimento).toFloat()
             }
 
-            // 3. Assiduidade
+            // 3. Assiduidade (Chamadas realizadas)
             val prefsPresenca = context.getSharedPreferences("pautaa_presencas_stats", Context.MODE_PRIVATE)
             val chamadasRealizadas = prefsPresenca.getInt("chamadas_total_$uid", 0)
             val assiduidadeVal = when {
                 chamadasRealizadas == 0 -> 0f
-                else -> ((chamadasRealizadas * 15f).coerceIn(0f, 100f) * fatorDecaimento * fatorCompromisso).toFloat()
+                else -> ((chamadasRealizadas * 15f).coerceIn(0f, 100f) * fatorDecaimento).toFloat()
             }
 
-            // 4. Planificação
+            // 4. Planificação (Publicações/Planos registados no app)
             val publicacoesCount = try {
                 db.publicacaoDao().getAllPublicacoes().size
             } catch (e: Exception) {
@@ -98,10 +95,10 @@ object ProfessorCaracteristicasEngine {
             }
             val planificacaoVal = when {
                 publicacoesCount == 0 -> 0f
-                else -> ((publicacoesCount * 30f).coerceIn(0f, 100f) * fatorDecaimento * fatorCompromisso).toFloat()
+                else -> ((publicacoesCount * 30f).coerceIn(0f, 100f) * fatorDecaimento).toFloat()
             }
 
-            // 5. Acompanhamento dos Alunos (exige notas sincronizadas)
+            // 5. Acompanhamento dos Alunos (Progresso de notas e documentos gerados)
             val pendentesCount = try {
                 db.notaPendenteDao().getQuantidadePendentes()
             } catch (e: Exception) {
@@ -110,10 +107,10 @@ object ProfessorCaracteristicasEngine {
             val acompanhamentoVal = when {
                 totalAlunos == 0 -> 0f
                 else -> {
-                    val penalizacaoSync = if (pendentesCount > 0) 0.5f else 1.0f
+                    val penalizacaoSync = if (pendentesCount > 0) 0.7f else 1.0f
                     val fatorNotas = (avaliacoesVal * 0.7f)
                     val fatorDocs = (existente.documentosGeradosCount * 5f).coerceAtMost(30f)
-                    ((fatorNotas + fatorDocs) * penalizacaoSync * fatorDecaimento * fatorCompromisso).toFloat().coerceIn(0f, 100f)
+                    ((fatorNotas + fatorDocs) * penalizacaoSync * fatorDecaimento).toFloat().coerceIn(0f, 100f)
                 }
             }
 
@@ -123,7 +120,7 @@ object ProfessorCaracteristicasEngine {
                 else -> {
                     val fatorNotasCompletas = if (avaliacoesVal >= 60f) avaliacoesVal else avaliacoesVal * 0.7f
                     val fatorUso = if (existente.documentosGeradosCount > 0) 25f else 0f
-                    ((fatorNotasCompletas * 0.75f + fatorUso) * fatorDecaimento * fatorCompromisso).toFloat().coerceIn(0f, 100f)
+                    ((fatorNotasCompletas * 0.75f + fatorUso) * fatorDecaimento).toFloat().coerceIn(0f, 100f)
                 }
             }
 

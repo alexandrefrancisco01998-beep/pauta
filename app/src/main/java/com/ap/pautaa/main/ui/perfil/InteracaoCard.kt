@@ -35,7 +35,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.random.Random
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.perfil.repositorio.PerfilProfessorData
 import java.util.Calendar
@@ -99,7 +98,7 @@ fun PerfilPainel(
     val strMinhaZip = stringResource(R.string.perfil_card_minha_zip)
 
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         if (isDono) {
@@ -426,7 +425,7 @@ private fun obterEixosRadar(): List<Pair<String, String>> = listOf(
     "gestao" to stringResource(R.string.perfil_eixo_gestao)
 )
 
-/** Radar com Planificação randómica (1-75%) e cor seguindo a paleta selecionada. */
+/** Radar de Características do Professor baseado no trabalho real realizado. */
 @Composable
 private fun RadarCaracteristicas(userId: String) {
     val context = LocalContext.current
@@ -460,25 +459,15 @@ private fun RadarCaracteristicas(userId: String) {
         onDispose { ref.removeEventListener(listener) }
     }
 
-    // Planificação gerada de forma randómica entre 1% e 75%
-    val planificacaoRandom = remember(userId) {
-        Random(userId.hashCode()).nextInt(1, 76).toFloat()
-    }
-
-    val v = remember(caracteristicasLocal, firebaseValores, planificacaoRandom) {
+    val v = remember(caracteristicasLocal, firebaseValores) {
         val loc = caracteristicasLocal
-        val base = if (loc != null) {
-            listOf(planificacaoRandom, loc.assiduidade, loc.acompanhamento, loc.prazos, loc.avaliacoes, loc.gestao)
+        if (loc != null) {
+            listOf(loc.planificacao, loc.assiduidade, loc.acompanhamento, loc.prazos, loc.avaliacoes, loc.gestao)
         } else if (firebaseValores != null) {
-            val lista = eixos.map { (chave, _) -> firebaseValores?.get(chave) ?: 0f }.toMutableList()
-            lista[0] = planificacaoRandom
-            lista
+            eixos.map { (chave, _) -> firebaseValores?.get(chave) ?: 0f }
         } else {
-            val lista = List(6) { 0f }.toMutableList()
-            lista[0] = planificacaoRandom
-            lista
+            List(6) { 0f }
         }
-        base
     }
 
     Seccao(stringResource(R.string.perfil_radar_titulo), containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {

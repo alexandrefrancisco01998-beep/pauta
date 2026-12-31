@@ -1383,6 +1383,13 @@
     <string name="login_ja_tem_conta">Já tem uma conta? Iniciar sessão</string>
     <string name="login_nao_tem_conta">Não tem conta? Criar nova conta</string>
     <string name="login_fechar_dialogo">Fechar diálogo</string>
+    <string name="login2_erro_entrar">Não foi possível entrar. Verifique a internet e tente novamente.</string>
+    <string name="login2_mostrar">Mostrar</string>
+    <string name="login2_ocultar">Ocultar</string>
+    <string name="login2_esqueci">Esqueci a senha</string>
+    <string name="login2_escreva_email">Escreva o seu email no campo acima.</string>
+    <string name="login2_email_enviado">Se o email estiver registado, receberá um link para mudar a senha.</string>
+    <string name="login2_erro_enviar">Não foi possível enviar. Tente novamente.</string>
 
     <!-- Mensagens de Validação e Erro no Login -->
     <string name="erro_credencial_nao_suportada">Credencial não suportada</string>

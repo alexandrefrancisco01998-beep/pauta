@@ -79,7 +79,7 @@ internal fun EditableFieldCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 10.dp, top = 10.dp, end = 10.dp)
+            .padding(horizontal = 16.dp, vertical = 6.dp)
             .then(cardShape())
             .padding(16.dp)
     ) {

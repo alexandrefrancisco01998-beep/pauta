@@ -121,7 +121,7 @@ private fun ContaAcaoItem(titulo: String, corDestrutiva: Boolean = false, onClic
         fontWeight = FontWeight.Bold,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 10.dp, top = 10.dp, end = 10.dp)
+            .padding(horizontal = 16.dp, vertical = 6.dp)
             .then(cardShape())
             .clickable(onClick = onClick)
             .padding(16.dp)

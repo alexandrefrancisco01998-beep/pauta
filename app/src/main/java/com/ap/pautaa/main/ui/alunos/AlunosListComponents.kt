@@ -57,7 +57,7 @@ fun ListaAlunosContent(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 8.dp),
+        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
         // Correção aplicada: O card de presença só aparece se houver função E a lista de alunos não estiver vazia
@@ -225,7 +225,7 @@ fun AlunoCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(

@@ -249,8 +249,9 @@ private fun Conteudo(onBack: (() -> Unit)?, vm: PaymentViewModel) {
     Surface(Modifier.fillMaxSize()) {
         Column(
             Modifier
-                .verticalScroll(rememberScrollState()),
-
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             plans.forEach { p ->
                 CartaoPlano(
@@ -490,14 +491,14 @@ private fun CartaoPlano(
             }
             Spacer(Modifier.height(16.dp))
             val rotulo = stringResource(R.string.payment_btn_obter, plan.localizedName().uppercase())
-            val botao = RoundedCornerShape(10.dp)
+            val botao = RoundedCornerShape(12.dp)
             if (selecionado) {
-                Button(onObter, Modifier.fillMaxWidth().height(42.dp), shape = botao) {
+                Button(onObter, Modifier.fillMaxWidth().height(48.dp), shape = botao) {
                     Text(rotulo, fontWeight = FontWeight.Bold)
                 }
             } else {
                 OutlinedButton(
-                    onObter, Modifier.fillMaxWidth().height(42.dp),
+                    onObter, Modifier.fillMaxWidth().height(48.dp),
                     shape = botao, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                 ) {
                     Text(rotulo, fontWeight = FontWeight.Bold)

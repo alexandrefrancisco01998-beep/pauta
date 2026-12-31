@@ -994,7 +994,7 @@ val CoresTemaPerfil = listOf(
     Color(0xFF2E5A8B),
     Color(0xFFB8860B),
     Color(0xFF6B2E8B),
-    Color(0xFF1CB06F),
+    Color(0xFF1CB0F6),
     Color(0xFF1DAA61)
 )
 

@@ -1349,6 +1349,13 @@
     <string name="login_ja_tem_conta">Vous avez déjà un compte ? Se connecter</string>
     <string name="login_nao_tem_conta">Pas encore de compte ? Créer un compte</string>
     <string name="login_fechar_dialogo">Fermer la boîte de dialogue</string>
+    <string name="login2_erro_entrar">Impossible de se connecter. Vérifiez votre connexion internet et réessayez.</string>
+    <string name="login2_mostrar">Afficher</string>
+    <string name="login2_ocultar">Masquer</string>
+    <string name="login2_esqueci">Mot de passe oublié</string>
+    <string name="login2_escreva_email">Saisissez votre e-mail dans le champ ci-dessus.</string>
+    <string name="login2_email_enviado">Si l\'e-mail est enregistré, vous recevrez un lien pour réinitialiser votre mot de passe.</string>
+    <string name="login2_erro_enviar">Impossible d\'envoyer. Réessayez.</string>
 
     <!-- Messages de Validation et d'Erreur -->
     <string name="erro_credencial_nao_suportada">Identifiant non pris en charge</string>

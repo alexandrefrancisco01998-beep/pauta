@@ -1310,6 +1310,13 @@
     <string name="login_ja_tem_conta">Already have an account? Sign in</string>
     <string name="login_nao_tem_conta">Don\'t have an account? Create one</string>
     <string name="login_fechar_dialogo">Close dialog</string>
+    <string name="login2_erro_entrar">Unable to sign in. Check your internet connection and try again.</string>
+    <string name="login2_mostrar">Show</string>
+    <string name="login2_ocultar">Hide</string>
+    <string name="login2_esqueci">Forgot password</string>
+    <string name="login2_escreva_email">Enter your email in the field above.</string>
+    <string name="login2_email_enviado">If the email is registered, you will receive a link to reset your password.</string>
+    <string name="login2_erro_enviar">Unable to send. Try again.</string>
 
 
 
