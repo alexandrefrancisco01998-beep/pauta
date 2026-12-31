@@ -1,11 +1,13 @@
 package com.ap.pautaa.main.ui.perfil
 
 import android.app.Activity
-import android.content.MutableContextWrapper
+import android.content.Context
+import android.content.ContextWrapper
 import android.util.Base64
 import android.util.Patterns
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,7 +15,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -26,6 +27,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -36,12 +43,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.credentials.Credential
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
-import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ap.pautaa.R
@@ -51,6 +59,12 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 import java.security.SecureRandom
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
 
 @Composable
 fun Modifier.bounceClick(
@@ -88,6 +102,93 @@ private fun Modifier.escalaAoTocar(
     }
 }
 
+/** Logótipo "G" multicolorido do Google desenhado vetorialmente. */
+@Composable
+private fun IconeGoogleColorido(
+    modifier: Modifier = Modifier,
+    tamanho: Dp = 20.dp
+) {
+    val azul = Color(0xFF4285F4)
+    val verde = Color(0xFF34A853)
+    val amarelo = Color(0xFFFBBC05)
+    val vermelho = Color(0xFFEA4335)
+
+    Canvas(modifier = modifier.size(tamanho)) {
+        val strokeWidth = size.minDimension * 0.19f
+        val inset = strokeWidth / 2f
+        val arcoRect = Rect(
+            left = inset,
+            top = inset,
+            right = size.width - inset,
+            bottom = size.height - inset
+        )
+        val stroke = Stroke(width = strokeWidth, cap = StrokeCap.Butt)
+
+        // Vermelho (topo)
+        drawArc(
+            color = vermelho,
+            startAngle = -145f,
+            sweepAngle = 105f,
+            useCenter = false,
+            topLeft = arcoRect.topLeft,
+            size = arcoRect.size,
+            style = stroke
+        )
+        // Amarelo (esquerda)
+        drawArc(
+            color = amarelo,
+            startAngle = 145f,
+            sweepAngle = 70f,
+            useCenter = false,
+            topLeft = arcoRect.topLeft,
+            size = arcoRect.size,
+            style = stroke
+        )
+        // Verde (baixo)
+        drawArc(
+            color = verde,
+            startAngle = 42f,
+            sweepAngle = 103f,
+            useCenter = false,
+            topLeft = arcoRect.topLeft,
+            size = arcoRect.size,
+            style = stroke
+        )
+        // Azul (direita)
+        drawArc(
+            color = azul,
+            startAngle = -40f,
+            sweepAngle = 82f,
+            useCenter = false,
+            topLeft = arcoRect.topLeft,
+            size = arcoRect.size,
+            style = stroke
+        )
+
+        // Barra horizontal do "G"
+        val centroY = size.height * 0.52f
+        val inicioX = size.width * 0.52f
+        val fimX = size.width - inset * 0.35f
+        drawLine(
+            color = azul,
+            start = Offset(inicioX, centroY),
+            end = Offset(fimX, centroY),
+            strokeWidth = strokeWidth,
+            cap = StrokeCap.Butt
+        )
+
+        // Pequeno reforço para evitar junta visível no canto inferior direito
+        val reforco = Path().apply {
+            moveTo(inicioX, centroY - strokeWidth * 0.5f)
+            lineTo(fimX, centroY - strokeWidth * 0.5f)
+            lineTo(fimX, centroY + strokeWidth * 0.5f)
+            lineTo(inicioX, centroY + strokeWidth * 0.5f)
+            close()
+        }
+        drawPath(path = reforco, color = azul)
+    }
+}
+
 @Composable
 fun LoginScreen(
     onVoltar: () -> Unit = {},
@@ -98,12 +199,6 @@ fun LoginScreen(
     val scope = rememberCoroutineScope()
     val uiState by viewModel.uiState.collectAsState()
     var folhaEmailAberta by remember { mutableStateOf(false) }
-
-    // Evita memory leak em rotação de tela e garante um contexto de Activity válido.
-    val activityContextWrapper = remember { MutableContextWrapper(context) }
-    LaunchedEffect(context) {
-        (context as? Activity)?.let { activityContextWrapper.baseContext = it }
-    }
 
     val msgErroSuporte = stringResource(R.string.erro_credencial_nao_suportada)
     val msgErroEntrar = stringResource(R.string.login2_erro_entrar)
@@ -119,78 +214,93 @@ fun LoginScreen(
         return Base64.encodeToString(bytes, Base64.NO_WRAP or Base64.URL_SAFE or Base64.NO_PADDING)
     }
 
-    fun construirRequestGoogleId(filtrarAutorizadas: Boolean): GetCredentialRequest {
+    fun construirRequestGoogleId(serverClientId: String, filtrarAutorizadas: Boolean): GetCredentialRequest {
         val opcao = GetGoogleIdOption.Builder()
             .setFilterByAuthorizedAccounts(filtrarAutorizadas)
-            .setServerClientId(context.getString(R.string.default_web_client_id))
+            .setServerClientId(serverClientId)
             .setAutoSelectEnabled(false)
             .setNonce(gerarNonce())
             .build()
         return GetCredentialRequest.Builder().addCredentialOption(opcao).build()
     }
 
-    fun construirRequestBotaoGoogle(): GetCredentialRequest {
+    fun construirRequestBotaoGoogle(serverClientId: String): GetCredentialRequest {
         val opcao = GetSignInWithGoogleOption.Builder(
-            serverClientId = context.getString(R.string.default_web_client_id)
+            serverClientId = serverClientId
         ).setNonce(gerarNonce()).build()
         return GetCredentialRequest.Builder().addCredentialOption(opcao).build()
     }
 
-    suspend fun obterCredencial(manager: CredentialManager, request: GetCredentialRequest) =
-        manager.getCredential(request = request, context = activityContextWrapper)
-
-    fun processarCredencial(credential: androidx.credentials.Credential) {
+    fun processarCredencial(credential: Credential): Boolean {
         if (credential is CustomCredential &&
             credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
         ) {
             val idToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
+            if (idToken.isBlank()) {
+                viewModel.definirErroGeral(msgErroEntrar)
+                return false
+            }
             viewModel.autenticarComGoogleToken(idToken)
-        } else {
-            viewModel.definirErroGeral(msgErroSuporte)
+            return true
         }
+        viewModel.definirErroGeral(msgErroSuporte)
+        return false
     }
 
     fun dispararLoginGoogle() {
+        val hostContext: Context = context.findActivity() ?: context
+        val serverClientId = context.getString(R.string.default_web_client_id).trim()
+        if (serverClientId.isEmpty()) {
+            viewModel.definirErroGeral(msgErroEntrar)
+            return
+        }
+
         viewModel.limparErros()
         viewModel.definirCarregandoGoogle(true)
+
         scope.launch {
             val manager = CredentialManager.create(context)
 
-            // 3ª tentativa: fluxo "botão", contorna o NoCredentialException falso-positivo
-            suspend fun tentativaFinalComBotao() {
-                try {
-                    processarCredencial(obterCredencial(manager, construirRequestBotaoGoogle()).credential)
-                } catch (_: GetCredentialCancellationException) {
-                    viewModel.definirCarregandoGoogle(false)
-                } catch (_: NoCredentialException) {
-                    viewModel.definirErroGeral(msgSemConta)
-                } catch (_: Exception) {
-                    viewModel.definirErroGeral(msgErroEntrar)
-                }
+            suspend fun tentar(request: GetCredentialRequest): Result<Credential> = try {
+                val res = manager.getCredential(request = request, context = hostContext)
+                Result.success(res.credential)
+            } catch (e: Exception) {
+                Result.failure(e)
             }
 
-            // 2ª tentativa: todas as contas do aparelho
-            suspend fun tentativaSemFiltro() {
-                try {
-                    processarCredencial(
-                        obterCredencial(manager, construirRequestGoogleId(filtrarAutorizadas = false)).credential
-                    )
-                } catch (_: GetCredentialCancellationException) {
-                    viewModel.definirCarregandoGoogle(false)
-                } catch (_: Exception) {
-                    tentativaFinalComBotao()
-                }
+            // 1ª tentativa: contas já autorizadas
+            val r1 = tentar(construirRequestGoogleId(serverClientId, filtrarAutorizadas = true))
+            if (r1.isSuccess) {
+                if (!processarCredencial(r1.getOrThrow())) viewModel.definirCarregandoGoogle(false)
+                return@launch
             }
-
-            // 1ª tentativa: só contas já usadas com o app
-            try {
-                processarCredencial(
-                    obterCredencial(manager, construirRequestGoogleId(filtrarAutorizadas = true)).credential
-                )
-            } catch (_: GetCredentialCancellationException) {
+            if (r1.exceptionOrNull() is GetCredentialCancellationException) {
                 viewModel.definirCarregandoGoogle(false)
-            } catch (_: Exception) {
-                tentativaSemFiltro()
+                return@launch
+            }
+
+            // 2ª tentativa: todas as contas Google do aparelho
+            val r2 = tentar(construirRequestGoogleId(serverClientId, filtrarAutorizadas = false))
+            if (r2.isSuccess) {
+                if (!processarCredencial(r2.getOrThrow())) viewModel.definirCarregandoGoogle(false)
+                return@launch
+            }
+            if (r2.exceptionOrNull() is GetCredentialCancellationException) {
+                viewModel.definirCarregandoGoogle(false)
+                return@launch
+            }
+
+            // 3ª tentativa: fluxo explícito de botão Sign in with Google
+            val r3 = tentar(construirRequestBotaoGoogle(serverClientId))
+            if (r3.isSuccess) {
+                if (!processarCredencial(r3.getOrThrow())) viewModel.definirCarregandoGoogle(false)
+                return@launch
+            }
+
+            when (r3.exceptionOrNull()) {
+                is GetCredentialCancellationException -> viewModel.definirCarregandoGoogle(false)
+                is NoCredentialException -> viewModel.definirErroGeral(msgSemConta)
+                else -> viewModel.definirErroGeral(msgErroEntrar)
             }
         }
     }
@@ -267,14 +377,12 @@ fun LoginScreen(
                         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                     } else {
                         Box(
-                            Modifier.size(24.dp).background(MaterialTheme.colorScheme.surface, CircleShape),
+                            modifier = Modifier
+                                .size(28.dp)
+                                .background(Color.White, MaterialTheme.shapes.small),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                "G",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
+                            IconeGoogleColorido(tamanho = 18.dp)
                         }
                         Spacer(Modifier.width(10.dp))
                         Text(

@@ -14,6 +14,7 @@ import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -226,15 +227,16 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private suspend fun garantirNomePreenchido(userId: String, email: String) {
+    private suspend fun garantirNomePreenchido(userId: String, email: String, displayName: String? = null) {
         try {
             val docRef = firestore.collection("users").document(userId)
             val document = docRef.get().await()
 
             val nomeAtual = document.getString("name")
             if (nomeAtual.isNullOrBlank()) {
-                val nomeDoEmail = nomeAPartirDoEmail(email)
-                docRef.update("name", nomeDoEmail).await()
+                val nomeResolvido = displayName?.trim()?.takeIf { it.isNotEmpty() }
+                    ?: nomeAPartirDoEmail(email)
+                docRef.set(mapOf("name" to nomeResolvido), SetOptions.merge()).await()
             }
         } catch (_: Exception) {
         }
@@ -289,7 +291,7 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
 
         viewModelScope.launch {
             try {
-                val credential = GoogleAuthProvider.getCredential(idToken, null)
+                val credential = GoogleAuthProvider.getCredential(idToken.trim(), null)
                 auth.signInWithCredential(credential).await()
 
                 val user = auth.currentUser
@@ -302,25 +304,41 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                     return@launch
                 }
 
-                val docRef = firestore.collection("users").document(userId)
-                val document = docRef.get().await()
+                val email = user.email.orEmpty()
+                val nomeResolvido = user.displayName?.trim()?.takeIf { it.isNotEmpty() }
+                    ?: nomeAPartirDoEmail(email)
+                val photoUrl = user.photoUrl?.toString().orEmpty()
 
-                val ehContaNova = !document.exists()
+                var ehContaNova = false
+                try {
+                    val docRef = firestore.collection("users").document(userId)
+                    val document = docRef.get().await()
+                    ehContaNova = !document.exists()
 
-                if (ehContaNova) {
-                    val dados = hashMapOf(
-                        "name" to (user.displayName ?: ""),
-                        "email" to (user.email ?: ""),
-                        "photoUrl" to (user.photoUrl?.toString() ?: ""),
-                        "provider" to "google",
-                        "createdAt" to System.currentTimeMillis()
-                    )
-                    docRef.set(dados).await()
-                } else {
-                    garantirNomePreenchido(userId, user.email ?: "")
+                    if (ehContaNova) {
+                        val dados = hashMapOf(
+                            "name" to nomeResolvido,
+                            "email" to email,
+                            "photoUrl" to photoUrl,
+                            "provider" to "google",
+                            "createdAt" to System.currentTimeMillis()
+                        )
+                        docRef.set(dados, SetOptions.merge()).await()
+                    } else {
+                        val atualizacoes = mutableMapOf<String, Any>()
+                        if (document.getString("name").isNullOrBlank()) atualizacoes["name"] = nomeResolvido
+                        if (document.getString("email").isNullOrBlank() && email.isNotBlank()) atualizacoes["email"] = email
+                        if (document.getString("photoUrl").isNullOrBlank() && photoUrl.isNotBlank()) atualizacoes["photoUrl"] = photoUrl
+                        if (atualizacoes.isNotEmpty()) {
+                            docRef.set(atualizacoes, SetOptions.merge()).await()
+                        }
+                    }
+                } catch (_: Exception) {
+                    // Auth já concluiu; não bloqueia o login se o Firestore estiver offline ou lento.
                 }
 
-                TokenSyncWorker.agendar(getApplication(), userId)
+                runCatching { TokenSyncWorker.agendar(getApplication(), userId) }
+
                 _uiState.update {
                     it.copy(
                         carregandoGoogle = false,
@@ -329,8 +347,13 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
             } catch (ex: Exception) {
+                val msg = when (ex) {
+                    is FirebaseAuthInvalidCredentialsException -> context.getString(R.string.erro_email_senha_incorretos)
+                    is FirebaseAuthInvalidUserException -> context.getString(R.string.erro_conta_desativada)
+                    else -> String.format(context.getString(R.string.erro_autenticacao_generica), ex.localizedMessage)
+                }
                 _uiState.update {
-                    it.copy(carregandoGoogle = false, mensagemErroGeral = String.format(context.getString(R.string.erro_autenticacao_generica), ex.localizedMessage))
+                    it.copy(carregandoGoogle = false, mensagemErroGeral = msg)
                 }
             }
         }
