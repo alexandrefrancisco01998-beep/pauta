@@ -1330,8 +1330,8 @@
 
     <!-- Auth / Connexion -->
     <string name="login_voltar">Retour</string>
-    <string name="login_titulo_principal">Préparez-vous à développer vos compétences</string>
-    <string name="login_subtitulo_principal">Connectez-vous à votre compte pour commencer.</string>
+    <string name="login_titulo_principal">Bienvenue dans votre Cahier de Notes</string>
+    <string name="login_subtitulo_principal">Connectez-vous à votre compte enseignant pour gérer vos classes, notes et évaluations.</string>
     <string name="login_btn_email">Se connecter par E-mail</string>
     <string name="login_btn_google">Se connecter avec Google</string>
     <string name="login_dialog_criar_conta">Créer un Compte</string>

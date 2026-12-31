@@ -1364,8 +1364,8 @@
 
     <!-- Autenticação / Login -->
     <string name="login_voltar">Voltar</string>
-    <string name="login_titulo_principal">Prepare-se para evoluir as suas competências</string>
-    <string name="login_subtitulo_principal">Entre na sua conta para começar a aprender.</string>
+    <string name="login_titulo_principal">Bem-vindo à sua Caderneta</string>
+    <string name="login_subtitulo_principal">Entre na sua conta de professor para gerir as suas turmas, pautas e avaliações.</string>
     <string name="login_btn_email">Entrar com Email</string>
     <string name="login_btn_google">Entrar com Google</string>
     <string name="login_dialog_criar_conta">Criar Conta</string>

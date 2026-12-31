@@ -1291,8 +1291,8 @@
 
     <!-- Autenticação / Login -->
     <string name="login_voltar">Back</string>
-    <string name="login_titulo_principal">Get ready to enhance your skills</string>
-    <string name="login_subtitulo_principal">Log in to your account to start learning.</string>
+    <string name="login_titulo_principal">Welcome to your Gradebook</string>
+    <string name="login_subtitulo_principal">Log in to your teacher account to manage your classes, grades, and attendance.</string>
     <string name="login_btn_email">Sign in with Email</string>
     <string name="login_btn_google">Sign in with Google</string>
     <string name="login_dialog_criar_conta">Create Account</string>
